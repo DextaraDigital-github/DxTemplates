@@ -7,7 +7,7 @@
 .pick { width: 22rem; max-width: 40%; }
 .zoom { margin-left: auto; display: flex; align-items: center; gap: 4px; }
 .percent { min-width: 3rem; text-align: center; }
-.designer { flex: 1; min-height: 0; display: grid; grid-template-columns: 160px minmax(0, 1fr) 260px; grid-template-rows: minmax(0, 1fr); gap: 8px; margin-top: 8px; }
+.designer { flex: 1; min-height: 0; display: grid; grid-template-columns: 190px minmax(0, 1fr) 260px; grid-template-rows: minmax(0, 1fr); gap: 8px; margin-top: 8px; }
 .left, .right { background: #fff; border: 1px solid #d8dde6; border-radius: 4px; padding: 6px; overflow: auto; }
 .heading { font-weight: 700; margin: 6px 0; }
 .add { display: block; margin-bottom: 4px; }

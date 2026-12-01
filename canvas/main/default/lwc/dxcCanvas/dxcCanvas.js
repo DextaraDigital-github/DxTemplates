@@ -6,8 +6,9 @@ import getTemplates from '@salesforce/apex/DxcCanvasController.getTemplates';
 import getCanvas from '@salesforce/apex/DxcCanvasController.getCanvas';
 import DxcCanvasPreview from 'c/dxcCanvasPreview';
 import DxcSectionEditor from 'c/dxcSectionEditor';
+import saveSequences from '@salesforce/apex/SaveDocumentTemplatesection.saveDocumentTemplateSectionSequences';
 import {
-    buildModel, refreshSections, moveBlock, addTextBlock, removeBlock, updateBlock, addPinned, updatePinned, removePinned, previewPayload,
+    buildModel, refreshSections, sectionOrderChanged, sectionSequences, moveBlock, addTextBlock, removeBlock, updateBlock, addPinned, updatePinned, removePinned, previewPayload,
     startsNewPage, zoomFor, stepZoom, pinStyle, draggedTo
 } from './canvasModel';
 
@@ -331,6 +332,28 @@ export default class DxcCanvas extends LightningElement {
     handleAddSection(event) {
         const position = Math.max(-1, ...this.data.sections.map(s => s.sequence)) + 1;
         return this.openEditor({ newType: event.detail.value, position });
+    }
+    // ----- the order of the sections is saved with the designer's Apex; the placing of text blocks and pins is not saved yet -----
+    get orderChanged() {
+        return !!this.model && !!this.data && sectionOrderChanged(this.model, this.data.sections);
+    }
+    get orderLocked() {
+        return !!this.data.template.active;
+    }
+    get orderTitle() {
+        return this.orderLocked ? 'An active template cannot be changed. Make a new version first.' : 'Save the order of the sections in the template';
+    }
+    async handleSaveOrder() {
+        this.busy = true;
+        this.error = undefined;
+        try {
+            await saveSequences({ allSectionRecords: sectionSequences(this.model) });
+            await this.reload();
+        } catch (e) {
+            this.error = reason(e);
+        } finally {
+            this.busy = false;
+        }
     }
     // The saved template again, with the arrangement made on the canvas kept.
     async reload() {

@@ -33,6 +33,10 @@
                             <lightning-menu-item key={o.value} class="add-item" value={o.value} label={o.label}></lightning-menu-item>
                         </template>
                     </lightning-button-menu>
+                    <template lwc:if={orderChanged}>
+                        <lightning-button class="save-order slds-m-bottom_x-small" label="Save section order" variant="brand" onclick={handleSaveOrder} disabled={orderLocked}
+                            title={orderTitle}></lightning-button>
+                    </template>
                     <div class="heading">Outline</div>
                     <template for:each={blocks} for:item="b">
                         <div key={b.key} class={b.outlineCss} data-key={b.key} onclick={handleOutline}>
@@ -119,8 +123,8 @@
                                     <lightning-button class="edit slds-m-bottom_x-small" label="Edit section" icon-name="utility:edit" variant="brand" onclick={handleEditSection}></lightning-button>
                                     <br />
                                 </template>
-                                <lightning-button label="Move up" onclick={handleMoveUp}></lightning-button>
-                                <lightning-button label="Move down" onclick={handleMoveDown} class="slds-m-left_xx-small"></lightning-button>
+                                <lightning-button label="Move up" class="move-up" onclick={handleMoveUp}></lightning-button>
+                                <lightning-button label="Move down" onclick={handleMoveDown} class="move-down slds-m-left_xx-small"></lightning-button>
                                 <lightning-button label="Leave out of preview" variant="destructive-text" onclick={handleRemoveBlock}></lightning-button>
                             </div>
                         </template>

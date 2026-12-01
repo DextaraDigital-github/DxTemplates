@@ -224,6 +224,22 @@ export function removePinned(model, key) {
     return { ...model, pinned: model.pinned.filter(p => p.key !== key) };
 }
 
+// The sections on the canvas in their order (new text blocks only exist on the canvas), compared with the order saved in the template.
+const sectionIds = model => model.blocks.filter(b => b.sectionId).map(b => b.sectionId);
+export function sectionOrderChanged(model, savedSections) {
+    const saved = savedSections
+        .filter(s => s.type !== 'Header' && s.type !== 'Footer')
+        .sort((a, b) => a.sequence - b.sequence)
+        .map(s => s.id);
+    const now = sectionIds(model);
+    return now.length === saved.length && now.some((id, i) => id !== saved[i]);
+}
+
+// What saveDocumentTemplateSectionSequences takes: each section with its place among the sections (from 0, as the designer numbers them).
+export function sectionSequences(model) {
+    return sectionIds(model).map((id, index) => ({ Id: id, DxCPQ__Sequence__c: index }));
+}
+
 // What the server needs to print the canvas: section ids in canvas order, the text of new blocks, and the pinned items.
 export function previewPayload(model) {
     return {

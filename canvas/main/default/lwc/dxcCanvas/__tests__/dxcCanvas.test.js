@@ -4,6 +4,7 @@ import { createElement } from 'lwc';
 import DxcCanvas from 'c/dxcCanvas';
 import getTemplates from '@salesforce/apex/DxcCanvasController.getTemplates';
 import getCanvas from '@salesforce/apex/DxcCanvasController.getCanvas';
+import saveSequences from '@salesforce/apex/SaveDocumentTemplatesection.saveDocumentTemplateSectionSequences';
 import DxcSectionEditor from 'c/dxcSectionEditor';
 
 jest.mock('@salesforce/apex/DxcCanvasController.getTemplates', () => {
@@ -11,6 +12,7 @@ jest.mock('@salesforce/apex/DxcCanvasController.getTemplates', () => {
     return { __esModule: true, default: createApexTestWireAdapter(jest.fn()) };
 }, { virtual: true });
 jest.mock('@salesforce/apex/DxcCanvasController.getCanvas', () => ({ default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/SaveDocumentTemplatesection.saveDocumentTemplateSectionSequences', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('c/dxcCanvasPreview', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
 jest.mock('c/dxcSectionEditor', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
 
@@ -99,6 +101,40 @@ describe('c-dxc-canvas: editing sections', () => {
         const names = findAll(element, '.item').map(i => i.textContent);
         expect(names.join('|')).toContain('Intro changed');
         expect(names.join('|')).toContain('Added');
+    });
+
+    it('offers to save the order only after a section was moved, and saves it with the designer\'s Apex', async () => {
+        saveSequences.mockResolvedValue('ok');
+        const element = await openTemplate(['Intro', 'Prices']);
+        expect(find(element, 'lightning-button.save-order')).toBeNull();
+        findAll(element, '.item')[0].click();
+        await flush();
+        find(element, 'lightning-button.move-down').click();
+        await flush();
+        const saved = canvas(['Intro', 'Prices']);
+        saved.sections[1].sequence = 1; // Intro now second, Prices first
+        saved.sections[2].sequence = 0;
+        getCanvas.mockResolvedValue(saved);
+        find(element, 'lightning-button.save-order').click();
+        await flush();
+        expect(saveSequences).toHaveBeenCalledWith({ allSectionRecords: [{ Id: 'S2', DxCPQ__Sequence__c: 0 }, { Id: 'S1', DxCPQ__Sequence__c: 1 }] });
+        expect(getCanvas).toHaveBeenCalledTimes(2);
+        expect(find(element, 'lightning-button.save-order')).toBeNull();
+    });
+
+    it('does not save the order of a template that is active', async () => {
+        getCanvas.mockResolvedValue({ ...canvas(['Intro', 'Prices']), template: { ...template, active: true } });
+        const element = createElement('c-dxc-canvas', { is: DxcCanvas });
+        document.body.appendChild(element);
+        getTemplates.emit([{ id: 'T1', name: 'Grant', relatedTo: 'Account', versionNumber: 1 }]);
+        await flush();
+        element.shadowRoot.querySelector('lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+        await flush();
+        findAll(element, '.item')[0].click();
+        await flush();
+        find(element, 'lightning-button.move-down').click();
+        await flush();
+        expect(find(element, 'lightning-button.save-order').disabled).toBe(true);
     });
 
     it('does not open an editor for a text block that exists only on the canvas', async () => {

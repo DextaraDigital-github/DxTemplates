@@ -1,5 +1,5 @@
 // The layout logic of the canvas proof of concept (no DOM): flowing blocks that can be reordered, new text blocks, and items pinned freely on the page.
-import { buildModel, moveBlock, addTextBlock, removeBlock, updateBlock, addPinned, updatePinned, removePinned, previewPayload, refreshSections, pageSetup, startsNewPage, zoomFor, stepZoom, pinStyle, draggedTo, PAGE, MM_PX } from '../canvasModel';
+import { buildModel, moveBlock, addTextBlock, removeBlock, updateBlock, addPinned, updatePinned, removePinned, previewPayload, refreshSections, sectionOrderChanged, sectionSequences, pageSetup, startsNewPage, zoomFor, stepZoom, pinStyle, draggedTo, PAGE, MM_PX } from '../canvasModel';
 
 const headerJson = JSON.stringify({ sectionsCount: '2', sectionsContent: [{ value: '<p>right</p>', indexvar: 1 }, { value: '<p>left</p>', indexvar: 0 }, { value: '<p>unused</p>', indexvar: 2 }] });
 // what the server sends: the template's page properties, with the header and footer rules already cleaned by the product
@@ -119,6 +119,27 @@ describe('refreshSections: the canvas after a section was saved in an editor', (
     });
     it('takes the page setup of the saved template', () => {
         expect(refreshSections(before(), fresh, setupJson).page.bottom).toBe('60px');
+    });
+});
+
+describe('the order of the sections, saved with the existing Apex (saveDocumentTemplateSectionSequences)', () => {
+    it('is unchanged until a section is moved, and text blocks do not count', () => {
+        let m = buildModel(sections);
+        expect(sectionOrderChanged(m, sections)).toBe(false);
+        m = addTextBlock(m, m.blocks[0].key);
+        expect(sectionOrderChanged(m, sections)).toBe(false);
+        m = moveBlock(m, m.blocks[2].key, 0);
+        expect(sectionOrderChanged(m, sections)).toBe(true);
+    });
+    it('gives each section its place among the sections, starting at 0 as the designer does', () => {
+        let m = buildModel(sections); // S1, S2, S3
+        m = addTextBlock(m, m.blocks[0].key);
+        m = moveBlock(m, m.blocks.find(b => b.sectionId === 'S3').key, 0);
+        expect(sectionSequences(m)).toEqual([
+            { Id: 'S3', DxCPQ__Sequence__c: 0 },
+            { Id: 'S1', DxCPQ__Sequence__c: 1 },
+            { Id: 'S2', DxCPQ__Sequence__c: 2 }
+        ]);
     });
 });
 
