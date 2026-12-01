@@ -24,6 +24,8 @@ private class DxcCanvasController_Test {
         System.assertEquals('Canvas Test', data.template.name);
         System.assertEquals('for the canvas', data.template.description);
         System.assertEquals(1, data.template.versionNumber);
+        System.assertEquals(t.Id, data.template.parentTemplateId, 'the section editors need the family of the template');
+        System.assertEquals(false, data.template.previouslyActive);
         System.assertEquals(4, data.sections.size());
         System.assertEquals('Header', data.sections[0].type, 'in sequence order');
         System.assertEquals(1, data.versions.size());

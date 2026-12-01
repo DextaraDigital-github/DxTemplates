@@ -1,5 +1,5 @@
 // The layout logic of the canvas proof of concept (no DOM): flowing blocks that can be reordered, new text blocks, and items pinned freely on the page.
-import { buildModel, moveBlock, addTextBlock, removeBlock, updateBlock, addPinned, updatePinned, removePinned, previewPayload, pageSetup, startsNewPage, zoomFor, stepZoom, pinStyle, draggedTo, PAGE, MM_PX } from '../canvasModel';
+import { buildModel, moveBlock, addTextBlock, removeBlock, updateBlock, addPinned, updatePinned, removePinned, previewPayload, refreshSections, pageSetup, startsNewPage, zoomFor, stepZoom, pinStyle, draggedTo, PAGE, MM_PX } from '../canvasModel';
 
 const headerJson = JSON.stringify({ sectionsCount: '2', sectionsContent: [{ value: '<p>right</p>', indexvar: 1 }, { value: '<p>left</p>', indexvar: 0 }, { value: '<p>unused</p>', indexvar: 2 }] });
 // what the server sends: the template's page properties, with the header and footer rules already cleaned by the product
@@ -28,6 +28,13 @@ describe('buildModel', () => {
     });
     it('does not fail on a footer that is not readable', () => {
         expect(buildModel(sections).page.footer).toEqual([]);
+    });
+    it('keeps what the section editors need to open a section: its sequence, and where the header and footer sections are', () => {
+        const m = buildModel(sections);
+        expect(m.blocks[1]).toMatchObject({ sectionId: 'S2', sequence: 1 });
+        expect(m.page.headerSection).toEqual({ id: 'H', type: 'Header', name: 'Header', sequence: -1 });
+        expect(m.page.footerSection).toEqual({ id: 'F', type: 'Footer', name: 'Footer', sequence: 99 });
+        expect(buildModel([sections[2]]).page.headerSection).toBeUndefined();
     });
     it('shows the column headings of a Related Objects section when the server sends them', () => {
         const ro = buildModel([{ id: 'R', name: 'Contacts', type: 'Related Objects', sequence: 0, content: '<tr><th>Email</th></tr>' }]).blocks[0];
@@ -71,6 +78,47 @@ describe('flowing blocks', () => {
         m = removeBlock(m, key);
         expect(m.blocks).toHaveLength(3);
         expect(m.pinned).toHaveLength(0);
+    });
+});
+
+describe('refreshSections: the canvas after a section was saved in an editor', () => {
+    const fresh = [
+        { id: 'S1', name: 'Intro (renamed)', type: 'Context', sequence: 0, newPage: false, content: '<p>changed</p>' },
+        { id: 'S4', name: 'Added', type: 'Context', sequence: 1, newPage: false, content: '<p>new</p>' },
+        { id: 'S2', name: 'Prices', type: 'Table', sequence: 2, newPage: true, content: '<table></table>' }
+    ];
+    const before = () => {
+        let m = buildModel(sections); // blocks S1, S2, S3
+        m = addTextBlock(m, m.blocks[0].key); // S1, text, S2, S3
+        return addPinned(m);
+    };
+
+    it('shows the saved content of a section where it already was, with its key kept', () => {
+        const m = before();
+        const next = refreshSections(m, fresh, setupJson);
+        const s1 = next.blocks.find(b => b.sectionId === 'S1');
+        expect(s1.key).toBe(m.blocks[0].key);
+        expect(s1).toMatchObject({ name: 'Intro (renamed)', html: '<p>changed</p>' });
+    });
+    it('keeps the new text blocks and the pinned items', () => {
+        const next = refreshSections(before(), fresh, setupJson);
+        expect(next.blocks.filter(b => b.type === 'Text')).toHaveLength(1);
+        expect(next.pinned).toHaveLength(1);
+    });
+    it('puts a section that is new before the next section it comes ahead of, or at the end when none follows', () => {
+        expect(refreshSections(before(), fresh, setupJson).blocks.map(b => b.sectionId)).toEqual(['S1', null, 'S4', 'S2']);
+        const atEnd = [...fresh, { id: 'S5', name: 'Last', type: 'Context', sequence: 9, newPage: false, content: '' }];
+        expect(refreshSections(before(), atEnd, setupJson).blocks.map(b => b.sectionId)).toEqual(['S1', null, 'S4', 'S2', 'S5']);
+    });
+    it('drops a deleted section together with the items pinned to it', () => {
+        let m = before();
+        m = updatePinned(m, m.pinned[0].key, { attach: 'section', blockKey: m.blocks.find(b => b.sectionId === 'S3').key });
+        const next = refreshSections(m, fresh, setupJson);
+        expect(next.blocks.some(b => b.sectionId === 'S3')).toBe(false);
+        expect(next.pinned).toHaveLength(0);
+    });
+    it('takes the page setup of the saved template', () => {
+        expect(refreshSections(before(), fresh, setupJson).page.bottom).toBe('60px');
     });
 });
 

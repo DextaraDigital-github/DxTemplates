@@ -120,8 +120,13 @@ export function buildModel(sections, setupJson) {
     const of = type => ordered.find(s => s.type === type);
     const header = of('Header');
     const footer = of('Footer');
+    const asSection = s => (s ? { id: s.id, type: s.type, name: s.name, sequence: s.sequence } : undefined);
     return {
-        page: pageSetup(setupJson, header ? header.content || '' : null, footer ? footer.content : null),
+        page: {
+            ...pageSetup(setupJson, header ? header.content || '' : null, footer ? footer.content : null),
+            headerSection: asSection(header),
+            footerSection: asSection(footer)
+        },
         blocks: ordered
             .filter(s => s.type !== 'Header' && s.type !== 'Footer')
             .map(s => ({
@@ -129,12 +134,35 @@ export function buildModel(sections, setupJson) {
                 sectionId: s.id,
                 name: s.name,
                 type: s.type,
+                sequence: s.sequence,
                 newPage: !!s.newPage,
                 text: null,
                 html: s.type === 'Related Objects' ? relatedListHtml(s) : s.content || ''
             })),
         pinned: []
     };
+}
+
+// The canvas after sections were saved, added or deleted in an editor: the sections come from the server again, but the arrangement made on the canvas
+// stays (order, new text blocks, pinned items, block keys). A section that is new goes before the next section that was already there, else to the end.
+export function refreshSections(model, sections, setupJson) {
+    const fresh = buildModel(sections, setupJson);
+    const bySection = new Map(fresh.blocks.map(b => [b.sectionId, b]));
+    const known = new Set(model.blocks.map(b => b.sectionId).filter(Boolean));
+    const kept = model.blocks
+        .filter(b => b.sectionId === null || bySection.has(b.sectionId))
+        .map(b => (b.sectionId === null ? b : { ...bySection.get(b.sectionId), key: b.key }));
+    const blocks = [...kept];
+    fresh.blocks.forEach((added, index) => {
+        if (known.has(added.sectionId)) {
+            return;
+        }
+        const next = fresh.blocks.slice(index + 1).find(b => blocks.some(k => k.sectionId === b.sectionId));
+        const at = next ? blocks.findIndex(k => k.sectionId === next.sectionId) : blocks.length;
+        blocks.splice(at, 0, added);
+    });
+    const keys = new Set(blocks.map(b => b.key));
+    return { ...model, page: fresh.page, blocks, pinned: model.pinned.filter(p => p.attach !== 'section' || keys.has(p.blockKey)) };
 }
 
 export function moveBlock(model, key, toIndex) {

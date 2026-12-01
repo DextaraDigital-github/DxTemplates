@@ -16,6 +16,8 @@ public with sharing class DxcCanvasController {
         @AuraEnabled public String processType;
         @AuraEnabled public String processName;
         @AuraEnabled public Boolean hasWatermark;
+        @AuraEnabled public String parentTemplateId;   // the family of the template (all its versions); the section editors save with it
+        @AuraEnabled public Boolean previouslyActive;  // once active, a template stays locked for editing
     }
     public class SectionInfo {
         @AuraEnabled public String id;
@@ -43,11 +45,13 @@ public with sharing class DxcCanvasController {
 
     @AuraEnabled
     public static CanvasData getCanvas(Id templateId) {
-        Document_Template__c t = [SELECT Id, Name, Related_To_Type__c, Description__c, Version_Number__c, IsActive__c, ClassId__c, FlowId__c, Watermark_Data__c, Parent_Template__c, PDF_Page_Properties__c
+        Document_Template__c t = [SELECT Id, Name, Related_To_Type__c, Description__c, Version_Number__c, IsActive__c, ClassId__c, FlowId__c, Watermark_Data__c, Parent_Template__c, Previously_Active__c, PDF_Page_Properties__c
                                   FROM Document_Template__c WHERE Id = :templateId WITH USER_MODE];
         CanvasData data = new CanvasData();
         data.pageSetup = pageSetup(t.PDF_Page_Properties__c);
         data.template = info(t);
+        data.template.parentTemplateId = t.Parent_Template__c;
+        data.template.previouslyActive = t.Previously_Active__c == true;
         data.template.description = t.Description__c;
         data.template.hasWatermark = String.isNotBlank(t.Watermark_Data__c) && t.Watermark_Data__c != '{}';
         if (String.isNotBlank(t.ClassId__c)) {

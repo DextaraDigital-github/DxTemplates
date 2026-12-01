@@ -26,8 +26,13 @@
                 <!-- left: add and outline -->
                 <div class="left">
                     <div class="heading">Add</div>
-                    <lightning-button label="Text block" icon-name="utility:text" onclick={handleAddText} class="add"></lightning-button>
+                    <lightning-button label="Text block" icon-name="utility:text" onclick={handleAddText} class="add add-text"></lightning-button>
                     <lightning-button label="Pinned item" icon-name="utility:pin" onclick={handleAddPin} class="add"></lightning-button>
+                    <lightning-button-menu class="add" label="Add section" icon-name="utility:add" alternative-text="Add a section to the template" menu-alignment="auto" onselect={handleAddSection}>
+                        <template for:each={addSectionOptions} for:item="o">
+                            <lightning-menu-item key={o.value} class="add-item" value={o.value} label={o.label}></lightning-menu-item>
+                        </template>
+                    </lightning-button-menu>
                     <div class="heading">Outline</div>
                     <template for:each={blocks} for:item="b">
                         <div key={b.key} class={b.outlineCss} data-key={b.key} onclick={handleOutline}>
@@ -40,7 +45,7 @@
                 <div class="middle">
                     <div class="holder">
                         <div class="paper" style={paperStyle}>
-                            <div class="band header" style={headerStyle}>
+                            <div class="band header" style={headerStyle} onclick={handleEditHeader} title="Edit the header">
                                 <template for:each={headerCells} for:item="cell">
                                     <div key={cell.key} class="cell" style={cell.style}>
                                         <div class="inner html" style={headerInnerStyle} data-key={cell.key} lwc:dom="manual"></div>
@@ -58,7 +63,7 @@
                                                 <template lwc:if={b.breaks}>
                                                     <div class="break">New page</div>
                                                 </template>
-                                                <div class={b.css} data-key={b.key} data-index={b.index} onclick={handleSelect} ondragover={handleDragOver} ondrop={handleDrop}>
+                                                <div class={b.css} data-key={b.key} data-index={b.index} onclick={handleSelect} ondblclick={handleBlockDouble} ondragover={handleDragOver} ondrop={handleDrop}>
                                                     <div class="handle" draggable="true" data-key={b.key} ondragstart={handleDragStart} title="Drag to move">&#9776;</div>
                                                     <div class="tag">{b.name} · {b.type}</div>
                                                     <template lwc:if={b.isText}>
@@ -76,7 +81,7 @@
                                     </div>
                                 </div>
                             </div>
-                            <div class="band footer" style={footerStyle}>
+                            <div class="band footer" style={footerStyle} onclick={handleEditFooter} title="Edit the footer">
                                 <template for:each={footerCells} for:item="cell">
                                     <div key={cell.key} class="cell" style={cell.style}>
                                         <div class="inner">
@@ -109,6 +114,10 @@
                                 <template lwc:if={selectedBlockIsText}>
                                     <lightning-textarea label="Text (merge fields like {!Account.Name} work)" value={selectedBlock.text} onchange={handleBlockText}></lightning-textarea>
                                     <lightning-input type="checkbox" label="Start on a new page" checked={selectedBlock.newPage} onchange={handleNewPage}></lightning-input>
+                                </template>
+                                <template lwc:if={selectedBlockIsSection}>
+                                    <lightning-button class="edit slds-m-bottom_x-small" label="Edit section" icon-name="utility:edit" variant="brand" onclick={handleEditSection}></lightning-button>
+                                    <br />
                                 </template>
                                 <lightning-button label="Move up" onclick={handleMoveUp}></lightning-button>
                                 <lightning-button label="Move down" onclick={handleMoveDown} class="slds-m-left_xx-small"></lightning-button>

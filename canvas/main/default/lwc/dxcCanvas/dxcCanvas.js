@@ -5,8 +5,9 @@ import { LightningElement, wire } from 'lwc';
 import getTemplates from '@salesforce/apex/DxcCanvasController.getTemplates';
 import getCanvas from '@salesforce/apex/DxcCanvasController.getCanvas';
 import DxcCanvasPreview from 'c/dxcCanvasPreview';
+import DxcSectionEditor from 'c/dxcSectionEditor';
 import {
-    buildModel, moveBlock, addTextBlock, removeBlock, updateBlock, addPinned, updatePinned, removePinned, previewPayload,
+    buildModel, refreshSections, moveBlock, addTextBlock, removeBlock, updateBlock, addPinned, updatePinned, removePinned, previewPayload,
     startsNewPage, zoomFor, stepZoom, pinStyle, draggedTo
 } from './canvasModel';
 
@@ -220,6 +221,9 @@ export default class DxcCanvas extends LightningElement {
     get selectedPin() {
         return this.model && this.model.pinned.find(p => p.key === this.selectedKey);
     }
+    get selectedBlockIsSection() {
+        return !!this.selectedBlock && !!this.selectedBlock.sectionId;
+    }
     get selectedBlockIsText() {
         return this.selectedBlock && this.selectedBlock.type === 'Text';
     }
@@ -277,6 +281,66 @@ export default class DxcCanvas extends LightningElement {
     handleRemovePin() {
         this.model = removePinned(this.model, this.selectedKey);
         this.selectedKey = undefined;
+    }
+
+    // ----- editing a section in the existing section editors (a popup); the canvas follows what is saved -----
+    openEditor(options) {
+        return DxcSectionEditor.open({
+            size: 'full',
+            label: 'Section editor',
+            templateInfo: this.data.template,
+            whenChanged: () => this.reload(),
+            ...options
+        });
+    }
+    asSection(b) {
+        return { id: b.sectionId, type: b.type, name: b.name, sequence: b.sequence };
+    }
+    handleEditSection() {
+        return this.openEditor({ section: this.asSection(this.selectedBlock) });
+    }
+    handleBlockDouble(event) {
+        const block = this.model.blocks.find(b => b.key === event.currentTarget.dataset.key);
+        if (block && block.sectionId) {
+            this.selectedKey = block.key;
+            return this.openEditor({ section: this.asSection(block) });
+        }
+        return undefined;
+    }
+    handleEditHeader() {
+        return this.model.page.headerSection ? this.openEditor({ section: this.model.page.headerSection }) : undefined;
+    }
+    handleEditFooter() {
+        return this.model.page.footerSection ? this.openEditor({ section: this.model.page.footerSection }) : undefined;
+    }
+    get addSectionOptions() {
+        const options = [
+            { value: 'Context', label: 'Text section' },
+            { value: 'Clause', label: 'Clause' },
+            { value: 'Table', label: 'Table' },
+            { value: 'Related Objects', label: 'Related list' }
+        ];
+        if (!this.model.page.headerSection) {
+            options.push({ value: 'Header', label: 'Header' });
+        }
+        if (!this.model.page.footerSection) {
+            options.push({ value: 'Footer', label: 'Footer' });
+        }
+        return options;
+    }
+    handleAddSection(event) {
+        const position = Math.max(-1, ...this.data.sections.map(s => s.sequence)) + 1;
+        return this.openEditor({ newType: event.detail.value, position });
+    }
+    // The saved template again, with the arrangement made on the canvas kept.
+    async reload() {
+        try {
+            const data = await getCanvas({ templateId: this.templateId });
+            this.data = data;
+            this.model = refreshSections(this.model, data.sections, data.pageSetup);
+        } catch (e) {
+            this.error = reason(e);
+        }
     }
 
     // ----- drag to reorder flowing blocks -----
