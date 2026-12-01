@@ -4,6 +4,13 @@ Items the owner asked to keep on a list and look at later. Add new ones at the t
 
 ## Open
 
+### RL-5: Browser test of the PDF engine switch (raised 2026-11-25, parked by the owner 2026-12-01)
+
+- **What is missing:** the owner asked for a test from the browser in an org with the installed package: change the switch in Setup, run the Flow, open the PDF.
+- **Why it is not done:** the Claude in Chrome extension was refused on `*.salesforce-setup.com` (Setup) and `*.vf.force.com` (where the screen Flow runs); page text and screenshots could not be read. The Flow launch left no PDF and the reason could not be seen, so **the test Flow itself is unproven**.
+- **What was verified instead:** in package 0.23.0-5, switch off and on (changed through the Metadata API) with the real Flow action called from Apex: same sizes and page boxes, no fallback logged (`docs/architecture/pdf-engine-switch.md`).
+- **To resume:** allow the two domains in `chrome://extensions` (site access of Claude in Chrome), keep the Chrome window in front, then run `/flow/ZZ_Generate_PDF?recordId=<Account Id>&docName=<name>` in `dxtemplates-2gp-e-30d` (Flow source: `docs/tools/org-seed/zzpack`; its template Id is that org's). The switch was left **on** in that org. Scratch orgs expire 30 days after creation (this one on about 2026-12-25).
+
 ### RL-4: Which translations apply when the record has no language? (raised 2026-10-31, discuss at the end)
 
 - **Code:** `MergeFieldsClass.mergefieldsMethod` / `resolveLocale`. When the record has no language value the code ALWAYS uses the `en_US` translations (a leftover `if (locale != null) locale = 'en_US'` overrides the user's own language). The translation dialog opens in the user's own language, so a French user's translations are entered but never applied to the PDF unless the record has a language.
