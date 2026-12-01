@@ -62,7 +62,7 @@ All scripts are in `docs/experiments/` and can be re-run in the dev org. Environ
 
 ### 2.1b Spike results of 2026-11-10 (fonts, CSS, post-processing)
 
-Custom fonts via `@font-face` do not work on either engine (10 URL variants, nothing embedded). Only CSS 2.1 layout is honoured; `rgba()` and gradients drop the background, so the designer must emit only `#rrggbb` and table/float/absolute layout. **Apex can post-process a `toPdf` PDF** (incremental update: stamps, vector shapes, an image replaced by a vector form) in tens of ms. Details: `docs/experiments/pdf-spikes/README.md`. [Verified]
+**Corrected 2026-12-01: custom TrueType fonts work** on `Blob.toPdf` (also headless) and Visualforce when the font address ends in `?font.ttf`, the CSS family is the font's own name and the `-fs-` embed properties are set (spike 4). The earlier "not possible" finding was wrong. Only CSS 2.1 layout is honoured; `rgba()` and gradients drop the background, so the designer must emit only `#rrggbb` and table/float/absolute layout. **Apex can post-process a `toPdf` PDF** (incremental update: stamps, vector shapes, an image replaced by a vector form) in tens of ms. Details: `docs/experiments/pdf-spikes/README.md`. [Verified]
 
 ### 2.2 Headless charts are feasible without external JavaScript
 
@@ -149,7 +149,7 @@ Also needs the same raster path: **QR codes and barcodes** (a very common ask on
 
 ### 5.3 Fonts, headers and footers (pain 3)
 * The font picker shows only fonts that really render (14 standard + Arial Unicode MS), with a one-line explanation, instead of letting the
-  user pick Calibri and silently getting Helvetica. Custom fonts are not supported (no external renderer).
+  user pick Calibri and silently getting Helvetica. Custom TrueType fonts are possible (spike 4, 2026-12-01), no external renderer needed: add them to the Asset Library and list them in the picker.
 * Header and footer become **bands**: any block content (long image, text plus icons, merge fields) in a running element of any height,
   with optional left/centre/right layout inside. The margin-box mechanism (verified) supports this; the three fixed cells become a layout
   inside the band.

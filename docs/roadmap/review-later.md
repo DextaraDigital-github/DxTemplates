@@ -4,6 +4,11 @@ Items the owner asked to keep on a list and look at later. Add new ones at the t
 
 ## Open
 
+### RL-6: Features left out of the first canvas version (raised 2026-12-01, low priority)
+
+- e-signature; placing fields on an uploaded PDF; AI that builds a template from a PDF; Word or Excel output.
+- Decision (owner): out for now, kept as an open item. See `canvas-requirements.md`.
+
 ### RL-5: Browser test of the PDF engine switch (raised 2026-11-25, parked by the owner 2026-12-01)
 
 - **What is missing:** the owner asked for a test from the browser in an org with the installed package: change the switch in Setup, run the Flow, open the PDF.

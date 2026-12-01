@@ -1,0 +1,10 @@
+<!-- SPIKE 4 (test org only): custom font through the Visualforce PDF engine, with the two conditions found: URL ends with ?font.ttf and the CSS family is the font's own name. -->
+<apex:page applyHtmlTag="false" showHeader="false" renderAs="pdf" standardStylesheets="false">
+<head><style>
+@page { size: A4; margin: 40px; }
+@font-face { font-family: "Liberation Sans"; src: url("{!URLFOR($Resource.ZZSpikeFont)}?font.ttf"); -fs-pdf-font-embed: embed; -fs-pdf-font-encoding: Identity-H; }
+@font-face { font-family: "Liberation Sans"; font-weight: bold; src: url("{!URLFOR($Resource.ZZSpikeFontBold)}?font.ttf"); -fs-pdf-font-embed: embed; -fs-pdf-font-encoding: Identity-H; }
+p.zz { font-family: "Liberation Sans"; font-size: 22px; }
+</style></head>
+<body><p class="zz">Custom font: The quick brown fox 0123456789</p><p class="zz"><b>Bold custom font 0123456789</b></p></body>
+</apex:page>

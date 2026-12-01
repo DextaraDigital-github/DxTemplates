@@ -4,14 +4,31 @@ Three proofs of concept on what `Blob.toPdf` can and cannot do **inside Salesfor
 `docs/roadmap/product-vision-and-architecture.md`, section 11). Dev org only; nothing here is part of the package.
 
 ## Spike 1: custom fonts with `@font-face` (`spike1_fontface.apex`, `spike1b_fontface.apex`, `zzFontSpike.page`)
-**Result: not possible, on either engine.** The font (Liberation Sans Regular, SIL OFL, 139 KB) was offered as a Salesforce File (relative
+**Result of spike 1 was WRONG as a general conclusion, see spike 4: custom fonts DO work.** Spike 1 failed because of the URL ending and the family name.
+Spike 1 itself: The font (Liberation Sans Regular, SIL OFL, 139 KB) was offered as a Salesforce File (relative
 `/sfc/servlet.shepherd/version/download/<id>`), as a static resource (`/resource/ZZSpikeFont`, also with the timestamp path and quoted), as an
 Attachment (`/servlet/servlet.FileDownload?file=<id>`), with and without `-fs-pdf-font-embed: embed; -fs-pdf-font-encoding: Identity-H`, with `format("truetype")`,
 and through the **Visualforce PDF engine** (`$Resource` URL) for comparison. 10 variants: no crash, but **no font is embedded** (PDF stays 1,021 bytes
 like the control; no `/FontFile`; the text falls back to the default font). Earlier result for `data:` and https URLs: the engine crashes
-("Error accessing PDF resource"). So brand fonts cannot be used through `@font-face`.
+("Error accessing PDF resource"). The conclusion "brand fonts cannot be used" drawn here on 2026-11-10 was wrong.
 Side findings: the engine does not know the CSS name "Helvetica" (it fell back to Times; "Courier", "Arial" and the generic families are known);
 a `<style>` placed inside `<body>` is printed as text, put styles in `<head>`.
+
+## Spike 4: custom TrueType fonts work (2026-12-01, `spike4_font_suffix.apex` to `spike4d_font_headless.apex`, `zzFontSpikeVf.page`)
+Lead: the open-source package [Portwood](https://github.com/Portwood-Global-Solutions/Portwood) (Apache-2.0) serves font **Files** to `Blob.toPdf` with `?font.ttf` added to the address. No code was copied.
+Tested with Liberation Sans (SIL OFL) in a scratch org with the package installed. **All of these are needed:**
+1. the font address **ends in a font file name**: add `?font.ttf` (without it nothing is embedded);
+2. the CSS `font-family` is the **font's own internal family name** ("Liberation Sans"); an invented alias ("ZZFont") embeds nothing;
+3. `-fs-pdf-font-embed: embed; -fs-pdf-font-encoding: Identity-H;` in `@font-face` (without them the PDF only **names** the font, the program is not embedded);
+4. one `@font-face` per face (regular and bold tested; italic not).
+
+**Verified:** a Salesforce File (`/sfc/servlet.shepherd/version/download/<id>?font.ttf`) and a static resource (`/resource/<name>?font.ttf`, with or without the timestamp); `Blob.toPdf` directly, in a
+**Queueable** (headless) and the **Visualforce** engine; subset embedded (`ABCDEF+LiberationSans`); Greek, Cyrillic and accented text survive.
+**Not tested:** italic faces, large (for example CJK) fonts and their limits, rendering by the **managed package** code with a font stored in the subscriber org, OpenType/CFF fonts (Portwood rejects them).
+A product feature also needs: reading the family name from the uploaded file, and the customer's right to embed the font (the font file's licence).
+
+## Spike 5: table headings on following pages (`spike5_table_heading.apex`)
+A long table does **not** repeat its heading row today (3 pages: heading on page 1 only). With `table { -fs-table-paginate: paginate; }` every page has it.
 
 ## Spike 2: which CSS is honoured (`spike2_css.apex`, `analyze_css.mjs`)
 One A4 page per feature, drawing operations read with pdf.js and compared with a control page.
