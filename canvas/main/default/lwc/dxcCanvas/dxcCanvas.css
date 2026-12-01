@@ -1,0 +1,74 @@
+/* ----- the screen around the page ----- */
+:host { display: block; }
+.shell { display: flex; flex-direction: column; min-height: 280px; background: #f3f3f3; }
+/* above the Lightning header, below popups (9000 and up) */
+.shell.full { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 7000; padding: 8px; }
+.bar { display: flex; align-items: center; gap: 0.75rem; background: #fff; border: 1px solid #d8dde6; border-radius: 4px; padding: 4px 8px; }
+.pick { width: 22rem; max-width: 40%; }
+.zoom { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+.percent { min-width: 3rem; text-align: center; }
+.designer { flex: 1; min-height: 0; display: grid; grid-template-columns: 160px minmax(0, 1fr) 260px; grid-template-rows: minmax(0, 1fr); gap: 8px; margin-top: 8px; }
+.left, .right { background: #fff; border: 1px solid #d8dde6; border-radius: 4px; padding: 6px; overflow: auto; }
+.heading { font-weight: 700; margin: 6px 0; }
+.add { display: block; margin-bottom: 4px; }
+.type { font-size: 10px; color: #706e6b; border: 1px solid #d8dde6; border-radius: 3px; padding: 0 3px; }
+.item { cursor: pointer; border: 1px solid transparent; border-radius: 3px; padding: 1px 2px; }
+.item.selected { border-color: #0176d3; background: #f5faff; }
+.middle { overflow: auto; min-width: 0; }
+.tabs { display: flex; gap: 4px; }
+.xy { display: flex; gap: 6px; }
+dt { font-weight: 700; margin-top: 6px; }
+
+/* ----- the page: A4 at true size in CSS pixels, so that lines break where the PDF breaks them. It is zoomed to fit by the component. ----- */
+.paper { width: 794px; min-height: 1123px; margin: 8px auto; background: #fff; box-shadow: 0 0 6px rgba(0, 0, 0, 0.25); display: flex; flex-direction: column;
+    font-family: "Times New Roman", Times, serif; font-size: 16px; line-height: normal; letter-spacing: normal; color: #000; text-align: left; }
+.paper * { box-sizing: content-box; }
+.band { display: flex; align-items: center; overflow: hidden; flex: none; }
+.cell { flex: 1 1 0; min-width: 0; }
+.sheet { flex: 1; }
+/* the body margin (8px) and the content box padding (20px, 30px) of renderAsPdfLWC */
+.content { padding: 28px 38px; }
+.flow { position: relative; }
+.footer .inner { position: relative; height: 70px; overflow: hidden; }
+.number { position: absolute; right: 20px; top: 10px; font-size: 11px; color: #999; }
+
+/* The PDF engine's default styles, replacing the Lightning ones that would otherwise apply to the template's HTML. */
+.html p { margin: 0; }
+.html h1 { font-size: 2em; font-weight: bold; margin: 0.67em 0; line-height: normal; }
+.html h2 { font-size: 1.5em; font-weight: bold; margin: 0.83em 0; line-height: normal; }
+.html h3 { font-size: 1.17em; font-weight: bold; margin: 1em 0; line-height: normal; }
+.html h4 { font-size: 1em; font-weight: bold; margin: 1.33em 0; line-height: normal; }
+.html h5 { font-size: 0.83em; font-weight: bold; margin: 1.67em 0; line-height: normal; }
+.html h6 { font-size: 0.67em; font-weight: bold; margin: 2.33em 0; line-height: normal; }
+.html ul { list-style: disc outside; margin: 1em 0; padding-left: 40px; }
+.html ol { list-style: decimal outside; margin: 1em 0; padding-left: 40px; }
+.html ul ul, .html ol ul { list-style-type: circle; margin: 0; }
+.html ul ol, .html ol ol { margin: 0; }
+.html li { display: list-item; margin: 0; }
+.html b, .html strong { font-weight: bold; }
+.html i, .html em { font-style: italic; }
+.html a { color: #0000ee; text-decoration: underline; }
+.html blockquote { margin: 1em 40px; }
+.html hr { height: 0; margin: 0.5em auto; border: 1px inset #888; }
+.html img { max-width: none; }
+.html table { border-collapse: separate; border-spacing: 2px; width: auto; }
+.html th { font-weight: bold; text-align: center; padding: 1px; }
+.html td { padding: 1px; }
+/* tables in the body: the .dxqt rules of rte_tbl1.css */
+.flow .html table { width: 100%; border-collapse: collapse; border: 1px solid #ddd; font-size: 9px; }
+.flow .html th, .flow .html td { border: 1px solid #ddd; padding: 5px 3px; font-size: 9px; }
+.flow .html th { background: #efefef; line-height: 1.2rem; }
+.flow .html td { background: #f8f8f8; }
+.text p { margin: 0; white-space: pre-line; }
+
+/* ----- editing marks. They take no space (outlines, and things placed outside the flow), so they do not move the content. ----- */
+.block { position: relative; cursor: pointer; outline: 1px dashed transparent; outline-offset: 2px; }
+.block:hover { outline-color: #7f9fc8; }
+.block.selected { outline: 2px solid #0176d3; }
+.handle { position: absolute; top: 0; right: 100%; width: 22px; padding-right: 6px; text-align: right; font: 15px sans-serif; color: #706e6b; cursor: grab; user-select: none; opacity: 0; }
+.block:hover .handle, .block.selected .handle { opacity: 1; }
+.tag { display: none; position: absolute; right: 0; bottom: 100%; margin-bottom: 2px; padding: 1px 6px; font: 11px sans-serif; color: #fff; background: #0176d3; white-space: nowrap; z-index: 3; }
+.block.selected .tag { display: block; }
+.break { margin: 14px 0; border-top: 2px dashed #9050e9; text-align: center; font: 11px sans-serif; color: #9050e9; }
+.pin { position: absolute; z-index: 2; cursor: move; outline: 1px dashed #9050e9; background: rgba(144, 80, 233, 0.08); white-space: pre-line; user-select: none; }
+.pin.selected { outline: 2px solid #9050e9; }

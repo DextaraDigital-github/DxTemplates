@@ -1,0 +1,205 @@
+// Layout model of the canvas proof of concept, free of LWC and DOM so it can be unit tested.
+//   blocks  content that FLOWS down the page (existing template sections, or new text), in print order
+//   pinned  items placed freely, in millimetres from the top left of the page body, attached to the first page, every page, or one block
+// Every function returns a new model; the one given is not changed.
+
+export const PAGE = { widthMm: 190, heightMm: 250 }; // the printable body of the A4 page (inside margins, header and footer), used to keep pinned items on the page
+export const ATTACH = ['first', 'every', 'section'];
+
+// The canvas draws the A4 page at its true size in CSS pixels (96 per inch, as the PDF engine counts them) and is then zoomed to fit the screen,
+// so text breaks into lines as it does in the PDF.
+export const MM_PX = 96 / 25.4;
+export const PAGE_PX = { width: 794, height: 1123 };
+// renderAsPdfLWC starts its text below and right of the page area: the body's default margin (8px) plus the content box padding (20px, 30px).
+export const INSET_PX = { top: 28, side: 38 };
+const ZOOM = { min: 0.3, max: 1.5, room: 24 };
+const CELL_NAMES = ['left', 'center', 'right']; // the product's names for the header and footer cells; with two cells the second is "center"
+
+let nextKey = 0;
+const newKey = prefix => `${prefix}-${++nextKey}`;
+
+const parseJson = text => {
+    try {
+        return JSON.parse(text) || {};
+    } catch (e) {
+        return {};
+    }
+};
+
+// "div.header_left { padding: 0; }" -> "padding: 0;"
+const declarations = rule => {
+    const text = String(rule || '');
+    const open = text.indexOf('{');
+    const close = text.lastIndexOf('}');
+    return open < 0 || close < open ? '' : text.slice(open + 1, close).trim();
+};
+
+// Header and footer sections store {"sectionsCount": "3", "sectionsContent": [{ value, indexvar }]}. The cells are indexvar 0..count-1;
+// a header with its own first page also has "sectionsFirstCount", with those cells from indexvar 3.
+function bandCells(content, styles, band) {
+    const parsed = parseJson(content);
+    const first = band === 'header' && Number(parsed.sectionsFirstCount) > 0;
+    const count = Math.min(Number(first ? parsed.sectionsFirstCount : parsed.sectionsCount) || 0, CELL_NAMES.length);
+    const values = Array.isArray(parsed.sectionsContent) ? parsed.sectionsContent : [];
+    return CELL_NAMES.slice(0, count).map((name, i) => {
+        const cell = values.find(c => c.indexvar === (first ? 3 : 0) + i);
+        return {
+            key: `${band}-${i}`,
+            html: (cell && cell.value) || '',
+            style: declarations(styles[`${first ? 'first_' : ''}${band}_${name}`]),
+            pageNumber: band === 'footer' && !!parsed.displaypagesequence && i === count - 1
+        };
+    });
+}
+
+// Page 1 as the PDF prints it: its margins, and the header and footer cells with the template's own styles.
+// setupJson comes from the server (page margins, first page header height, header and footer style rules).
+export function pageSetup(setupJson, headerContent, footerContent) {
+    const setup = parseJson(setupJson);
+    const margins = setup.margins || {};
+    const styles = setup.styles || {};
+    const hasHeader = headerContent !== null && headerContent !== undefined;
+    return {
+        top: hasHeader ? setup.firstHeaderHeight || '100px' : '0px',
+        bottom: margins['margin-bottom'] || '80px',
+        left: margins['margin-left'] || '0px',
+        right: margins['margin-right'] || '0px',
+        header: hasHeader ? bandCells(headerContent, styles, 'header') : [],
+        footer: footerContent ? bandCells(footerContent, styles, 'footer') : []
+    };
+}
+
+// Whether the PDF starts this block on a new page. New text and related lists follow their New Page tick; other sections carry the page break
+// inside their saved content.
+export function startsNewPage(block) {
+    if (block.newPage && (block.type === 'Text' || block.type === 'Related Objects')) {
+        return true;
+    }
+    return /page-break-before\s*:\s*always/i.test(block.html || '');
+}
+
+const limit = (value, min, max) => Math.max(min, Math.min(value, max));
+
+export function zoomFor(mode, availableWidth) {
+    if (mode !== 'fit') {
+        return mode;
+    }
+    if (!availableWidth) {
+        return 1;
+    }
+    return limit(Math.floor(((availableWidth - ZOOM.room) / PAGE_PX.width) * 100) / 100, ZOOM.min, ZOOM.max);
+}
+
+export function stepZoom(current, by) {
+    return limit(Math.round((current + by) * 10) / 10, ZOOM.min, ZOOM.max);
+}
+
+// CSS position of a pinned item inside the text area. An item on every page is measured from the top of the page body, which on page 1 is
+// above the start of the text.
+export function pinStyle(pin) {
+    const top = Math.round(pin.yMm * MM_PX) - (pin.attach === 'every' ? INSET_PX.top : 0);
+    return `left:${Math.round(pin.xMm * MM_PX)}px; top:${top}px; width:${Math.round(pin.widthMm * MM_PX)}px;`;
+}
+
+// New millimetre position after the mouse moved dxPx, dyPx on a canvas shown at this zoom.
+export function draggedTo(start, dxPx, dyPx, zoom) {
+    return { xMm: start.xMm + dxPx / (MM_PX * zoom), yMm: start.yMm + dyPx / (MM_PX * zoom) };
+}
+
+const escapeHtml = text => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+// A related list is filled when the document is made: the canvas shows its saved column headings and one row saying so.
+function relatedListHtml(section) {
+    const note = `<em>Rows of "${escapeHtml(section.name)}" are filled from the chosen record in the preview.</em>`;
+    const headings = String(section.content || '').trim();
+    return headings.startsWith('<') ? `<table class="tableMainClass">${headings}<tr><td colspan="50">${note}</td></tr></table>` : `<p>${note}</p>`;
+}
+
+export function buildModel(sections, setupJson) {
+    const ordered = [...sections].sort((a, b) => a.sequence - b.sequence);
+    const of = type => ordered.find(s => s.type === type);
+    const header = of('Header');
+    const footer = of('Footer');
+    return {
+        page: pageSetup(setupJson, header ? header.content || '' : null, footer ? footer.content : null),
+        blocks: ordered
+            .filter(s => s.type !== 'Header' && s.type !== 'Footer')
+            .map(s => ({
+                key: newKey('b'),
+                sectionId: s.id,
+                name: s.name,
+                type: s.type,
+                newPage: !!s.newPage,
+                text: null,
+                html: s.type === 'Related Objects' ? relatedListHtml(s) : s.content || ''
+            })),
+        pinned: []
+    };
+}
+
+export function moveBlock(model, key, toIndex) {
+    const from = model.blocks.findIndex(b => b.key === key);
+    if (from < 0) {
+        return model;
+    }
+    const blocks = [...model.blocks];
+    const [moved] = blocks.splice(from, 1);
+    blocks.splice(Math.max(0, Math.min(toIndex, blocks.length)), 0, moved);
+    return { ...model, blocks };
+}
+
+export function addTextBlock(model, afterKey) {
+    const block = { key: newKey('b'), sectionId: null, name: 'New text', type: 'Text', newPage: false, text: 'Type here', html: '' };
+    const at = model.blocks.findIndex(b => b.key === afterKey);
+    const blocks = [...model.blocks];
+    blocks.splice(at < 0 ? blocks.length : at + 1, 0, block);
+    return { ...model, blocks };
+}
+
+export function updateBlock(model, key, changes) {
+    return { ...model, blocks: model.blocks.map(b => (b.key === key ? { ...b, ...changes } : b)) };
+}
+
+export function removeBlock(model, key) {
+    return {
+        ...model,
+        blocks: model.blocks.filter(b => b.key !== key),
+        pinned: model.pinned.filter(p => !(p.attach === 'section' && p.blockKey === key))
+    };
+}
+
+export function addPinned(model) {
+    const item = { key: newKey('p'), text: 'Pinned text', xMm: 130, yMm: 5, widthMm: 50, attach: 'first', blockKey: null };
+    return { ...model, pinned: [...model.pinned, item] };
+}
+
+export function updatePinned(model, key, changes) {
+    return {
+        ...model,
+        pinned: model.pinned.map(p => {
+            if (p.key !== key) {
+                return p;
+            }
+            const next = { ...p, ...changes };
+            if (!ATTACH.includes(next.attach)) {
+                next.attach = p.attach;
+            }
+            next.widthMm = limit(Number(next.widthMm) || p.widthMm, 10, PAGE.widthMm);
+            next.xMm = limit(Math.round(Number(next.xMm) || 0), 0, PAGE.widthMm - next.widthMm);
+            next.yMm = limit(Math.round(Number(next.yMm) || 0), 0, PAGE.heightMm - 5);
+            return next;
+        })
+    };
+}
+
+export function removePinned(model, key) {
+    return { ...model, pinned: model.pinned.filter(p => p.key !== key) };
+}
+
+// What the server needs to print the canvas: section ids in canvas order, the text of new blocks, and the pinned items.
+export function previewPayload(model) {
+    return {
+        blocks: model.blocks.map(b => ({ key: b.key, sectionId: b.sectionId, text: b.text, newPage: b.newPage })),
+        pinned: model.pinned
+    };
+}

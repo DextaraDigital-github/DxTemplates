@@ -1,0 +1,29 @@
+<template>
+    <lightning-modal-header label="PDF preview"></lightning-modal-header>
+    <lightning-modal-body>
+        <div class="pick">
+            <lightning-record-picker class="record" label="Record for the preview" object-api-name={objectApiName} value={chosenId} onchange={handleRecord}></lightning-record-picker>
+            <lightning-button label="Show the real PDF" variant="brand" onclick={make} disabled={makeDisabled}></lightning-button>
+            <template lwc:if={url}>
+                <span class="note">{note} · <a href={url} target="_blank" rel="noopener">Open in a new tab</a></span>
+            </template>
+        </div>
+        <template lwc:if={error}>
+            <div class="slds-notify slds-notify_alert slds-alert_error" role="alert">{error}</div>
+        </template>
+        <div class="stage">
+            <template lwc:if={busy}>
+                <lightning-spinner alternative-text="Making the PDF"></lightning-spinner>
+            </template>
+            <template lwc:if={url}>
+                <iframe class="pdf" src={url} title="PDF preview"></iframe>
+            </template>
+            <template lwc:elseif={makeDisabled}>
+                <p class="slds-p-around_medium slds-text-color_weak">Choose a record to see the document as it will be generated.</p>
+            </template>
+        </div>
+    </lightning-modal-body>
+    <lightning-modal-footer>
+        <lightning-button class="close" label="Close" onclick={handleClose}></lightning-button>
+    </lightning-modal-footer>
+</template>

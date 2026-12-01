@@ -1,0 +1,157 @@
+<template>
+    <div class={shellClass} style={shellStyle}>
+        <div class="bar">
+            <lightning-combobox class="pick" label="Template" variant="label-hidden" placeholder="Choose a template" value={templateId} options={templateOptions} onchange={handleTemplate}></lightning-combobox>
+            <span class="slds-badge">Proof of concept: changes are not saved to the template</span>
+            <template lwc:if={model}>
+                <div class="zoom">
+                    <lightning-button-icon icon-name="utility:dash" alternative-text="Zoom out" data-step="-0.1" onclick={handleZoomStep}></lightning-button-icon>
+                    <span class="percent">{zoomLabel}</span>
+                    <lightning-button-icon icon-name="utility:add" alternative-text="Zoom in" data-step="0.1" onclick={handleZoomStep}></lightning-button-icon>
+                    <lightning-button label="Fit width" onclick={handleZoomFit}></lightning-button>
+                    <lightning-button label={fullScreenLabel} icon-name={fullScreenIcon} onclick={handleFullScreen}></lightning-button>
+                    <lightning-button class="preview" label="Preview PDF" icon-name="utility:preview" variant="brand" onclick={handlePreview}></lightning-button>
+                </div>
+            </template>
+        </div>
+        <template lwc:if={error}>
+            <div class="slds-notify slds-notify_alert slds-alert_error" role="alert">{error}</div>
+        </template>
+        <template lwc:if={busy}>
+            <lightning-spinner alternative-text="Working" size="small"></lightning-spinner>
+        </template>
+
+        <template lwc:if={model}>
+            <div class="designer">
+                <!-- left: add and outline -->
+                <div class="left">
+                    <div class="heading">Add</div>
+                    <lightning-button label="Text block" icon-name="utility:text" onclick={handleAddText} class="add"></lightning-button>
+                    <lightning-button label="Pinned item" icon-name="utility:pin" onclick={handleAddPin} class="add"></lightning-button>
+                    <div class="heading">Outline</div>
+                    <template for:each={blocks} for:item="b">
+                        <div key={b.key} class={b.outlineCss} data-key={b.key} onclick={handleOutline}>
+                            <span class="type">{b.type}</span> {b.name}
+                        </div>
+                    </template>
+                </div>
+
+                <!-- middle: page 1 at its true size, zoomed to fit -->
+                <div class="middle">
+                    <div class="holder">
+                        <div class="paper" style={paperStyle}>
+                            <div class="band header" style={headerStyle}>
+                                <template for:each={headerCells} for:item="cell">
+                                    <div key={cell.key} class="cell" style={cell.style}>
+                                        <div class="inner html" style={headerInnerStyle} data-key={cell.key} lwc:dom="manual"></div>
+                                    </div>
+                                </template>
+                            </div>
+                            <div class="sheet" style={sheetStyle}>
+                                <div class="content">
+                                    <div class="flow">
+                                        <template for:each={pagePins} for:item="p">
+                                            <div key={p.key} class={p.css} style={p.style} data-key={p.key} onmousedown={handlePinDown} onclick={handleSelect} title={p.label}>{p.text}</div>
+                                        </template>
+                                        <template for:each={blocks} for:item="b">
+                                            <div key={b.key} class="slot">
+                                                <template lwc:if={b.breaks}>
+                                                    <div class="break">New page</div>
+                                                </template>
+                                                <div class={b.css} data-key={b.key} data-index={b.index} onclick={handleSelect} ondragover={handleDragOver} ondrop={handleDrop}>
+                                                    <div class="handle" draggable="true" data-key={b.key} ondragstart={handleDragStart} title="Drag to move">&#9776;</div>
+                                                    <div class="tag">{b.name} · {b.type}</div>
+                                                    <template lwc:if={b.isText}>
+                                                        <div class="text"><p>{b.text}</p></div>
+                                                    </template>
+                                                    <template lwc:else>
+                                                        <div class="html" data-key={b.key} lwc:dom="manual"></div>
+                                                    </template>
+                                                    <template for:each={b.pins} for:item="p">
+                                                        <div key={p.key} class={p.css} style={p.style} data-key={p.key} onmousedown={handlePinDown} onclick={handleSelect} title={p.label}>{p.text}</div>
+                                                    </template>
+                                                </div>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="band footer" style={footerStyle}>
+                                <template for:each={footerCells} for:item="cell">
+                                    <div key={cell.key} class="cell" style={cell.style}>
+                                        <div class="inner">
+                                            <div class="html" data-key={cell.key} lwc:dom="manual"></div>
+                                            <template lwc:if={cell.pageNumber}>
+                                                <div class="number">Page 1 of …</div>
+                                            </template>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- right: properties and preview -->
+                <div class="right">
+                    <div class="tabs">
+                        <lightning-button label="Selected" data-panel="item" variant={itemVariant} onclick={handlePanel}></lightning-button>
+                        <lightning-button label="Template" data-panel="template" variant={templateVariant} onclick={handlePanel}></lightning-button>
+                    </div>
+
+                    <template lwc:if={showItem}>
+                        <template lwc:if={nothingSelected}>
+                            <p class="slds-p-around_small">Click a block or a pinned item on the page.</p>
+                        </template>
+                        <template lwc:if={selectedBlock}>
+                            <div class="slds-p-around_x-small">
+                                <div class="heading">{selectedBlock.name} ({selectedBlock.type})</div>
+                                <template lwc:if={selectedBlockIsText}>
+                                    <lightning-textarea label="Text (merge fields like {!Account.Name} work)" value={selectedBlock.text} onchange={handleBlockText}></lightning-textarea>
+                                    <lightning-input type="checkbox" label="Start on a new page" checked={selectedBlock.newPage} onchange={handleNewPage}></lightning-input>
+                                </template>
+                                <lightning-button label="Move up" onclick={handleMoveUp}></lightning-button>
+                                <lightning-button label="Move down" onclick={handleMoveDown} class="slds-m-left_xx-small"></lightning-button>
+                                <lightning-button label="Leave out of preview" variant="destructive-text" onclick={handleRemoveBlock}></lightning-button>
+                            </div>
+                        </template>
+                        <template lwc:if={selectedPin}>
+                            <div class="slds-p-around_x-small">
+                                <div class="heading">Pinned item</div>
+                                <lightning-textarea label="Text" value={selectedPin.text} data-field="text" onchange={handlePinChange}></lightning-textarea>
+                                <lightning-combobox label="Pinned to" value={selectedPin.attach} options={attachOptions} data-field="attach" onchange={handlePinChange}></lightning-combobox>
+                                <template lwc:if={pinToBlock}>
+                                    <lightning-combobox label="Block" value={selectedPin.blockKey} options={blockOptions} data-field="blockKey" onchange={handlePinChange}></lightning-combobox>
+                                </template>
+                                <div class="xy">
+                                    <lightning-input type="number" label="From left (mm)" value={selectedPin.xMm} data-field="xMm" onchange={handlePinChange}></lightning-input>
+                                    <lightning-input type="number" label="From top (mm)" value={selectedPin.yMm} data-field="yMm" onchange={handlePinChange}></lightning-input>
+                                    <lightning-input type="number" label="Width (mm)" value={selectedPin.widthMm} data-field="widthMm" onchange={handlePinChange}></lightning-input>
+                                </div>
+                                <lightning-button label="Remove" variant="destructive-text" onclick={handleRemovePin}></lightning-button>
+                            </div>
+                        </template>
+                    </template>
+
+                    <template lwc:if={showTemplate}>
+                        <div class="slds-p-around_x-small">
+                            <dl>
+                                <dt>Name</dt><dd>{data.template.name}</dd>
+                                <dt>Related to</dt><dd>{data.template.relatedTo}</dd>
+                                <dt>Description</dt><dd>{data.template.description}</dd>
+                                <dt>Status</dt><dd>{statusText}</dd>
+                                <dt>Class or Flow</dt><dd>{processText}</dd>
+                                <dt>Watermark</dt><dd>{watermarkText}</dd>
+                                <dt>Versions</dt>
+                                <template for:each={versions} for:item="v">
+                                    <dd key={v.id}>{v.label}</dd>
+                                </template>
+                            </dl>
+                            <p class="slds-text-color_weak">Editing these, cloning and activating are still done in the current designer. They come to the canvas in later steps.</p>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </template>
+    </div>
+</template>

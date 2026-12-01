@@ -1,0 +1,87 @@
+// The popup that shows the REAL PDF of the canvas layout for a chosen record.
+import { createElement } from 'lwc';
+import DxcCanvasPreview from 'c/dxcCanvasPreview';
+import createPreview from '@salesforce/apex/DxcCanvasController.createPreview';
+import renderPreview from '@salesforce/apex/DxcCanvasController.renderPreview';
+
+jest.mock('@salesforce/apex/DxcCanvasController.createPreview', () => ({ default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/DxcCanvasController.renderPreview', () => ({ default: jest.fn() }), { virtual: true });
+
+// lets the pending server answers and the following re-render happen
+// eslint-disable-next-line @lwc/lwc/no-async-operation
+const flush = () => new Promise(resolve => setTimeout(resolve, 0));
+
+function open(properties) {
+    const element = createElement('c-dxc-canvas-preview', { is: DxcCanvasPreview });
+    Object.assign(element, { templateId: 'T1', objectApiName: 'Account', payloadJson: '{"blocks":[],"pinned":[]}' }, properties);
+    document.body.appendChild(element);
+    return element;
+}
+const find = (element, selector) => element.shadowRoot.querySelector(selector);
+const pick = (element, recordId) => find(element, 'lightning-record-picker').dispatchEvent(new CustomEvent('change', { detail: { recordId } }));
+
+describe('c-dxc-canvas-preview', () => {
+    beforeEach(() => {
+        createPreview.mockResolvedValue('DOC1');
+        renderPreview.mockResolvedValue(btoa('%PDF-1.4 test'));
+        URL.createObjectURL = jest.fn(() => 'blob:preview');
+        URL.revokeObjectURL = jest.fn();
+    });
+    afterEach(() => {
+        while (document.body.firstChild) {
+            document.body.removeChild(document.body.firstChild);
+        }
+        jest.clearAllMocks();
+    });
+
+    it('shows the PDF at once for the record used last time', async () => {
+        const element = open({ recordId: 'A1' });
+        await flush();
+        await flush();
+        expect(createPreview).toHaveBeenCalledWith({ templateId: 'T1', recordId: 'A1', payloadJson: '{"blocks":[],"pinned":[]}' });
+        expect(renderPreview).toHaveBeenCalledWith({ documentId: 'DOC1' });
+        expect(find(element, 'iframe').src).toBe('blob:preview');
+        expect(find(element, 'a').getAttribute('href')).toBe('blob:preview');
+    });
+
+    // an event sent from the popup is refused in the browser ("parameter 1 is not of type Event"), so the canvas passes a function
+    it('waits for a record, then makes the PDF and tells the canvas which record was chosen', async () => {
+        const chosen = jest.fn();
+        const element = open({ whenRecordChosen: chosen });
+        await flush();
+        expect(createPreview).not.toHaveBeenCalled();
+        expect(find(element, 'iframe')).toBeNull();
+
+        pick(element, 'A2');
+        await flush();
+        await flush();
+        expect(chosen).toHaveBeenCalledWith('A2');
+        expect(createPreview).toHaveBeenCalledTimes(1);
+        expect(find(element, 'iframe')).not.toBeNull();
+    });
+
+    it('shows why a PDF could not be made, and drops the PDF of the record before', async () => {
+        const element = open({ recordId: 'A1' });
+        await flush();
+        await flush();
+        createPreview.mockRejectedValue({ body: { message: 'Choose a Account record' } });
+        pick(element, 'C1');
+        await flush();
+        await flush();
+        expect(element.shadowRoot.textContent).toContain('Choose a Account record');
+        expect(find(element, 'iframe')).toBeNull();
+        expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:preview');
+    });
+
+    it('closes from its button and frees the PDF when it goes away', async () => {
+        const element = open({ recordId: 'A1' });
+        const closed = jest.fn();
+        element.addEventListener('modalclose', closed);
+        await flush();
+        await flush();
+        find(element, 'lightning-button.close').click();
+        expect(closed).toHaveBeenCalled();
+        document.body.removeChild(element);
+        expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:preview');
+    });
+});

@@ -1,0 +1,369 @@
+// PROOF OF CONCEPT: the canvas designer in LWC (folder canvas/, never packaged). Page 1 drawn as the PDF prints it (header, flowing sections, new
+// text blocks and freely pinned items), the template's properties and versions, and a popup with the REAL PDF (dxcCanvasPreview). It only reads
+// templates; nothing in the template is saved by this screen yet.
+import { LightningElement, wire } from 'lwc';
+import getTemplates from '@salesforce/apex/DxcCanvasController.getTemplates';
+import getCanvas from '@salesforce/apex/DxcCanvasController.getCanvas';
+import DxcCanvasPreview from 'c/dxcCanvasPreview';
+import {
+    buildModel, moveBlock, addTextBlock, removeBlock, updateBlock, addPinned, updatePinned, removePinned, previewPayload,
+    startsNewPage, zoomFor, stepZoom, pinStyle, draggedTo
+} from './canvasModel';
+
+const ATTACH_LABELS = { first: 'First page', every: 'Every page', section: 'With a block' };
+const BELOW_SCREEN_PX = 52; // room kept under the screen for the Lightning utility bar
+
+const reason = error => (error && error.body && error.body.message) || (error && error.message) || String(error);
+
+export default class DxcCanvas extends LightningElement {
+    templates = [];
+    templateId;
+    data;
+    model;
+    selectedKey;
+    recordId; // the record of the last preview
+    error;
+    busy = false;
+    panel = 'item';
+    zoomMode = 'fit';
+    middleWidth = 0;
+    height;
+    fullScreen = false;
+    written = new WeakMap(); // element -> the HTML put into it
+
+    @wire(getTemplates)
+    wiredTemplates({ data, error }) {
+        if (data) {
+            this.templates = data;
+        } else if (error) {
+            this.error = reason(error);
+        }
+    }
+
+    connectedCallback() {
+        this.onResize = () => this.measure();
+        window.addEventListener('resize', this.onResize);
+    }
+    disconnectedCallback() {
+        window.removeEventListener('resize', this.onResize);
+        if (this.observer) {
+            this.observer.disconnect();
+        }
+        this.stopDragging();
+    }
+
+    get templateOptions() {
+        return this.templates.map(t => ({ value: t.id, label: `${t.name} (v${t.versionNumber || 1}) · ${t.relatedTo}` }));
+    }
+
+    async handleTemplate(event) {
+        this.templateId = event.detail.value;
+        this.busy = true;
+        this.error = undefined;
+        this.selectedKey = undefined;
+        this.recordId = undefined;
+        try {
+            this.data = await getCanvas({ templateId: this.templateId });
+            this.model = buildModel(this.data.sections, this.data.pageSetup);
+        } catch (e) {
+            this.error = reason(e);
+            this.data = undefined;
+            this.model = undefined;
+        } finally {
+            this.busy = false;
+        }
+    }
+
+    // ----- what the page shows -----
+    get headerCells() {
+        return this.model.page.header;
+    }
+    get footerCells() {
+        return this.model.page.footer;
+    }
+    get headerStyle() {
+        const page = this.model.page;
+        return `height:${page.top}; margin:0 ${page.right} 0 ${page.left};`;
+    }
+    get headerInnerStyle() {
+        return `height:${this.model.page.top}; overflow:hidden;`;
+    }
+    get footerStyle() {
+        const page = this.model.page;
+        return `height:${page.bottom}; margin:0 ${page.right} 0 ${page.left};`;
+    }
+    get sheetStyle() {
+        const page = this.model.page;
+        return `margin:0 ${page.right} 0 ${page.left};`;
+    }
+    get blocks() {
+        return this.model.blocks.map((b, index) => ({
+            ...b,
+            index,
+            isText: b.type === 'Text',
+            breaks: startsNewPage(b),
+            css: b.key === this.selectedKey ? 'block selected' : 'block',
+            outlineCss: b.key === this.selectedKey ? 'item selected' : 'item',
+            pins: this.model.pinned.filter(p => p.attach === 'section' && p.blockKey === b.key).map(p => this.pinView(p))
+        }));
+    }
+    get pagePins() {
+        return this.model.pinned.filter(p => p.attach !== 'section').map(p => this.pinView(p));
+    }
+    pinView(p) {
+        return {
+            ...p,
+            label: ATTACH_LABELS[p.attach],
+            css: p.key === this.selectedKey ? 'pin selected' : 'pin',
+            style: pinStyle(p)
+        };
+    }
+
+    renderedCallback() {
+        this.watchSize();
+        if (!this.model) {
+            return;
+        }
+        const html = new Map([...this.headerCells, ...this.footerCells, ...this.model.blocks].map(c => [c.key, c.html]));
+        this.template.querySelectorAll('.html').forEach(element => {
+            const content = html.get(element.dataset.key);
+            if (content !== undefined && this.written.get(element) !== content) {
+                // The HTML is the template's own content, written by a template author in the designer; Lightning Web Security sanitises it.
+                // lightning-formatted-rich-text would strip the table styles, so the page would not look like the document.
+                // eslint-disable-next-line @lwc/lwc/no-inner-html
+                element.innerHTML = content;
+                this.written.set(element, content);
+            }
+        });
+    }
+
+    // ----- fitting the screen -----
+    watchSize() {
+        const middle = this.template.querySelector('.middle');
+        if (middle !== this.observed) {
+            this.observed = middle;
+            if (this.observer) {
+                this.observer.disconnect();
+            }
+            if (middle && window.ResizeObserver) {
+                this.observer = new window.ResizeObserver(() => this.measure());
+                this.observer.observe(middle);
+            }
+            this.measure();
+        }
+    }
+    // The page is zoomed to the width of the middle column, and the screen takes the height left in the window.
+    measure() {
+        const middle = this.template.querySelector('.middle');
+        const shell = this.template.querySelector('.shell');
+        if (!middle || !shell) {
+            return;
+        }
+        if (middle.clientWidth && middle.clientWidth !== this.middleWidth) {
+            this.middleWidth = middle.clientWidth;
+        }
+        // from the top the screen has when the Lightning page is not scrolled
+        const top = shell.getBoundingClientRect().top + window.scrollY;
+        const height = Math.floor(window.innerHeight - Math.max(top, 0) - BELOW_SCREEN_PX);
+        if (!this.fullScreen && height !== this.height) {
+            this.height = height;
+        }
+    }
+    get shellClass() {
+        return this.fullScreen ? 'shell full' : 'shell';
+    }
+    get shellStyle() {
+        return this.model && !this.fullScreen && this.height ? `height:${this.height}px;` : '';
+    }
+    get zoom() {
+        return zoomFor(this.zoomMode, this.middleWidth);
+    }
+    get zoomLabel() {
+        return `${Math.round(this.zoom * 100)}%`;
+    }
+    get paperStyle() {
+        return `zoom:${this.zoom};`;
+    }
+    handleZoomStep(event) {
+        this.zoomMode = stepZoom(this.zoom, Number(event.currentTarget.dataset.step));
+    }
+    handleZoomFit() {
+        this.zoomMode = 'fit';
+        this.measure();
+    }
+    handleFullScreen() {
+        this.fullScreen = !this.fullScreen;
+    }
+    get fullScreenLabel() {
+        return this.fullScreen ? 'Exit full screen' : 'Full screen';
+    }
+    get fullScreenIcon() {
+        return this.fullScreen ? 'utility:contract_alt' : 'utility:expand_alt';
+    }
+
+    // ----- selecting and changing -----
+    handleSelect(event) {
+        event.stopPropagation();
+        this.selectedKey = event.currentTarget.dataset.key;
+        this.panel = 'item';
+    }
+    handleOutline(event) {
+        this.handleSelect(event);
+        const block = this.template.querySelector(`.block[data-key="${this.selectedKey}"]`);
+        if (block && block.scrollIntoView) {
+            block.scrollIntoView({ block: 'nearest' });
+        }
+    }
+    get selectedBlock() {
+        return this.model && this.model.blocks.find(b => b.key === this.selectedKey);
+    }
+    get selectedPin() {
+        return this.model && this.model.pinned.find(p => p.key === this.selectedKey);
+    }
+    get selectedBlockIsText() {
+        return this.selectedBlock && this.selectedBlock.type === 'Text';
+    }
+    get nothingSelected() {
+        return !this.selectedBlock && !this.selectedPin;
+    }
+    get attachOptions() {
+        return Object.keys(ATTACH_LABELS).map(value => ({ value, label: ATTACH_LABELS[value] }));
+    }
+    get blockOptions() {
+        return this.model.blocks.map(b => ({ value: b.key, label: b.name }));
+    }
+    get pinToBlock() {
+        return this.selectedPin && this.selectedPin.attach === 'section';
+    }
+
+    handleAddText() {
+        this.model = addTextBlock(this.model, this.selectedBlock ? this.selectedKey : null);
+        this.panel = 'item';
+    }
+    handleAddPin() {
+        this.model = addPinned(this.model);
+        this.selectedKey = this.model.pinned[this.model.pinned.length - 1].key;
+        this.panel = 'item';
+    }
+    handleBlockText(event) {
+        this.model = updateBlock(this.model, this.selectedKey, { text: event.target.value });
+    }
+    handleNewPage(event) {
+        this.model = updateBlock(this.model, this.selectedKey, { newPage: event.target.checked });
+    }
+    handleMoveUp() {
+        this.shift(-1);
+    }
+    handleMoveDown() {
+        this.shift(1);
+    }
+    shift(by) {
+        const index = this.model.blocks.findIndex(b => b.key === this.selectedKey);
+        this.model = moveBlock(this.model, this.selectedKey, index + by);
+    }
+    handleRemoveBlock() {
+        this.model = removeBlock(this.model, this.selectedKey);
+        this.selectedKey = undefined;
+    }
+    handlePinChange(event) {
+        const field = event.target.dataset.field;
+        const value = event.detail && event.detail.value !== undefined ? event.detail.value : event.target.value;
+        const changes = { [field]: value };
+        if (field === 'attach' && value === 'section' && !this.selectedPin.blockKey && this.model.blocks.length) {
+            changes.blockKey = this.model.blocks[0].key;
+        }
+        this.model = updatePinned(this.model, this.selectedKey, changes);
+    }
+    handleRemovePin() {
+        this.model = removePinned(this.model, this.selectedKey);
+        this.selectedKey = undefined;
+    }
+
+    // ----- drag to reorder flowing blocks -----
+    handleDragStart(event) {
+        this.draggedKey = event.currentTarget.dataset.key;
+        event.dataTransfer.setData('text/plain', this.draggedKey);
+    }
+    handleDragOver(event) {
+        event.preventDefault();
+    }
+    handleDrop(event) {
+        event.preventDefault();
+        if (this.draggedKey) {
+            this.model = moveBlock(this.model, this.draggedKey, Number(event.currentTarget.dataset.index));
+            this.draggedKey = undefined;
+        }
+    }
+
+    // ----- drag a pinned item freely -----
+    handlePinDown(event) {
+        event.preventDefault();
+        event.stopPropagation();
+        const key = event.currentTarget.dataset.key;
+        this.selectedKey = key;
+        this.panel = 'item';
+        const pin = this.model.pinned.find(p => p.key === key);
+        const start = { x: event.clientX, y: event.clientY, xMm: pin.xMm, yMm: pin.yMm };
+        const zoom = this.zoom;
+        this.stopDragging();
+        this.onMove = move => {
+            this.model = updatePinned(this.model, key, draggedTo(start, move.clientX - start.x, move.clientY - start.y, zoom));
+        };
+        this.onUp = () => this.stopDragging();
+        window.addEventListener('mousemove', this.onMove);
+        window.addEventListener('mouseup', this.onUp);
+    }
+    stopDragging() {
+        if (this.onMove) {
+            window.removeEventListener('mousemove', this.onMove);
+            window.removeEventListener('mouseup', this.onUp);
+            this.onMove = undefined;
+        }
+    }
+
+    // ----- panels -----
+    handlePanel(event) {
+        this.panel = event.currentTarget.dataset.panel;
+    }
+    get showItem() {
+        return this.panel === 'item';
+    }
+    get showTemplate() {
+        return this.panel === 'template';
+    }
+    get itemVariant() {
+        return this.showItem ? 'brand' : 'neutral';
+    }
+    get templateVariant() {
+        return this.showTemplate ? 'brand' : 'neutral';
+    }
+    get statusText() {
+        return this.data.template.active ? 'Active' : 'Not active';
+    }
+    get processText() {
+        const t = this.data.template;
+        return t.processType ? `${t.processType}: ${t.processName}` : 'None';
+    }
+    get watermarkText() {
+        return this.data.template.hasWatermark ? 'Yes' : 'No';
+    }
+    get versions() {
+        return this.data.versions.map(v => ({ ...v, label: `Version ${v.versionNumber}${v.active ? ' (active)' : ''}${v.id === this.templateId ? ' · shown' : ''}` }));
+    }
+
+    // ----- the real PDF, in a popup so that the builder keeps the whole screen -----
+    handlePreview() {
+        // the popup keeps its own copy of the layout, taken now
+        return DxcCanvasPreview.open({
+            size: 'full',
+            label: 'PDF preview',
+            templateId: this.templateId,
+            objectApiName: this.data.template.relatedTo,
+            payloadJson: JSON.stringify(previewPayload(this.model)),
+            recordId: this.recordId,
+            whenRecordChosen: recordId => {
+                this.recordId = recordId;
+            }
+        });
+    }
+}

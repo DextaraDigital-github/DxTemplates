@@ -5,6 +5,10 @@
   "sourceApiVersion": "61.0",
   "packageDirectories": [
     {
+      "path": "canvas",
+      "default": false
+    },
+    {
       "path": "force-app",
       "package": "DxTemplates_Unlocked",
       "versionName": "ver 0.1",

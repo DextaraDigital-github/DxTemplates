@@ -1,0 +1,213 @@
+// PROOF OF CONCEPT of the canvas designer (folder canvas/, never packaged). It only READS existing data and CALLS existing product code (merge fields,
+// rules, Related Objects, the PDF engine); no existing class is changed. See docs/roadmap/canvas-requirements.md and feature-inventory.md.
+public with sharing class DxcCanvasController {
+    private static final Integer MAX_BODY = 131072;   // size of Document__c.Document_Body__c; the proof of concept does not split a larger document
+    // renderAsPdfLWC insets the text by the body's default margin (8px) plus the padding of its content box (30px). A fixed box ignores both
+    // (it is measured from the page area), so an "every page" pin is moved right by this much. Measured: docs/experiments/canvas-poc/.
+    private static final Integer BODY_INSET_LEFT_PX = 38;
+
+    public class TemplateInfo {
+        @AuraEnabled public String id;
+        @AuraEnabled public String name;
+        @AuraEnabled public String relatedTo;
+        @AuraEnabled public String description;
+        @AuraEnabled public Integer versionNumber;
+        @AuraEnabled public Boolean active;
+        @AuraEnabled public String processType;
+        @AuraEnabled public String processName;
+        @AuraEnabled public Boolean hasWatermark;
+    }
+    public class SectionInfo {
+        @AuraEnabled public String id;
+        @AuraEnabled public String name;
+        @AuraEnabled public String type;
+        @AuraEnabled public Integer sequence;
+        @AuraEnabled public Boolean newPage;
+        @AuraEnabled public String content;
+    }
+    public class CanvasData {
+        @AuraEnabled public TemplateInfo template;
+        @AuraEnabled public List<SectionInfo> sections;
+        @AuraEnabled public List<TemplateInfo> versions;
+        @AuraEnabled public String pageSetup;   // JSON: page margins, first page header height, header and footer style rules
+    }
+
+    @AuraEnabled(cacheable=true)
+    public static List<TemplateInfo> getTemplates() {
+        List<TemplateInfo> result = new List<TemplateInfo>();
+        for (Document_Template__c t : [SELECT Id, Name, Related_To_Type__c, Version_Number__c, IsActive__c FROM Document_Template__c WITH USER_MODE ORDER BY Name, Version_Number__c LIMIT 500]) {
+            result.add(info(t));
+        }
+        return result;
+    }
+
+    @AuraEnabled
+    public static CanvasData getCanvas(Id templateId) {
+        Document_Template__c t = [SELECT Id, Name, Related_To_Type__c, Description__c, Version_Number__c, IsActive__c, ClassId__c, FlowId__c, Watermark_Data__c, Parent_Template__c, PDF_Page_Properties__c
+                                  FROM Document_Template__c WHERE Id = :templateId WITH USER_MODE];
+        CanvasData data = new CanvasData();
+        data.pageSetup = pageSetup(t.PDF_Page_Properties__c);
+        data.template = info(t);
+        data.template.description = t.Description__c;
+        data.template.hasWatermark = String.isNotBlank(t.Watermark_Data__c) && t.Watermark_Data__c != '{}';
+        if (String.isNotBlank(t.ClassId__c)) {
+            data.template.processType = 'Apex class';
+            List<ApexClass> classes = [SELECT Name FROM ApexClass WHERE Id = :t.ClassId__c WITH USER_MODE];
+            data.template.processName = classes.isEmpty() ? t.ClassId__c : classes[0].Name;
+        } else if (String.isNotBlank(t.FlowId__c)) {
+            data.template.processType = 'Flow';
+            List<FlowDefinitionView> flows = [SELECT Label FROM FlowDefinitionView WHERE DurableId = :t.FlowId__c WITH USER_MODE];
+            data.template.processName = flows.isEmpty() ? t.FlowId__c : flows[0].Label;
+        }
+        data.sections = new List<SectionInfo>();
+        for (Document_Template_Section__c s : [SELECT Id, Name, Type__c, Sequence__c, New_Page__c, Section_Content__c, Header_Content__c FROM Document_Template_Section__c
+                                               WHERE Document_Template__c = :templateId WITH USER_MODE ORDER BY Sequence__c]) {
+            SectionInfo item = new SectionInfo();
+            item.id = s.Id; item.name = s.Name; item.type = s.Type__c; item.sequence = s.Sequence__c == null ? 0 : s.Sequence__c.intValue();
+            item.newPage = s.New_Page__c;
+            // a related list's content is its settings; the page shows its saved column headings
+            item.content = s.Type__c == 'Related Objects' ? withoutTableTags(s.Header_Content__c) : s.Section_Content__c;
+            data.sections.add(item);
+        }
+        data.versions = new List<TemplateInfo>();
+        if (String.isNotBlank(t.Parent_Template__c)) {
+            for (Document_Template__c v : [SELECT Id, Name, Related_To_Type__c, Version_Number__c, IsActive__c FROM Document_Template__c
+                                           WHERE Parent_Template__c = :t.Parent_Template__c WITH USER_MODE ORDER BY Version_Number__c DESC]) {
+                data.versions.add(info(v));
+            }
+        }
+        return data;
+    }
+
+    private static TemplateInfo info(Document_Template__c t) {
+        TemplateInfo i = new TemplateInfo();
+        i.id = t.Id; i.name = t.Name; i.relatedTo = t.Related_To_Type__c; i.active = t.IsActive__c;
+        i.versionNumber = t.Version_Number__c == null ? null : t.Version_Number__c.intValue();
+        return i;
+    }
+
+    // Step 1 of a preview: prints the canvas layout into a Document__c (a save, so step 2 runs in its own transaction).
+    @AuraEnabled
+    public static Id createPreview(Id templateId, Id recordId, String payloadJson) {
+        Document_Template__c t = [SELECT Id, Related_To_Type__c FROM Document_Template__c WHERE Id = :templateId WITH USER_MODE];
+        if (recordId == null || recordId.getSObjectType().getDescribe().getName() != t.Related_To_Type__c) {
+            throw handled('Choose a ' + t.Related_To_Type__c + ' record for the preview.');
+        }
+        Map<String, Object> payload = (Map<String, Object>) JSON.deserializeUntyped(payloadJson);
+
+        // the template's sections exactly as generation prepares them for this record (class/flow values, translations, merge fields, rules)
+        Map<Id, Document_Template_Section__c> merged = new Map<Id, Document_Template_Section__c>(DisplayPDFController.getTemplateSectionsForRecord(templateId, recordId));
+        Map<String, Object> processValues = DisplayPDFController.runTemplateProcess(templateId, recordId);
+
+        // the product's merge function finds the template through the id of the first section it is given, so typed text travels with one
+        Id anchor = [SELECT Id FROM Document_Template_Section__c WHERE Document_Template__c = :templateId WITH USER_MODE LIMIT 1].Id;
+        List<Object> pinned = (List<Object>) payload.get('pinned');
+        // First page pins are measured from the start of the text area (as drawn on the canvas), so they get a box of no height there as their origin.
+        String firstPage = pinnedHtml(pinned, 'first', null, anchor, recordId, processValues);
+        String body = (String.isBlank(firstPage) ? '' : '<div style="position:relative; height:0;">' + firstPage + '</div>')
+            + pinnedHtml(pinned, 'every', null, anchor, recordId, processValues);
+        for (Object item : (List<Object>) payload.get('blocks')) {
+            Map<String, Object> block = (Map<String, Object>) item;
+            String content;
+            String sectionId = (String) block.get('sectionId');
+            if (sectionId == null) {
+                content = '<div><p>' + mergeFields(toHtml((String) block.get('text')), anchor, recordId, processValues) + '</p></div>';
+            } else {
+                Document_Template_Section__c section = merged.get(sectionId);
+                if (section == null) { continue; }   // hidden by its rule for this record
+                content = section.Type__c == 'Related Objects' ? relatedList(section, recordId) : section.Section_Content__c;
+            }
+            String own = pinnedHtml(pinned, 'section', (String) block.get('key'), anchor, recordId, processValues);
+            if (String.isNotBlank(own)) { content = '<div style="position:relative;">' + own + content + '</div>'; }
+            if (block.get('newPage') == true && sectionId == null) { content = '<div style="page-break-before: always;">' + content + '</div>'; }
+            body += content;
+        }
+        if (body.length() > MAX_BODY) {
+            throw handled('This document is too large for the proof of concept preview (' + body.length() + ' characters).');
+        }
+
+        Map<String, String> headerFooter = new Map<String, String>();
+        for (Document_Template_Section__c section : merged.values()) {
+            if (section.Type__c == 'Header') { headerFooter.put('header', section.Section_Content__c); }
+            if (section.Type__c == 'Footer') { headerFooter.put('footer', section.Section_Content__c); }
+        }
+        List<String> parts = new List<String>();
+        for (String key : headerFooter.keySet()) { parts.add('"' + key + '":' + headerFooter.get(key)); }
+
+        Document__c document = new Document__c(Document_Template__c = templateId, Document_Body__c = String.isBlank(body) ? ' ' : body, Document_Content__c = '{' + String.join(parts, ',') + '}');
+        insert as user document;
+        return document.Id;
+    }
+
+    // Step 2: the PDF of that document, made by the product's engine (Visualforce, or Blob.toPdf when the admin switched it on).
+    @AuraEnabled
+    public static String renderPreview(String documentId) {
+        return EncodingUtil.base64Encode(PdfEngine.render(documentId, 'A4', 'Portrait'));
+    }
+
+    // The page properties generation uses (the saved ones, else the designer's defaults), reduced to what page 1 of the canvas needs. The header
+    // and footer rules go through the product's own clean-up, so the canvas shows the spacing the PDF gets.
+    private static String pageSetup(String saved) {
+        Map<String, Object> properties = (Map<String, Object>) JSON.deserializeUntyped(String.isBlank(saved) ? DefaultPageProperties.JSON_TEXT : saved);
+        Map<String, String> rules = new Map<String, String>();
+        for (String part : new List<String>{ 'headerJSONVal', 'footerJSONVal' }) {
+            Map<String, Object> byName = (Map<String, Object>) properties.get(part);
+            if (byName == null) { continue; }
+            for (String name : byName.keySet()) { rules.put(name, (String) byName.get(name)); }
+        }
+        Map<String, Object> headers = (Map<String, Object>) properties.get('headerProperties');
+        Map<String, Object> firstPage = headers == null ? null : (Map<String, Object>) headers.get('firstPageHeaders');
+        return JSON.serialize(new Map<String, Object>{
+            'margins' => properties.get('pageMargins'),
+            'firstHeaderHeight' => firstPage == null ? null : firstPage.get('height'),
+            'styles' => DisplayPDFController.getSanitizedHeaderJSON(rules)
+        });
+    }
+
+    private static String withoutTableTags(String html) {
+        return html == null ? '' : html.replace('<table>', '').replace('</table>', '');
+    }
+
+    // A related list as generation builds it (documentAutomationController): saved headings, the record's rows, and the New Page table class.
+    private static String relatedList(Document_Template_Section__c section, Id recordId) {
+        String tableClass = section.New_Page__c == true ? 'newPagetableMainClass' : 'tableMainClass';
+        return '<table class="' + tableClass + '">' + withoutTableTags(ROsectionAutomationController.getHeaderContent(section.Id))
+            + ROsectionAutomationController.getSectionDataAsHTML(recordId, section.Id) + '</table>';
+    }
+
+    // Typed text is printed as text: markup characters are escaped, line breaks kept; merge fields stay as they are.
+    private static String toHtml(String text) {
+        return String.valueOf(text == null ? '' : text).escapeHtml4().replace('\r', '').replace('\n', '<br/>');
+    }
+
+    private static String mergeFields(String html, Id anchor, Id recordId, Map<String, Object> processValues) {
+        Document_Template_Section__c first = new Document_Template_Section__c(Id = anchor, Type__c = 'Context', Section_Content__c = '');
+        Document_Template_Section__c carrier = new Document_Template_Section__c(Type__c = 'Context', Section_Content__c = html);
+        List<Document_Template_Section__c> result = MergeFieldsClass.mergefieldsMethod(new List<Document_Template_Section__c>{ first, carrier }, recordId, processValues);
+        return result[result.size() - 1].Section_Content__c;
+    }
+
+    private static String pinnedHtml(List<Object> pinned, String attach, String blockKey, Id anchor, Id recordId, Map<String, Object> processValues) {
+        String html = '';
+        if (pinned == null) { return html; }
+        for (Object item : pinned) {
+            Map<String, Object> p = (Map<String, Object>) item;
+            if (p.get('attach') != attach || (attach == 'section' && p.get('blockKey') != blockKey)) { continue; }
+            String position = attach == 'every' ? 'fixed' : 'absolute';
+            String inset = attach == 'every' ? ' margin-left:' + BODY_INSET_LEFT_PX + 'px;' : '';
+            html += '<div style="position:' + position + '; left:' + number(p.get('xMm')) + 'mm;' + inset + ' top:' + number(p.get('yMm')) + 'mm; width:' + number(p.get('widthMm')) + 'mm;">'
+                + mergeFields(toHtml((String) p.get('text')), anchor, recordId, processValues) + '</div>';
+        }
+        return html;
+    }
+
+    private static Integer number(Object value) {
+        return value == null ? 0 : Decimal.valueOf(String.valueOf(value)).intValue();
+    }
+
+    private static AuraHandledException handled(String message) {
+        AuraHandledException e = new AuraHandledException(message);
+        e.setMessage(message);
+        return e;
+    }
+}
