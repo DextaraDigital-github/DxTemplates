@@ -48,7 +48,7 @@
 		<div class="slds-col slds-size_12-of-12 slds-text-align_right slds-p-top_small">
 			<lightning-button class="slds-m-left_small" disabled={isDisabled} variant="neutral" label="Delete"
 				 onclick={handlesectionDelete}></lightning-button>
-			<lightning-button class="slds-m-left_small" disabled={isDisabled} variant="brand" label="Save"
+			<lightning-button lwc:if={showActionButtons} class="slds-m-left_small" disabled={isDisabled} variant="brand" label="Save"
 				 onclick={handlesectionsave}></lightning-button>
 		</div>
 	</template>

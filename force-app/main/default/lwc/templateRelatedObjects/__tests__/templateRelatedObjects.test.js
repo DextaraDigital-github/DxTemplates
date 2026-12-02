@@ -427,6 +427,24 @@ describe('c-template-related-objects', () => {
             const picker = element.shadowRoot.querySelector('[data-id="picklist"]');
             expect(picker.options).toEqual([expect.objectContaining({ label: 'Stage', value: 'stagename' })]);
         });
+
+        it('exposes save() and dirty so an outside host can track edits and save once', async () => {
+            saveDocumentTemplateSectionDetails.mockResolvedValue({ Id: 'a02REL1', Name: 'Items' });
+            const element = await openSaved();
+            await settle();
+
+            expect(element.dirty).toBe(false);
+            const nameEl = [...element.shadowRoot.querySelectorAll('lightning-input')].find(i => i.name === 'name');
+            nameEl.dispatchEvent(new CustomEvent('change', { detail: { value: 'Items' } }));
+            await flush();
+            expect(element.dirty).toBe(true);
+
+            await element.save();
+            await flush();
+
+            expect(saveDocumentTemplateSectionDetails).toHaveBeenCalledTimes(1);
+            expect(element.dirty).toBe(false);
+        });
     });
 
     // B7: handlesectionsave ended with `this.template.querySelector('c-template-designer-cmp').showPreview = true`.
@@ -451,5 +469,26 @@ describe('c-template-related-objects', () => {
         });
         expect(seen.some(e => e.name === 'savesectiondata')).toBe(false);
         expect(errors).toEqual([]);
+    });
+
+    it('shows visibility filter icon, Update, Save and Delete by default, and hides them when flags are set', async () => {
+        const element = mount();
+        await flush();
+
+        const visibilityIcon = () => [...element.shadowRoot.querySelectorAll('lightning-button-icon')]
+            .find(b => b.iconName === 'utility:filter_criteria_rule');
+        expect(visibilityIcon()).toBeDefined();
+        expect(button(element, 'Update')).toBeDefined();
+        expect(button(element, 'Save')).toBeDefined();
+        expect(button(element, 'Delete')).toBeDefined();
+
+        element.hideVisibilityFilter = true;
+        element.hideActionButtons = true;
+        await flush();
+
+        expect(visibilityIcon()).toBeUndefined();
+        expect(button(element, 'Update')).toBeUndefined();
+        expect(button(element, 'Save')).toBeUndefined();
+        expect(button(element, 'Delete')).toBeUndefined();
     });
 });

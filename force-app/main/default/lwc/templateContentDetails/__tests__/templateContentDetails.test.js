@@ -771,4 +771,47 @@ describe('c-template-content-details', () => {
 
         expect(getSObjectListFiltering).toHaveBeenCalledTimes(1);
     });
+
+    it('shows filter icon, Update, Save and Delete by default, and hides them when flags are set', async () => {
+        const element = mount();
+        await flush();
+
+        const filterIcon = () => [...element.shadowRoot.querySelectorAll('lightning-button-icon')]
+            .find(b => b.iconName === 'utility:filter_criteria_rule');
+        expect(filterIcon()).toBeDefined();
+        expect(button(element, 'Update')).toBeDefined();
+        expect(button(element, 'Save')).toBeDefined();
+        expect(button(element, 'Delete')).toBeDefined();
+
+        element.hideVisibilityFilter = true;
+        element.hideActionButtons = true;
+        await flush();
+
+        expect(filterIcon()).toBeUndefined();
+        expect(button(element, 'Update')).toBeUndefined();
+        expect(button(element, 'Save')).toBeUndefined();
+        expect(button(element, 'Delete')).toBeUndefined();
+    });
+
+    it('exposes save() and dirty so an outside host can track edits and save once', async () => {
+        const element = mount({ hideActionButtons: true });
+        await flush();
+
+        expect(element.dirty).toBe(false);
+        nameInput(element).dispatchEvent(new CustomEvent('change', { detail: { value: 'Updated Intro' } }));
+        await flush();
+        expect(element.dirty).toBe(true);
+
+        await element.save();
+        await flush();
+
+        expect(saveDocumentTemplateSectionDetails).toHaveBeenCalledTimes(1);
+        expect(element.dirty).toBe(false);
+    });
+
+    it('dirty is false after loading a saved section', async () => {
+        const element = await openSavedSection('<p>Saved</p>');
+
+        expect(element.dirty).toBe(false);
+    });
 });

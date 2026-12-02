@@ -22,6 +22,27 @@ export default class TemplateTableDetails extends NavigationMixin(LightningEleme
     @track showSectionCss = false;
     sectioncssval = '';
     @api pdfLinks;
+    @api hideVisibilityFilter = false;
+    @api hideActionButtons = false;
+    _dirty = false;
+
+    @api
+    get dirty() {
+        return this._dirty;
+    }
+
+    @api
+    save() {
+        return this.handlesectionsave();
+    }
+
+    get showVisibilityFilter() {
+        return !this.hideVisibilityFilter;
+    }
+
+    get showActionButtons() {
+        return !this.hideActionButtons;
+    }
     @track tableOnLoad = true;
     @track tableDisplayed = false;
     @track selectedRow = '';
@@ -983,9 +1004,6 @@ export default class TemplateTableDetails extends NavigationMixin(LightningEleme
             this.showErrorToast('Please Click on Create Table button before Saving/Updating Table Section');
         }
         else {
-            let saveEvent = new CustomEvent('datasaved', { detail: true });
-            this.dispatchEvent(saveEvent);
-
             this.isColSwapCheck = false;
 
             if (this.isColResizeCheck && this.isHeaderSelectedCheck) {
@@ -1057,10 +1075,13 @@ export default class TemplateTableDetails extends NavigationMixin(LightningEleme
 
             if (this.Recorddetailsnew.Name != '' && this.Recorddetailsnew.Name != null) {
 
-                saveDocumentTemplateSectionDetails({ Recorddetails: this.Recorddetailsnew })
+                return saveDocumentTemplateSectionDetails({ Recorddetails: this.Recorddetailsnew })
                     .then(result => {
                         if (result != null) {
                             this.savedRecordID = result;
+                            this._dirty = false;
+                            let saveEvent = new CustomEvent('datasaved', { detail: true });
+                            this.dispatchEvent(saveEvent);
 
                             let event4 = new ShowToastEvent({
                                 title: 'Success',
@@ -1084,8 +1105,10 @@ export default class TemplateTableDetails extends NavigationMixin(LightningEleme
             }
             else {
                 this.showErrorToast(this.popUpMessage.TEMPLATETABLE_DETAILS12);
+                return undefined;
             }
         }
+        return undefined;
     }
 
     applySavedWidths() {
@@ -1188,6 +1211,7 @@ export default class TemplateTableDetails extends NavigationMixin(LightningEleme
     */
     @api resetvaluesonchildcmp() {
 
+        this._dirty = false;
         this.isExistingTable = false;
         this.tableOnLoad = true;
         this.tableDisplayed = false;
@@ -1287,6 +1311,7 @@ export default class TemplateTableDetails extends NavigationMixin(LightningEleme
     */
 
     @api loadsectionsectionvaluesforedit(recordID) {
+        this._dirty = false;
         this.isExistingTable = true;
         this.isLoaded = true;
         this.tableOnLoad = false;
@@ -2488,6 +2513,7 @@ export default class TemplateTableDetails extends NavigationMixin(LightningEleme
     }
 
     unsavedChanges() {
+        this._dirty = true;
         let saveEvent = new CustomEvent('datasaved', { detail: false });
         this.dispatchEvent(saveEvent);
     }

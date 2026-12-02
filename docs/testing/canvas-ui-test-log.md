@@ -198,3 +198,12 @@ Real PDF pages generated for the 8 sizes x 2 orientations of "ZZ Canvas Edit Tes
 | PS5 | Page settings dialog: Paper size (8 sizes) and Orientation selects loaded from the template; changed to A4 / Portrait, saved ("Page Configurations are saved successfully!"), canvas redrawn, label "A4 · Portrait" | Pass |
 | PS6 | A "Save layout" button appeared after the page settings reload (baseline not refreshed again) | Open: fixed in U5 together with a general rule |
 | PS7 | Jest 449, Apex 95 of 95, lint clean; deploy result read | Pass |
+
+## Round 20 (2026-12-03): B5 page size (U4b) and no duplicate controls (U5)
+| ID | What | Result |
+|---|---|---|
+| U4b-1 | B5 PDF page is 176.0 x 250.0 mm (portrait) and 250.0 x 176.0 mm (landscape) | Pass |
+| U5-1 | Text and table editors in the page show one Save at the top right; no filter icon, no Update, no bottom Save/Delete | Pass |
+| U5-2 | Stray "Save layout" after saving a section and returning (PS6, ED3): fixed by refreshing the baseline after the post-render pin sync. First retest failed because the browser used cached code; after a hard reload and reselecting the template: no button | Pass |
+| U5-3 | Jest 548/548, lint 0 errors, canvas deploy Succeeded | Pass |
+| U5-4 | Not yet checked in the browser: related-objects and header/footer editors (Delete kept for header/footer); PDF parity of a section saved from the editor | Open |

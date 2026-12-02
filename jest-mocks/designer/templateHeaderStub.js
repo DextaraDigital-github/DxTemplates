@@ -11,8 +11,11 @@ export default class TemplateHeaderStub extends LightningElement {
     @api sectionrecordid;
     @api documenttemplaterecord;
     @api pdfLinks;
+    @api hideActionButtons = false;
+    @api get dirty() { return false; }
 
     @api handleActivateTemplate(...args) { record('header', 'handleActivateTemplate', args); }
     @api loadsectionsvaluesforCreation(...args) { record('header', 'loadsectionsvaluesforCreation', args); }
     @api loadsectionvaluesforedit(...args) { record('header', 'loadsectionvaluesforedit', args); }
+    @api save(...args) { record('header', 'save', args); return Promise.resolve(); }
 }

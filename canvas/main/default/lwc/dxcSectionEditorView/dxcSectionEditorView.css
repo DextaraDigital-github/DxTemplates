@@ -20,6 +20,7 @@
 }
 
 .breadcrumb {
+    flex: 1;
     font-weight: 600;
     font-size: 13px;
     color: #181818;

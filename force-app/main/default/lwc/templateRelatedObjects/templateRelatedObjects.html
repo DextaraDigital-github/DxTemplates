@@ -4,7 +4,7 @@
 		<div class="slds-col slds-size_1-of-1 slds-medium-size_5-of-12 slds-large-size_5-of-12">
 		  <lightning-input type="text" variant="standard" disabled={isDisabled} name="name" label="Name" value={Recorddetailsnew.Name} onchange={handlename} placeholder="Type Section Name Here..." required></lightning-input>
 		</div>
-		<div class="slds-col slds-size_1-of-1 slds-medium-size_2-of-12 slds-large-size_2-of-12 slds-p-left_small">
+		<div lwc:if={showActionButtons} class="slds-col slds-size_1-of-1 slds-medium-size_2-of-12 slds-large-size_2-of-12 slds-p-left_small">
 		  <label class="slds-form-element__label">&nbsp;</label>
 		  <lightning-button disabled={disableButton} variant="brand" label="Update"  onclick={handlesectionsave}></lightning-button>
 		</div>
@@ -23,7 +23,7 @@
 		<div class="slds-col slds-size_1-of-1 slds-medium-size_2-of-12 slds-large-size_2-of-12 slds-p-left_small slds-text-align_right">
 			<div>
 				<lightning-button-group>
-					<lightning-button-icon class="" icon-name="utility:filter_criteria_rule"  alternative-text="Settings" title="Apply Visibility Filter(s)" label="Apply Visibility Filter(s)"  size="large"  onclick={handleFiltering}></lightning-button-icon>
+					<lightning-button-icon lwc:if={showVisibilityFilter} class="" icon-name="utility:filter_criteria_rule"  alternative-text="Settings" title="Apply Visibility Filter(s)" label="Apply Visibility Filter(s)"  size="large"  onclick={handleFiltering}></lightning-button-icon>
 					<lightning-button-icon icon-name="utility:help_doc_ext" onclick={handlehelp}
 						alternative-text="Need Help?" title="Need Help?" size="medium" 
 						class="slds-button_icon-help">
@@ -302,7 +302,7 @@
 		  </div>
 		</div>
 	  </template>
-	  <div class="slds-col slds-size_12-of-12 slds-text-align_right slds-p-top_small">
+	  <div lwc:if={showActionButtons} class="slds-col slds-size_12-of-12 slds-text-align_right slds-p-top_small">
 		<lightning-button class="slds-m-left_small" disabled={disabledeleteButton} variant="neutral" label="Delete"  onclick={handlesectionDelete}></lightning-button>
 		<lightning-button class="slds-m-left_small" disabled={disableButton} variant="brand" label="Save" title="SaveBtn" onclick={handlesectionsave}></lightning-button>
 	  </div>

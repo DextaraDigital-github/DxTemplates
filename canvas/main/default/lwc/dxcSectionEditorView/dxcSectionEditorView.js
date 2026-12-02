@@ -13,6 +13,7 @@ export default class DxcSectionEditorView extends LightningElement {
     dirty = false;
     askDiscard = false;
     started = false;
+    saving = false;
 
     @api
     get section() {
@@ -50,6 +51,7 @@ export default class DxcSectionEditorView extends LightningElement {
         this.savedId = undefined;
         this.askDiscard = false;
         this.started = false;
+        this.saving = false;
         this.setDirty(false);
     }
 
@@ -146,6 +148,23 @@ export default class DxcSectionEditorView extends LightningElement {
         if (this.dirty !== next) {
             this.dirty = next;
             this.dispatchEvent(new CustomEvent('dirtychange', { detail: this.dirty }));
+        }
+    }
+
+    get saveDisabled() {
+        return !!(this.templateInfo && (this.templateInfo.active || this.templateInfo.previouslyActive)) || this.saving;
+    }
+
+    async handleSave() {
+        const editor = this.template.querySelector('[data-editor]');
+        if (!editor || !editor.save || this.saveDisabled) {
+            return;
+        }
+        this.saving = true;
+        try {
+            await editor.save();
+        } finally {
+            this.saving = false;
         }
     }
 

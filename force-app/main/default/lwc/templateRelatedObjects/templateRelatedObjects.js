@@ -34,6 +34,27 @@ export default class TemplateRelatedObjects extends NavigationMixin(LightningEle
   @api sectiontype = '';
   @api rowcount;
   @api sectionrecordid;
+  @api hideVisibilityFilter = false;
+  @api hideActionButtons = false;
+  _dirty = false;
+
+  @api
+  get dirty() {
+    return this._dirty;
+  }
+
+  @api
+  save() {
+    return this.handlesectionsave();
+  }
+
+  get showVisibilityFilter() {
+    return !this.hideVisibilityFilter;
+  }
+
+  get showActionButtons() {
+    return !this.hideActionButtons;
+  }
   @track showPicklist = false;
   @track catStyle;
   @track showCalculatorFields = false;
@@ -604,8 +625,7 @@ export default class TemplateRelatedObjects extends NavigationMixin(LightningEle
   // This function takes the user input for the section name 
   handlename(event) {
     this.Recorddetailsnew.Name = event.detail.value;
-    const saveEvent = new CustomEvent('datasaved', {detail: false });
-    this.dispatchEvent(saveEvent);
+    this.unsavedChanges();
   }
 
   @api assignDocTempId(recordID) {
@@ -614,6 +634,7 @@ export default class TemplateRelatedObjects extends NavigationMixin(LightningEle
 
   // This function resets all the listed parameters below
   @api resetvaluesonchildcmp() {
+      this._dirty = false;
       this.isLoaded = true;
       this.documenttemplaterecordid = '';
       this.Recorddetailsnew = {
@@ -721,6 +742,7 @@ export default class TemplateRelatedObjects extends NavigationMixin(LightningEle
   */
   @api loadsectionsectionvaluesforedit(recordID) {
 
+      this._dirty = false;
       // Changes by Kapil - Onload Fix
       this.handleObjectNameSelection(this.selectedObjectName);
       this.isLoaded = true;
@@ -1037,8 +1059,7 @@ export default class TemplateRelatedObjects extends NavigationMixin(LightningEle
             this.selectchildpicklist = '';
         }
         this.chartControl = this.noGrouping && this.displayChart && this.nosubTotal;
-        const saveEvent = new CustomEvent('datasaved', {detail: false });
-        this.dispatchEvent(saveEvent);
+        this.unsavedChanges();
     }
 
     get options() {
@@ -1142,8 +1163,6 @@ export default class TemplateRelatedObjects extends NavigationMixin(LightningEle
       } else {
           var childloopkupfieldAPIname;
           var jsonString = '';
-          const saveEvent = new CustomEvent('datasaved', {detail: true });
-          this.dispatchEvent(saveEvent);
           var obj = {};
 
           if (this.ruleIdCreated != '' && this.ruleIdCreated != null) {
@@ -1241,12 +1260,15 @@ export default class TemplateRelatedObjects extends NavigationMixin(LightningEle
           this.Recorddetailsnew.DxCPQ__Section_Visibility_Rule__c = this.visibilityRuleIdCreated;
 
           if (this.Recorddetailsnew.Name != '' && this.Recorddetailsnew.Name != null) {
-              saveDocumentTemplateSectionDetails({
+              return saveDocumentTemplateSectionDetails({
                       Recorddetails: this.Recorddetailsnew
                   })
                   .then(result => {
                       if (result != null) {
                           this.savedRecordID = result;
+                          this._dirty = false;
+                          const saveEvent = new CustomEvent('datasaved', { detail: true });
+                          this.dispatchEvent(saveEvent);
                           const event4 = new ShowToastEvent({
                               title: 'Success',
                               message: 'Section "' + this.Recorddetailsnew.Name + '"' + ' was Saved',
@@ -1351,8 +1373,7 @@ export default class TemplateRelatedObjects extends NavigationMixin(LightningEle
               })
           }
       })
-      const saveEvent = new CustomEvent('datasaved', {detail: false });
-      this.dispatchEvent(saveEvent);
+      this.unsavedChanges();
   }
 
   /*
@@ -2232,6 +2253,7 @@ let ruleIdtoReset = this.ruleCondition == true ? this.ruleIdCreated: this.visibi
     }
 
     unsavedChanges(){
+        this._dirty = true;
         const saveEvent = new CustomEvent('datasaved', {detail: false });
         this.dispatchEvent(saveEvent);
     }

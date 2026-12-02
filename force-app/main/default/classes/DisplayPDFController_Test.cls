@@ -2165,5 +2165,71 @@ private class DisplayPDFController_Test {
         System.assertEquals('A5 Portrait', DisplayPDFController.selectedSize);
         System.assertEquals(false, DisplayPDFController.isLandscape);
     }
+
+    @IsTest
+    static void testPageSizeCss() {
+        // B5 is unknown to the Visualforce PDF engine and must map to explicit CSS lengths;
+        // all other supported sizes keep the standard "<size> <orientation>" keyword pair.
+        List<String> standardSizes = new List<String>{ 'A3', 'A4', 'A5', 'B4', 'Letter', 'Legal', 'Ledger' };
+        for (String size : standardSizes) {
+            System.assertEquals(size + ' Portrait', DisplayPDFController.pageSizeCss(size, 'Portrait'), size + ' Portrait');
+            System.assertEquals(size + ' Landscape', DisplayPDFController.pageSizeCss(size, 'Landscape'), size + ' Landscape');
+        }
+        System.assertEquals('176mm 250mm', DisplayPDFController.pageSizeCss('B5', 'Portrait'), 'B5 Portrait');
+        System.assertEquals('250mm 176mm', DisplayPDFController.pageSizeCss('B5', 'Landscape'), 'B5 Landscape');
+    }
+
+    @IsTest
+    static void testB5PageSizeInConstructorAndAttachment() {
+        // Verify both the constructor and generatePDFAttachment keep selectedPageSize as 'B5'
+        // while writing explicit mm dimensions into selectedSize for @page { size: ... }.
+        Document_Template__c tmpl = new Document_Template__c(
+            Name = 'B5 Template',
+            PDF_Page_Properties__c = DefaultPageProperties.JSON_TEXT
+        );
+        insert tmpl;
+        Document__c doc = new Document__c(
+            Document_Template__c = tmpl.Id,
+            Document_Body__c = '<p>Body</p>',
+            Document_Content__c = '{}'
+        );
+        insert doc;
+
+        Test.setCurrentPage(Page.renderAsPdfLWC);
+        ApexPages.currentPage().getParameters().put('documentid', doc.Id);
+        ApexPages.currentPage().getParameters().put('selectedPageSize', 'B5');
+        ApexPages.currentPage().getParameters().put('selectedPageOrientation', 'Portrait');
+        new DisplayPDFController();
+        System.assertEquals('B5', DisplayPDFController.selectedPageSize);
+        System.assertEquals('Portrait', DisplayPDFController.selectedPageOrientation);
+        System.assertEquals('176mm 250mm', DisplayPDFController.selectedSize);
+        System.assertEquals(false, DisplayPDFController.isLandscape);
+
+        ApexPages.currentPage().getParameters().put('selectedPageOrientation', 'Landscape');
+        new DisplayPDFController();
+        System.assertEquals('B5', DisplayPDFController.selectedPageSize);
+        System.assertEquals('Landscape', DisplayPDFController.selectedPageOrientation);
+        System.assertEquals('250mm 176mm', DisplayPDFController.selectedSize);
+        System.assertEquals(true, DisplayPDFController.isLandscape);
+
+        User us = DexUtilTestDataFactory.CreateTestUser();
+        System.runAs(us) {
+            Opportunity testOpp = new Opportunity(
+                Name = 'B5 Opportunity',
+                StageName = 'Prospecting',
+                CloseDate = Date.today()
+            );
+            insert testOpp;
+
+            Test.setCurrentPage(Page.renderAsPdfLWC);
+            DisplayPDFController.generatePDFAttachment(doc.Id, testOpp.Id, '{"pageSize":"B5","pageOrientation":"Portrait"}');
+            System.assertEquals('B5', DisplayPDFController.selectedPageSize);
+            System.assertEquals('176mm 250mm', DisplayPDFController.selectedSize);
+
+            DisplayPDFController.generatePDFAttachment(doc.Id, testOpp.Id, '{"pageSize":"B5","pageOrientation":"Landscape"}');
+            System.assertEquals('B5', DisplayPDFController.selectedPageSize);
+            System.assertEquals('250mm 176mm', DisplayPDFController.selectedSize);
+        }
+    }
     
 }

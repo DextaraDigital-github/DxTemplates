@@ -834,4 +834,68 @@ describe('c-template-table-details', () => {
 
         expect(getSObjectListFiltering).toHaveBeenCalledTimes(1);
     });
+
+    it('shows filter icon, Update, Save and Delete by default, and hides them when flags are set', async () => {
+        const element = mount();
+        await flush();
+
+        const filterIcon = () => [...element.shadowRoot.querySelectorAll('lightning-button-icon')]
+            .find(b => b.iconName === 'utility:filter_criteria_rule');
+        expect(filterIcon()).toBeDefined();
+        expect(button(element, 'Update')).toBeDefined();
+        expect(button(element, 'Save')).toBeDefined();
+        expect(deleteButton(element)).toBeDefined();
+
+        element.hideVisibilityFilter = true;
+        element.hideActionButtons = true;
+        await flush();
+
+        expect(filterIcon()).toBeUndefined();
+        expect(button(element, 'Update')).toBeUndefined();
+        expect(button(element, 'Save')).toBeUndefined();
+        expect(deleteButton(element)).toBeUndefined();
+    });
+
+    it('exposes save() and dirty so an outside host can track edits and save once', async () => {
+        saveDocumentTemplateSectionDetails.mockResolvedValue({ Id: 'a02TABLE1', Name: 'Pricing' });
+        const element = mount({ hideActionButtons: true });
+        await flush();
+
+        expect(element.dirty).toBe(false);
+        setNative(element, 'input.rows', 1);
+        setNative(element, 'input.cols', 1);
+        button(element, 'Create Table').click();
+        await flush();
+
+        expect(element.dirty).toBe(true);
+        setName(element, 'Pricing');
+        await flush();
+        expect(element.dirty).toBe(true);
+
+        await element.save();
+        await flush();
+
+        expect(saveDocumentTemplateSectionDetails).toHaveBeenCalledTimes(1);
+        expect(element.dirty).toBe(false);
+    });
+
+    it('dirty is false after loading a saved section', async () => {
+        gettemplatesectiondata.mockResolvedValue({
+            Name: 'Prices', DxCPQ__Document_Template__c: 'a00TEMPLATE', DxCPQ__Sequence__c: 4, DxCPQ__Type__c: 'Table',
+            DxCPQ__Section_Visibility_Rule__c: null, DxCPQ__Resized_Images_Data__c: '',
+            DxCPQ__Section_Details__c: JSON.stringify({
+                rownumber: 2, colnumber: 3, serialNumberColumn: false, headersIncluded: true, colWidthChanged: false,
+                headerFont: '#000000', bodyFont: '#000000', headbackground: '#ffffff', bodybackground: '#ffffff',
+                fontsize: '12px', fontfamily: 'Verdana', borderstyle: '', bordercolor: '', newPage: false, sectionInfo: []
+            })
+        });
+        const element = mount({ sectionrecordid: 'a02SECTION', rowcount: 4 });
+        await flush();
+        element.loadsectionsectionvaluesforedit('a02SECTION');
+        await flush();
+        jest.runOnlyPendingTimers();
+        await flush();
+
+        expect(element.dirty).toBe(false);
+    });
 });

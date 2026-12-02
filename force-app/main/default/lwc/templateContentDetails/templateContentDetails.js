@@ -81,6 +81,32 @@ export default class TemplateContentDetails extends NavigationMixin(LightningEle
   @track selectedMergefields = [];
   @api whereCondition ="";
   whereClause = " IsActive__c = true";
+  @api hideVisibilityFilter = false;
+  @api hideActionButtons = false;
+  _dirty = false;
+
+  @api
+  get dirty() {
+    return this._dirty;
+  }
+
+  @api
+  save() {
+    return this.handlesectionsave();
+  }
+
+  get showVisibilityFilter() {
+    return !this.hideVisibilityFilter;
+  }
+
+  get showActionButtons() {
+    return !this.hideActionButtons;
+  }
+
+  emitDataSaved(saved) {
+    this._dirty = !saved;
+    this.dispatchEvent(new CustomEvent('datasaved', { detail: saved }));
+  }
 
   @api isSaved;
   @track Recorddetailsnew = {
@@ -166,8 +192,7 @@ export default class TemplateContentDetails extends NavigationMixin(LightningEle
 
   handlename(event) {
     this.Recorddetailsnew.Name = event.detail.value;
-    const saveEvent = new CustomEvent('datasaved', {detail: false });
-    this.dispatchEvent(saveEvent);
+    this.emitDataSaved(false);
   }
 
   selectItemEventHandler(event) {
@@ -421,8 +446,7 @@ export default class TemplateContentDetails extends NavigationMixin(LightningEle
 
   handlechange(event) {
     this.newpage = event.detail.checked;
-    const saveEvent = new CustomEvent('datasaved', {detail: false });
-    this.dispatchEvent(saveEvent);
+    this.emitDataSaved(false);
   }
 
   handleclauseremoval() {
@@ -510,11 +534,12 @@ export default class TemplateContentDetails extends NavigationMixin(LightningEle
 
     this.Recorddetailsnew.DxCPQ__Document_Template__c = this.documenttemplaterecord.Id;
     if (this.Recorddetailsnew.Name != '' && this.Recorddetailsnew.Name != null && clauseCheck) {
-      saveDocumentTemplateSectionDetails({ Recorddetails: this.Recorddetailsnew })
+      this.clickedfirsttime = true;
+      return saveDocumentTemplateSectionDetails({ Recorddetails: this.Recorddetailsnew })
         .then(result => {
           if (result != null) {
             this.savedRecordID = result;
-            this.updatingContentVersions().then(() => {
+            return this.updatingContentVersions().then(() => {
                 const event4 = new ShowToastEvent({
                   title: 'Success',
                   message: 'Section "' + this.Recorddetailsnew.Name + '"' + ' was Saved',
@@ -523,8 +548,7 @@ export default class TemplateContentDetails extends NavigationMixin(LightningEle
                 this.dispatchEvent(event4);
                 var firecustomevent = new CustomEvent('savesectiondata', { detail: this.savedRecordID });
                 this.dispatchEvent(firecustomevent);
-                const saveEvent = new CustomEvent('datasaved', {detail: true });
-                this.dispatchEvent(saveEvent);
+                this.emitDataSaved(true);
                 this.translateEnabled = false;
               })
               .catch(error =>{
@@ -532,13 +556,13 @@ export default class TemplateContentDetails extends NavigationMixin(LightningEle
               });
             
           }
+          return undefined;
         })
         .catch(error => {
           let errorMessage = error.message || 'Unknown error message';
           let tempError = error.toString();
           createLog({ recordId: '', className: 'TemplateContentDetails LWC Component - connectedCallback()', exceptionMessage: errorMessage, logData: tempError, logType: 'Exception' });
         });
-      this.clickedfirsttime = true;
     }
     else {
       var error = 'Please enter the required details to save this section.';
@@ -549,6 +573,7 @@ export default class TemplateContentDetails extends NavigationMixin(LightningEle
         variant: 'Error',
       });
       this.dispatchEvent(Errormsg);
+      return undefined;
     }
   }
   updatingContentVersions(){
@@ -648,9 +673,8 @@ export default class TemplateContentDetails extends NavigationMixin(LightningEle
     if(this.richtextVal != event.detail.value){
     this.richtextVal = event.detail.value;
     this.translateEnabled = this.richtextVal != null || this.richtextVal != ''? false: true;
-     this.updatedRichTextVal = event.detail.value;
-      const saveEvent = new CustomEvent('datasaved', {detail: false });
-      this.dispatchEvent(saveEvent);
+      this.updatedRichTextVal = event.detail.value;
+      this.emitDataSaved(false);
     }
   }
 
@@ -676,7 +700,7 @@ export default class TemplateContentDetails extends NavigationMixin(LightningEle
   }
 
   @api resetvaluesonchildcmp() {
-    this.dispatchEvent(new CustomEvent('datasaved', {detail: true }));
+    this.emitDataSaved(true);
     this.showclause = false;
     this.sectioncssval = '';
     this.cssPrefilled = false;
@@ -743,6 +767,7 @@ export default class TemplateContentDetails extends NavigationMixin(LightningEle
   }
 
   @api loadsectionsectionvaluesforedit(recordID) {
+    this._dirty = false;
     this.isLoaded = true;
     this.value = [];
     this.sectioncssval = '';

@@ -209,6 +209,8 @@ export default class DxcCanvas extends LightningElement {
             } else if (this.pendingSelectSectionId !== undefined || this.pendingSelectKey !== undefined) {
                 this.applyPendingSelection();
             }
+            // Refresh baseline after any successful server reload when there are no unsaved layout items.
+            this.refreshBaseline();
         } catch (e) {
             this.error = reason(e);
             this.data = undefined;
@@ -469,7 +471,7 @@ export default class DxcCanvas extends LightningElement {
                 blockTops[r.key] = r.topMm;
             });
             this.model = syncPinsToSheet(this.model, blockTops, { onlySection: mode === 'section' });
-            if (mode === 'all') {
+            if (mode === 'all' && !this.draggingPinKey && !this.hasUnsavedItems()) {
                 this.refreshBaseline();
             }
         }
@@ -1015,9 +1017,6 @@ export default class DxcCanvas extends LightningElement {
             }
             this.refreshBaseline();
             await this.reload();
-            if (!this.error) {
-                this.refreshBaseline();
-            }
         } catch (e) {
             this.error = reason(e);
         } finally {
@@ -1197,16 +1196,10 @@ export default class DxcCanvas extends LightningElement {
     async handleEditorSaved() {
         const selectAdded = !(this.editingOptions && this.editingOptions.section);
         await this.reload({ selectAdded });
-        if (!this.error) {
-            this.refreshBaseline();
-        }
         this.closeEditor({ restoreScroll: !selectAdded });
     }
     async handleEditorDeleted() {
         await this.reload();
-        if (!this.error) {
-            this.refreshBaseline();
-        }
         this.closeEditor({ restoreScroll: true });
     }
     handleEditorDirtyChange(event) {
@@ -1412,7 +1405,7 @@ export default class DxcCanvas extends LightningElement {
             this.watermarkFallback = false;
             this.data = data;
             this.model = refreshSections(this.model, data.sections, data.pageSetup);
-            this.pendingPinSync = 'section';
+            this.pendingPinSync = this.hasUnsavedItems() ? 'section' : 'all';
             this.listTemplate(data.template);
             if (previousIds) {
                 const added = this.model.blocks.find(b => b.sectionId && !previousIds.has(b.sectionId));
@@ -1423,6 +1416,8 @@ export default class DxcCanvas extends LightningElement {
             } else if (this.pendingSelectSectionId !== undefined || this.pendingSelectKey !== undefined) {
                 this.applyPendingSelection();
             }
+            // Refresh baseline after any successful server reload when there are no unsaved layout items.
+            this.refreshBaseline();
         } catch (e) {
             this.error = reason(e);
         } finally {

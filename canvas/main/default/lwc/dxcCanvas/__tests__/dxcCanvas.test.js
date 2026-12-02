@@ -2205,3 +2205,218 @@ describe('c-dxc-canvas: page size and orientation (U4)', () => {
         expect(find(element, '.header-strip').style.width).toBe('1123px');
     });
 });
+
+describe('c-dxc-canvas: no stray Save layout button after reload (U5)', () => {
+    afterEach(() => {
+        while (document.body.firstChild) {
+            document.body.removeChild(document.body.firstChild);
+        }
+        jest.clearAllMocks();
+    });
+
+    it('does not show Save layout after saving page settings, properties, watermark, clone, section, or order', async () => {
+        const element = await openTemplate(['Intro', 'Prices']);
+        expect(find(element, '.save-layout')).toBeNull();
+
+        // Page settings save (changes pageSize/orientation -> changes model.page)
+        find(element, 'lightning-button-icon.template-details').click();
+        await flush();
+        const detailsArgs = DxcTemplateDetails.open.mock.calls[0][0];
+        detailsArgs.whenPageSettings();
+        await flush();
+        getCanvas.mockResolvedValue({
+            ...canvas(['Intro', 'Prices']),
+            template: { ...template, pageSize: 'Letter', pageOrientation: 'Landscape' },
+            pageSetup: JSON.stringify({ pageSize: 'Letter', pageOrientation: 'Landscape' })
+        });
+        await DxcPageSettings.open.mock.calls[0][0].whenSaved();
+        await flush();
+        expect(find(element, '.save-layout')).toBeNull();
+
+        // Template properties save
+        detailsArgs.whenProperties();
+        await flush();
+        getCanvas.mockResolvedValue({
+            ...canvas(['Intro', 'Prices']),
+            template: { ...template, name: 'Renamed Grant' }
+        });
+        await DxcTemplateProperties.open.mock.calls[0][0].whenChanged();
+        await flush();
+        expect(find(element, '.save-layout')).toBeNull();
+
+        // Watermark save
+        detailsArgs.whenWatermark();
+        await flush();
+        getCanvas.mockResolvedValue({
+            ...canvas(['Intro', 'Prices']),
+            template: { ...template, watermarkVersionId: '068000000000001AAA', watermarkPages: 'all' }
+        });
+        await DxcWatermark.open.mock.calls[0][0].whenSaved();
+        await flush();
+        expect(find(element, '.save-layout')).toBeNull();
+
+        // Clone
+        detailsArgs.whenClone();
+        await flush();
+        getCanvas.mockResolvedValue(canvas(['Intro', 'Prices']));
+        await DxcTemplateClone.open.mock.calls[0][0].whenCreated({ id: 'T2' });
+        await flush();
+        expect(find(element, '.save-layout')).toBeNull();
+
+        // Section save in editor
+        findAll(element, '.block')[0].click();
+        await flush();
+        find(element, 'lightning-button-icon.tb-edit').click();
+        await flush();
+        getCanvas.mockResolvedValue(canvas(['Intro updated', 'Prices']));
+        editorView(element).dispatchEvent(new CustomEvent('sectionsaved', { detail: { savedId: 'S1' } }));
+        await flush();
+        expect(find(element, '.save-layout')).toBeNull();
+
+        // Order change
+        saveSequences.mockResolvedValue(true);
+        findAll(element, '.block')[1].click();
+        await flush();
+        find(element, 'lightning-button-icon.tb-up').click();
+        await flush();
+        expect(find(element, '.save-layout')).toBeNull();
+    });
+
+    it('keeps Save layout visible after reload when there is an unsaved text block', async () => {
+        const element = await openTemplate(['Intro']);
+        find(element, 'lightning-button-icon.add-text').click();
+        await flush();
+        expect(find(element, '.save-layout')).not.toBeNull();
+
+        find(element, 'lightning-button-icon.template-details').click();
+        await flush();
+        DxcTemplateDetails.open.mock.calls[0][0].whenPageSettings();
+        await flush();
+        getCanvas.mockResolvedValue({
+            ...canvas(['Intro']),
+            pageSetup: JSON.stringify({ pageSize: 'Letter', pageOrientation: 'Portrait' })
+        });
+        await DxcPageSettings.open.mock.calls[0][0].whenSaved();
+        await flush();
+        expect(find(element, '.save-layout')).not.toBeNull();
+    });
+
+    it('does not show Save layout after post-render pin sync on reload when saved section heights change', async () => {
+        const mmPx = 96 / 25.4;
+        let pricesTopMm = 95;
+        const rectSpy = jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function () {
+            if (this.classList && this.classList.contains('paper')) {
+                return { top: 0, left: 0, width: 794, height: 1123 };
+            }
+            if (this.classList && this.classList.contains('block') && this.parentElement) {
+                const idx = [...this.parentElement.querySelectorAll('.block')].indexOf(this);
+                if (idx === 0) {
+                    return { top: 35 * mmPx, bottom: (pricesTopMm - 10) * mmPx, left: 38, right: 756, width: 718, height: (pricesTopMm - 45) * mmPx };
+                }
+                if (idx === 1) {
+                    return { top: pricesTopMm * mmPx, bottom: (pricesTopMm + 65) * mmPx, left: 38, right: 756, width: 718, height: 65 * mmPx };
+                }
+            }
+            return { top: 0, left: 0, bottom: 0, right: 0, width: 0, height: 0 };
+        });
+
+        try {
+            const withPin = names => {
+                const data = canvas(names);
+                data.sections.splice(2, 0, {
+                    id: 'P1',
+                    name: 'Canvas Pin (section)',
+                    type: 'Context',
+                    sequence: 1,
+                    newPage: false,
+                    content: '<div></div>',
+                    layoutDetails: JSON.stringify({ kind: 'pinned', attach: 'section', xMm: 10, yMm: 5, widthMm: 50, text: 'Saved pin' })
+                });
+                data.sections[3].sequence = 2;
+                return data;
+            };
+
+            getCanvas.mockResolvedValue(withPin(['Intro', 'Prices']));
+            const element = createElement('c-dxc-canvas', { is: DxcCanvas });
+            document.body.appendChild(element);
+            getTemplates.emit([{ id: 'T1', name: 'Grant', relatedTo: 'Account', versionNumber: 1 }]);
+            await flush();
+            find(element, 'lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+            await flush();
+            await flush();
+            expect(find(element, '.save-layout')).toBeNull();
+
+            // Edit Intro in the section editor so Prices shifts down after save and reload
+            findAll(element, '.block')[0].click();
+            await flush();
+            find(element, 'lightning-button-icon.tb-edit').click();
+            await flush();
+
+            pricesTopMm = 120;
+            getCanvas.mockResolvedValue(withPin(['Intro taller', 'Prices']));
+            editorView(element).dispatchEvent(new CustomEvent('sectionsaved', { detail: { savedId: 'S1' } }));
+            await flush();
+            await flush();
+
+            expect(find(element, '.save-layout')).toBeNull();
+        } finally {
+            rectSpy.mockRestore();
+        }
+    });
+
+    it('shows Save layout when a saved pin is actually dragged after reload', async () => {
+        const mmPx = 96 / 25.4;
+        const rectSpy = jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function () {
+            if (this.classList && this.classList.contains('paper')) {
+                return { top: 0, left: 0, width: 794, height: 1123 };
+            }
+            if (this.classList && this.classList.contains('block') && this.parentElement) {
+                const idx = [...this.parentElement.querySelectorAll('.block')].indexOf(this);
+                if (idx === 0) {
+                    return { top: 35 * mmPx, bottom: 80 * mmPx, left: 38, right: 756, width: 718, height: 45 * mmPx };
+                }
+                if (idx === 1) {
+                    return { top: 95 * mmPx, bottom: 160 * mmPx, left: 38, right: 756, width: 718, height: 65 * mmPx };
+                }
+            }
+            return { top: 0, left: 0, bottom: 0, right: 0, width: 0, height: 0 };
+        });
+
+        try {
+            const withPin = names => {
+                const data = canvas(names);
+                data.sections.splice(2, 0, {
+                    id: 'P1',
+                    name: 'Canvas Pin (section)',
+                    type: 'Context',
+                    sequence: 1,
+                    newPage: false,
+                    content: '<div></div>',
+                    layoutDetails: JSON.stringify({ kind: 'pinned', attach: 'section', xMm: 10, yMm: 5, widthMm: 50, text: 'Saved pin' })
+                });
+                data.sections[3].sequence = 2;
+                return data;
+            };
+
+            getCanvas.mockResolvedValue(withPin(['Intro', 'Prices']));
+            const element = createElement('c-dxc-canvas', { is: DxcCanvas });
+            document.body.appendChild(element);
+            getTemplates.emit([{ id: 'T1', name: 'Grant', relatedTo: 'Account', versionNumber: 1 }]);
+            await flush();
+            find(element, 'lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+            await flush();
+            await flush();
+            expect(find(element, '.save-layout')).toBeNull();
+
+            const pin = find(element, '.pin');
+            pin.dispatchEvent(new MouseEvent('mousedown', { clientX: 100, clientY: 100, bubbles: true }));
+            window.dispatchEvent(new MouseEvent('mousemove', { clientX: 140, clientY: 130 }));
+            window.dispatchEvent(new MouseEvent('mouseup'));
+            await flush();
+
+            expect(find(element, '.save-layout')).not.toBeNull();
+        } finally {
+            rectSpy.mockRestore();
+        }
+    });
+});

@@ -20,6 +20,27 @@ export default class TemplateFooter extends NavigationMixin(LightningElement) {
   @api isDisabled = false;
   @api selectedObjectName;
   @api pdfLinks;
+  @api hideActionButtons = false;
+  _dirty = false;
+
+  @api
+  get dirty() {
+    return this._dirty;
+  }
+
+  @api
+  save() {
+    return this.handlesectionsave();
+  }
+
+  get showActionButtons() {
+    return !this.hideActionButtons;
+  }
+
+  emitDataSaved(saved) {
+    this._dirty = !saved;
+    this.dispatchEvent(new CustomEvent('datasaved', { detail: saved }));
+  }
 
   richtextVal = 'All Right Reserved.';
   sectionItemsToselect = [{ label: 'Display Page Number Sequence', value: 'Display Page Number Sequence' }];
@@ -95,8 +116,7 @@ export default class TemplateFooter extends NavigationMixin(LightningElement) {
         item.columnCount = this.columnvalue;
         item.footerVal = refData[this.columnvalue - 1][item.indexvar];
     });
-    const saveEvent = new CustomEvent('datasaved', {detail: false });
-    this.dispatchEvent(saveEvent);
+    this.emitDataSaved(false);
   }
 
   /* Footer Changes Start by Rahul*/
@@ -145,8 +165,7 @@ export default class TemplateFooter extends NavigationMixin(LightningElement) {
         this.footerSectionsMap.push(data);
       }
     });
-    const saveEvent = new CustomEvent('datasaved', {detail: false });
-    this.dispatchEvent(saveEvent);
+    this.emitDataSaved(false);
   }
 
   handlecheckboxChange(event) {
@@ -157,8 +176,7 @@ export default class TemplateFooter extends NavigationMixin(LightningElement) {
     else {
       this.displaypagesequence = false;
     }
-    const saveEvent = new CustomEvent('datasaved', {detail: false });
-    this.dispatchEvent(saveEvent);
+    this.emitDataSaved(false);
   }
 
   @api loadsectionsvaluesforCreation() {
@@ -177,8 +195,7 @@ export default class TemplateFooter extends NavigationMixin(LightningElement) {
       Id: '',
       DxCPQ__Document_Clause__c: ''
     };
-    const saveEvent = new CustomEvent('datasaved', {detail: true });
-    this.dispatchEvent(saveEvent);
+    this.emitDataSaved(true);
   }
 
   @api loadsectionvaluesforedit(recordID) {
@@ -194,8 +211,7 @@ export default class TemplateFooter extends NavigationMixin(LightningElement) {
           this.value = [];
           this.pins = null;
           if (!result.DxCPQ__Section_Content__c) {
-            const emptyEvent = new CustomEvent('datasaved', {detail: true });
-            this.dispatchEvent(emptyEvent);
+            this.emitDataSaved(true);
             return;
           }
           var sectioncontent = JSON.parse(result.DxCPQ__Section_Content__c);
@@ -216,8 +232,7 @@ export default class TemplateFooter extends NavigationMixin(LightningElement) {
           if (this.displaypagesequence == true) {
             this.value = ['Display Page Number Sequence'];
           }
-          const saveEvent = new CustomEvent('datasaved', {detail: true });
-          this.dispatchEvent(saveEvent);
+          this.emitDataSaved(true);
         }
       })
       .catch(error => {
@@ -256,7 +271,7 @@ export default class TemplateFooter extends NavigationMixin(LightningElement) {
     this.Recorddetailsnew.DxCPQ__Document_Template__c = this.documenttemplaterecord.Id;
 
     if (this.Recorddetailsnew.Name != '' && this.Recorddetailsnew.Name != null) {
-      saveDocumentTemplateSectionDetails({ Recorddetails: this.Recorddetailsnew })
+      return saveDocumentTemplateSectionDetails({ Recorddetails: this.Recorddetailsnew })
         .then(result => {
           if (result != null) {
             this.savedRecordID = result;
@@ -269,8 +284,7 @@ export default class TemplateFooter extends NavigationMixin(LightningElement) {
             this.dispatchEvent(event4);
             var firecustomevent = new CustomEvent('savesectiondata', { detail: this.savedRecordID });
             this.dispatchEvent(firecustomevent);
-            const saveEvent = new CustomEvent('datasaved', {detail: true });
-            this.dispatchEvent(saveEvent);
+            this.emitDataSaved(true);
           }
         })
         .catch(error => {

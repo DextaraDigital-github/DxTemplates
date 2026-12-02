@@ -164,4 +164,60 @@ describe('c-dxc-section-editor-view', () => {
         find(element, 'lightning-button-icon.back-btn').click();
         expect(back).toHaveBeenCalledTimes(1);
     });
+
+    it.each([
+        ['Context', 'c-template-content-details', true],
+        ['Clause', 'c-template-content-details', true],
+        ['Table', 'c-template-table-details', true],
+        ['Related Objects', 'c-template-related-objects', true],
+        ['Header', 'c-template-header', undefined],
+        ['Footer', 'c-template-footer', undefined]
+    ])('passes hide flags to %s editor (visibility filter hidden: %s)', async (type, tag, expectedFilterHidden) => {
+        const element = open({ section: { id: 'S1', type, name: 'One', sequence: 1 } });
+        await flush();
+        const editor = find(element, tag);
+        expect(editor.hideActionButtons).toBe(true);
+        expect(editor.hideVisibilityFilter).toBe(expectedFilterHidden);
+    });
+
+    it('renders a primary Save button in the editor bar that calls save() of the rendered editor', async () => {
+        const element = open({ section: { id: 'S1', type: 'Table', name: 'Pricing', sequence: 1 } });
+        await flush();
+        const saveBtn = find(element, 'lightning-button.save-btn');
+        expect(saveBtn).not.toBeNull();
+        expect(saveBtn.label).toBe('Save');
+        expect(saveBtn.variant).toBe('brand');
+        expect(saveBtn.disabled).toBe(false);
+
+        saveBtn.click();
+        await flush();
+
+        expect(callsOf('save')).toEqual([{ child: 'table', method: 'save', args: [] }]);
+    });
+
+    it('disables the top bar Save button when the template is active or previously active', async () => {
+        const element = open({
+            templateInfo: { ...template, active: true },
+            section: { id: 'S1', type: 'Context', name: 'One', sequence: 1 }
+        });
+        await flush();
+        expect(find(element, 'lightning-button.save-btn').disabled).toBe(true);
+    });
+
+    it('disables the top bar Save button while saving and re-enables it when done', async () => {
+        const element = open({ section: { id: 'S1', type: 'Context', name: 'One', sequence: 1 } });
+        await flush();
+        const editor = find(element, 'c-template-content-details');
+        let finishSave;
+        editor.save = jest.fn(() => new Promise(resolve => { finishSave = resolve; }));
+
+        const saveBtn = find(element, 'lightning-button.save-btn');
+        saveBtn.click();
+        await flush();
+        expect(find(element, 'lightning-button.save-btn').disabled).toBe(true);
+
+        finishSave();
+        await flush();
+        expect(find(element, 'lightning-button.save-btn').disabled).toBe(false);
+    });
 });

@@ -261,4 +261,41 @@ describe('c-template-footer', () => {
 
         expect(savedContent().pins).toEqual(pins);
     });
+
+    it('hides only Save and keeps Delete when hideActionButtons is true, and exposes save()', async () => {
+        saveDocumentTemplateSectionDetails.mockResolvedValue({ Id: 'a02FOOTER' });
+        const element = mount();
+        await flush();
+
+        expect(button(element, 'Save')).toBeDefined();
+        expect(button(element, 'Delete')).toBeDefined();
+
+        element.hideActionButtons = true;
+        await flush();
+
+        expect(button(element, 'Save')).toBeUndefined();
+        expect(button(element, 'Delete')).toBeDefined();
+
+        await choose(element, '1');
+        await element.save();
+        await flush();
+
+        expect(saveDocumentTemplateSectionDetails).toHaveBeenCalledTimes(1);
+    });
+
+    it('dirty is false after loading a saved section, true after user edit, and false after save', async () => {
+        gettemplatesectiondata.mockResolvedValue(savedFooter());
+        const element = mount({ sectionrecordid: 'a02FOOTER', hideActionButtons: true });
+        element.loadsectionvaluesforedit('a02FOOTER');
+        await flush();
+
+        expect(element.dirty).toBe(false);
+        await tickPageNumbers(element, false);
+        expect(element.dirty).toBe(true);
+
+        await element.save();
+        await flush();
+
+        expect(element.dirty).toBe(false);
+    });
 });

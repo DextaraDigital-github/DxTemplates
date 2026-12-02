@@ -12,6 +12,9 @@ export default class TemplateRelatedObjectsStub extends LightningElement {
     @api documenttemplaterecordid;
     @api documenttemplaterecord;
     @api pdfLinks;
+    @api hideVisibilityFilter = false;
+    @api hideActionButtons = false;
+    @api get dirty() { return false; }
 
     @api handleActivateTemplate(...args) { record('related', 'handleActivateTemplate', args); }
     @api handleObjectNameSelection(...args) { record('related', 'handleObjectNameSelection', args); }
@@ -19,4 +22,5 @@ export default class TemplateRelatedObjectsStub extends LightningElement {
     @api resetvaluesonchildcmp(...args) { record('related', 'resetvaluesonchildcmp', args); }
     @api assignDocTempId(...args) { record('related', 'assignDocTempId', args); }
     @api clearChildObjSelection(...args) { record('related', 'clearChildObjSelection', args); }
+    @api save(...args) { record('related', 'save', args); return Promise.resolve(); }
 }

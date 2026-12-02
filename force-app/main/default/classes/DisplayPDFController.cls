@@ -500,7 +500,7 @@ global with sharing class DisplayPDFController
             );
             selectedPageSize = pageSetup.get('size');
             selectedPageOrientation = pageSetup.get('orientation');
-            selectedSize = selectedPageSize + ' ' + selectedPageOrientation;
+            selectedSize = pageSizeCss(selectedPageSize, selectedPageOrientation);
             isLandscape = selectedPageOrientation == 'Landscape';
 
             DxTemplates_VF_Style__mdt[] stylesLst = [select Id, Label, MasterLabel,DeveloperName,  CSS_Style_List__c from DxTemplates_VF_Style__mdt with USER_MODE];
@@ -830,7 +830,7 @@ global with sharing class DisplayPDFController
                 Map<String, Object> jsonDataMap = (Map<String, Object>) JSON.deserializeUntyped(pageProperties);
 				selectedPageSize = (String)jsonDataMap.get('pageSize');
                 selectedPageOrientation = (String)jsonDataMap.get('pageOrientation');
-                selectedSize= selectedPageSize +' ' + selectedPageOrientation;
+                selectedSize = pageSizeCss(selectedPageSize, selectedPageOrientation);
                 pg.getParameters().put('selectedPageSize', selectedPageSize);
                 pg.getParameters().put('selectedPageOrientation', selectedPageOrientation);
             }
@@ -1527,6 +1527,22 @@ global with sharing class DisplayPDFController
             'size' => resolvedSize,
             'orientation' => resolvedOrientation
         };
+    }
+
+    /**
+     * @description Builds the CSS @page `size` property value from a logical page size and orientation.
+     *              The Visualforce PDF engine does not recognize the `B5` keyword (falling back to A4 portrait),
+     *              so B5 is emitted as explicit CSS Paged Media millimeter lengths while all other sizes keep
+     *              the standard `<size> <orientation>` string.
+     * @param size Logical page size (e.g., 'A4', 'B5', 'Letter').
+     * @param orientation Page orientation ('Portrait' or 'Landscape').
+     * @return CSS `size` value suitable for `@page { size: ...; }`.
+     */
+    public static String pageSizeCss(String size, String orientation) {
+        if (size == 'B5') {
+            return orientation == 'Landscape' ? '250mm 176mm' : '176mm 250mm';
+        }
+        return size + ' ' + orientation;
     }
 
     private static String formatMm(Decimal val) {

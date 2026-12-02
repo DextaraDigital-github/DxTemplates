@@ -22,6 +22,27 @@ export default class TemplateHeader extends NavigationMixin(LightningElement) {
   headerFirstSectionsMap=[];
   @api documenttemplaterecord;
   @api showheaderdetails = false;
+  @api hideActionButtons = false;
+  _dirty = false;
+
+  @api
+  get dirty() {
+    return this._dirty;
+  }
+
+  @api
+  save() {
+    return this.handlesectionsave();
+  }
+
+  get showActionButtons() {
+    return !this.hideActionButtons;
+  }
+
+  emitDataSaved(saved) {
+    this._dirty = !saved;
+    this.dispatchEvent(new CustomEvent('datasaved', { detail: saved }));
+  }
   classvar = 'slds-col slds-size_1-of-3';
   classfirstvar = 'slds-col slds-size_1-of-3';
   showfirstpageheader=false;
@@ -72,8 +93,7 @@ export default class TemplateHeader extends NavigationMixin(LightningElement) {
 
   handleDisplayOnChange(event) {
     this.displayOn = event.detail.value;
-    const saveEvent = new CustomEvent('datasaved', { detail: false });
-    this.dispatchEvent(saveEvent);
+    this.emitDataSaved(false);
   }
 
   handlefirstcolumncomboChange(event){
@@ -114,8 +134,7 @@ export default class TemplateHeader extends NavigationMixin(LightningElement) {
         item.columnFirstCount = this.columnfirstvalue;
         item.headerVal = refData[this.columnfirstvalue - 1][item.indexvar-3];
     });
-    const saveEvent = new CustomEvent('datasaved', {detail: false });
-    this.dispatchEvent(saveEvent);
+    this.emitDataSaved(false);
   }
 
   handlefirstcolumnsClass(columncount) {
@@ -162,8 +181,7 @@ export default class TemplateHeader extends NavigationMixin(LightningElement) {
         item.columnCount = this.columnvalue;
         item.headerVal = refData[this.columnvalue - 1][item.indexvar];
     });
-    const saveEvent = new CustomEvent('datasaved', {detail: false });
-    this.dispatchEvent(saveEvent);
+    this.emitDataSaved(false);
     //console.log('columnvalueList ---> ', this.columnvalueList);
     console.log('headerSectionsMap after column value changed ---> ', this.headerSectionsMap);
   }
@@ -252,8 +270,7 @@ export default class TemplateHeader extends NavigationMixin(LightningElement) {
         this.headerFirstSectionsMap.push(data);
       }
     });
-    const saveEvent = new CustomEvent('datasaved', {detail: false });
-    this.dispatchEvent(saveEvent);
+    this.emitDataSaved(false);
   }
 
   @api loadsectionsvaluesforCreation() {
@@ -277,11 +294,11 @@ export default class TemplateHeader extends NavigationMixin(LightningElement) {
       Id: '',
       DxCPQ__Document_Clause__c: ''
     };
+    this.emitDataSaved(true);
   }
 
   @api loadsectionvaluesforedit(recordID) {
-    const saveEvent = new CustomEvent('datasaved', {detail: true});
-    this.dispatchEvent(saveEvent);
+    this.emitDataSaved(true);
     this.showheaderdetails = true;
     this.headerSectionsMap = [];
     this.headerFirstSectionsMap = [];
@@ -393,7 +410,7 @@ export default class TemplateHeader extends NavigationMixin(LightningElement) {
     this.Recorddetailsnew.DxCPQ__Document_Template__c = this.documenttemplaterecord.Id;
 
     if (this.Recorddetailsnew.Name != '' && this.Recorddetailsnew.Name != null) {
-      saveDocumentTemplateSectionDetails({ Recorddetails: this.Recorddetailsnew })
+      return saveDocumentTemplateSectionDetails({ Recorddetails: this.Recorddetailsnew })
         .then(result => {
           if (result != null) {
             this.savedRecordID = result;
@@ -405,8 +422,7 @@ export default class TemplateHeader extends NavigationMixin(LightningElement) {
             });
 
             this.dispatchEvent(event4);
-            const saveEvent = new CustomEvent('datasaved', {detail: true });
-            this.dispatchEvent(saveEvent);
+            this.emitDataSaved(true);
             var firecustomevent = new CustomEvent('savesectiondata', { detail: this.savedRecordID });
             this.dispatchEvent(firecustomevent);
             this.translateEnabled = false;

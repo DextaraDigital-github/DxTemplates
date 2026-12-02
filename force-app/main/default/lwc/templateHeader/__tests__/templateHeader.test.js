@@ -308,4 +308,51 @@ describe('c-template-header', () => {
 
         expect(savedContent().pins).toEqual(pins);
     });
+
+    it('hides only Save and keeps Delete when hideActionButtons is true, and exposes save()', async () => {
+        saveDocumentTemplateSectionDetails.mockResolvedValue({ Id: 'a02HEADER' });
+        const element = mount();
+        getAllConstants.emit({ TEMPLATEHEADER_CREATED: ' was Saved' });
+        await flush();
+
+        expect(button(element, 'Save')).toBeDefined();
+        expect(button(element, 'Delete')).toBeDefined();
+
+        element.hideActionButtons = true;
+        await flush();
+
+        expect(button(element, 'Save')).toBeUndefined();
+        expect(button(element, 'Delete')).toBeDefined();
+
+        await choose(element, 'Select column count', '1');
+        await element.save();
+        await flush();
+
+        expect(saveDocumentTemplateSectionDetails).toHaveBeenCalledTimes(1);
+    });
+
+    it('dirty is false after loading a saved section, true after user edit, and false after save', async () => {
+        gettemplatesectiondata.mockResolvedValue({
+            Name: 'Header',
+            DxCPQ__Section_Content__c: JSON.stringify({
+                sectionsCount: '1', sectionsFirstCount: null, displayOn: 'all',
+                sectionsContent: [{ value: '<p>Header</p>', indexvar: 0, key: 'k0', columnCount: '1', headerVal: '' }]
+            })
+        });
+        const element = mount({ sectionrecordid: 'a02HEADER', hideActionButtons: true });
+        getAllConstants.emit({ TEMPLATEHEADER_CREATED: ' was Saved' });
+        element.loadsectionvaluesforedit('a02HEADER');
+        await flush();
+        jest.runAllTimers();
+        await flush();
+
+        expect(element.dirty).toBe(false);
+        await choose(element, 'Show header on', 'first');
+        expect(element.dirty).toBe(true);
+
+        await element.save();
+        await flush();
+
+        expect(element.dirty).toBe(false);
+    });
 });
