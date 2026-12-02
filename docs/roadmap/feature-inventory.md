@@ -22,17 +22,17 @@ the canvas is built as **new, cloned components**. A row is done only when the c
 | B1 | Edit template name and description | `templateDesignerCMP`; `updateTemplateDetails` | done (Edge, 2026-12-02) |
 | B2 | Process type: **Apex class** (`DXHandlerInterface`) or **autolaunched Flow** | class/flow pickers in `templateDesignerCMP` and `dxTemplateSetup`; `ClassId__c`, `FlowId__c` | done (Edge, 2026-12-02) |
 | B3 | Watermark, text: text, colour, font size, rotation, opacity, primary | watermark dialog; `Watermark_Data__c` | done (Edge, 2026-12-02) |
-| B4 | Watermark, image: upload, scaling, opacity, primary | same; `saveContentVersion` | done (Edge, 2026-12-02) |
+| B4 | Watermark, image: upload, scaling, opacity, primary | same; `saveContentVersion` | cloned with B3; text watermark saved and found in the PDF, image upload not tried in the browser yet |
 | B5 | Page properties: margins, line height | page properties dialog; `PDF_Page_Properties__c`, `DefaultPageProperties` | done (Edge, 2026-12-02) |
-| B6 | Header and first-page header: height, background, border colour / opacity / weight, paddings | same | done (Edge, 2026-12-02) |
-| B7 | Footer: height, paddings, separate borders | same | done (Edge, 2026-12-02) |
+| B6 | Header and first-page header: height, background, border colour / opacity / weight, paddings | same | cloned with B5 (dialog opens with saved values, margin save verified); header and footer box fields not tried one by one |
+| B7 | Footer: height, paddings, separate borders | same | cloned with B5 (see B6) |
 
 ## C. Sections (all types)
 | ID | Function | Where today | Canvas |
 |---|---|---|---|
 | C1 | Section types: Header, Footer, Context, Table, Related Objects, Clause | `Document_Template_Section__c.Type__c` | reuse: existing editor in the canvas popup (open, edit, save verified for text, table, related list, header) |
 | C2 | Add, name, delete a section | designer toolbar, section editors | reuse: existing editor in the canvas popup (open, edit, save verified for text, table, related list, header) |
-| C3 | Reorder sections | designer list; `saveDocumentTemplateSectionSequences` | reuse: existing editor in the canvas popup (open, edit, save verified for text, table, related list, header) |
+| C3 | Reorder sections | designer list; `saveDocumentTemplateSectionSequences` | done: Move up, Move down, drag, Save section order (Edge) |
 | C4 | Clone a section | `CloneTemplateSection` | todo |
 | C5 | Start on a new page | `New_Page__c` | reuse: existing editor in the canvas popup (open, edit, save verified for text, table, related list, header) |
 | C6 | Custom section CSS | `templateContentDetails` | todo |
