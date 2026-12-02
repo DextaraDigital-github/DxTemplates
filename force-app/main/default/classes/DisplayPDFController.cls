@@ -235,6 +235,7 @@ global with sharing class DisplayPDFController
     public String inlineRteCss { get { return htmlMode ? PdfEngine.rteTableCss() : ''; } }
 
     private static final Pattern IMG_TAG_PATTERN = Pattern.compile('(?i)<img\\b[^>]*>');
+    private static final Pattern SRC_ATTR_PATTERN = Pattern.compile('(?i)\\ssrc\\s*=\\s*(["\'])(.*?)\\1');
     private static final Pattern STYLE_ATTR_PATTERN = Pattern.compile('(?i)\\bstyle\\s*=\\s*(["\'])(.*?)\\1');
     private static final Pattern DEFAULT_MAX_HEIGHT_PATTERN = Pattern.compile('(?i)\\bmax-height\\s*:\\s*100%');
     private static final Pattern DEFAULT_IMG_DECL_PATTERN = Pattern.compile('(?i)^(max-height\\s*:\\s*100%|max-width\\s*:\\s*100%|width\\s*:\\s*80%)$');
@@ -318,6 +319,87 @@ global with sharing class DisplayPDFController
         }
         String newStyle = 'style=' + quote + String.join(kept, '; ') + ';' + quote;
         return tag.substring(0, styleMatcher.start()) + newStyle + tag.substring(styleMatcher.end());
+    }
+
+    /**
+     * @description Makes repeated Salesforce image URLs unique across HTML parts by appending a dxi query parameter
+     *              on the second and later uses so Blob.toPdf does not reuse the first occurrence's cached dimensions.
+     * @param htmlParts Ordered list of HTML fragments (e.g., headers, first-page headers, footers, body).
+     * @return List<String> New list with the same length and indices, with repeated internal image URLs disambiguated.
+     */
+    public static List<String> makeRepeatedImageUrlsUnique(List<String> htmlParts) {
+        if (htmlParts == null) {
+            return null;
+        }
+        Map<String, Integer> seenCounts = new Map<String, Integer>();
+        List<String> result = new List<String>();
+        for (String part : htmlParts) {
+            if (String.isBlank(part) || !part.toLowerCase().contains('<img')) {
+                result.add(part);
+                continue;
+            }
+            result.add(rewriteRepeatedImgSrcs(part, seenCounts));
+        }
+        return result;
+    }
+
+    private static String rewriteRepeatedImgSrcs(String html, Map<String, Integer> seenCounts) {
+        Matcher imgMatcher = IMG_TAG_PATTERN.matcher(html);
+        List<String> pieces = new List<String>();
+        Integer last = 0;
+        while (imgMatcher.find()) {
+            pieces.add(html.substring(last, imgMatcher.start()));
+            pieces.add(rewriteSingleImgSrc(imgMatcher.group(0), seenCounts));
+            last = imgMatcher.end();
+        }
+        if (pieces.isEmpty()) {
+            return html;
+        }
+        pieces.add(html.substring(last));
+        return String.join(pieces, '');
+    }
+
+    private static String rewriteSingleImgSrc(String tag, Map<String, Integer> seenCounts) {
+        Matcher srcMatcher = SRC_ATTR_PATTERN.matcher(tag);
+        if (!srcMatcher.find()) {
+            return tag;
+        }
+        String rawUrl = srcMatcher.group(2);
+        String trimmedUrl = rawUrl == null ? '' : rawUrl.trim();
+        if (!isInternalImageUrl(trimmedUrl)) {
+            return tag;
+        }
+        String canonicalUrl = stripDxiParam(trimmedUrl);
+        Integer count = seenCounts.containsKey(canonicalUrl) ? seenCounts.get(canonicalUrl) + 1 : 1;
+        seenCounts.put(canonicalUrl, count);
+        if (count == 1) {
+            return tag;
+        }
+        String uniqueUrl = canonicalUrl + (canonicalUrl.contains('?') ? '&' : '?') + 'dxi=' + count;
+        return tag.substring(0, srcMatcher.start(2)) + uniqueUrl + tag.substring(srcMatcher.end(2));
+    }
+
+    private static Boolean isInternalImageUrl(String url) {
+        return url.startsWith('/sfc/servlet.shepherd/')
+            || url.startsWith('/servlet/servlet.FileDownload')
+            || url.startsWith('/servlet/servlet.ImageServer');
+    }
+
+    private static String stripDxiParam(String url) {
+        Integer qIdx = url.indexOf('?');
+        if (qIdx < 0) {
+            return url;
+        }
+        String base = url.substring(0, qIdx);
+        String query = url.substring(qIdx + 1);
+        List<String> kept = new List<String>();
+        for (String param : query.split('&')) {
+            if (String.isBlank(param) || param == 'dxi' || param.startsWith('dxi=')) {
+                continue;
+            }
+            kept.add(param);
+        }
+        return kept.isEmpty() ? base : base + '?' + String.join(kept, '&');
     }
 
 
@@ -547,6 +629,24 @@ global with sharing class DisplayPDFController
             //marginHeightValue =  (Integer.valueOf(height.replace('px', '')) + 10) + 'px';
             marginFirstHeightValue = firstPageHeight ; //(Integer.valueOf(firstPageHeight.replace('px', '')) + 40) + 'px';
             applyHeaderMode(headerDisplayMode, (String) pageProperries.get('margin-top'), height);
+            // Flying Saucer caches images by URL and reuses the first occurrence's size; give repeated internal
+            // image URLs a unique dxi query parameter so each band or body occurrence renders at its own dimensions.
+            List<String> uniqueHtmlParts = makeRepeatedImageUrlsUnique(new List<String>{
+                leftheadertext, centerheadertext, rightheadertext,
+                leftfirstheadertext, centerfirstheadertext, rightfirstheadertext,
+                leftfootertext, centerfootertext, rightfootertext,
+                displayText
+            });
+            leftheadertext = uniqueHtmlParts[0];
+            centerheadertext = uniqueHtmlParts[1];
+            rightheadertext = uniqueHtmlParts[2];
+            leftfirstheadertext = uniqueHtmlParts[3];
+            centerfirstheadertext = uniqueHtmlParts[4];
+            rightfirstheadertext = uniqueHtmlParts[5];
+            leftfootertext = uniqueHtmlParts[6];
+            centerfootertext = uniqueHtmlParts[7];
+            rightfootertext = uniqueHtmlParts[8];
+            displayText = uniqueHtmlParts[9];
             if (marPadList == null) {
                 marPadList = new Map<String, String>();
             }

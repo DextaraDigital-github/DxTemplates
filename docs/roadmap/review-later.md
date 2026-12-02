@@ -4,10 +4,6 @@ Items the owner asked to keep on a list and look at later. Add new ones at the t
 
 ## Open
 
-### RL-10: Unique first page header with all pages does not print the first-page cell (raised 2026-12-02)
-
-- Found while testing the header modes. Template header with a normal cell (logo, default style) and a unique first page cell (logo with its own 30px style), mode All pages: the real PDF prints the **normal** cell on page 1 (190 x 45 pt), not the first-page cell. The same result comes from the code before the header modes (checked by deploying the previous class). With the normal header emptied (mode First page only) the first-page cell prints correctly, so it looks like the engine keeps the normal margin box on page 1 when both exist. The earlier text test (H6 in docs/testing/header-ui-test-log.md) passed, so the cause may depend on the content (images, one column in both). Needs a focused test with text cells and with different column counts, then a fix.
-
 ### RL-9: Section editors loop forever for a template that was active (raised 2026-12-02, kept open by the owner)
 
 - **Found in the canvas popup** (Edge and Chrome froze when the text editor opened on an activated template). Cause in the existing code: `templateContentDetails.renderedCallback` (and `templateTableDetails`) call `handleActivateTemplate(true, ...)` on every render while `documenttemplaterecord.DxCPQ__Previously_Active__c` is true; that call runs `handleRuleWrapperMaking()`, which assigns a new `fieldWrapper` array, which renders again.
@@ -60,6 +56,12 @@ Items the owner asked to keep on a list and look at later. Add new ones at the t
 The "Observations for the UI discussion" tables in `docs/testing/table-ui-test-log.md`, `context-ui-test-log.md`, `related-objects-ui-test-log.md` and `clause-ui-test-log.md` hold design questions (not defects) that are waiting for the owner.
 
 ## Closed
+
+### RL-10: Unique first page header with all pages does not print the first-page cell (raised and closed 2026-12-02)
+
+- **Root cause:** Blob.toPdf caches an image by its URL and reuses the size of the first use, so the same file at two sizes in one document (normal header cell and first page cell; also header and body, header and footer) printed at the first size. Proven by changing only the first-page cell URL (`?v=2`).
+- **Fix (G6b):** `DisplayPDFController.makeRepeatedImageUrlsUnique` gives later uses of the same Salesforce-hosted image URL a unique `?dxi=N` (header, first page header, footer and body); external and data URLs are untouched. Apex tests 67 of 67; six header combinations checked in the real PDF (`docs/tools/header-modes-pdf-check.ps1`).
+- Not applied (noted by Gemini, unverified): the missing space in `@page:first` in one watermark branch of `renderAsPdfLWC.page`; the left and right landscape header styles look swapped in the constructor. Both look harmless today.
 
 ### RL-1: Browser serves the old component after a deploy (raised and closed 2026-10-31)
 

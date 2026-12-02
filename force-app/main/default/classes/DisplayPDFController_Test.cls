@@ -1450,5 +1450,131 @@ private class DisplayPDFController_Test {
         System.assertEquals('15px', ctrlNotFirstLandscape.marginFirstHeightValue);
         System.assertEquals('95px', ctrlNotFirstLandscape.marginHeightValue);
     }
+
+    @IsTest
+    static void testMakeRepeatedImageUrlsUnique() {
+        String shepherdUrl = '/sfc/servlet.shepherd/version/download/068000000000001';
+        String otherShepherdUrl = '/sfc/servlet.shepherd/version/download/068000000000002';
+        String fileDownloadUrl = '/servlet/servlet.FileDownload?file=015000000000001';
+        String imageServerUrl = '/servlet/servlet.ImageServer?id=015000000000002&oid=00D000000000001';
+
+        // 1. Two identical URLs in one part (first untouched, second gets ?dxi=2)
+        String twoInOne = '<p><img src="' + shepherdUrl + '" style="height:50px"><img src="' + shepherdUrl + '" style="height:25px"></p>';
+        List<String> resOne = DisplayPDFController.makeRepeatedImageUrlsUnique(new List<String>{ twoInOne });
+        System.assertEquals(
+            '<p><img src="' + shepherdUrl + '" style="height:50px"><img src="' + shepherdUrl + '?dxi=2" style="height:25px"></p>',
+            resOne[0]
+        );
+
+        // 2. Across parts (header vs first page header) and three uses (?dxi=2, ?dxi=3)
+        List<String> resThree = DisplayPDFController.makeRepeatedImageUrlsUnique(new List<String>{
+            '<img src="' + shepherdUrl + '" style="height:50px">',
+            '<img src="' + shepherdUrl + '" style="height:25px">',
+            '<img src="' + shepherdUrl + '" style="height:10px">'
+        });
+        System.assertEquals('<img src="' + shepherdUrl + '" style="height:50px">', resThree[0]);
+        System.assertEquals('<img src="' + shepherdUrl + '?dxi=2" style="height:25px">', resThree[1]);
+        System.assertEquals('<img src="' + shepherdUrl + '?dxi=3" style="height:10px">', resThree[2]);
+
+        // 3. URL that already has ? gets &dxi=2, and covers FileDownload / ImageServer prefixes
+        List<String> resQuery = DisplayPDFController.makeRepeatedImageUrlsUnique(new List<String>{
+            '<img src="' + fileDownloadUrl + '">',
+            '<img src="' + fileDownloadUrl + '">',
+            '<img src="' + imageServerUrl + '">',
+            '<img src="' + imageServerUrl + '">'
+        });
+        System.assertEquals('<img src="' + fileDownloadUrl + '">', resQuery[0]);
+        System.assertEquals('<img src="' + fileDownloadUrl + '&dxi=2">', resQuery[1]);
+        System.assertEquals('<img src="' + imageServerUrl + '">', resQuery[2]);
+        System.assertEquals('<img src="' + imageServerUrl + '&dxi=2">', resQuery[3]);
+
+        // 4. Single quotes and different attribute order
+        List<String> resSingle = DisplayPDFController.makeRepeatedImageUrlsUnique(new List<String>{
+            '<img alt="logo" src=\'' + shepherdUrl + '\' style="height:50px">',
+            '<img style="height:25px" src=\'' + shepherdUrl + '\' alt="logo">'
+        });
+        System.assertEquals('<img alt="logo" src=\'' + shepherdUrl + '\' style="height:50px">', resSingle[0]);
+        System.assertEquals('<img style="height:25px" src=\'' + shepherdUrl + '?dxi=2\' alt="logo">', resSingle[1]);
+
+        // 5. Different URLs untouched
+        List<String> resDiff = DisplayPDFController.makeRepeatedImageUrlsUnique(new List<String>{
+            '<img src="' + shepherdUrl + '">',
+            '<img src="' + otherShepherdUrl + '">'
+        });
+        System.assertEquals('<img src="' + shepherdUrl + '">', resDiff[0]);
+        System.assertEquals('<img src="' + otherShepherdUrl + '">', resDiff[1]);
+
+        // 6. External https:// URL and data: URL used twice are untouched
+        String extUrl = 'https://example.com/logo.png?token=abc';
+        String dataUrl = 'data:image/png;base64,iVBORw0KGgo=';
+        List<String> resExternal = DisplayPDFController.makeRepeatedImageUrlsUnique(new List<String>{
+            '<img src="' + extUrl + '">',
+            '<img src="' + extUrl + '">',
+            '<img src="' + dataUrl + '">',
+            '<img src="' + dataUrl + '">'
+        });
+        System.assertEquals('<img src="' + extUrl + '">', resExternal[0]);
+        System.assertEquals('<img src="' + extUrl + '">', resExternal[1]);
+        System.assertEquals('<img src="' + dataUrl + '">', resExternal[2]);
+        System.assertEquals('<img src="' + dataUrl + '">', resExternal[3]);
+
+        // 7. Text without images, null element, and blank element keep their values and indices
+        List<String> resMisc = DisplayPDFController.makeRepeatedImageUrlsUnique(new List<String>{
+            null,
+            '',
+            '<p>Just plain text</p>',
+            '<img src="' + shepherdUrl + '">',
+            null,
+            '<img src="' + shepherdUrl + '">'
+        });
+        System.assertEquals(6, resMisc.size());
+        System.assertEquals(null, resMisc[0]);
+        System.assertEquals('', resMisc[1]);
+        System.assertEquals('<p>Just plain text</p>', resMisc[2]);
+        System.assertEquals('<img src="' + shepherdUrl + '">', resMisc[3]);
+        System.assertEquals(null, resMisc[4]);
+        System.assertEquals('<img src="' + shepherdUrl + '?dxi=2">', resMisc[5]);
+    }
+
+    @IsTest
+    static void testConstructorMakesRepeatedHeaderImageUrlsUnique() {
+        Map<String, Object> propsMap = (Map<String, Object>) JSON.deserializeUntyped(DefaultPageProperties.JSON_TEXT);
+        Map<String, Object> headerProps = (Map<String, Object>) propsMap.get('headerProperties');
+        ((Map<String, Object>) headerProps.get('normalHeaders')).put('height', '60px');
+        ((Map<String, Object>) headerProps.get('firstPageHeaders')).put('height', '30px');
+        Document_Template__c tmpl = new Document_Template__c(Name = 'Repeated Image Test', PDF_Page_Properties__c = JSON.serialize(propsMap));
+        insert tmpl;
+
+        String imgUrl = '/sfc/servlet.shepherd/version/download/068000000000099';
+        String normalImg = '<img src="' + imgUrl + '" style="max-height:100%; width:80%;">';
+        String firstImg = '<img src="' + imgUrl + '" style="height:20px; width:auto;">';
+        String bodyHtml = '<p>Body without repeated image</p>';
+
+        Document__c doc = new Document__c(
+            Document_Template__c = tmpl.Id,
+            Document_Body__c = bodyHtml,
+            Document_Content__c = JSON.serialize(new Map<String, Object>{
+                'header' => new Map<String, Object>{
+                    'sectionsCount' => '1',
+                    'sectionsFirstCount' => '1',
+                    'sectionsContent' => new List<Object>{
+                        new Map<String, Object>{ 'indexvar' => 0, 'value' => normalImg },
+                        new Map<String, Object>{ 'indexvar' => 3, 'value' => firstImg }
+                    }
+                }
+            })
+        );
+        insert doc;
+
+        ApexPages.currentPage().getParameters().put('documentid', doc.Id);
+        ApexPages.currentPage().getParameters().put('selectedPageSize', 'A4');
+        ApexPages.currentPage().getParameters().put('selectedPageOrientation', 'Portrait');
+        DisplayPDFController ctrl = new DisplayPDFController();
+
+        System.assert(ctrl.leftheadertext.contains('src="' + imgUrl + '"'), ctrl.leftheadertext);
+        System.assert(!ctrl.leftheadertext.contains('dxi='), ctrl.leftheadertext);
+        System.assert(ctrl.leftfirstheadertext.contains('src="' + imgUrl + '?dxi=2"'), ctrl.leftfirstheadertext);
+        System.assertEquals(bodyHtml, ctrl.displayText);
+    }
     
 }

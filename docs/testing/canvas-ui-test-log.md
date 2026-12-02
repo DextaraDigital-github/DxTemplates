@@ -70,5 +70,5 @@ Real PDF read from the saved file (images and header band per page), template "Z
 | M3 | All pages except the first | off | Pass: page 1 none; pages 2 and 3 header |
 | M4 | First page only | on | Pass: page 1 prints the first-page cell (30px logo), pages 2 and 3 none |
 | M5 | All pages except the first | on | Pass: page 1 none; pages 2 and 3 header |
-| M6 | All pages | on | **Open finding RL-10**: page 1 prints the normal cell's image, not the first-page cell's. The same output came from the code before G5 (checked), so it is not a regression of G5 |
+| M6 | All pages | on | **Pass after G6b** (RL-10 closed): the PDF engine cached the image by URL and reused the first size, so the first-page cell printed at the normal cell's size. Repeated image URLs now get a unique `?dxi=N`. Page 1 prints the first-page cell (95 x 22.5 pt), pages 2 and 3 the normal one (190 x 45 pt) |
 | M7 | Editor: "Show header on" in the header popup (Edge), choose First page only, Save: stored as `displayOn: first`; canvas shows "Header: first page only" under the header strip | Pass |
