@@ -8,6 +8,10 @@ public with sharing class DxcCanvasLayoutController {
     private static final Integer MIN_Y_MM = 0;
     private static final Integer MAX_PAGE_Y_MM = 292;
     private static final Integer MAX_SECTION_Y_MM = 400;
+    private static final Integer MIN_BAND_X_MM = 0;
+    private static final Integer MAX_BAND_X_MM = 210;
+    private static final Integer MAX_PIN_TEXT_LENGTH = 10000;
+    private static final Decimal MM_PER_PX = 25.4 / 96.0;
 
     public class CanvasItem {
         @AuraEnabled public Id sectionId;
@@ -113,6 +117,11 @@ public with sharing class DxcCanvasLayoutController {
             sec.Name = customName;
         } else if (sectionId == null) {
             sec.Name = kind == 'pinned' ? 'Canvas Pin (' + attach + ')' : 'Canvas Text';
+        } else if (kind == 'pinned') {
+            Document_Template_Section__c existing = byId.get(sectionId);
+            if (existing != null && existing.Name != null && existing.Name.startsWith('Canvas Pin (')) {
+                sec.Name = 'Canvas Pin (' + attach + ')';
+            }
         }
         if (kind == 'text' || item.containsKey('newPage')) {
             sec.New_Page__c = newPage;
@@ -183,6 +192,87 @@ public with sharing class DxcCanvasLayoutController {
             ORDER BY Sequence__c ASC, CreatedDate ASC, Id ASC
         ];
         renumberBodySections(remaining);
+    }
+
+    // Saves all pinned items for the header or footer band inside that section's Section_Content__c JSON.
+    // Header pins belong to the header variant shown on page 1 (first-page cells when Unique First Page Header is ticked, otherwise normal cells).
+    @AuraEnabled
+    public static void saveBandPins(Id templateId, String band, String pinsJson) {
+        if (templateId == null) {
+            throw handled('Template Id is required.');
+        }
+        if (band != 'header' && band != 'footer') {
+            throw handled('Unsupported band: ' + band);
+        }
+        Document_Template__c t = [
+            SELECT Id, IsActive__c, Previously_Active__c, PDF_Page_Properties__c
+            FROM Document_Template__c
+            WHERE Id = :templateId
+            WITH USER_MODE
+        ];
+        ensureUnlocked(t);
+
+        String sectionType = band == 'header' ? 'Header' : 'Footer';
+        List<Document_Template_Section__c> bandSections = [
+            SELECT Id, Section_Content__c
+            FROM Document_Template_Section__c
+            WHERE Document_Template__c = :templateId AND Type__c = :sectionType
+            WITH USER_MODE
+            ORDER BY Sequence__c ASC, CreatedDate ASC, Id ASC
+            LIMIT 1
+        ];
+        if (bandSections.isEmpty()) {
+            throw handled(band == 'header' ? 'Add a header first' : 'Add a footer first');
+        }
+        Document_Template_Section__c sec = bandSections[0];
+        Map<String, Object> contentMap = String.isBlank(sec.Section_Content__c)
+            ? new Map<String, Object>()
+            : (Map<String, Object>) JSON.deserializeUntyped(sec.Section_Content__c);
+        if (contentMap == null) {
+            contentMap = new Map<String, Object>();
+        }
+
+        Decimal bandHeightMm = bandHeightInMm(t.PDF_Page_Properties__c, band, contentMap);
+        List<Object> rawPins = String.isBlank(pinsJson)
+            ? new List<Object>()
+            : (List<Object>) JSON.deserializeUntyped(pinsJson);
+        List<Map<String, Object>> sanitized = new List<Map<String, Object>>();
+        if (rawPins != null) {
+            for (Object obj : rawPins) {
+                Map<String, Object> p = (Map<String, Object>) obj;
+                Integer xMm = validateBandX(p.get('xMm'));
+                Integer yMm = validateBandY(p.get('yMm'), bandHeightMm);
+                Integer widthMm = validateWidth(p.get('widthMm'));
+                Integer heightMm = validateHeight(p.get('heightMm'));
+                Id imageId = validatePinImage((String) p.get('imageId'));
+                String text = p.get('text') == null ? '' : String.valueOf(p.get('text'));
+                if (text.length() > MAX_PIN_TEXT_LENGTH) {
+                    throw handled('Pin text cannot exceed ' + MAX_PIN_TEXT_LENGTH + ' characters.');
+                }
+                Boolean keepRatio = p.get('keepRatio') == null ? true : p.get('keepRatio') == true;
+                Map<String, Object> entry = new Map<String, Object>{
+                    'xMm' => xMm,
+                    'yMm' => yMm,
+                    'widthMm' => widthMm,
+                    'heightMm' => heightMm,
+                    'keepRatio' => keepRatio,
+                    'text' => text,
+                    'imageId' => imageId
+                };
+                if (p.get('key') != null && String.isNotBlank(String.valueOf(p.get('key')))) {
+                    entry.put('key', String.valueOf(p.get('key')));
+                }
+                sanitized.add(entry);
+            }
+        }
+
+        if (sanitized.isEmpty()) {
+            contentMap.remove('pins');
+        } else {
+            contentMap.put('pins', sanitized);
+        }
+        sec.Section_Content__c = JSON.serialize(contentMap);
+        update as user sec;
     }
 
     @AuraEnabled
@@ -426,5 +516,84 @@ public with sharing class DxcCanvasLayoutController {
         AuraHandledException e = new AuraHandledException(message);
         e.setMessage(message);
         return e;
+    }
+
+    private static Decimal bandHeightInMm(String pagePropsJson, String band, Map<String, Object> contentMap) {
+        Map<String, Object> props = (Map<String, Object>) JSON.deserializeUntyped(
+            String.isBlank(pagePropsJson) ? DefaultPageProperties.JSON_TEXT : pagePropsJson
+        );
+        String rawHeight;
+        if (band == 'header') {
+            Map<String, Object> headers = (Map<String, Object>) props.get('headerProperties');
+            Object rawFirstCount = contentMap.get('sectionsFirstCount');
+            Boolean hasFirst = rawFirstCount != null && String.isNotBlank(String.valueOf(rawFirstCount))
+                && Decimal.valueOf(String.valueOf(rawFirstCount)) > 0;
+            Map<String, Object> variant = headers == null ? null
+                : (Map<String, Object>) headers.get(hasFirst ? 'firstPageHeaders' : 'normalHeaders');
+            rawHeight = variant == null ? null : (String) variant.get('height');
+            if (String.isBlank(rawHeight)) {
+                rawHeight = '100px';
+            }
+        } else {
+            Map<String, Object> footerProps = (Map<String, Object>) props.get('footerProperties');
+            Map<String, Object> margins = (Map<String, Object>) props.get('pageMargins');
+            rawHeight = footerProps == null ? null : (String) footerProps.get('height');
+            if (String.isBlank(rawHeight) && margins != null) {
+                rawHeight = (String) margins.get('margin-bottom');
+            }
+            if (String.isBlank(rawHeight)) {
+                rawHeight = '80px';
+            }
+        }
+        Decimal px = Decimal.valueOf(rawHeight.replaceAll('(?i)px', '').trim());
+        return px * MM_PER_PX;
+    }
+
+    private static Integer validateBandX(Object value) {
+        if (value == null || String.isBlank(String.valueOf(value))) {
+            return 0;
+        }
+        Decimal xVal;
+        try {
+            xVal = Decimal.valueOf(String.valueOf(value));
+        } catch (TypeException e) {
+            throw handled('Horizontal offset must be between ' + MIN_BAND_X_MM + ' and ' + MAX_BAND_X_MM + ' mm.');
+        }
+        if (xVal < MIN_BAND_X_MM || xVal > MAX_BAND_X_MM) {
+            throw handled('Horizontal offset must be between ' + MIN_BAND_X_MM + ' and ' + MAX_BAND_X_MM + ' mm.');
+        }
+        return xVal.intValue();
+    }
+
+    private static Integer validateBandY(Object value, Decimal bandHeightMm) {
+        if (value == null || String.isBlank(String.valueOf(value))) {
+            return 0;
+        }
+        Decimal yVal;
+        try {
+            yVal = Decimal.valueOf(String.valueOf(value));
+        } catch (TypeException e) {
+            throw handled('Vertical offset must be between 0 and ' + bandHeightMm.setScale(1) + ' mm.');
+        }
+        if (yVal < 0 || yVal > bandHeightMm) {
+            throw handled('Vertical offset must be between 0 and ' + bandHeightMm.setScale(1) + ' mm.');
+        }
+        return yVal.intValue();
+    }
+
+    private static Integer validateWidth(Object value) {
+        if (value == null || String.isBlank(String.valueOf(value))) {
+            throw handled('Width must be between ' + MIN_SIZE_MM + ' and ' + MAX_SIZE_MM + ' mm.');
+        }
+        Integer widthMm;
+        try {
+            widthMm = Decimal.valueOf(String.valueOf(value)).intValue();
+        } catch (TypeException e) {
+            throw handled('Width must be between ' + MIN_SIZE_MM + ' and ' + MAX_SIZE_MM + ' mm.');
+        }
+        if (widthMm < MIN_SIZE_MM || widthMm > MAX_SIZE_MM) {
+            throw handled('Width must be between ' + MIN_SIZE_MM + ' and ' + MAX_SIZE_MM + ' mm.');
+        }
+        return widthMm;
     }
 }

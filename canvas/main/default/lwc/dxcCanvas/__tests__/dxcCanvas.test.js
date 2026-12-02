@@ -6,6 +6,7 @@ import getTemplates from '@salesforce/apex/DxcCanvasController.getTemplates';
 import getCanvas from '@salesforce/apex/DxcCanvasController.getCanvas';
 import saveItem from '@salesforce/apex/DxcCanvasLayoutController.saveItem';
 import deleteItem from '@salesforce/apex/DxcCanvasLayoutController.deleteItem';
+import saveBandPins from '@salesforce/apex/DxcCanvasLayoutController.saveBandPins';
 import saveSequences from '@salesforce/apex/SaveDocumentTemplatesection.saveDocumentTemplateSectionSequences';
 import DxcSectionEditor from 'c/dxcSectionEditor';
 import DxcTemplateProperties from 'c/dxcTemplateProperties';
@@ -25,6 +26,7 @@ jest.mock('@salesforce/apex/DxcCanvasController.getTemplates', () => {
 jest.mock('@salesforce/apex/DxcCanvasController.getCanvas', () => ({ default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/DxcCanvasLayoutController.saveItem', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/DxcCanvasLayoutController.deleteItem', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/DxcCanvasLayoutController.saveBandPins', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/SaveDocumentTemplatesection.saveDocumentTemplateSectionSequences', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('c/dxcCanvasPreview', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
 jest.mock('c/dxcSectionEditor', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
@@ -1564,5 +1566,164 @@ describe('c-dxc-canvas: G12 free-move pins and link on save', () => {
         window.dispatchEvent(new MouseEvent('mouseup'));
         await flush();
         expect(find(element, '.pin').getAttribute('style')).toBe(pinBefore);
+    });
+});
+
+describe('c-dxc-canvas: header and footer band pins (G13)', () => {
+    afterEach(() => {
+        while (document.body.firstChild) {
+            document.body.removeChild(document.body.firstChild);
+        }
+        jest.clearAllMocks();
+    });
+
+    const headerWithPin = JSON.stringify({
+        sectionsCount: '1',
+        sectionsContent: [{ value: '<p>HDR</p>', indexvar: 0 }],
+        pins: [{ key: 'hp1', xMm: 12, yMm: 3, widthMm: 30, heightMm: 15, keepRatio: true, text: 'HDR-PIN', imageId: null }]
+    });
+    const footerWithPin = JSON.stringify({
+        sectionsCount: '1',
+        sectionsContent: [{ value: '<p>FTR</p>', indexvar: 0 }],
+        pins: [{ key: 'fp1', xMm: 50, yMm: 4, widthMm: 40, heightMm: null, keepRatio: true, text: 'FTR-PIN', imageId: null }]
+    });
+
+    it('renders band pins inside the header and footer bands (clipped by overflow:hidden) and shows band note in panel', async () => {
+        const data = {
+            template,
+            versions: [],
+            pageSetup: JSON.stringify({ headerHeight: '100px', margins: { 'margin-bottom': '80px' }, styles: {} }),
+            sections: [
+                { id: 'H', name: 'Header', type: 'Header', sequence: -1, newPage: false, content: headerWithPin },
+                { id: 'S1', name: 'Intro', type: 'Context', sequence: 0, newPage: false, content: '<p>Intro</p>' },
+                { id: 'F', name: 'Footer', type: 'Footer', sequence: 99, newPage: false, content: footerWithPin }
+            ]
+        };
+        getCanvas.mockResolvedValue(data);
+        const element = createElement('c-dxc-canvas', { is: DxcCanvas });
+        document.body.appendChild(element);
+        getTemplates.emit([{ id: 'T1', name: 'Grant', relatedTo: 'Account', versionNumber: 1 }]);
+        await flush();
+        find(element, 'lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+        await flush();
+
+        const hdrPin = find(element, '.band.header .pin[data-key="hp1"]');
+        const ftrPin = find(element, '.band.footer .pin[data-key="fp1"]');
+        expect(hdrPin).not.toBeNull();
+        expect(ftrPin).not.toBeNull();
+
+        hdrPin.click();
+        await flush();
+        const note = find(element, '.pin-target-note');
+        expect(note.textContent).toContain('Printed with the header');
+    });
+
+    it('saves pins dropped on header or footer via saveBandPins and deletes body section when moved into a band', async () => {
+        saveBandPins.mockResolvedValue();
+        deleteItem.mockResolvedValue();
+        saveSequences.mockResolvedValue();
+        const data = {
+            template,
+            versions: [],
+            pageSetup: JSON.stringify({ headerHeight: '100px', margins: { 'margin-bottom': '80px' }, styles: {} }),
+            sections: [
+                { id: 'H', name: 'Header', type: 'Header', sequence: -1, newPage: false, content: header },
+                { id: 'S1', name: 'Intro', type: 'Context', sequence: 0, newPage: false, content: '<p>Intro</p>' },
+                {
+                    id: 'P1', name: 'Canvas Pin (first)', type: 'Context', sequence: 1, newPage: false, content: '<div></div>',
+                    layoutDetails: JSON.stringify({ kind: 'pinned', attach: 'first', xMm: 10, yMm: 10, widthMm: 30, text: 'MOVING' })
+                },
+                { id: 'F', name: 'Footer', type: 'Footer', sequence: 99, newPage: false, content: JSON.stringify({ sectionsCount: '1', sectionsContent: [{ value: '<p>F</p>', indexvar: 0 }] }) }
+            ]
+        };
+        getCanvas.mockResolvedValue(data);
+        const element = createElement('c-dxc-canvas', { is: DxcCanvas });
+        document.body.appendChild(element);
+        getTemplates.emit([{ id: 'T1', name: 'Grant', relatedTo: 'Account', versionNumber: 1 }]);
+        await flush();
+        find(element, 'lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+        await flush();
+
+        find(element, '.pin').click();
+        await flush();
+
+        // Move the body pin into the header band (y = 5mm < 100px ~ 26.46mm)
+        const yInput = find(element, 'lightning-input[data-field="yMm"]');
+        yInput.value = '5';
+        yInput.dispatchEvent(new CustomEvent('change', { detail: { value: '5' } }));
+        yInput.dispatchEvent(new CustomEvent('blur'));
+        await flush();
+
+        find(element, 'lightning-button.save-layout').click();
+        await flush();
+
+        expect(deleteItem).toHaveBeenCalledWith({ sectionId: 'P1' });
+        expect(saveBandPins).toHaveBeenCalledWith({
+            templateId: 'T1',
+            band: 'header',
+            pinsJson: expect.stringContaining('"text":"MOVING"')
+        });
+        expect(saveBandPins).toHaveBeenCalledWith({
+            templateId: 'T1',
+            band: 'footer',
+            pinsJson: '[]'
+        });
+    });
+
+    it('shows "Add a footer first to pin items in it" toast when dropping on footer band without a footer section', async () => {
+        saveItem.mockResolvedValue('P_BODY');
+        saveBandPins.mockResolvedValue();
+        saveSequences.mockResolvedValue();
+        const data = canvas(['Intro']); // has Header, no Footer
+        getCanvas.mockResolvedValue(data);
+        const element = createElement('c-dxc-canvas', { is: DxcCanvas });
+        document.body.appendChild(element);
+        getTemplates.emit([{ id: 'T1', name: 'Grant', relatedTo: 'Account', versionNumber: 1 }]);
+        await flush();
+        find(element, 'lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+        await flush();
+
+        find(element, 'lightning-button.add-pin').click();
+        await flush();
+        const yInput = find(element, 'lightning-input[data-field="yMm"]');
+        yInput.value = '285';
+        yInput.dispatchEvent(new CustomEvent('change', { detail: { value: '285' } }));
+        yInput.dispatchEvent(new CustomEvent('blur'));
+        await flush();
+
+        const toastHandler = jest.fn();
+        element.addEventListener('lightning__showtoast', toastHandler);
+        find(element, 'lightning-button.save-layout').click();
+        await flush();
+
+        expect(toastHandler).toHaveBeenCalledTimes(1);
+        expect(saveBandPins).not.toHaveBeenCalledWith(expect.objectContaining({ band: 'footer' }));
+    });
+
+    it('prevents dragging band pins on locked templates', async () => {
+        const data = {
+            template: { ...template, active: true },
+            versions: [],
+            pageSetup: JSON.stringify({ headerHeight: '100px', margins: { 'margin-bottom': '80px' }, styles: {} }),
+            sections: [
+                { id: 'H', name: 'Header', type: 'Header', sequence: -1, newPage: false, content: headerWithPin },
+                { id: 'S1', name: 'Intro', type: 'Context', sequence: 0, newPage: false, content: '<p>Intro</p>' }
+            ]
+        };
+        getCanvas.mockResolvedValue(data);
+        const element = createElement('c-dxc-canvas', { is: DxcCanvas });
+        document.body.appendChild(element);
+        getTemplates.emit([{ id: 'T1', name: 'Grant', relatedTo: 'Account', versionNumber: 1 }]);
+        await flush();
+        find(element, 'lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+        await flush();
+
+        const hdrPin = find(element, '.band.header .pin[data-key="hp1"]');
+        const styleBefore = hdrPin.getAttribute('style');
+        hdrPin.dispatchEvent(new MouseEvent('mousedown', { clientX: 50, clientY: 10, bubbles: true }));
+        window.dispatchEvent(new MouseEvent('mousemove', { clientX: 150, clientY: 100 }));
+        window.dispatchEvent(new MouseEvent('mouseup'));
+        await flush();
+        expect(hdrPin.getAttribute('style')).toBe(styleBefore);
     });
 });

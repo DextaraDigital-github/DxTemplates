@@ -40,3 +40,5 @@ Implemented G13 (header and footer band pins) across Apex, LWC editors, the canv
 - Not executed (file-edit-only session). Please deploy and run Apex tests, Jest tests, and lint.
 
 - Follow-up fix: clamped `movePinOnSheet` / `updatePinned` / `handlePinChange` to `PAPER.heightMm - (heightMm ?? 5)`, used `savedToSheetPosition` as the fallback in `resolvePinsForSave` so unsynced band pins stay in their band, updated the `canvasModel.test.js` sheet-clamp test and `dxcCanvas.test.js` toast assertion, and removed the unused `bounds` variable in `updatePinned`.
+- Follow-up fix 2: updated `DisplayPDFController_Test.testBandPinResolvesMergeFieldsAndDisambiguatesImages` so the body image `src` assertion checks `startsWith(imgUrl)`, `contains('?dxi=')`, and differs from the header `src` instead of hard-coding `?dxi=2`.
+- Follow-up fix 3: updated `DisplayPDFController.appendBandPins` (with `parseLeftPaddingPx`) to subtract each cell's effective `padding-left` in mm (`px * 25.4 / 96`, floored at `MIN_SIDE_PADDING_PX = 10`, clamped at `>= -padMm`) from `left` while keeping `top` unchanged, and added/updated Apex tests in `DisplayPDFController_Test`.

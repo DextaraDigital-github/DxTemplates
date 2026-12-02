@@ -18,6 +18,7 @@ import deleteTemplate from '@salesforce/apex/SaveDocumentTemplate.deleteTemplate
 import deletetemplate from '@salesforce/apex/SaveDocumentTemplatesection.deletetemplate';
 import saveItem from '@salesforce/apex/DxcCanvasLayoutController.saveItem';
 import deleteItem from '@salesforce/apex/DxcCanvasLayoutController.deleteItem';
+import saveBandPins from '@salesforce/apex/DxcCanvasLayoutController.saveBandPins';
 import saveSequences from '@salesforce/apex/SaveDocumentTemplatesection.saveDocumentTemplateSectionSequences';
 import {
     PAPER, MM_PX, pageBodyBounds, buildModel, refreshSections, layoutSignature, savePlan, orderedSectionIds, moveBlock, addTextBlock, removeBlock, updateBlock, addPinned, updatePinned, movePinOnSheet, findTargetBlock, syncPinsToSheet, resolvePinsForSave, setPinImage, sizeAfterChange, resetPinSize, removePinned, previewPayload,
@@ -25,7 +26,7 @@ import {
 } from './canvasModel';
 
 const ATTACH_LABELS = { auto: 'Section (automatic)', first: 'First page', every: 'Every page' };
-const PIN_LABELS = { ...ATTACH_LABELS, section: 'Section (automatic)' };
+const PIN_LABELS = { ...ATTACH_LABELS, section: 'Section (automatic)', header: 'Header', footer: 'Footer' };
 const HEADER_MODE_NOTES = { all: 'Header: all pages', first: 'Header: first page only', notFirst: 'Header: all pages except the first' };
 const IMAGE_FORMATS = ['.png', '.jpg', '.jpeg', '.gif'];
 const BELOW_SCREEN_PX = 52; // room kept under the screen for the Lightning utility bar
@@ -219,8 +220,30 @@ export default class DxcCanvas extends LightningElement {
             };
         });
     }
-    get allPins() {
-        return this.model.pinned.map(p => this.pinView(p));
+    pinBand(pin) {
+        if (!pin || !this.model) {
+            return null;
+        }
+        const bounds = pageBodyBounds(this.model.page);
+        const y = pin.sheetYMm !== undefined && pin.sheetYMm !== null
+            ? pin.sheetYMm
+            : (pin.attach === 'header' ? (pin.yMm ?? 0) : pin.attach === 'footer' ? bounds.footerTopMm + (pin.yMm ?? 0) : bounds.textAreaTopMm + (pin.yMm ?? 0));
+        if (this.model.page.headerSection && bounds.headerBottomMm > 0 && y < bounds.headerBottomMm - 0.01) {
+            return 'header';
+        }
+        if (this.model.page.footerSection && y >= bounds.footerTopMm - 0.01) {
+            return 'footer';
+        }
+        return null;
+    }
+    get headerPins() {
+        return this.model.pinned.filter(p => this.pinBand(p) === 'header').map(p => this.pinView(p, 'header'));
+    }
+    get footerPins() {
+        return this.model.pinned.filter(p => this.pinBand(p) === 'footer').map(p => this.pinView(p, 'footer'));
+    }
+    get bodyPins() {
+        return this.model.pinned.filter(p => !this.pinBand(p)).map(p => this.pinView(p));
     }
     // Rows for the List view table: flowing blocks (1-based) followed by pinned items.
     get listRows() {
@@ -276,13 +299,26 @@ export default class DxcCanvas extends LightningElement {
         });
         return [...blockRows, ...pinRows];
     }
-    pinView(p) {
+    pinView(p, band = null) {
         const heightStyle = p.heightMm != null ? `${p.heightMm}mm` : 'auto';
+        let style;
+        if (band) {
+            const bounds = pageBodyBounds(this.model.page);
+            const leftPx = parseFloat(this.model.page.left) || 0;
+            const x = p.sheetXMm !== undefined && p.sheetXMm !== null ? p.sheetXMm : (p.xMm ?? 0);
+            const y = p.sheetYMm !== undefined && p.sheetYMm !== null
+                ? p.sheetYMm
+                : (band === 'footer' ? bounds.footerTopMm + (p.yMm ?? 0) : (p.yMm ?? 0));
+            const topMm = band === 'footer' ? y - bounds.footerTopMm : y;
+            style = `left:${Math.round(x * MM_PX - leftPx)}px; top:${Math.round(topMm * MM_PX)}px; width:${Math.round(p.widthMm * MM_PX)}px;`;
+        } else {
+            style = pinStyle(p);
+        }
         return {
             ...p,
-            label: PIN_LABELS[p.attach] || PIN_LABELS.auto,
+            label: PIN_LABELS[band || p.attach] || PIN_LABELS.auto,
             css: p.key === this.selectedKey ? (p.key === this.highlightKey ? 'pin selected follow' : 'pin selected') : 'pin',
-            style: pinStyle(p),
+            style,
             imageUrl: p.imageId ? `/sfc/servlet.shepherd/version/download/${p.imageId}` : null,
             imageStyle: `width:${p.widthMm}mm; height:${heightStyle};`
         };
@@ -552,9 +588,28 @@ export default class DxcCanvas extends LightningElement {
         }
         return this.selectedPin.attach === 'section' ? 'auto' : this.selectedPin.attach;
     }
+    get selectedPinBand() {
+        return this.pinBand(this.selectedPin);
+    }
+    get selectedPinIsBand() {
+        return !!this.selectedPinBand;
+    }
+    get selectedPinBandLabel() {
+        return this.selectedPinBand === 'header' ? 'Header' : this.selectedPinBand === 'footer' ? 'Footer' : '';
+    }
     get selectedPinTargetLabel() {
         const pin = this.selectedPin;
-        if (!pin || (pin.attach !== 'auto' && pin.attach !== 'section')) {
+        if (!pin) {
+            return null;
+        }
+        const band = this.selectedPinBand;
+        if (band === 'header') {
+            return 'Printed with the header, on every page the header prints';
+        }
+        if (band === 'footer') {
+            return 'Printed with the footer, on every page the footer prints';
+        }
+        if (pin.attach !== 'auto' && pin.attach !== 'section') {
             return null;
         }
         const key = this.pinTargetBlockKey(pin);
@@ -788,18 +843,16 @@ export default class DxcCanvas extends LightningElement {
         if (field === 'xMm' || field === 'yMm') {
             const raw = value === null || value === undefined ? '' : String(value).trim();
             const num = Number(raw);
-            const bounds = pageBodyBounds(this.model.page);
-            const pinH = this.measurePinHeights()[this.selectedKey] ?? this.selectedPin.heightMm ?? 5;
-            const min = field === 'xMm' ? 0 : bounds.headerBottomMm;
+            const min = 0;
             const max = field === 'xMm'
                 ? Math.max(0, PAPER.widthMm - this.selectedPin.widthMm)
-                : Math.max(bounds.headerBottomMm, bounds.footerTopMm - pinH);
+                : Math.max(0, PAPER.heightMm - (this.selectedPin.heightMm ?? 5));
             if (!raw || !Number.isFinite(num) || num < min || num > max) {
                 return;
             }
             const curX = this.selectedPin.sheetXMm !== undefined && this.selectedPin.sheetXMm !== null ? this.selectedPin.sheetXMm : this.selectedPin.xMm;
             const curY = this.selectedPin.sheetYMm !== undefined && this.selectedPin.sheetYMm !== null ? this.selectedPin.sheetYMm : this.selectedPin.yMm;
-            this.model = movePinOnSheet(this.model, this.selectedKey, field === 'xMm' ? num : curX, field === 'yMm' ? num : curY, pinH);
+            this.model = movePinOnSheet(this.model, this.selectedKey, field === 'xMm' ? num : curX, field === 'yMm' ? num : curY);
             return;
         }
         const changes = { [field]: value };
@@ -843,8 +896,7 @@ export default class DxcCanvas extends LightningElement {
             const curX = this.selectedPin.sheetXMm !== undefined && this.selectedPin.sheetXMm !== null ? this.selectedPin.sheetXMm : this.selectedPin.xMm;
             const curY = this.selectedPin.sheetYMm !== undefined && this.selectedPin.sheetYMm !== null ? this.selectedPin.sheetYMm : this.selectedPin.yMm;
             const next = !raw ? 0 : Number.isFinite(num) ? num : (field === 'xMm' ? curX : curY);
-            const pinH = this.measurePinHeights()[this.selectedKey] ?? this.selectedPin.heightMm ?? 5;
-            this.model = movePinOnSheet(this.model, this.selectedKey, field === 'xMm' ? next : curX, field === 'yMm' ? next : curY, pinH);
+            this.model = movePinOnSheet(this.model, this.selectedKey, field === 'xMm' ? next : curX, field === 'yMm' ? next : curY);
             event.target.value = field === 'xMm' ? this.selectedPinSheetX : this.selectedPinSheetY;
         }
     }
@@ -980,7 +1032,7 @@ export default class DxcCanvas extends LightningElement {
         if (!this.model) {
             return false;
         }
-        if (this.model.blocks.some(b => !b.sectionId) || this.model.pinned.some(p => !p.sectionId)) {
+        if (this.model.blocks.some(b => !b.sectionId) || this.model.pinned.some(p => p.attach !== 'header' && p.attach !== 'footer' && !p.sectionId)) {
             return true;
         }
         const sections = (this.data && this.data.sections) || [];
@@ -1003,7 +1055,12 @@ export default class DxcCanvas extends LightningElement {
             return true;
         }
         const serverPins = new Map(server.pinned.filter(p => p.sectionId).map(p => [p.sectionId, p]));
-        return this.model.pinned.some(p => {
+        const serverBandPins = JSON.stringify(server.pinned.filter(p => p.attach === 'header' || p.attach === 'footer').map(p => [p.attach, p.key, p.text, p.imageId || null, p.xMm, p.yMm, p.widthMm, p.heightMm ?? null, p.keepRatio !== false]));
+        const modelBandPins = JSON.stringify(this.model.pinned.filter(p => p.attach === 'header' || p.attach === 'footer').map(p => [p.attach, p.key, p.text, p.imageId || null, p.xMm, p.yMm, p.widthMm, p.heightMm ?? null, p.keepRatio !== false]));
+        if (serverBandPins !== modelBandPins) {
+            return true;
+        }
+        return this.model.pinned.filter(p => p.attach !== 'header' && p.attach !== 'footer').some(p => {
             const orig = serverPins.get(p.sectionId);
             if (!orig) {
                 return true;
@@ -1040,9 +1097,15 @@ export default class DxcCanvas extends LightningElement {
         this.error = undefined;
         try {
             const templateId = this.templateId;
-            const { model: resolved, clamped } = resolvePinsForSave(this.model, this.measureBlockRects(), this.measurePinHeights());
+            const { model: resolved, clamped, missingHeader, missingFooter } = resolvePinsForSave(this.model, this.measureBlockRects(), this.measurePinHeights());
             this.model = resolved;
-            if (clamped) {
+            if (missingHeader) {
+                this.toast('Header required', 'Add a header first to pin items in it', 'warning');
+            }
+            if (missingFooter) {
+                this.toast('Footer required', 'Add a footer first to pin items in it', 'warning');
+            }
+            if (!missingHeader && !missingFooter && clamped) {
                 this.toast('Pin moved inside printable area', 'One or more pins were moved inside the printable area before saving.', 'info');
             }
             const saved = this.data.sections.filter(s => s.layoutDetails).map(s => s.id);
@@ -1056,6 +1119,12 @@ export default class DxcCanvas extends LightningElement {
             for (const item of plan.saves) {
                 const beforeSectionId = item.targetKey ? ids[item.targetKey] : null;
                 ids[item.key] = await saveItem({ templateId, itemJson: JSON.stringify(item.json), beforeSectionId }); // eslint-disable-line no-await-in-loop
+            }
+            if (this.model.page.headerSection) {
+                await saveBandPins({ templateId, band: 'header', pinsJson: JSON.stringify(plan.headerPins) });
+            }
+            if (this.model.page.footerSection) {
+                await saveBandPins({ templateId, band: 'footer', pinsJson: JSON.stringify(plan.footerPins) });
             }
             const selectedSectionId = ids[this.selectedKey]
                 || (this.selectedBlock && this.selectedBlock.sectionId)
@@ -1144,12 +1213,11 @@ export default class DxcCanvas extends LightningElement {
         const startY = pin.sheetYMm !== undefined && pin.sheetYMm !== null ? pin.sheetYMm : pin.yMm;
         const start = { x: event.clientX, y: event.clientY, xMm: startX, yMm: startY };
         const zoom = this.zoom;
-        const pinH = this.measurePinHeights()[key] ?? pin.heightMm ?? 5;
         this.stopDragging();
         this.draggingPinKey = key;
         this.onMove = move => {
             const next = draggedTo(start, move.clientX - start.x, move.clientY - start.y, zoom);
-            this.model = movePinOnSheet(this.model, key, next.xMm, next.yMm, pinH);
+            this.model = movePinOnSheet(this.model, key, next.xMm, next.yMm);
         };
         this.onUp = () => this.stopDragging();
         window.addEventListener('mousemove', this.onMove);

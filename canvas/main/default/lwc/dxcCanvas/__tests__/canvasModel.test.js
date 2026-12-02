@@ -227,23 +227,27 @@ describe('orderedSectionIds: the final order of all the sections', () => {
 });
 
 describe('pinned items', () => {
-    it('defaults new pins to auto, keeps sheet position separate from saved fields, and clamps to the body area', () => {
+    it('defaults new pins to auto, keeps sheet position separate from saved fields, and clamps to the sheet', () => {
         let m = addPinned(buildModel(sections, setupJson));
         const key = m.pinned[0].key;
         expect(m.pinned[0]).toMatchObject({ attach: 'auto', widthMm: 50, blockKey: null });
         const origSaved = { attach: m.pinned[0].attach, xMm: m.pinned[0].xMm, yMm: m.pinned[0].yMm, blockKey: m.pinned[0].blockKey };
 
-        // Dragging on sheet never changes attachment or saved xMm/yMm
+        // Dragging on sheet never changes attachment or saved xMm/yMm, and keeps at least the pin's height visible on the sheet
         m = movePinOnSheet(m, key, -20, 9999);
         expect(m.pinned[0].sheetXMm).toBe(0);
-        // headerHeight is 70px (~18.5mm), footer bottom is 60px (~15.9mm), so footerTopMm ~ 281.25mm, minus 5mm default height
-        expect(m.pinned[0].sheetYMm).toBeCloseTo((1123 - 60) / MM_PX - 5, 1);
+        expect(m.pinned[0].sheetYMm).toBe(PAPER.heightMm - 5);
         expect({ attach: m.pinned[0].attach, xMm: m.pinned[0].xMm, yMm: m.pinned[0].yMm, blockKey: m.pinned[0].blockKey }).toEqual(origSaved);
 
-        // Dragging above header stops at header band bottom
-        m = movePinOnSheet(m, key, 400, 0);
+        // Dragging to top-right clamps to sheetWidthMm - widthMm and 0
+        m = movePinOnSheet(m, key, 400, -10);
         expect(m.pinned[0].sheetXMm).toBe(PAPER.widthMm - m.pinned[0].widthMm);
-        expect(m.pinned[0].sheetYMm).toBeCloseTo(70 / MM_PX, 1);
+        expect(m.pinned[0].sheetYMm).toBe(0);
+
+        // Explicit heightMm is respected when clamping vertically
+        m = updatePinned(m, key, { heightMm: 20 });
+        m = movePinOnSheet(m, key, 10, 9999);
+        expect(m.pinned[0].sheetYMm).toBe(PAPER.heightMm - 20);
 
         expect(removePinned(m, key).pinned).toEqual([]);
     });
@@ -554,5 +558,95 @@ describe('watermarkView', () => {
         const fallback = watermarkView({ watermarkVersionId: '068WM4' });
         expect(fallback.showOnPage1).toBe(true);
         expect(fallback.note).toBe('Watermark: all pages');
+    });
+});
+
+describe('header and footer band pins (G13)', () => {
+    const headerWithPins = JSON.stringify({
+        sectionsCount: '2',
+        sectionsContent: [{ value: '<p>L</p>', indexvar: 0 }, { value: '<p>R</p>', indexvar: 1 }],
+        pins: [{ key: 'hp1', xMm: 15, yMm: 4, widthMm: 30, heightMm: 10, keepRatio: true, text: 'H-PIN', imageId: null }]
+    });
+    const footerWithPins = JSON.stringify({
+        sectionsCount: '1',
+        sectionsContent: [{ value: '<p>F</p>', indexvar: 0 }],
+        pins: [{ key: 'fp1', xMm: 100, yMm: 3, widthMm: 40, heightMm: null, keepRatio: true, text: 'F-PIN', imageId: '068IMG' }]
+    });
+    const bandSections = [
+        { id: 'H', name: 'Header', type: 'Header', sequence: -1, content: headerWithPins },
+        { id: 'S1', name: 'Intro', type: 'Context', sequence: 0, content: '<p>Intro</p>' },
+        { id: 'F', name: 'Footer', type: 'Footer', sequence: 99, content: footerWithPins }
+    ];
+
+    it('loads header and footer pins and maps their sheet positions', () => {
+        const m = buildModel(bandSections, setupJson);
+        expect(m.pinned).toHaveLength(2);
+        expect(m.pinned[0]).toMatchObject({ key: 'hp1', attach: 'header', xMm: 15, yMm: 4, widthMm: 30, heightMm: 10, text: 'H-PIN' });
+        expect(m.pinned[1]).toMatchObject({ key: 'fp1', attach: 'footer', xMm: 100, yMm: 3, widthMm: 40, heightMm: null, text: 'F-PIN', imageId: '068IMG' });
+
+        const synced = syncPinsToSheet(m, { [m.blocks[0].key]: 40 });
+        expect(synced.pinned[0].sheetXMm).toBe(15);
+        expect(synced.pinned[0].sheetYMm).toBe(4);
+        expect(synced.pinned[1].sheetXMm).toBe(100);
+        expect(synced.pinned[1].sheetYMm).toBeCloseTo((1123 - 60) / MM_PX + 3, 2);
+    });
+
+    it('allows dragging across the whole sheet including header and footer bands', () => {
+        let m = buildModel(bandSections, setupJson);
+        m = addPinned(m);
+        const bodyKey = m.pinned[2].key;
+        m = movePinOnSheet(m, bodyKey, 180, 2);
+        expect(m.pinned[2].sheetYMm).toBe(2);
+        expect(m.pinned[2].sheetXMm).toBe(160);
+
+        m = movePinOnSheet(m, bodyKey, 120, 290);
+        expect(m.pinned[2].sheetYMm).toBe(290);
+    });
+
+    it('resolves pins in header/footer bands, clamps xMm/yMm, and handles moving between body and bands', () => {
+        let m = buildModel([
+            ...bandSections,
+            {
+                id: 'B1', name: 'Canvas Pin (first)', type: 'Context', sequence: 1, content: '<div></div>',
+                layoutDetails: JSON.stringify({ kind: 'pinned', attach: 'first', xMm: 10, yMm: 10, widthMm: 30, text: 'MOVED-TO-HDR' })
+            }
+        ], setupJson);
+        const blockRects = [{ key: m.blocks[0].key, topMm: 35, bottomMm: 80 }];
+        const bodyPinKey = m.pinned.find(p => p.sectionId === 'B1').key;
+        const hdrPinKey = 'hp1';
+
+        // Move body pin into header band (y=5 < headerBottomMm ~ 18.5)
+        m = movePinOnSheet(m, bodyPinKey, 195, 5);
+        // Move header pin down into body (y=50)
+        m = movePinOnSheet(m, hdrPinKey, 40, 50);
+
+        const res = resolvePinsForSave(m, blockRects);
+        const movedToHdr = res.model.pinned.find(p => p.key === bodyPinKey);
+        expect(movedToHdr.attach).toBe('header');
+        expect(movedToHdr.xMm).toBe(180); // clamped to 210 - 30
+        expect(movedToHdr.yMm).toBe(5);
+
+        const movedToBody = res.model.pinned.find(p => p.key === hdrPinKey);
+        expect(movedToBody.attach).toBe('section');
+        expect(movedToBody.blockKey).toBe(m.blocks[0].key);
+
+        // savePlan removes B1 (now in header) and saves hp1 (now in body)
+        const plan = savePlan(res.model, ['B1']);
+        expect(plan.remove).toEqual(['B1']);
+        expect(plan.saves.map(s => s.key)).toEqual([hdrPinKey]);
+        expect(orderedSectionIds(res.model, { [m.blocks[0].key]: 'S1', [hdrPinKey]: 'NEW_HP1' })).toEqual(['NEW_HP1', 'S1']);
+    });
+
+    it('keeps pin in body and flags missingHeader/missingFooter when no header or footer section exists', () => {
+        let m = buildModel([{ id: 'S1', name: 'Intro', type: 'Context', sequence: 0, content: '<p>Intro</p>' }], setupJson);
+        m = addPinned(m);
+        const key = m.pinned[0].key;
+        const blockRects = [{ key: m.blocks[0].key, topMm: 35, bottomMm: 80 }];
+
+        m = movePinOnSheet(m, key, 20, 290);
+        const res = resolvePinsForSave(m, blockRects, { [key]: 10 });
+        expect(res.missingFooter).toBe(true);
+        expect(res.model.pinned[0].attach).toBe('section');
+        expect(res.model.pinned[0].sheetYMm).toBeLessThan((1123 - 60) / MM_PX);
     });
 });

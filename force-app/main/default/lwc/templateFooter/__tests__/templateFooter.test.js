@@ -242,4 +242,23 @@ describe('c-template-footer', () => {
         expect(button(element, 'Save').disabled).toBe(true);
         expect(button(element, 'Delete').disabled).toBe(true);
     });
+
+    it('keeps existing pins unchanged when saving the footer', async () => {
+        const pins = [{ key: 'fp1', xMm: 25, yMm: 4, widthMm: 35, heightMm: null, keepRatio: true, text: 'Footer pin', imageId: null }];
+        gettemplatesectiondata.mockResolvedValue(savedFooter({
+            DxCPQ__Section_Content__c: JSON.stringify({
+                sectionsCount: '1',
+                displaypagesequence: false,
+                sectionsContent: [{ value: '<p>Only</p>', indexvar: 0, key: 'k0' }],
+                pins
+            })
+        }));
+        const element = mount({ sectionrecordid: 'a02FOOTER' });
+        element.loadsectionvaluesforedit('a02FOOTER');
+        await flush();
+
+        await saved(element);
+
+        expect(savedContent().pins).toEqual(pins);
+    });
 });

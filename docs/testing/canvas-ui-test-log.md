@@ -134,3 +134,14 @@ Real PDF read from the saved file (images and header band per page), template "Z
 | PF6 | Typed From top = 280 mm: clamped to 246 mm; saved as `yMm 222` on its section; the real PDF prints it on page 1 at 245.3 mm (not dropped) | Pass |
 | PF7 | Not tried in the browser: dropping a pin onto a different section (live "Will be linked to" change and the dashed highlight), a pin over an unsaved text block, the toast when a pin is moved inside | Jest only |
 | PF8 | A section pin keeps the name "Canvas Pin (first)" in the outline and the database (cosmetic) | Open, small |
+
+## Round 14 (2026-12-02): pins in the header and footer (G13)
+| ID | What | Result |
+|---|---|---|
+| HP1 | Drag a new pin into the header band: the panel shows "Pinned to: Header, printed with the header, on every page the header prints" | Pass |
+| HP2 | Upload an image into it; the image is drawn clipped by the band (as the PDF clips it) | Pass |
+| HP3 | Save layout: the pin is stored in the header section content as `pins` (x 58, y 6, width 50) next to the cells, and is drawn again after the reload | Pass |
+| HP4 | Real PDF: the header pin prints on all three pages. Page 1: left 58.0 mm and top 6.0 mm (as placed; before the padding fix it printed 2.6 mm too far right because of the cell's 10 px side padding). Pages 2 and 3: 3.8 mm lower, because the header band itself sits 3.8 mm lower on later pages (existing product behaviour) | Pass |
+| HP5 | Footer pin (put into the footer content by a script, 30 x 8 mm at x 20, y 3): prints on all pages at left 20.0 mm, top 280.3 mm | Pass |
+| HP6 | Canvas drawing of the same pins: header 57.9 / 6.1 mm, footer 20.1 mm (the canvas is one continuous sheet, so its vertical footer position is not comparable) | Pass |
+| HP7 | Not tried in the browser: dragging a pin into the footer band, "Add a header/footer first" message, moving a band pin back into the body, header modes with pins, unique first page header with pins | Jest and Apex only |

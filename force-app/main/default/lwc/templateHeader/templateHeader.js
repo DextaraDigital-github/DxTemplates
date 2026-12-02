@@ -26,6 +26,7 @@ export default class TemplateHeader extends NavigationMixin(LightningElement) {
   classfirstvar = 'slds-col slds-size_1-of-3';
   showfirstpageheader=false;
   displayOn = 'all';
+  pins = null;
   popUpMessage;
   oldHeaderColumnList = {};
   oldHeaderFirstColumnList={};
@@ -265,6 +266,7 @@ export default class TemplateHeader extends NavigationMixin(LightningElement) {
     this.headerFirstSectionsMap = [];
     this.showfirstpageheader = false;
     this.displayOn = 'all';
+    this.pins = null;
 
     this.Recorddetailsnew = {
       Name: '', DxCPQ__Section_Content__c: '', DxCPQ__DisplaySectionName__c: false,
@@ -285,10 +287,12 @@ export default class TemplateHeader extends NavigationMixin(LightningElement) {
     this.headerFirstSectionsMap = [];
     this.showfirstpageheader = false;
     this.displayOn = 'all';
+    this.pins = null;
     gettemplatesectiondata({ editrecordid: recordID })
       .then(result => {
         if (result != null) {
           var sectioncontent = JSON.parse(result.DxCPQ__Section_Content__c);
+          this.pins = Array.isArray(sectioncontent.pins) ? sectioncontent.pins : null;
           this.columnvalue = sectioncontent.sectionsCount;
           this.translateEnabled = this.columnvalue > 0? false: true;
           this.columnfirstvalue = sectioncontent.sectionsFirstCount;
@@ -375,6 +379,9 @@ export default class TemplateHeader extends NavigationMixin(LightningElement) {
       obj.sectionsFirstCount = firstPageHeaderOn ? this.columnfirstvalue : null;
       obj.displayOn = this.displayOn;
       obj.sectionsContent = this.headerMap;
+      if (this.pins && this.pins.length > 0) {
+        obj.pins = this.pins;
+      }
       this.Recorddetailsnew.DxCPQ__Section_Content__c = JSON.stringify(obj);
     }
 

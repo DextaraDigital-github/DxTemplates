@@ -81,6 +81,14 @@
                                         <div class="inner html" style={headerInnerStyle} data-key={cell.key} lwc:dom="manual"></div>
                                     </div>
                                 </template>
+                                <template for:each={headerPins} for:item="p">
+                                    <div key={p.key} class={p.css} style={p.style} data-key={p.key} onmousedown={handlePinDown} onclick={handleSelect} title={p.label}>
+                                        <template lwc:if={p.imageUrl}>
+                                            <img class="pin-img" src={p.imageUrl} style={p.imageStyle} data-key={p.key} onload={handlePinImageLoad} alt="" draggable="false" />
+                                        </template>
+                                        <template lwc:if={p.text}>{p.text}</template>
+                                    </div>
+                                </template>
                             </div>
                             <div class="sheet" style={sheetStyle}>
                                 <div class="content">
@@ -126,8 +134,16 @@
                                         </div>
                                     </div>
                                 </template>
+                                <template for:each={footerPins} for:item="p">
+                                    <div key={p.key} class={p.css} style={p.style} data-key={p.key} onmousedown={handlePinDown} onclick={handleSelect} title={p.label}>
+                                        <template lwc:if={p.imageUrl}>
+                                            <img class="pin-img" src={p.imageUrl} style={p.imageStyle} data-key={p.key} onload={handlePinImageLoad} alt="" draggable="false" />
+                                        </template>
+                                        <template lwc:if={p.text}>{p.text}</template>
+                                    </div>
+                                </template>
                             </div>
-                            <template for:each={allPins} for:item="p">
+                            <template for:each={bodyPins} for:item="p">
                                 <div key={p.key} class={p.css} style={p.style} data-key={p.key} onmousedown={handlePinDown} onclick={handleSelect} title={p.label}>
                                     <template lwc:if={p.imageUrl}>
                                         <img class="pin-img" src={p.imageUrl} style={p.imageStyle} data-key={p.key} onload={handlePinImageLoad} alt="" draggable="false" />
@@ -237,7 +253,12 @@
                                     </template>
                                 </div>
                                 <lightning-textarea label="Text" value={selectedPin.text} data-field="text" onchange={handlePinChange}></lightning-textarea>
-                                <lightning-combobox label="Pinned to" value={selectedPinAttachValue} options={attachOptions} data-field="attach" onchange={handlePinChange} disabled={layoutLocked}></lightning-combobox>
+                                <template lwc:if={selectedPinIsBand}>
+                                    <lightning-input label="Pinned to" value={selectedPinBandLabel} readonly></lightning-input>
+                                </template>
+                                <template lwc:else>
+                                    <lightning-combobox label="Pinned to" value={selectedPinAttachValue} options={attachOptions} data-field="attach" onchange={handlePinChange} disabled={layoutLocked}></lightning-combobox>
+                                </template>
                                 <template lwc:if={selectedPinTargetLabel}>
                                     <div class="pin-target-note slds-text-body_small slds-m-top_xx-small">{selectedPinTargetLabel}</div>
                                 </template>

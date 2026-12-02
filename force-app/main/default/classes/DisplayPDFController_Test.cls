@@ -1576,5 +1576,358 @@ private class DisplayPDFController_Test {
         System.assert(ctrl.leftfirstheadertext.contains('src="' + imgUrl + '?dxi=2"'), ctrl.leftfirstheadertext);
         System.assertEquals(bodyHtml, ctrl.displayText);
     }
+
+    @IsTest
+    static void testBandPinsPlacedInCellsOneTwoThree() {
+        Document_Template__c tmpl = new Document_Template__c(Name = 'Band Pins Cells Test');
+        insert tmpl;
+
+        // 1 cell header, 3 cell footer
+        Document__c doc1 = new Document__c(
+            Document_Template__c = tmpl.Id,
+            Document_Body__c = '<p>Body</p>',
+            Document_Content__c = JSON.serialize(new Map<String, Object>{
+                'header' => new Map<String, Object>{
+                    'sectionsCount' => '1',
+                    'sectionsContent' => new List<Object>{
+                        new Map<String, Object>{ 'indexvar' => 0, 'value' => '<p>H1</p>' }
+                    },
+                    'pins' => new List<Object>{
+                        new Map<String, Object>{ 'key' => 'p1', 'xMm' => 150, 'yMm' => 4, 'widthMm' => 30, 'text' => 'ONE-CELL' }
+                    }
+                },
+                'footer' => new Map<String, Object>{
+                    'sectionsCount' => '3',
+                    'sectionsContent' => new List<Object>{
+                        new Map<String, Object>{ 'indexvar' => 0, 'value' => '<p>FL</p>' },
+                        new Map<String, Object>{ 'indexvar' => 1, 'value' => '<p>FC</p>' },
+                        new Map<String, Object>{ 'indexvar' => 2, 'value' => '<p>FR</p>' }
+                    },
+                    'pins' => new List<Object>{
+                        new Map<String, Object>{ 'key' => 'fp1', 'xMm' => 80, 'yMm' => 2, 'widthMm' => 25, 'text' => 'MID-CELL' },
+                        new Map<String, Object>{ 'key' => 'fp2', 'xMm' => 150, 'yMm' => 6, 'widthMm' => 25, 'text' => 'RIGHT-CELL' }
+                    }
+                }
+            })
+        );
+        insert doc1;
+
+        ApexPages.currentPage().getParameters().put('documentid', doc1.Id);
+        ApexPages.currentPage().getParameters().put('selectedPageSize', 'A4');
+        ApexPages.currentPage().getParameters().put('selectedPageOrientation', 'Portrait');
+        DisplayPDFController ctrl1 = new DisplayPDFController();
+
+        System.assert(ctrl1.leftheadertext.contains('left:123.54mm; top:4mm; width:30mm;'), ctrl1.leftheadertext);
+        System.assert(ctrl1.leftheadertext.contains('ONE-CELL'), ctrl1.leftheadertext);
+        System.assert(ctrl1.centerfootertext.contains('left:7.35mm; top:2mm; width:25mm;'), ctrl1.centerfootertext);
+        System.assert(ctrl1.centerfootertext.contains('MID-CELL'), ctrl1.centerfootertext);
+        System.assert(ctrl1.rightfootertext.contains('left:7.35mm; top:6mm; width:25mm;'), ctrl1.rightfootertext);
+        System.assert(ctrl1.rightfootertext.contains('RIGHT-CELL'), ctrl1.rightfootertext);
+
+        // 2 cell header: pin at xMm = 120 lands in cell index 1 (centerheadertext) with left = 120 - 105 = 15mm
+        Document__c doc2 = new Document__c(
+            Document_Template__c = tmpl.Id,
+            Document_Body__c = '<p>Body</p>',
+            Document_Content__c = JSON.serialize(new Map<String, Object>{
+                'header' => new Map<String, Object>{
+                    'sectionsCount' => '2',
+                    'sectionsContent' => new List<Object>{
+                        new Map<String, Object>{ 'indexvar' => 0, 'value' => '<p>L</p>' },
+                        new Map<String, Object>{ 'indexvar' => 1, 'value' => '<p>R</p>' }
+                    },
+                    'pins' => new List<Object>{
+                        new Map<String, Object>{ 'key' => 'p2', 'xMm' => 120, 'yMm' => 5, 'widthMm' => 30, 'text' => 'TWO-CELL-SECOND' }
+                    }
+                }
+            })
+        );
+        insert doc2;
+
+        ApexPages.currentPage().getParameters().put('documentid', doc2.Id);
+        DisplayPDFController ctrl2 = new DisplayPDFController();
+        System.assert(!ctrl2.leftheadertext.contains('TWO-CELL-SECOND'), ctrl2.leftheadertext);
+        System.assert(ctrl2.centerheadertext.contains('left:-11.46mm; top:5mm; width:30mm;'), ctrl2.centerheadertext);
+        System.assert(ctrl2.centerheadertext.contains('TWO-CELL-SECOND'), ctrl2.centerheadertext);
+    }
+
+    @IsTest
+    static void testHeaderPinsUseFirstPageCellsWhenUniqueFirstAndFollowModes() {
+        Document_Template__c tmpl = new Document_Template__c(Name = 'Header Pins Modes Test');
+        insert tmpl;
+
+        // Unique first page header (2 cells) + normal header (1 cell): pin goes to first page cells only.
+        Document__c docUnique = new Document__c(
+            Document_Template__c = tmpl.Id,
+            Document_Body__c = '<p>Body</p>',
+            Document_Content__c = JSON.serialize(new Map<String, Object>{
+                'header' => new Map<String, Object>{
+                    'sectionsCount' => '1',
+                    'sectionsFirstCount' => '2',
+                    'sectionsContent' => new List<Object>{
+                        new Map<String, Object>{ 'indexvar' => 0, 'value' => '<p>Normal</p>' },
+                        new Map<String, Object>{ 'indexvar' => 3, 'value' => '<p>First L</p>' },
+                        new Map<String, Object>{ 'indexvar' => 4, 'value' => '<p>First R</p>' }
+                    },
+                    'pins' => new List<Object>{
+                        new Map<String, Object>{ 'key' => 'fp', 'xMm' => 120, 'yMm' => 3, 'widthMm' => 25, 'text' => 'FIRST-ONLY-PIN' }
+                    }
+                }
+            })
+        );
+        insert docUnique;
+
+        ApexPages.currentPage().getParameters().put('documentid', docUnique.Id);
+        ApexPages.currentPage().getParameters().put('selectedPageSize', 'A4');
+        ApexPages.currentPage().getParameters().put('selectedPageOrientation', 'Portrait');
+        DisplayPDFController ctrlUnique = new DisplayPDFController();
+        System.assert(!ctrlUnique.leftheadertext.contains('FIRST-ONLY-PIN'), ctrlUnique.leftheadertext);
+        System.assert(ctrlUnique.centerfirstheadertext.contains('left:12.35mm; top:3mm; width:25mm;'), ctrlUnique.centerfirstheadertext);
+        System.assert(ctrlUnique.centerfirstheadertext.contains('FIRST-ONLY-PIN'), ctrlUnique.centerfirstheadertext);
+
+        // displayOn = 'first': pins appear on first page cells and are cleared from normal header cells.
+        Document__c docFirstMode = new Document__c(
+            Document_Template__c = tmpl.Id,
+            Document_Body__c = '<p>Body</p>',
+            Document_Content__c = JSON.serialize(new Map<String, Object>{
+                'header' => new Map<String, Object>{
+                    'sectionsCount' => '1',
+                    'displayOn' => 'first',
+                    'sectionsContent' => new List<Object>{
+                        new Map<String, Object>{ 'indexvar' => 0, 'value' => '<p>H</p>' }
+                    },
+                    'pins' => new List<Object>{
+                        new Map<String, Object>{ 'key' => 'mp1', 'xMm' => 10, 'yMm' => 2, 'widthMm' => 20, 'text' => 'MODE-FIRST' }
+                    }
+                }
+            })
+        );
+        insert docFirstMode;
+        ApexPages.currentPage().getParameters().put('documentid', docFirstMode.Id);
+        DisplayPDFController ctrlFirst = new DisplayPDFController();
+        System.assertEquals('', ctrlFirst.leftheadertext);
+        System.assert(ctrlFirst.leftfirstheadertext.contains('MODE-FIRST'), ctrlFirst.leftfirstheadertext);
+
+        // displayOn = 'notFirst': pins appear on normal header cells and are cleared from first page cells.
+        Document__c docNotFirst = new Document__c(
+            Document_Template__c = tmpl.Id,
+            Document_Body__c = '<p>Body</p>',
+            Document_Content__c = JSON.serialize(new Map<String, Object>{
+                'header' => new Map<String, Object>{
+                    'sectionsCount' => '1',
+                    'displayOn' => 'notFirst',
+                    'sectionsContent' => new List<Object>{
+                        new Map<String, Object>{ 'indexvar' => 0, 'value' => '<p>H</p>' }
+                    },
+                    'pins' => new List<Object>{
+                        new Map<String, Object>{ 'key' => 'mp2', 'xMm' => 10, 'yMm' => 2, 'widthMm' => 20, 'text' => 'MODE-NOT-FIRST' }
+                    }
+                }
+            })
+        );
+        insert docNotFirst;
+        ApexPages.currentPage().getParameters().put('documentid', docNotFirst.Id);
+        DisplayPDFController ctrlNotFirst = new DisplayPDFController();
+        System.assertEquals('', ctrlNotFirst.leftfirstheadertext);
+        System.assert(ctrlNotFirst.leftheadertext.contains('MODE-NOT-FIRST'), ctrlNotFirst.leftheadertext);
+    }
+
+    @IsTest
+    static void testBandPinResolvesMergeFieldsAndDisambiguatesImages() {
+        Document_Template__c tmpl = new Document_Template__c(Name = 'Band Pin Merge Test', Related_To_Type__c = 'Account');
+        insert tmpl;
+        Account acc = new Account(Name = 'BandMergeCo');
+        insert acc;
+        String imgUrl = '/sfc/servlet.shepherd/version/download/068000000000077';
+
+        Document_Template_Section__c hdr = new Document_Template_Section__c(
+            Name = 'Header', Document_Template__c = tmpl.Id, Type__c = 'Header', Sequence__c = -1,
+            Section_Content__c = JSON.serialize(new Map<String, Object>{
+                'sectionsCount' => '1',
+                'sectionsContent' => new List<Object>{
+                    new Map<String, Object>{ 'indexvar' => 0, 'value' => '<p>HDR</p>' }
+                },
+                'pins' => new List<Object>{
+                    new Map<String, Object>{ 'key' => 'hp', 'xMm' => 15, 'yMm' => 2, 'widthMm' => 30, 'heightMm' => 12, 'text' => 'For {!Account.Name}', 'imageId' => '068000000000077' }
+                }
+            })
+        );
+        insert hdr;
+
+        List<Document_Template_Section__c> merged = DisplayPDFController.getTemplateSectionsForRecord(tmpl.Id, acc.Id);
+        Document__c doc = new Document__c(
+            Document_Template__c = tmpl.Id,
+            Document_Body__c = '<p><img src="' + imgUrl + '"></p>',
+            Document_Content__c = JSON.serialize(new Map<String, Object>{
+                'header' => JSON.deserializeUntyped(merged[0].Section_Content__c)
+            })
+        );
+        insert doc;
+
+        ApexPages.currentPage().getParameters().put('documentid', doc.Id);
+        ApexPages.currentPage().getParameters().put('selectedPageSize', 'A4');
+        ApexPages.currentPage().getParameters().put('selectedPageOrientation', 'Portrait');
+        DisplayPDFController ctrl = new DisplayPDFController();
+
+        System.assert(ctrl.leftheadertext.contains('For BandMergeCo'), ctrl.leftheadertext);
+        System.assert(ctrl.leftheadertext.contains('width:30mm; height:12mm;'), ctrl.leftheadertext);
+        System.assert(ctrl.leftheadertext.contains('src="' + imgUrl + '"'), ctrl.leftheadertext);
+        String headerSrc = ctrl.leftheadertext.substringBetween('src="', '"');
+        String bodySrc = ctrl.displayText.substringBetween('src="', '"');
+        System.assertNotEquals(null, bodySrc, ctrl.displayText);
+        System.assert(bodySrc.startsWith(imgUrl), bodySrc);
+        System.assert(bodySrc.contains('?dxi='), bodySrc);
+        System.assertNotEquals(headerSrc, bodySrc, ctrl.displayText);
+    }
+
+    private static Decimal extractLeftMm(String html) {
+        String raw = html.substringBetween('left:', 'mm;');
+        System.assertNotEquals(null, raw, 'Expected left:<n>mm; in: ' + html);
+        return Decimal.valueOf(raw.trim());
+    }
+
+    private static void assertCloseMm(Decimal expected, Decimal actual, Decimal tolerance, String context) {
+        System.assert(
+            Math.abs(expected - actual) <= tolerance,
+            context + ': expected ~' + expected + 'mm, got ' + actual + 'mm'
+        );
+    }
+
+    @IsTest
+    static void testBandPinLeftSubtractsEffectiveCellPadding() {
+        // 1. Template with padding-left: 0px -> ensureMinimumSidePadding raises to 10px (~2.6458mm)
+        Map<String, Object> propsZero = (Map<String, Object>) JSON.deserializeUntyped(DefaultPageProperties.JSON_TEXT);
+        Map<String, Object> hdrCssZero = (Map<String, Object>) propsZero.get('headerJSONVal');
+        for (String key : new List<String>{ 'header_left', 'header_center', 'header_right' }) {
+            hdrCssZero.put(key, 'div.' + key + ' { position: running(' + key + '); padding-left: 0px; }');
+        }
+        Map<String, Object> ftrCssZero = (Map<String, Object>) propsZero.get('footerJSONVal');
+        for (String key : new List<String>{ 'footer_left', 'footer_center', 'footer_right' }) {
+            ftrCssZero.put(key, 'div.' + key + ' { position: running(' + key + '); padding-left: 0px; }');
+        }
+        Document_Template__c tmplZero = new Document_Template__c(
+            Name = 'Zero Pad Band Pins',
+            PDF_Page_Properties__c = JSON.serialize(propsZero)
+        );
+        insert tmplZero;
+
+        Document__c docZeroAt0 = new Document__c(
+            Document_Template__c = tmplZero.Id,
+            Document_Body__c = '<p>Body</p>',
+            Document_Content__c = JSON.serialize(new Map<String, Object>{
+                'header' => new Map<String, Object>{
+                    'sectionsCount' => '3',
+                    'sectionsContent' => new List<Object>{
+                        new Map<String, Object>{ 'indexvar' => 0, 'value' => '<p>L</p>' },
+                        new Map<String, Object>{ 'indexvar' => 1, 'value' => '<p>C</p>' },
+                        new Map<String, Object>{ 'indexvar' => 2, 'value' => '<p>R</p>' }
+                    },
+                    'pins' => new List<Object>{
+                        new Map<String, Object>{ 'key' => 'z0', 'xMm' => 0, 'yMm' => 6, 'widthMm' => 20, 'text' => 'C1-ZERO' },
+                        new Map<String, Object>{ 'key' => 'z2', 'xMm' => 80, 'yMm' => 6, 'widthMm' => 20, 'text' => 'C2-ZERO' },
+                        new Map<String, Object>{ 'key' => 'z3', 'xMm' => 150, 'yMm' => 6, 'widthMm' => 20, 'text' => 'C3-ZERO' }
+                    }
+                },
+                'footer' => new Map<String, Object>{
+                    'sectionsCount' => '1',
+                    'sectionsContent' => new List<Object>{
+                        new Map<String, Object>{ 'indexvar' => 0, 'value' => '<p>FL</p>' }
+                    },
+                    'pins' => new List<Object>{
+                        new Map<String, Object>{ 'key' => 'fz', 'xMm' => 20, 'yMm' => 4, 'widthMm' => 20, 'text' => 'FTR-20' }
+                    }
+                }
+            })
+        );
+        Document__c docZeroAt58 = new Document__c(
+            Document_Template__c = tmplZero.Id,
+            Document_Body__c = '<p>Body</p>',
+            Document_Content__c = JSON.serialize(new Map<String, Object>{
+                'header' => new Map<String, Object>{
+                    'sectionsCount' => '1',
+                    'sectionsContent' => new List<Object>{
+                        new Map<String, Object>{ 'indexvar' => 0, 'value' => '<p>L</p>' }
+                    },
+                    'pins' => new List<Object>{
+                        new Map<String, Object>{ 'key' => 'z58', 'xMm' => 58, 'yMm' => 6, 'widthMm' => 20, 'text' => 'C1-58' }
+                    }
+                }
+            })
+        );
+        insert new List<Document__c>{ docZeroAt0, docZeroAt58 };
+
+        ApexPages.currentPage().getParameters().put('selectedPageSize', 'A4');
+        ApexPages.currentPage().getParameters().put('selectedPageOrientation', 'Portrait');
+
+        ApexPages.currentPage().getParameters().put('documentid', docZeroAt0.Id);
+        DisplayPDFController ctrlZero0 = new DisplayPDFController();
+        assertCloseMm(-2.6458, extractLeftMm(ctrlZero0.leftheadertext), 0.02, '0px pad cell 1 xMm=0');
+        assertCloseMm(80 - 70 - 2.6458, extractLeftMm(ctrlZero0.centerheadertext), 0.02, '0px pad cell 2 xMm=80');
+        assertCloseMm(150 - 140 - 2.6458, extractLeftMm(ctrlZero0.rightheadertext), 0.02, '0px pad cell 3 xMm=150');
+        assertCloseMm(20 - 2.6458, extractLeftMm(ctrlZero0.leftfootertext), 0.02, '0px pad footer cell 1 xMm=20');
+        System.assert(ctrlZero0.leftheadertext.contains('top:6mm;'), ctrlZero0.leftheadertext);
+
+        ApexPages.currentPage().getParameters().put('documentid', docZeroAt58.Id);
+        DisplayPDFController ctrlZero58 = new DisplayPDFController();
+        assertCloseMm(58 - 2.6458, extractLeftMm(ctrlZero58.leftheadertext), 0.02, '0px pad cell 1 xMm=58');
+        System.assert(ctrlZero58.leftheadertext.contains('top:6mm;'), ctrlZero58.leftheadertext);
+
+        // 2. Template with padding-left: 100px (old default, ~26.46mm) across cells 1, 2, 3 and clamped at -26.46
+        Map<String, Object> props100 = (Map<String, Object>) JSON.deserializeUntyped(DefaultPageProperties.JSON_TEXT);
+        Map<String, Object> hdrCss100 = (Map<String, Object>) props100.get('headerJSONVal');
+        for (String key : new List<String>{ 'header_left', 'header_center', 'header_right' }) {
+            hdrCss100.put(key, 'div.' + key + ' { position: running(' + key + '); padding-left: 100px; }');
+        }
+        Document_Template__c tmpl100 = new Document_Template__c(
+            Name = '100px Pad Band Pins',
+            PDF_Page_Properties__c = JSON.serialize(props100)
+        );
+        insert tmpl100;
+
+        Document__c doc100 = new Document__c(
+            Document_Template__c = tmpl100.Id,
+            Document_Body__c = '<p>Body</p>',
+            Document_Content__c = JSON.serialize(new Map<String, Object>{
+                'header' => new Map<String, Object>{
+                    'sectionsCount' => '3',
+                    'sectionsContent' => new List<Object>{
+                        new Map<String, Object>{ 'indexvar' => 0, 'value' => '<p>L</p>' },
+                        new Map<String, Object>{ 'indexvar' => 1, 'value' => '<p>C</p>' },
+                        new Map<String, Object>{ 'indexvar' => 2, 'value' => '<p>R</p>' }
+                    },
+                    'pins' => new List<Object>{
+                        new Map<String, Object>{ 'key' => 'h0', 'xMm' => 0, 'yMm' => 6, 'widthMm' => 20, 'text' => 'C1-100-ZERO' },
+                        new Map<String, Object>{ 'key' => 'h2', 'xMm' => 80, 'yMm' => 6, 'widthMm' => 20, 'text' => 'C2-100' },
+                        new Map<String, Object>{ 'key' => 'h3', 'xMm' => 150, 'yMm' => 6, 'widthMm' => 20, 'text' => 'C3-100' }
+                    }
+                }
+            })
+        );
+        Document__c doc100Neg = new Document__c(
+            Document_Template__c = tmpl100.Id,
+            Document_Body__c = '<p>Body</p>',
+            Document_Content__c = JSON.serialize(new Map<String, Object>{
+                'header' => new Map<String, Object>{
+                    'sectionsCount' => '1',
+                    'sectionsContent' => new List<Object>{
+                        new Map<String, Object>{ 'indexvar' => 0, 'value' => '<p>L</p>' }
+                    },
+                    'pins' => new List<Object>{
+                        new Map<String, Object>{ 'key' => 'hNeg', 'xMm' => -5, 'yMm' => 6, 'widthMm' => 20, 'text' => 'C1-CLAMP' }
+                    }
+                }
+            })
+        );
+        insert new List<Document__c>{ doc100, doc100Neg };
+
+        ApexPages.currentPage().getParameters().put('documentid', doc100.Id);
+        DisplayPDFController ctrl100 = new DisplayPDFController();
+        assertCloseMm(-26.46, extractLeftMm(ctrl100.leftheadertext), 0.01, '100px pad cell 1 xMm=0');
+        assertCloseMm(80 - 70 - 26.46, extractLeftMm(ctrl100.centerheadertext), 0.01, '100px pad cell 2 xMm=80');
+        assertCloseMm(150 - 140 - 26.46, extractLeftMm(ctrl100.rightheadertext), 0.01, '100px pad cell 3 xMm=150');
+
+        ApexPages.currentPage().getParameters().put('documentid', doc100Neg.Id);
+        DisplayPDFController ctrl100Neg = new DisplayPDFController();
+        assertCloseMm(-26.46, extractLeftMm(ctrl100Neg.leftheadertext), 0.01, '100px pad cell 1 xMm=-5 clamped');
+    }
     
 }

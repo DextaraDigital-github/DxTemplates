@@ -5,7 +5,7 @@
 
 export const PAGE = { widthMm: 190, heightMm: 250 }; // the printable body of the A4 page (inside margins, header and footer), used to keep pinned items on the page
 export const PAPER = { widthMm: 210, heightMm: 297 }; // full A4 paper in millimetres
-export const ATTACH = ['auto', 'first', 'every', 'section'];
+export const ATTACH = ['auto', 'first', 'every', 'section', 'header', 'footer'];
 
 // The canvas draws the A4 page at its true size in CSS pixels (96 per inch, as the PDF engine counts them) and is then zoomed to fit the screen,
 // so text breaks into lines as it does in the PDF.
@@ -219,8 +219,10 @@ export function buildModel(sections, setupJson) {
             };
         });
     const keyOf = new Map(blocks.map(b => [b.sectionId, b.key]));
+    const headerPins = header ? bandPins(header.content, 'header') : [];
+    const footerPins = footer ? bandPins(footer.content, 'footer') : [];
     // a block pin belongs to the block that follows it
-    const pinned = body
+    const bodyPinned = body
         .filter(s => items.get(s.id) && items.get(s.id).kind === 'pinned')
         .map(s => {
             const pin = items.get(s.id);
@@ -240,6 +242,7 @@ export function buildModel(sections, setupJson) {
                 blockKey: toBlock ? keyOf.get(next.id) : null
             };
         });
+    const pinned = [...headerPins, ...bodyPinned, ...footerPins];
     return {
         page: {
             ...pageSetup(setupJson, header ? header.content || '' : null, footer ? footer.content : null),
@@ -327,22 +330,20 @@ export function addPinned(model) {
     return { ...model, pinned: [...model.pinned, item] };
 }
 
-// Moves a pin freely over the body area of the paper without changing its attachment or saved xMm/yMm fields.
-export function movePinOnSheet(model, key, sheetXMm, sheetYMm, pinHeightMm) {
-    const bounds = pageBodyBounds(model && model.page);
+// Moves a pin freely over the whole sheet (including header and footer bands) without changing its attachment or saved xMm/yMm fields.
+export function movePinOnSheet(model, key, sheetXMm, sheetYMm) {
     return {
         ...model,
         pinned: model.pinned.map(p => {
             if (p.key !== key) {
                 return p;
             }
-            const h = pinHeightMm != null ? pinHeightMm : (p.heightMm ?? 5);
             const maxX = Math.max(0, PAPER.widthMm - p.widthMm);
-            const maxY = Math.max(bounds.headerBottomMm, bounds.footerTopMm - h);
+            const maxY = Math.max(0, PAPER.heightMm - (p.heightMm ?? 5));
             return {
                 ...p,
                 sheetXMm: limit(Number(sheetXMm) || 0, 0, maxX),
-                sheetYMm: limit(Number(sheetYMm) || 0, bounds.headerBottomMm, maxY)
+                sheetYMm: limit(Number(sheetYMm) || 0, 0, maxY)
             };
         })
     };
@@ -364,6 +365,12 @@ export function findTargetBlock(sheetYMm, blockRects) {
 // Converts a saved pin's attachment offsets back to sheet coordinates (mm from the paper's top-left corner).
 export function savedToSheetPosition(pin, page, blockTopMm = 0) {
     const bounds = pageBodyBounds(page);
+    if (pin.attach === 'header') {
+        return { sheetXMm: Number(pin.xMm) || 0, sheetYMm: Number(pin.yMm) || 0 };
+    }
+    if (pin.attach === 'footer') {
+        return { sheetXMm: Number(pin.xMm) || 0, sheetYMm: bounds.footerTopMm + (Number(pin.yMm) || 0) };
+    }
     const sheetXMm = bounds.textAreaLeftMm + (Number(pin.xMm) || 0);
     let sheetYMm;
     if (pin.attach === 'every') {
@@ -397,15 +404,57 @@ export function syncPinsToSheet(model, blockTopsByKey = {}, { onlySection = fals
     };
 }
 
-// Resolves auto/section pins to the block under their top-left corner and applies the safety clamp before saving.
+// Resolves pins to the header band, footer band, or body block under their top-left corner and applies the safety clamp before saving.
 export function resolvePinsForSave(model, blockRects = [], pinHeightsByKey = {}) {
-    const bounds = pageBodyBounds(model && model.page);
+    const page = model && model.page;
+    const bounds = pageBodyBounds(page);
+    const hasHeader = !!(page && page.headerSection);
+    const hasFooter = !!(page && page.footerSection);
     const rectByKey = new Map(blockRects.map(r => [r.key, r]));
     let clamped = false;
+    let missingHeader = false;
+    let missingFooter = false;
     const pinned = model.pinned.map(p => {
-        let sheetX = p.sheetXMm !== undefined && p.sheetXMm !== null ? p.sheetXMm : bounds.textAreaLeftMm + (Number(p.xMm) || 0);
-        let sheetY = p.sheetYMm !== undefined && p.sheetYMm !== null ? p.sheetYMm : bounds.textAreaTopMm + (Number(p.yMm) || 0);
+        const hasSheetPos = p.sheetXMm !== undefined && p.sheetXMm !== null && p.sheetYMm !== undefined && p.sheetYMm !== null;
+        const rect = rectByKey.get(p.blockKey);
+        const fallback = hasSheetPos ? null : savedToSheetPosition(p, page, rect ? rect.topMm : 0);
+        let sheetX = p.sheetXMm !== undefined && p.sheetXMm !== null ? p.sheetXMm : fallback.sheetXMm;
+        let sheetY = p.sheetYMm !== undefined && p.sheetYMm !== null ? p.sheetYMm : fallback.sheetYMm;
         const pinH = pinHeightsByKey[p.key] ?? p.heightMm ?? 5;
+
+        const inHeader = (bounds.headerBottomMm > 0 && sheetY < bounds.headerBottomMm - 0.01) || (p.attach === 'header' && sheetY < bounds.headerBottomMm);
+        if (inHeader) {
+            if (hasHeader && bounds.headerBottomMm > 0) {
+                const maxBandX = Math.max(0, PAPER.widthMm - p.widthMm);
+                const maxBandY = Math.max(0, Math.floor(bounds.headerBottomMm));
+                const xMm = limit(Math.round(sheetX), 0, maxBandX);
+                const yMm = limit(Math.round(sheetY), 0, maxBandY);
+                if (xMm !== Math.round(sheetX) || yMm !== Math.round(sheetY)) {
+                    clamped = true;
+                }
+                return { ...p, attach: 'header', blockKey: null, xMm, yMm, sheetXMm: xMm, sheetYMm: yMm };
+            }
+            missingHeader = true;
+            clamped = true;
+            sheetY = bounds.headerBottomMm;
+        }
+
+        if (sheetY >= bounds.footerTopMm - 0.01) {
+            if (hasFooter) {
+                const footerHeightMm = Math.max(0, PAPER.heightMm - bounds.footerTopMm);
+                const maxBandX = Math.max(0, PAPER.widthMm - p.widthMm);
+                const maxBandY = Math.max(0, Math.floor(footerHeightMm));
+                const xMm = limit(Math.round(sheetX), 0, maxBandX);
+                const yMm = limit(Math.round(sheetY - bounds.footerTopMm), 0, maxBandY);
+                if (xMm !== Math.round(sheetX) || yMm !== Math.round(sheetY - bounds.footerTopMm)) {
+                    clamped = true;
+                }
+                return { ...p, attach: 'footer', blockKey: null, xMm, yMm, sheetXMm: xMm, sheetYMm: bounds.footerTopMm + yMm };
+            }
+            missingFooter = true;
+            clamped = true;
+            sheetY = Math.max(bounds.headerBottomMm, bounds.footerTopMm - pinH);
+        }
 
         const rawX = Math.round(sheetX - bounds.textAreaLeftMm);
         const maxX = Math.min(PIN_LIMIT.maxX, Math.max(PIN_LIMIT.minX, Math.floor(PAPER.widthMm - bounds.textAreaLeftMm - p.widthMm)));
@@ -425,7 +474,7 @@ export function resolvePinsForSave(model, blockRects = [], pinHeightsByKey = {})
             sheetY = maxSheetY;
         }
 
-        let attach = p.attach;
+        let attach = p.attach === 'header' || p.attach === 'footer' ? 'auto' : p.attach;
         let blockKey = p.blockKey;
         let yMm;
         if (attach === 'auto' || attach === 'section') {
@@ -466,11 +515,10 @@ export function resolvePinsForSave(model, blockRects = [], pinHeightsByKey = {})
         }
         return { ...p, attach, blockKey, xMm, yMm, sheetXMm: sheetX, sheetYMm: sheetY };
     });
-    return { model: { ...model, pinned }, clamped };
+    return { model: { ...model, pinned }, clamped, missingHeader, missingFooter };
 }
 
 export function updatePinned(model, key, changes) {
-    const bounds = pageBodyBounds(model && model.page);
     return {
         ...model,
         pinned: model.pinned.map(p => {
@@ -490,8 +538,7 @@ export function updatePinned(model, key, changes) {
                 next.sheetXMm = limit(Number(next.sheetXMm) || 0, 0, Math.max(0, PAPER.widthMm - next.widthMm));
             }
             if (next.sheetYMm !== undefined && next.sheetYMm !== null) {
-                const h = next.heightMm ?? 5;
-                next.sheetYMm = limit(Number(next.sheetYMm) || 0, bounds.headerBottomMm, Math.max(bounds.headerBottomMm, bounds.footerTopMm - h));
+                next.sheetYMm = limit(Number(next.sheetYMm) || 0, 0, Math.max(0, PAPER.heightMm - (next.heightMm ?? 5)));
             }
             return next;
         })
@@ -566,25 +613,33 @@ export function layoutSignature(model) {
 }
 
 const itemJson = (source, kind) => ({ ...(source.sectionId ? { sectionId: source.sectionId } : {}), kind });
+const isBandPin = p => p.attach === 'header' || p.attach === 'footer';
+const bandPinJson = p => ({ key: p.key, xMm: p.xMm, yMm: p.yMm, widthMm: p.widthMm, heightMm: p.heightMm ?? null, keepRatio: p.keepRatio !== false, text: p.text, imageId: p.imageId || null });
 
 // What to do on the server: delete the saved items that are no longer on the canvas, and save the text blocks, then the pinned items (a pin that belongs to a block
-// needs that block saved first; targetKey is the key of the block it sits before).
+// needs that block saved first; targetKey is the key of the block it sits before). Band pins are saved separately into header/footer content.
 export function savePlan(model, savedItemIds) {
-    const present = new Set([...model.blocks, ...model.pinned].map(i => i.sectionId).filter(Boolean));
+    const bodyPins = model.pinned.filter(p => !isBandPin(p));
+    const present = new Set([...model.blocks, ...bodyPins].map(i => i.sectionId).filter(Boolean));
     const texts = model.blocks
         .filter(b => b.type === 'Text')
         .map(b => ({ key: b.key, targetKey: null, json: { ...itemJson(b, 'text'), text: b.text, newPage: !!b.newPage } }));
-    const pins = model.pinned.map(p => ({
+    const pins = bodyPins.map(p => ({
         key: p.key,
         targetKey: p.attach === 'section' ? p.blockKey : null,
         json: { ...itemJson(p, 'pinned'), attach: p.attach, xMm: p.xMm, yMm: p.yMm, widthMm: p.widthMm, heightMm: p.heightMm ?? null, keepRatio: p.keepRatio !== false, text: p.text, imageId: p.imageId || null }
     }));
-    return { remove: savedItemIds.filter(id => !present.has(id)), saves: [...texts, ...pins] };
+    return {
+        remove: savedItemIds.filter(id => !present.has(id)),
+        saves: [...texts, ...pins],
+        headerPins: model.pinned.filter(p => p.attach === 'header').map(bandPinJson),
+        footerPins: model.pinned.filter(p => p.attach === 'footer').map(bandPinJson)
+    };
 }
 
 // All the sections in their final order: first page and every page pins, then each block with the pins that belong to it right before it. ids maps a block or pin key to its section id.
 export function orderedSectionIds(model, ids) {
-    const first = model.pinned.filter(p => p.attach !== 'section').map(p => ids[p.key]);
+    const first = model.pinned.filter(p => !isBandPin(p) && p.attach !== 'section').map(p => ids[p.key]);
     const flow = [];
     model.blocks.forEach(b => {
         model.pinned.filter(p => p.attach === 'section' && p.blockKey === b.key).forEach(p => flow.push(ids[p.key]));
@@ -598,6 +653,25 @@ export function orderedSectionIds(model, ids) {
 export function previewPayload(model) {
     return {
         blocks: model.blocks.map(b => ({ key: b.key, sectionId: b.type === 'Text' ? null : b.sectionId, text: b.text, newPage: b.newPage })),
-        pinned: model.pinned
+        pinned: model.pinned.filter(p => !isBandPin(p))
     };
+}
+
+// Extracts saved header or footer pins from Section_Content__c JSON.
+function bandPins(content, band) {
+    const parsed = parseJson(content);
+    const list = Array.isArray(parsed.pins) ? parsed.pins : [];
+    return list.map(pin => ({
+        key: pin.key || newKey('p'),
+        sectionId: null,
+        text: pin.text || '',
+        imageId: pin.imageId || null,
+        xMm: Number(pin.xMm) || 0,
+        yMm: Number(pin.yMm) || 0,
+        widthMm: clampSize(Number(pin.widthMm) || 50),
+        heightMm: parseHeight(pin.heightMm),
+        keepRatio: pin.keepRatio !== false,
+        attach: band,
+        blockKey: null
+    }));
 }

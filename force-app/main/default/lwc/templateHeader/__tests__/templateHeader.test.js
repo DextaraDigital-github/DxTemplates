@@ -285,4 +285,27 @@ describe('c-template-header', () => {
 
         expect(savedContent().displayOn).toBe(nextMode);
     });
+
+    it('keeps existing pins unchanged when saving the header', async () => {
+        const pins = [{ key: 'hp1', xMm: 12, yMm: 3, widthMm: 30, heightMm: 15, keepRatio: true, text: 'Pin', imageId: null }];
+        gettemplatesectiondata.mockResolvedValue({
+            Name: 'Header',
+            DxCPQ__Section_Content__c: JSON.stringify({
+                sectionsCount: '1', sectionsFirstCount: null, displayOn: 'all',
+                sectionsContent: [{ value: '<p>Header</p>', indexvar: 0, key: 'k0', columnCount: '1', headerVal: '' }],
+                pins
+            })
+        });
+        const element = mount({ sectionrecordid: 'a02HEADER' });
+        getAllConstants.emit({ TEMPLATEHEADER_CREATED: ' was Saved' });
+        element.loadsectionvaluesforedit('a02HEADER');
+        await flush();
+        jest.runAllTimers();
+        await flush();
+
+        button(element, 'Save').click();
+        await flush();
+
+        expect(savedContent().pins).toEqual(pins);
+    });
 });

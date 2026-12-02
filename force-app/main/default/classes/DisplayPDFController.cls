@@ -561,6 +561,32 @@ global with sharing class DisplayPDFController
                                 rightfirstheadertext = fitBandImages((String) wrec.get('value'), firstHeaderBandHeight);
                             }
                         }
+                        // Header pins belong to the header variant shown on page 1: first-page cells when Unique First Page Header is ticked, otherwise normal cells.
+                        List<Object> headerPins = (List<Object>) headerMap.get('pins');
+                        if (headerPins != null && !headerPins.isEmpty()) {
+                            String styleSuffix = isLandscape ? '_landscape' : '';
+                            if (hasUniqueFirstHeader) {
+                                List<String> firstCells = new List<String>{ leftfirstheadertext, centerfirstheadertext, rightfirstheadertext };
+                                appendBandPins(firstCells, headerfirstsectionsCount, headerPins, new List<String>{
+                                    sanitizedHeaderJSON.get('first_header_left' + styleSuffix),
+                                    sanitizedHeaderJSON.get('first_header_center' + styleSuffix),
+                                    sanitizedHeaderJSON.get('first_header_right' + styleSuffix)
+                                });
+                                leftfirstheadertext = firstCells[0];
+                                centerfirstheadertext = firstCells[1];
+                                rightfirstheadertext = firstCells[2];
+                            } else if (headersectionsCount != null && headersectionsCount > 0) {
+                                List<String> normalCells = new List<String>{ leftheadertext, centerheadertext, rightheadertext };
+                                appendBandPins(normalCells, headersectionsCount, headerPins, new List<String>{
+                                    sanitizedHeaderJSON.get('header_left' + styleSuffix),
+                                    sanitizedHeaderJSON.get('header_center' + styleSuffix),
+                                    sanitizedHeaderJSON.get('header_right' + styleSuffix)
+                                });
+                                leftheadertext = normalCells[0];
+                                centerheadertext = normalCells[1];
+                                rightheadertext = normalCells[2];
+                            }
+                        }
                         if (headerfirstsectionsCount == null && headerDisplayMode != 'notFirst'){
                             leftfirstheadertext = leftheadertext;
                             centerfirstheadertext = centerheadertext;
@@ -585,6 +611,18 @@ global with sharing class DisplayPDFController
                             } else if(wrec.get('indexvar') == 2){
                                 rightfootertext = fitBandImages((String) wrec.get('value'), footerBandHeight);
                             }
+                        }
+                        List<Object> footerPins = (List<Object>) footerMap.get('pins');
+                        if (footerPins != null && !footerPins.isEmpty() && footersectionsCount != null && footersectionsCount > 0) {
+                            List<String> footerCells = new List<String>{ leftfootertext, centerfootertext, rightfootertext };
+                            appendBandPins(footerCells, footersectionsCount, footerPins, new List<String>{
+                                sanitizedHeaderJSON.get('footer_left'),
+                                sanitizedHeaderJSON.get('footer_center'),
+                                sanitizedHeaderJSON.get('footer_right')
+                            });
+                            leftfootertext = footerCells[0];
+                            centerfootertext = footerCells[1];
+                            rightfootertext = footerCells[2];
                         }
                     }
                 }
@@ -1374,5 +1412,74 @@ global with sharing class DisplayPDFController
             sanitizedHeaderJSON.put(name, minimal);
             sanitizedHeaderJSON.put(name + '_landscape', minimal);
         }
+    }
+
+    private static final Decimal PX_TO_MM = 25.4 / 96.0;
+    private static final Pattern PADDING_LEFT_PX_PATTERN = Pattern.compile('(?i)(?:^|[\\s;{])padding-left\\s*:\\s*(-?\\d+(?:\\.\\d+)?)px');
+
+    private static Decimal parseLeftPaddingPx(String css) {
+        if (String.isBlank(css)) {
+            return 0;
+        }
+        Matcher m = PADDING_LEFT_PX_PATTERN.matcher(css);
+        Decimal px = null;
+        while (m.find()) {
+            px = Decimal.valueOf(m.group(1));
+        }
+        if (px == null) {
+            return 0;
+        }
+        return px < MIN_SIDE_PADDING_PX ? MIN_SIDE_PADDING_PX : px;
+    }
+
+    // Appends header or footer pins as absolutely positioned elements inside the cell under each pin's xMm,
+    // compensating for the cell's effective left padding (in mm) so printed x aligns with sheet-left xMm.
+    private static void appendBandPins(List<String> cellTexts, Integer count, List<Object> pins, List<String> cellStyles) {
+        Integer cellCount = count == null ? 0 : Math.min(count, 3);
+        if (cellCount <= 0 || pins == null || pins.isEmpty()) {
+            return;
+        }
+        Decimal cellWidthMm = 210.0 / cellCount;
+        for (Object obj : pins) {
+            if (!(obj instanceof Map<String, Object>)) { continue; }
+            Map<String, Object> pin = (Map<String, Object>) obj;
+            Decimal xMm = pin.get('xMm') == null ? 0 : Decimal.valueOf(String.valueOf(pin.get('xMm')));
+            Decimal yMm = pin.get('yMm') == null ? 0 : Decimal.valueOf(String.valueOf(pin.get('yMm')));
+            Integer widthMm = pin.get('widthMm') == null ? 50 : Decimal.valueOf(String.valueOf(pin.get('widthMm'))).intValue();
+            Integer heightMm = (pin.get('heightMm') == null || String.isBlank(String.valueOf(pin.get('heightMm'))))
+                ? null
+                : Decimal.valueOf(String.valueOf(pin.get('heightMm'))).intValue();
+            Integer cellIndex = Math.min(cellCount - 1, Math.max(0, (Integer) Math.floor(xMm / cellWidthMm)));
+            Decimal padPx = (cellStyles != null && cellIndex < cellStyles.size())
+                ? parseLeftPaddingPx(cellStyles[cellIndex])
+                : 0;
+            Decimal padMm = padPx * PX_TO_MM;
+            Decimal rawLeftMm = xMm - (cellIndex * cellWidthMm) - padMm;
+            Decimal clampedLeftMm = rawLeftMm < -padMm ? -padMm : rawLeftMm;
+            Decimal leftMm = clampedLeftMm.setScale(2, RoundingMode.HALF_UP);
+
+            String imageId = (String) pin.get('imageId');
+            String text = (String) pin.get('text');
+            String innerBody = '';
+            if (String.isNotBlank(imageId)) {
+                String heightStyle = heightMm == null ? 'auto' : heightMm + 'mm';
+                innerBody += '<img src="/sfc/servlet.shepherd/version/download/' + imageId + '" style="width:' + widthMm + 'mm; height:' + heightStyle + ';">';
+            }
+            if (String.isNotBlank(text) || String.isBlank(imageId)) {
+                if (String.isNotBlank(innerBody)) {
+                    innerBody += '<br/>';
+                }
+                innerBody += String.valueOf(text == null ? '' : text).escapeHtml4().replace('\r', '').replace('\n', '<br/>');
+            }
+            String pinHtml = '<div style="position:absolute; left:' + formatMm(leftMm) + 'mm; top:' + formatMm(yMm) + 'mm; width:' + widthMm + 'mm;">'
+                + innerBody + '</div>';
+            String existing = cellTexts[cellIndex] == null ? '' : cellTexts[cellIndex];
+            cellTexts[cellIndex] = existing + pinHtml;
+        }
+    }
+
+    private static String formatMm(Decimal val) {
+        Decimal stripped = val.stripTrailingZeros();
+        return stripped.scale() <= 0 ? String.valueOf(stripped.longValue()) : stripped.toPlainString();
     }
 }

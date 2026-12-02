@@ -30,6 +30,7 @@ export default class TemplateFooter extends NavigationMixin(LightningElement) {
   columnvalueList = [];
   footerSectionsMap = [];
   oldFooterColumnList = {};
+  pins = null;
 
   @track Recorddetailsnew = {
     Name: '',
@@ -166,6 +167,7 @@ export default class TemplateFooter extends NavigationMixin(LightningElement) {
     this.columnvalueList = [];
     this.footerSectionsMap = [];
     this.value = [];
+    this.pins = null;
     this.Recorddetailsnew = {
       Name: '', DxCPQ__Section_Content__c: '', DxCPQ__DisplaySectionName__c: false,
       DxCPQ__New_Page__c: false,
@@ -190,12 +192,14 @@ export default class TemplateFooter extends NavigationMixin(LightningElement) {
           this.oldFooterColumnList = {};
           this.displaypagesequence = false;
           this.value = [];
+          this.pins = null;
           if (!result.DxCPQ__Section_Content__c) {
             const emptyEvent = new CustomEvent('datasaved', {detail: true });
             this.dispatchEvent(emptyEvent);
             return;
           }
           var sectioncontent = JSON.parse(result.DxCPQ__Section_Content__c);
+          this.pins = Array.isArray(sectioncontent.pins) ? sectioncontent.pins : null;
 
           /* Fix for Header Onload Alignment by Rahul*/
           let sectionsMapTemp = sectioncontent.sectionsContent;
@@ -239,6 +243,9 @@ export default class TemplateFooter extends NavigationMixin(LightningElement) {
     obj.sectionsCount = this.columnvalue || '0';
     obj.sectionsContent = this.footerSectionsMap;
     obj.displaypagesequence = this.displaypagesequence;
+    if (this.pins && this.pins.length > 0) {
+      obj.pins = this.pins;
+    }
     this.Recorddetailsnew.DxCPQ__Section_Content__c = JSON.stringify(obj);
 
     if (currecid != '' && this.sectionrecordid.indexOf('NotSaved') == -1) {

@@ -655,4 +655,173 @@ private class DxcCanvasLayoutController_Test {
             }
         }
     }
+
+    @IsTest
+    static void saveBandPinsSavesHeaderAndFooterPinsAndKeepsOtherKeys() {
+        Document_Template__c t = makeTemplate();
+        ContentVersion cv = new ContentVersion(
+            Title = 'Band Pin Logo',
+            PathOnClient = 'logo.png',
+            VersionData = Blob.valueOf('pngdata')
+        );
+        insert cv;
+
+        // Add an editor-default image to header cell so fitBandSectionContent runs on getCanvas.
+        Document_Template_Section__c hdr = [
+            SELECT Id, Section_Content__c FROM Document_Template_Section__c
+            WHERE Document_Template__c = :t.Id AND Type__c = 'Header' LIMIT 1
+        ];
+        hdr.Section_Content__c = JSON.serialize(new Map<String, Object>{
+            'sectionsCount' => '2',
+            'displayOn' => 'first',
+            'sectionsContent' => new List<Object>{
+                new Map<String, Object>{ 'indexvar' => 0, 'value' => '<p><img src="/sfc/servlet.shepherd/version/download/' + cv.Id + '" style="max-height:100%; width:80%;"></p>' },
+                new Map<String, Object>{ 'indexvar' => 1, 'value' => '<p>Right</p>' }
+            }
+        });
+        update hdr;
+
+        String headerPins = JSON.serialize(new List<Object>{
+            new Map<String, Object>{
+                'key' => 'hp1', 'xMm' => 12, 'yMm' => 3, 'widthMm' => 30, 'heightMm' => 15,
+                'keepRatio' => true, 'text' => 'HDR PIN', 'imageId' => cv.Id
+            }
+        });
+        String footerPins = JSON.serialize(new List<Object>{
+            new Map<String, Object>{
+                'key' => 'fp1', 'xMm' => 100, 'yMm' => 5, 'widthMm' => 40, 'heightMm' => null,
+                'keepRatio' => true, 'text' => 'FTR PIN', 'imageId' => null
+            }
+        });
+
+        DxcCanvasLayoutController.saveBandPins(t.Id, 'header', headerPins);
+        DxcCanvasLayoutController.saveBandPins(t.Id, 'footer', footerPins);
+
+        Document_Template_Section__c savedHdr = [SELECT Section_Content__c FROM Document_Template_Section__c WHERE Id = :hdr.Id];
+        Map<String, Object> hdrMap = (Map<String, Object>) JSON.deserializeUntyped(savedHdr.Section_Content__c);
+        System.assertEquals('2', hdrMap.get('sectionsCount'));
+        System.assertEquals('first', hdrMap.get('displayOn'));
+        List<Object> savedHdrPins = (List<Object>) hdrMap.get('pins');
+        System.assertEquals(1, savedHdrPins.size());
+        System.assertEquals('HDR PIN', ((Map<String, Object>) savedHdrPins[0]).get('text'));
+        System.assertEquals(cv.Id, ((Map<String, Object>) savedHdrPins[0]).get('imageId'));
+
+        // getCanvas must keep pins intact alongside fitBandSectionContent.
+        DxcCanvasController.CanvasData canvas = DxcCanvasController.getCanvas(t.Id);
+        for (DxcCanvasController.SectionInfo s : canvas.sections) {
+            if (s.type == 'Header') {
+                Map<String, Object> canvasHdr = (Map<String, Object>) JSON.deserializeUntyped(s.content);
+                System.assert(canvasHdr.containsKey('pins'), 'pins must survive getCanvas');
+                System.assertEquals(1, ((List<Object>) canvasHdr.get('pins')).size());
+            }
+        }
+
+        // Empty array removes the pins key.
+        DxcCanvasLayoutController.saveBandPins(t.Id, 'header', '[]');
+        savedHdr = [SELECT Section_Content__c FROM Document_Template_Section__c WHERE Id = :hdr.Id];
+        hdrMap = (Map<String, Object>) JSON.deserializeUntyped(savedHdr.Section_Content__c);
+        System.assert(!hdrMap.containsKey('pins'), 'empty pins array must remove pins key');
+    }
+
+    @IsTest
+    static void saveBandPinsRefusesMissingBandAndLockedTemplates() {
+        Document_Template__c noBands = new Document_Template__c(Name = 'No Bands', Related_To_Type__c = 'Account');
+        insert noBands;
+
+        try {
+            DxcCanvasLayoutController.saveBandPins(noBands.Id, 'header', '[]');
+            System.assert(false, 'expected AuraHandledException when header is missing');
+        } catch (AuraHandledException e) {
+            System.assert(e.getMessage().contains('Add a header first'), e.getMessage());
+        }
+        try {
+            DxcCanvasLayoutController.saveBandPins(noBands.Id, 'footer', '[]');
+            System.assert(false, 'expected AuraHandledException when footer is missing');
+        } catch (AuraHandledException e) {
+            System.assert(e.getMessage().contains('Add a footer first'), e.getMessage());
+        }
+
+        Document_Template__c t = makeTemplate();
+        t.IsActive__c = true;
+        update t;
+        try {
+            DxcCanvasLayoutController.saveBandPins(t.Id, 'header', '[]');
+            System.assert(false, 'expected AuraHandledException when active');
+        } catch (AuraHandledException e) {
+            System.assert(String.isNotBlank(e.getMessage()));
+        }
+
+        t.IsActive__c = false;
+        t.Previously_Active__c = true;
+        update t;
+        try {
+            DxcCanvasLayoutController.saveBandPins(t.Id, 'footer', '[]');
+            System.assert(false, 'expected AuraHandledException when previously active');
+        } catch (AuraHandledException e) {
+            System.assert(String.isNotBlank(e.getMessage()));
+        }
+    }
+
+    @IsTest
+    static void saveBandPinsValidatesCoordinatesDimensionsImageAndTextLength() {
+        Document_Template__c t = makeTemplate();
+
+        // Default header is 100px (~26.46mm); default footer is 80px (~21.17mm).
+        DxcCanvasLayoutController.saveBandPins(t.Id, 'header', JSON.serialize(new List<Object>{
+            new Map<String, Object>{ 'key' => 'p1', 'xMm' => 0, 'yMm' => 0, 'widthMm' => 5, 'text' => 'OK' },
+            new Map<String, Object>{ 'key' => 'p2', 'xMm' => 210, 'yMm' => 26, 'widthMm' => 400, 'heightMm' => 400, 'text' => 'MAX' }
+        }));
+
+        List<Map<String, Object>> badPins = new List<Map<String, Object>>{
+            new Map<String, Object>{ 'xMm' => -1, 'yMm' => 0, 'widthMm' => 20, 'text' => 'bad x' },
+            new Map<String, Object>{ 'xMm' => 211, 'yMm' => 0, 'widthMm' => 20, 'text' => 'bad x' },
+            new Map<String, Object>{ 'xMm' => 10, 'yMm' => -1, 'widthMm' => 20, 'text' => 'bad y' },
+            new Map<String, Object>{ 'xMm' => 10, 'yMm' => 27, 'widthMm' => 20, 'text' => 'bad y' },
+            new Map<String, Object>{ 'xMm' => 10, 'yMm' => 0, 'widthMm' => 4, 'text' => 'bad w' },
+            new Map<String, Object>{ 'xMm' => 10, 'yMm' => 0, 'widthMm' => 401, 'text' => 'bad w' },
+            new Map<String, Object>{ 'xMm' => 10, 'yMm' => 0, 'widthMm' => 20, 'heightMm' => 4, 'text' => 'bad h' },
+            new Map<String, Object>{ 'xMm' => 10, 'yMm' => 0, 'widthMm' => 20, 'imageId' => t.Id, 'text' => 'bad img' },
+            new Map<String, Object>{ 'xMm' => 10, 'yMm' => 0, 'widthMm' => 20, 'text' => 'x'.repeat(10001) }
+        };
+        for (Map<String, Object> bad : badPins) {
+            try {
+                DxcCanvasLayoutController.saveBandPins(t.Id, 'header', JSON.serialize(new List<Object>{ bad }));
+                System.assert(false, 'expected AuraHandledException for invalid band pin: ' + bad);
+            } catch (AuraHandledException e) {
+                System.assert(String.isNotBlank(e.getMessage()));
+            }
+        }
+    }
+
+    @IsTest
+    static void saveItemNamesPinWithAttachAndUpdatesWhenAttachChanges() {
+        Document_Template__c t = makeTemplate();
+        Document_Template_Section__c firstSec = [
+            SELECT Id FROM Document_Template_Section__c
+            WHERE Document_Template__c = :t.Id AND Name = 'First' LIMIT 1
+        ];
+
+        Id firstId = DxcCanvasLayoutController.saveItem(t.Id, JSON.serialize(new Map<String, Object>{
+            'kind' => 'pinned', 'attach' => 'first', 'xMm' => 10, 'yMm' => 10, 'widthMm' => 30, 'text' => 'F'
+        }), null);
+        Id everyId = DxcCanvasLayoutController.saveItem(t.Id, JSON.serialize(new Map<String, Object>{
+            'kind' => 'pinned', 'attach' => 'every', 'xMm' => 10, 'yMm' => 10, 'widthMm' => 30, 'text' => 'E'
+        }), null);
+        Id secId = DxcCanvasLayoutController.saveItem(t.Id, JSON.serialize(new Map<String, Object>{
+            'kind' => 'pinned', 'attach' => 'section', 'xMm' => 10, 'yMm' => 10, 'widthMm' => 30, 'text' => 'S'
+        }), firstSec.Id);
+
+        Map<Id, Document_Template_Section__c> saved = new Map<Id, Document_Template_Section__c>([
+            SELECT Id, Name FROM Document_Template_Section__c WHERE Id IN :new List<Id>{ firstId, everyId, secId }
+        ]);
+        System.assertEquals('Canvas Pin (first)', saved.get(firstId).Name);
+        System.assertEquals('Canvas Pin (every)', saved.get(everyId).Name);
+        System.assertEquals('Canvas Pin (section)', saved.get(secId).Name);
+
+        // Moving a pin from 'first' to 'section' updates the generated name.
+        DxcCanvasLayoutController.saveItem(t.Id, JSON.serialize(new Map<String, Object>{
+            'sectionId' => firstId, 'kind' => 'pinned', 'attach' => 'section', 'xMm' => 10, 'yMm' => 10, 'widthMm' => 30, 'text' => 'F'
+        }), firstSec.Id);
+        System.assertEquals('Canvas Pin (section)', [SELECT Name FROM Document_Template_Section__c WHERE Id = :firstId].Name);
+    }
 }
