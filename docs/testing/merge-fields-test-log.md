@@ -29,6 +29,15 @@ Script `docs/experiments/canvas-poc/7_merge_parent_chain.apex` builds its own ch
 | MP6 | Custom fields and custom lookups (a custom field, a custom parent and a custom grandparent, mixed with standard ones) | **Not tested yet.** Two throwaway fields were deployed on Account (`docs/tools/org-seed/zzmerge`: ZZ_Custom__c and a self lookup ZZ_Parent__c) but a deployed field has no field level security, so no user or Apex can see it; granting it needs a permission set, which is a security change that needs the owner's OK |
 | MP7 | Limits found: a template can only be related to Opportunity, Account, Case, Lead or Quote (restricted list), so merge tests on a custom object are not possible; the canvas preview needs a template with at least one section (it uses the first section as the anchor of the merge) | Noted |
 
+## Round 3: a custom object as the main record
+The owner pointed out that `Related To Type` accepts any object API name (an admin adds the value; it also works for managed package objects). The picklist value `DxCPQ__Document__c` (and `Contact`) was added in the dev org only (a deploy from a temp copy, not in the repo). Script: `docs/experiments/canvas-poc/8_merge_custom_object.apex` (template ZZ Merge Doc, record a Document__c whose template ZZ Canvas Lock Test has itself as parent).
+| ID | What | Result |
+|---|---|---|
+| MC1 | Custom field on the record `{!DxCPQ__Document__c.DxCPQ__Document_Body__c}` | Pass |
+| MC2 | Custom lookup parent `...DxCPQ__Document_Template__r.Name` and a custom field of the parent (`Related_To_Type__c`, `Description__c`) | Pass |
+| MC3 | Custom parent to standard (`DxCPQ__Document_Template__r.Owner.Name`), standard lookup `CreatedBy.Name` | Pass |
+| MC4 | **Custom grandparent through two custom lookups** (`DxCPQ__Document_Template__r.DxCPQ__Parent_Template__r.Name`, its custom field `Related_To_Type__c`, and its `Owner.Profile.Name`) | **Defect RL-11**: stays as literal `{!...}` text. Not caused by an invalid field in the same text (retested without it). The standard chain `Account.Parent.Parent.Owner.Name` (also two hops of the same lookup) works, so it is specific to this path |
+
 ## Not tried yet
 - The merge field picker in the browser: Context editor, table cell ("Add Merge Field"), header and footer editors (insert at the caret, double insert bug C-D4 was fixed earlier, U-C5 inserts at the end only).
 - Merge fields in Related Objects section headings, in clauses, in pinned items and text blocks in the real PDF (pins and text blocks are covered by Apex tests of the canvas).
