@@ -30,8 +30,16 @@ Runtime checks make the PDF with the canvas server code (`docs/experiments/canva
 | L1 | **Active lock**: properties popup shows the warning and all fields are disabled | Pass |
 | L2 | Active lock: page settings fields disabled, Save disabled | Pass |
 | L3 | Active lock: watermark fields disabled, no Save, saved text shown | Pass |
-| L4 | Active lock: section editor (text) | **Not finished**: the Edge tab froze when the editor opened on the active template (renderer not responding, also after a reload). Needs a retry; check whether it is the editor's lock code or the browser. |
+| L4 | Active lock: section editor (text) | **Pass after the fix (2026-12-02, Edge)**: the popup no longer hands the editors the Previously_Active flag (they looped on it) and locks them once by the call. The editor opens at once, name, font and Update are disabled. |
 | L5 | Active lock: Save section order disabled | Covered by Jest, not seen in the browser |
 
 ## Notes
 - The Edge window kept being minimized (screenshots time out until it is restored); a "Leave site?" prompt or a hung page needs a person to close it.
+
+## Round 3 (2026-12-02): saved layout
+| ID | What | Result |
+|---|---|---|
+| V1 | Add a text block and a pinned item, Save layout: saved as Context sections with Layout_Details__c (pin at sequence 0, text at the end), canvas reloads and shows them | Pass |
+| V2 | Runtime PDF from the saved sections (same path generation uses): the pin prints at 140 mm (130 + the 10 mm text inset), the text block at the end of the last page | Pass |
+| V3 | Header and footer strips beside the page (Edit/Add header, Edit/Add footer) | Pass (seen in Edge) |
+| V4 | Delete of a saved item, block pins, active lock of Save layout | Jest only |

@@ -7,7 +7,7 @@ Items the owner asked to keep on a list and look at later. Add new ones at the t
 ### RL-9: Section editors loop forever for a template that was active (raised 2026-12-02, kept open by the owner)
 
 - **Found in the canvas popup** (Edge and Chrome froze when the text editor opened on an activated template). Cause in the existing code: `templateContentDetails.renderedCallback` (and `templateTableDetails`) call `handleActivateTemplate(true, ...)` on every render while `documenttemplaterecord.DxCPQ__Previously_Active__c` is true; that call runs `handleRuleWrapperMaking()`, which assigns a new `fieldWrapper` array, which renders again.
-- **Canvas:** fixed in `dxcSectionEditor` (it passes the flag as false and locks the editor once by the call). Jest test added; browser re-test of the lock still to do.
+- **Canvas:** fixed in `dxcSectionEditor` (it passes the flag as false and locks the editor once by the call). Jest test added; **browser re-test passed 2026-12-02 (Edge)**.
 - **Current designer:** the same editors are used with the real flag, so it may have the same loop. Not tried. Decision for the owner: check it, and fix the editors (render only when the value changes) in the product.
 - **Also open:** footer "Border Weight" in the page settings cannot be changed (handler lower-cases the field name); Flow pick can only be tested in a non-namespaced org. See `docs/testing/canvas-ui-test-log.md`.
 
