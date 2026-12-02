@@ -8,3 +8,13 @@
 | F4 | Pin popovers other than size (image upload, text, pinned to), Edit and Hide icons, list view without the right panel: browser check only so far in Jest | my notes | I will check them in the browser and report |
 
 Write each as a small task file under `docs/handover/tasks/` when it is time (F1 first).
+
+## U6 (owner idea 2026-12-03): icons that reveal their name on hover
+Owner: "when we hover on the icon we expand the width of the button and show the button name; more appealing and catchy." Decision: yes, with these rules.
+- New shared component `dxcIconButton` (`@api icon`, `label`, `tooltip`, `variant`, `disabled`, `whenClick`): the icon button widens smoothly (about 150 ms) on hover and on keyboard focus to show its label; the long explanation stays in the native `title`.
+- In the top bar and the left panel the expanded button floats over its neighbours (absolute, soft shadow, no layout shift).
+- Dense toolbars (the on-page section toolbar, the pin toolbar): no widening; an immediate small label chip under the icon.
+- Primary action "Preview PDF" keeps a permanent label.
+- Accessibility: name always in `alternative-text`/aria, label shown on focus, no hover-only information, `prefers-reduced-motion` turns the animation off, touch keeps title.
+- Not for the old editors' rich-text toolbars.
+- Use only SLDS utility icons that exist in this org (see `docs/handover/tasks/U4-page-size-orientation.md` list); the "PDF parity" and "one place per function" rules apply.
