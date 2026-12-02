@@ -1,0 +1,236 @@
+// Server controller for saving, deleting, and reading canvas layout items on Document_Template_Section__c.
+public with sharing class DxcCanvasLayoutController {
+    private static final Integer BODY_INSET_LEFT_PX = 38;
+
+    public class CanvasItem {
+        @AuraEnabled public Id sectionId;
+        @AuraEnabled public String name;
+        @AuraEnabled public Integer sequence;
+        @AuraEnabled public Boolean newPage;
+        @AuraEnabled public String kind;
+        @AuraEnabled public String attach;
+        @AuraEnabled public Integer xMm;
+        @AuraEnabled public Integer yMm;
+        @AuraEnabled public Integer widthMm;
+        @AuraEnabled public String text;
+        @AuraEnabled public String sectionContent;
+        @AuraEnabled public Id visibilityRuleId;
+    }
+
+    @AuraEnabled
+    public static Id saveItem(Id templateId, String itemJson, Id beforeSectionId) {
+        if (templateId == null || String.isBlank(itemJson)) {
+            throw handled('Template Id and item payload are required.');
+        }
+        Document_Template__c t = [
+            SELECT Id, IsActive__c, Previously_Active__c
+            FROM Document_Template__c
+            WHERE Id = :templateId
+            WITH USER_MODE
+        ];
+        ensureUnlocked(t);
+
+        Map<String, Object> item = (Map<String, Object>) JSON.deserializeUntyped(itemJson);
+        String sectionIdStr = (String) item.get('sectionId');
+        Id sectionId = String.isBlank(sectionIdStr) ? null : (Id) sectionIdStr;
+        String kind = String.isBlank((String) item.get('kind')) ? 'text' : (String) item.get('kind');
+        String attach = (String) item.get('attach');
+        Integer xMm = number(item.get('xMm'));
+        Integer yMm = number(item.get('yMm'));
+        Integer widthMm = number(item.get('widthMm'));
+        String text = (String) item.get('text');
+        Boolean newPage = item.get('newPage') == true;
+        String customName = (String) item.get('name');
+
+        if (kind != 'pinned' && kind != 'text') {
+            throw handled('Unsupported canvas item kind: ' + kind);
+        }
+        if (kind == 'pinned' && attach != 'first' && attach != 'every' && attach != 'section') {
+            throw handled('Unsupported pin attachment: ' + attach);
+        }
+
+        List<Document_Template_Section__c> allSections = [
+            SELECT Id, Name, Type__c, Sequence__c, Section_Visibility_Rule__c
+            FROM Document_Template_Section__c
+            WHERE Document_Template__c = :templateId
+            WITH USER_MODE
+            ORDER BY Sequence__c ASC, CreatedDate ASC, Id ASC
+        ];
+        Map<Id, Document_Template_Section__c> byId = new Map<Id, Document_Template_Section__c>(allSections);
+
+        List<Document_Template_Section__c> bodySections = new List<Document_Template_Section__c>();
+        Integer existingIndex = null;
+        for (Document_Template_Section__c s : allSections) {
+            if (s.Type__c == 'Header' || s.Type__c == 'Footer') { continue; }
+            if (sectionId != null && s.Id == sectionId) {
+                existingIndex = bodySections.size();
+                continue;
+            }
+            bodySections.add(s);
+        }
+        if (sectionId != null && existingIndex == null) {
+            throw handled('Section not found on this template.');
+        }
+
+        Document_Template_Section__c sec = sectionId == null
+            ? new Document_Template_Section__c(Document_Template__c = templateId, Type__c = 'Context', Sequence__c = 0)
+            : new Document_Template_Section__c(Id = sectionId);
+
+        if (String.isNotBlank(customName)) {
+            sec.Name = customName;
+        } else if (sectionId == null) {
+            sec.Name = kind == 'pinned' ? 'Canvas Pin (' + attach + ')' : 'Canvas Text';
+        }
+        if (kind == 'text' || item.containsKey('newPage')) {
+            sec.New_Page__c = newPage;
+        }
+
+        sec.Section_Content__c = buildHtml(kind, attach, xMm, yMm, widthMm, text);
+        sec.Layout_Details__c = JSON.serialize(new Map<String, Object>{
+            'kind' => kind,
+            'attach' => attach,
+            'xMm' => xMm,
+            'yMm' => yMm,
+            'widthMm' => widthMm,
+            'text' => text
+        });
+
+        if (kind == 'pinned' && attach == 'section') {
+            Document_Template_Section__c target = beforeSectionId == null ? null : byId.get(beforeSectionId);
+            sec.Section_Visibility_Rule__c = target == null ? null : target.Section_Visibility_Rule__c;
+        }
+
+        if (sectionId == null) {
+            insert as user sec;
+        } else {
+            update as user sec;
+        }
+
+        Integer insertAt = targetIndex(bodySections, beforeSectionId, kind, attach, sectionId, existingIndex);
+        if (insertAt >= bodySections.size()) {
+            bodySections.add(sec);
+        } else {
+            bodySections.add(insertAt, sec);
+        }
+        renumberBodySections(bodySections);
+
+        return sec.Id;
+    }
+
+    @AuraEnabled
+    public static void deleteItem(Id sectionId) {
+        if (sectionId == null) {
+            throw handled('Section Id is required.');
+        }
+        Document_Template_Section__c sec = [
+            SELECT Id, Document_Template__c, Document_Template__r.IsActive__c, Document_Template__r.Previously_Active__c
+            FROM Document_Template_Section__c
+            WHERE Id = :sectionId
+            WITH USER_MODE
+        ];
+        ensureUnlocked(sec.Document_Template__r);
+        Id templateId = sec.Document_Template__c;
+        delete as user sec;
+
+        List<Document_Template_Section__c> remaining = [
+            SELECT Id, Type__c, Sequence__c
+            FROM Document_Template_Section__c
+            WHERE Document_Template__c = :templateId AND Type__c NOT IN ('Header', 'Footer')
+            WITH USER_MODE
+            ORDER BY Sequence__c ASC, CreatedDate ASC, Id ASC
+        ];
+        renumberBodySections(remaining);
+    }
+
+    @AuraEnabled
+    public static List<CanvasItem> getItems(Id templateId) {
+        if (templateId == null) {
+            return new List<CanvasItem>();
+        }
+        List<CanvasItem> result = new List<CanvasItem>();
+        for (Document_Template_Section__c s : [
+            SELECT Id, Name, Sequence__c, New_Page__c, Section_Content__c, Layout_Details__c, Section_Visibility_Rule__c
+            FROM Document_Template_Section__c
+            WHERE Document_Template__c = :templateId
+            WITH USER_MODE
+            ORDER BY Sequence__c ASC, CreatedDate ASC, Id ASC
+        ]) {
+            if (String.isBlank(s.Layout_Details__c)) { continue; }
+            Map<String, Object> parsed = (Map<String, Object>) JSON.deserializeUntyped(s.Layout_Details__c);
+            CanvasItem item = new CanvasItem();
+            item.sectionId = s.Id;
+            item.name = s.Name;
+            item.sequence = s.Sequence__c == null ? 0 : s.Sequence__c.intValue();
+            item.newPage = s.New_Page__c == true;
+            item.kind = (String) parsed.get('kind');
+            item.attach = (String) parsed.get('attach');
+            item.xMm = number(parsed.get('xMm'));
+            item.yMm = number(parsed.get('yMm'));
+            item.widthMm = number(parsed.get('widthMm'));
+            item.text = (String) parsed.get('text');
+            item.sectionContent = s.Section_Content__c;
+            item.visibilityRuleId = s.Section_Visibility_Rule__c;
+            result.add(item);
+        }
+        return result;
+    }
+
+    private static void ensureUnlocked(Document_Template__c t) {
+        if (t != null && (t.IsActive__c == true || t.Previously_Active__c == true)) {
+            throw handled('Active or previously active templates cannot be modified.');
+        }
+    }
+
+    private static Integer targetIndex(List<Document_Template_Section__c> bodySections, Id beforeSectionId, String kind, String attach, Id sectionId, Integer existingIndex) {
+        if (beforeSectionId != null) {
+            for (Integer i = 0; i < bodySections.size(); i++) {
+                if (bodySections[i].Id == beforeSectionId) { return i; }
+            }
+        }
+        if (kind == 'pinned' && (attach == 'first' || attach == 'every')) {
+            return 0;
+        }
+        if (sectionId != null && existingIndex != null && existingIndex <= bodySections.size()) {
+            return existingIndex;
+        }
+        return bodySections.size();
+    }
+
+    private static void renumberBodySections(List<Document_Template_Section__c> bodySections) {
+        List<Document_Template_Section__c> updates = new List<Document_Template_Section__c>();
+        for (Integer i = 0; i < bodySections.size(); i++) {
+            if (bodySections[i].Sequence__c == null || bodySections[i].Sequence__c.intValue() != i) {
+                updates.add(new Document_Template_Section__c(Id = bodySections[i].Id, Sequence__c = i));
+            }
+        }
+        if (!updates.isEmpty()) {
+            update as user updates;
+        }
+    }
+
+    // Matches DxcCanvasController.pinnedHtml / createPreview HTML output so saved Context sections render identically.
+    private static String buildHtml(String kind, String attach, Integer xMm, Integer yMm, Integer widthMm, String text) {
+        if (kind == 'text') {
+            return '<div><p>' + toHtml(text) + '</p></div>';
+        }
+        String position = attach == 'every' ? 'fixed' : 'absolute';
+        String inset = attach == 'every' ? ' margin-left:' + BODY_INSET_LEFT_PX + 'px;' : '';
+        String innerDiv = '<div style="position:' + position + '; left:' + xMm + 'mm;' + inset + ' top:' + yMm + 'mm; width:' + widthMm + 'mm;">'
+            + toHtml(text) + '</div>';
+        return attach == 'every' ? innerDiv : '<div style="position:relative; height:0;">' + innerDiv + '</div>';
+    }
+
+    private static String toHtml(String text) {
+        return String.valueOf(text == null ? '' : text).escapeHtml4().replace('\r', '').replace('\n', '<br/>');
+    }
+
+    private static Integer number(Object value) {
+        return value == null ? 0 : Decimal.valueOf(String.valueOf(value)).intValue();
+    }
+
+    private static AuraHandledException handled(String message) {
+        AuraHandledException e = new AuraHandledException(message);
+        e.setMessage(message);
+        return e;
+    }
+}

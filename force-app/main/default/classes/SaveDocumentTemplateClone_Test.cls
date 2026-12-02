@@ -64,4 +64,39 @@ private class SaveDocumentTemplateClone_Test {
             System.assertEquals(null, sections[0].Section_Visibility_Rule__c);
         }
     }
+
+    @isTest
+    static void cloneTemplateCopiesLayoutDetailsOfASection() {
+        User us = DexUtilTestDataFactory.CreateTestUser();
+        System.runAs(us) {
+            Document_Template__c original = DexUtilTestDataFactory.createDocumentTemplate(1, true, null)[0];
+            String layout = '{"kind":"pinned","attach":"first","xMm":10,"yMm":20,"widthMm":40,"text":"Pin"}';
+            insert new Document_Template_Section__c(
+                Name = 'Canvas Pin',
+                Document_Template__c = original.Id,
+                Type__c = 'Context',
+                Sequence__c = 0,
+                Section_Content__c = '<div style="position:relative; height:0;"><div style="position:absolute; left:10mm; top:20mm; width:40mm;">Pin</div></div>',
+                Layout_Details__c = layout
+            );
+
+            Test.startTest();
+            Document_Template__c cloneRequest = new Document_Template__c(
+                Name = 'Clone with layout',
+                Related_To_Type__c = original.Related_To_Type__c,
+                Parent_Template__c = original.Id,
+                Version_Number__c = 1
+            );
+            Document_Template__c cloned = SaveDocumentTemplate.cloneDocumentTemplate(cloneRequest, original.Id);
+            Test.stopTest();
+
+            List<Document_Template_Section__c> sections = [
+                SELECT Layout_Details__c
+                FROM Document_Template_Section__c
+                WHERE Document_Template__c = :cloned.Id
+            ];
+            System.assertEquals(1, sections.size());
+            System.assertEquals(layout, sections[0].Layout_Details__c, 'clone must preserve Layout_Details__c');
+        }
+    }
 }

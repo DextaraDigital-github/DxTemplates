@@ -1,0 +1,276 @@
+// Tests for DxcCanvasLayoutController: CRUD on canvas items, active/previously-active lock, sequencing,
+// section-attached pins with visibility rule inheritance, merge fields, and HTML parity with DxcCanvasController.createPreview.
+@IsTest
+private class DxcCanvasLayoutController_Test {
+    private static Document_Template__c makeTemplate() {
+        Document_Template__c t = new Document_Template__c(Name = 'Layout Test', Related_To_Type__c = 'Account');
+        insert t;
+        t.Parent_Template__c = t.Id;
+        t.Version_Number__c = 1;
+        t.External_ID__c = t.Id;
+        update t;
+        insert new List<Document_Template_Section__c>{
+            new Document_Template_Section__c(Name = 'Header', Document_Template__c = t.Id, Type__c = 'Header', Sequence__c = -1,
+                Section_Content__c = '{"sectionsCount":"1","sectionsContent":[{"value":"<p>HDR</p>","indexvar":0}]}'),
+            new Document_Template_Section__c(Name = 'Footer', Document_Template__c = t.Id, Type__c = 'Footer', Sequence__c = 99,
+                Section_Content__c = '{"sectionsCount":"1","sectionsContent":[{"value":"<p>FTR</p>","indexvar":0}]}'),
+            new Document_Template_Section__c(Name = 'First', Document_Template__c = t.Id, Type__c = 'Context', Sequence__c = 0,
+                Section_Content__c = '<p>FIRST</p>'),
+            new Document_Template_Section__c(Name = 'Second', Document_Template__c = t.Id, Type__c = 'Context', Sequence__c = 1,
+                Section_Content__c = '<p>SECOND</p>')
+        };
+        return t;
+    }
+
+    @IsTest
+    static void saveGetAndDeleteItemsKeepUniqueSequencesAndLeaveHeaderFooterUntouched() {
+        Document_Template__c t = makeTemplate();
+        Map<String, Document_Template_Section__c> byName = new Map<String, Document_Template_Section__c>();
+        for (Document_Template_Section__c s : [SELECT Id, Name FROM Document_Template_Section__c WHERE Document_Template__c = :t.Id]) {
+            byName.put(s.Name, s);
+        }
+
+        // Save a new text block before 'Second'
+        String textJson = JSON.serialize(new Map<String, Object>{
+            'kind' => 'text',
+            'attach' => null,
+            'xMm' => 0,
+            'yMm' => 0,
+            'widthMm' => 0,
+            'text' => 'Typed <b> line1\nline2',
+            'newPage' => true
+        });
+        Id textId = DxcCanvasLayoutController.saveItem(t.Id, textJson, byName.get('Second').Id);
+        System.assertNotEquals(null, textId);
+
+        // Update the same text block
+        String updateJson = JSON.serialize(new Map<String, Object>{
+            'sectionId' => textId,
+            'kind' => 'text',
+            'text' => 'Updated text',
+            'newPage' => false
+        });
+        Id sameId = DxcCanvasLayoutController.saveItem(t.Id, updateJson, null);
+        System.assertEquals(textId, sameId);
+
+        // Save a 'first' pin (must land before the first flowing body section)
+        String firstPinJson = JSON.serialize(new Map<String, Object>{
+            'kind' => 'pinned',
+            'attach' => 'first',
+            'xMm' => 10,
+            'yMm' => 20,
+            'widthMm' => 45,
+            'text' => 'FIRST-PIN'
+        });
+        Id firstPinId = DxcCanvasLayoutController.saveItem(t.Id, firstPinJson, null);
+
+        List<DxcCanvasLayoutController.CanvasItem> items = DxcCanvasLayoutController.getItems(t.Id);
+        System.assertEquals(2, items.size(), 'only sections with Layout_Details__c are returned');
+        System.assertEquals(firstPinId, items[0].sectionId);
+        System.assertEquals('pinned', items[0].kind);
+        System.assertEquals('first', items[0].attach);
+        System.assertEquals(10, items[0].xMm);
+        System.assertEquals(textId, items[1].sectionId);
+        System.assertEquals('Updated text', items[1].text);
+        System.assertEquals(false, items[1].newPage);
+
+        // Verify Header (-1), Footer (99), and unique 0..n-1 body sequences
+        List<Document_Template_Section__c> all = [
+            SELECT Name, Type__c, Sequence__c
+            FROM Document_Template_Section__c
+            WHERE Document_Template__c = :t.Id
+            ORDER BY Sequence__c ASC
+        ];
+        System.assertEquals('Header', all[0].Name);
+        System.assertEquals(-1, all[0].Sequence__c);
+        System.assertEquals('Footer', all[all.size() - 1].Name);
+        System.assertEquals(99, all[all.size() - 1].Sequence__c);
+
+        Set<Integer> bodySeqs = new Set<Integer>();
+        Integer bodyCount = 0;
+        for (Document_Template_Section__c s : all) {
+            if (s.Type__c != 'Header' && s.Type__c != 'Footer') {
+                bodySeqs.add(s.Sequence__c.intValue());
+                bodyCount++;
+            }
+        }
+        System.assertEquals(4, bodyCount);
+        System.assertEquals(4, bodySeqs.size(), 'sequences must be unique');
+        for (Integer i = 0; i < 4; i++) {
+            System.assert(bodySeqs.contains(i), 'expected sequence ' + i);
+        }
+
+        // Delete the text item and confirm renumbering and Header/Footer untouched
+        DxcCanvasLayoutController.deleteItem(textId);
+        System.assertEquals(1, DxcCanvasLayoutController.getItems(t.Id).size());
+        Document_Template_Section__c hdr = [SELECT Sequence__c FROM Document_Template_Section__c WHERE Id = :byName.get('Header').Id];
+        Document_Template_Section__c ftr = [SELECT Sequence__c FROM Document_Template_Section__c WHERE Id = :byName.get('Footer').Id];
+        System.assertEquals(-1, hdr.Sequence__c);
+        System.assertEquals(99, ftr.Sequence__c);
+    }
+
+    @IsTest
+    static void activeAndPreviouslyActiveTemplatesAreLocked() {
+        Document_Template__c t = makeTemplate();
+        Id itemId = DxcCanvasLayoutController.saveItem(t.Id, JSON.serialize(new Map<String, Object>{
+            'kind' => 'text',
+            'text' => 'Before lock'
+        }), null);
+
+        // Lock via IsActive__c
+        t.IsActive__c = true;
+        update t;
+        try {
+            DxcCanvasLayoutController.saveItem(t.Id, '{"kind":"text","text":"Blocked"}', null);
+            System.assert(false, 'expected AuraHandledException when IsActive__c is true');
+        } catch (AuraHandledException e) {
+            System.assert(String.isNotBlank(e.getMessage()));
+        }
+        try {
+            DxcCanvasLayoutController.deleteItem(itemId);
+            System.assert(false, 'expected AuraHandledException on delete when IsActive__c is true');
+        } catch (AuraHandledException e) {
+            System.assert(String.isNotBlank(e.getMessage()));
+        }
+
+        // Lock via Previously_Active__c
+        t.IsActive__c = false;
+        t.Previously_Active__c = true;
+        update t;
+        try {
+            DxcCanvasLayoutController.saveItem(t.Id, '{"kind":"text","text":"Blocked2"}', null);
+            System.assert(false, 'expected AuraHandledException when Previously_Active__c is true');
+        } catch (AuraHandledException e) {
+            System.assert(String.isNotBlank(e.getMessage()));
+        }
+        try {
+            DxcCanvasLayoutController.deleteItem(itemId);
+            System.assert(false, 'expected AuraHandledException on delete when Previously_Active__c is true');
+        } catch (AuraHandledException e) {
+            System.assert(String.isNotBlank(e.getMessage()));
+        }
+    }
+
+    @IsTest
+    static void sectionAttachedPinLandsImmediatelyBeforeTargetAndCopiesVisibilityRule() {
+        Document_Template__c t = makeTemplate();
+        Rule__c visRule = new Rule__c(Rule_Expression__c = '1', Rule_Description__c = 'Vis');
+        insert visRule;
+        Document_Template_Section__c target = [
+            SELECT Id FROM Document_Template_Section__c
+            WHERE Document_Template__c = :t.Id AND Name = 'Second'
+        ];
+        target.Section_Visibility_Rule__c = visRule.Id;
+        update target;
+
+        Id pinId = DxcCanvasLayoutController.saveItem(t.Id, JSON.serialize(new Map<String, Object>{
+            'kind' => 'pinned',
+            'attach' => 'section',
+            'xMm' => 5,
+            'yMm' => 8,
+            'widthMm' => 30,
+            'text' => 'Attached Note'
+        }), target.Id);
+
+        List<Document_Template_Section__c> ordered = [
+            SELECT Id, Name, Sequence__c, Section_Visibility_Rule__c, Section_Content__c
+            FROM Document_Template_Section__c
+            WHERE Document_Template__c = :t.Id AND Type__c NOT IN ('Header', 'Footer')
+            ORDER BY Sequence__c ASC
+        ];
+        Integer pinIdx = -1;
+        Integer targetIdx = -1;
+        for (Integer i = 0; i < ordered.size(); i++) {
+            if (ordered[i].Id == pinId) { pinIdx = i; }
+            if (ordered[i].Id == target.Id) { targetIdx = i; }
+        }
+        System.assertNotEquals(-1, pinIdx);
+        System.assertEquals(targetIdx - 1, pinIdx, 'section pin must sit immediately before its target');
+        System.assertEquals(visRule.Id, ordered[pinIdx].Section_Visibility_Rule__c, 'pin must inherit target visibility rule');
+        System.assert(ordered[pinIdx].Section_Content__c.startsWith('<div style="position:relative; height:0;"><div style="position:absolute; left:5mm; top:8mm; width:30mm;">'), ordered[pinIdx].Section_Content__c);
+    }
+
+    @IsTest
+    static void pinnedItemsMergeAccountNameThroughDisplayPDFController() {
+        Document_Template__c t = makeTemplate();
+        Account acc = new Account(Name = 'MergeCo');
+        insert acc;
+        Document_Template_Section__c secondSec = [
+            SELECT Id FROM Document_Template_Section__c
+            WHERE Document_Template__c = :t.Id AND Name = 'Second'
+        ];
+
+        DxcCanvasLayoutController.saveItem(t.Id, JSON.serialize(new Map<String, Object>{
+            'kind' => 'pinned', 'attach' => 'first', 'xMm' => 10, 'yMm' => 20, 'widthMm' => 40, 'text' => 'F {!Account.Name}'
+        }), null);
+        DxcCanvasLayoutController.saveItem(t.Id, JSON.serialize(new Map<String, Object>{
+            'kind' => 'pinned', 'attach' => 'every', 'xMm' => 100, 'yMm' => 5, 'widthMm' => 35, 'text' => 'E {!Account.Name}'
+        }), null);
+        DxcCanvasLayoutController.saveItem(t.Id, JSON.serialize(new Map<String, Object>{
+            'kind' => 'pinned', 'attach' => 'section', 'xMm' => 5, 'yMm' => 3, 'widthMm' => 25, 'text' => 'S {!Account.Name}'
+        }), secondSec.Id);
+
+        List<Document_Template_Section__c> merged = DisplayPDFController.getTemplateSectionsForRecord(t.Id, acc.Id);
+        String combined = '';
+        for (Document_Template_Section__c s : merged) {
+            if (s.Type__c != 'Header' && s.Type__c != 'Footer') {
+                combined += s.Section_Content__c;
+            }
+        }
+        System.assert(combined.contains('F MergeCo'), combined);
+        System.assert(combined.contains('E MergeCo'), combined);
+        System.assert(combined.contains('S MergeCo'), combined);
+        System.assert(combined.contains('position:fixed; left:100mm; margin-left:38px; top:5mm; width:35mm;'), combined);
+    }
+
+    @IsTest
+    static void savedItemsProduceSameBodyHtmlAsCreatePreviewForSamePayload() {
+        Document_Template__c t = new Document_Template__c(Name = 'Parity Test', Related_To_Type__c = 'Account');
+        insert t;
+        t.Parent_Template__c = t.Id;
+        t.Version_Number__c = 1;
+        t.External_ID__c = t.Id;
+        update t;
+        insert new List<Document_Template_Section__c>{
+            new Document_Template_Section__c(Name = 'Header', Document_Template__c = t.Id, Type__c = 'Header', Sequence__c = -1,
+                Section_Content__c = '{"sectionsCount":"1","sectionsContent":[{"value":"<p>H</p>","indexvar":0}]}'),
+            new Document_Template_Section__c(Name = 'Footer', Document_Template__c = t.Id, Type__c = 'Footer', Sequence__c = 99,
+                Section_Content__c = '{"sectionsCount":"1","sectionsContent":[{"value":"<p>F</p>","indexvar":0}]}')
+        };
+
+        Account acc = new Account(Name = 'Parity Acme');
+        insert acc;
+
+        // Save an 'every' pin first, then a 'first' pin (lands at index 0 before 'every'), then a 'text' block (appends at end).
+        DxcCanvasLayoutController.saveItem(t.Id, JSON.serialize(new Map<String, Object>{
+            'kind' => 'pinned', 'attach' => 'every', 'xMm' => 100, 'yMm' => 0, 'widthMm' => 40, 'text' => 'EVERY {!Account.Name}'
+        }), null);
+        DxcCanvasLayoutController.saveItem(t.Id, JSON.serialize(new Map<String, Object>{
+            'kind' => 'pinned', 'attach' => 'first', 'xMm' => 10, 'yMm' => 20, 'widthMm' => 40, 'text' => 'FIRST {!Account.Name}'
+        }), null);
+        DxcCanvasLayoutController.saveItem(t.Id, JSON.serialize(new Map<String, Object>{
+            'kind' => 'text', 'text' => 'Hello {!Account.Name}\nLine 2', 'newPage' => false
+        }), null);
+
+        String savedBody = '';
+        for (Document_Template_Section__c s : DisplayPDFController.getTemplateSectionsForRecord(t.Id, acc.Id)) {
+            if (s.Type__c != 'Header' && s.Type__c != 'Footer') {
+                savedBody += s.Section_Content__c;
+            }
+        }
+
+        String previewPayload = JSON.serialize(new Map<String, Object>{
+            'blocks' => new List<Object>{
+                new Map<String, Object>{ 'key' => 'b1', 'sectionId' => null, 'text' => 'Hello {!Account.Name}\nLine 2', 'newPage' => false }
+            },
+            'pinned' => new List<Object>{
+                new Map<String, Object>{ 'key' => 'p1', 'text' => 'FIRST {!Account.Name}', 'xMm' => 10, 'yMm' => 20, 'widthMm' => 40, 'attach' => 'first', 'blockKey' => null },
+                new Map<String, Object>{ 'key' => 'p2', 'text' => 'EVERY {!Account.Name}', 'xMm' => 100, 'yMm' => 0, 'widthMm' => 40, 'attach' => 'every', 'blockKey' => null }
+            }
+        });
+        Id previewDocId = DxcCanvasController.createPreview(t.Id, acc.Id, previewPayload);
+        String previewBody = [SELECT Document_Body__c FROM Document__c WHERE Id = :previewDocId].Document_Body__c;
+
+        System.assertEquals(previewBody, savedBody, 'saved layout HTML must match DxcCanvasController.createPreview');
+    }
+}

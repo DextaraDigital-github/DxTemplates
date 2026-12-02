@@ -3,7 +3,7 @@ public with sharing class SaveDocumentTemplatesection {
     private static Savepoint sp1;
     @AuraEnabled
     public static List<Document_Template_Section__c> getAllDocumentTemplateSections(Id docTempId){
-        List<Document_Template_Section__c> allSections=new List<Document_Template_Section__c>([select id,Sequence__c,Section_Content__c,Name,DisplaySectionName__c, Document_Clause__c,Document_Template__c,IsActive__c,IsEditable__c,New_Page__c, Document_Template__r.PDF_Page_Properties__c,Document_Template__r.Name,Section_Visibility_Rule__c, Type__c,Document_Template__r.Related_To_Type__c,Document_Template__r.Parent_Template__c,Document_Template__r.Previously_Active__c,Document_Template__r.IsActive__c,Document_Template__r.Version_Number__c from Document_Template_Section__c where Document_Template__c=:docTempId WITH SECURITY_ENFORCED order by Sequence__c asc limit 1000 ]);
+        List<Document_Template_Section__c> allSections=new List<Document_Template_Section__c>([select id,Sequence__c,Section_Content__c,Layout_Details__c,Name,DisplaySectionName__c, Document_Clause__c,Document_Template__c,IsActive__c,IsEditable__c,New_Page__c, Document_Template__r.PDF_Page_Properties__c,Document_Template__r.Name,Section_Visibility_Rule__c, Type__c,Document_Template__r.Related_To_Type__c,Document_Template__r.Parent_Template__c,Document_Template__r.Previously_Active__c,Document_Template__r.IsActive__c,Document_Template__r.Version_Number__c from Document_Template_Section__c where Document_Template__c=:docTempId WITH SECURITY_ENFORCED order by Sequence__c asc limit 1000 ]);
         return allSections;
     }
     @AuraEnabled
@@ -82,6 +82,7 @@ public with sharing class SaveDocumentTemplatesection {
                 DocTempsec.Section_Details__c = String.Valueof(Recorddetails.Section_Details__c);
                 DocTempsec.RuleId__c = Recorddetails.RuleId__c ;
                 DocTempsec.Section_Visibility_Rule__c = Recorddetails.Section_Visibility_Rule__c;
+                DocTempsec.Layout_Details__c = Recorddetails.Layout_Details__c;
                 List<Document_Template_Section__c> listtobeupdated=new List<Document_Template_Section__c>();
                 listtobeupdated.add(DocTempsec);
                 if (sp1 == null) sp1 = Database.setSavepoint();
@@ -129,6 +130,9 @@ public with sharing class SaveDocumentTemplatesection {
                  if(Recorddetails.Section_Visibility_Rule__c!=null){
                    DocTempsec.Section_Visibility_Rule__c = Recorddetails.Section_Visibility_Rule__c ;
                 }  
+                if(Recorddetails.Layout_Details__c!=null){
+                    DocTempsec.Layout_Details__c = Recorddetails.Layout_Details__c;
+                }
                 List<Document_Template_Section__c> listtobecreated=new List<Document_Template_Section__c>();
                     listtobecreated.add(DocTempsec);
                 if (sp1 == null) sp1 = Database.setSavepoint();
@@ -250,7 +254,7 @@ public with sharing class SaveDocumentTemplatesection {
     @AuraEnabled
     public static Document_Template_Section__c gettemplatesectiondata(String editrecordid){
         Document_Template_Section__c recorddata = new Document_Template_Section__c();
-        recorddata =[SELECT Section_Details__c,DisplaySectionName__c,Document_Clause__c,Document_Clause__r.name,Id,Name,New_Page__c,Section_Content__c,Sequence__c,Type__c,RuleId__r.Name,RuleId__r.Rule_Expression__c,Section_Visibility_Rule__c,Section_Visibility_Rule__r.Rule_Expression__c
+        recorddata =[SELECT Section_Details__c,Layout_Details__c,DisplaySectionName__c,Document_Clause__c,Document_Clause__r.name,Id,Name,New_Page__c,Section_Content__c,Sequence__c,Type__c,RuleId__r.Name,RuleId__r.Rule_Expression__c,Section_Visibility_Rule__c,Section_Visibility_Rule__r.Rule_Expression__c
                      FROM Document_Template_Section__c where id =:editrecordid WITH SECURITY_ENFORCED];
         return recorddata;
     }

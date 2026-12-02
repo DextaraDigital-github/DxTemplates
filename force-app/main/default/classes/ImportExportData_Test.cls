@@ -145,4 +145,37 @@ public class ImportExportData_Test {
         }
        
     }
+
+    @IsTest
+    static void testGetAllDocumentTemplatesDataKeepsLayoutDetails() {
+        User us = DexUtilTestDataFactory.CreateTestUser();
+        System.runAs(us) {
+            Document_Template__c doctemp = new Document_Template__c(Name = 'Layout Export Test');
+            insert doctemp;
+            String layout = '{"kind":"text","attach":null,"xMm":0,"yMm":0,"widthMm":0,"text":"Canvas block"}';
+            insert new Document_Template_Section__c(
+                Name = 'Layout Section',
+                Document_Template__c = doctemp.Id,
+                Type__c = 'Context',
+                Sequence__c = 0,
+                Section_Content__c = '<div><p>Canvas block</p></div>',
+                Layout_Details__c = layout
+            );
+
+            String exportedJson = ImportExportData.getAllDocumentTemplatesData();
+            System.assert(String.isNotBlank(exportedJson), 'expected non-blank export JSON');
+            Map<String, Object> exported = (Map<String, Object>) JSON.deserializeUntyped(exportedJson);
+            List<Object> sections = (List<Object>) exported.get('Template Sections');
+            Boolean found = false;
+            for (Object row : sections) {
+                Map<String, Object> sec = (Map<String, Object>) row;
+                if (sec.get('Name') == 'Layout Section') {
+                    String exportedLayout = (String) (sec.containsKey('Layout_Details__c') ? sec.get('Layout_Details__c') : sec.get('DxCPQ__Layout_Details__c'));
+                    System.assertEquals(layout, exportedLayout, 'export must include Layout_Details__c');
+                    found = true;
+                }
+            }
+            System.assert(found, 'Layout Section must be present in exported Template Sections');
+        }
+    }
 }

@@ -6,6 +6,10 @@
         <apexClass>DxcCanvasController</apexClass>
         <enabled>true</enabled>
     </classAccesses>
+    <classAccesses>
+        <apexClass>DxcCanvasLayoutController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
     <tabSettings>
         <tab>DX_Canvas</tab>
         <visibility>Visible</visibility>

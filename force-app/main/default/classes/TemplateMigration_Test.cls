@@ -279,4 +279,32 @@ private class TemplateMigration_Test {
         System.assertEquals(1, warnings.size());
         System.assert(((String) warnings[0]).contains('WithFlow'));
     }
+
+    @IsTest
+    static void exportAndImportKeepLayoutDetails() {
+        Document_Template__c source = makeSource('LayoutMig', makeFile('Logo'), makeFile('Mark'));
+        String layout = '{"kind":"pinned","attach":"every","xMm":15,"yMm":25,"widthMm":50,"text":"Watermark Pin"}';
+        insert new Document_Template_Section__c(
+            Name = 'Canvas Pin',
+            Document_Template__c = source.Id,
+            Type__c = 'Context',
+            Sequence__c = 4,
+            Section_Content__c = '<div style="position:fixed; left:15mm; margin-left:38px; top:25mm; width:50mm;">Watermark Pin</div>',
+            Layout_Details__c = layout
+        );
+
+        String file = TemplateMigration.exportData(new List<String>{ source.Id });
+        TemplateMigration.importData(file);
+
+        Document_Template__c copy = [
+            SELECT Id FROM Document_Template__c
+            WHERE Name = 'LayoutMig' AND Id != :source.Id
+        ];
+        Document_Template_Section__c importedPin = [
+            SELECT Layout_Details__c
+            FROM Document_Template_Section__c
+            WHERE Document_Template__c = :copy.Id AND Name = 'Canvas Pin'
+        ];
+        System.assertEquals(layout, importedPin.Layout_Details__c, 'export/import must preserve Layout_Details__c');
+    }
 }

@@ -15,7 +15,7 @@ public with sharing class TemplateMigration {
 
     private static final Set<String> TEMPLATE_FIELDS = new Set<String>{ 'Name', 'Related_To_Type__c', 'PDF_Page_Properties__c', 'Watermark_Data__c', 'Description__c', 'External_ID__c' };
     private static final Set<String> SECTION_FIELDS = new Set<String>{ 'Name', 'DisplaySectionName__c', 'ChildObject__c', 'Header_Content__c', 'IsActive__c', 'IsEditable__c', 'New_Page__c',
-        'Section_Content__c', 'Section_Details__c', 'Sequence__c', 'Type__c' };
+        'Section_Content__c', 'Section_Details__c', 'Layout_Details__c', 'Sequence__c', 'Type__c' };
     private static final Set<String> RULE_FIELDS = new Set<String>{ 'Evaluation_Object__c', 'External_Id__c', 'Rule_Description__c', 'Rule_Expression__c', 'Rule_Service__c', 'Rule_Type__c', 'Service__c' };
     private static final Set<String> CONDITION_FIELDS = new Set<String>{ 'Name', 'ConditionIndex__c', 'Condition_Field__c', 'DataType__c', 'Evaluation_Object__c', 'External_Id__c',
         'Is_Cart_Item_Condition__c', 'Operator__c', 'Value__c' };
@@ -49,7 +49,7 @@ public with sharing class TemplateMigration {
                 External_ID__c, ClassId__c, FlowId__c FROM Document_Template__c WHERE Id IN :ids WITH USER_MODE];
             List<Document_Template_Section__c> sections = [SELECT Name, DisplaySectionName__c, Document_Template__c, ChildObject__c, Document_Clause__c, External_Document_Template__c,
                 External_RuleID__c, External_SecVis_Rule_ID__c, Header_Content__c, IsActive__c, IsEditable__c, New_Page__c, Parent_Section__c, RuleId__c, Section_Content__c,
-                Section_Details__c, Section_Visibility_Rule__c, Sequence__c, Type__c FROM Document_Template_Section__c WHERE Document_Template__c IN :ids WITH USER_MODE ORDER BY Sequence__c];
+                Section_Details__c, Layout_Details__c, Section_Visibility_Rule__c, Sequence__c, Type__c FROM Document_Template_Section__c WHERE Document_Template__c IN :ids WITH USER_MODE ORDER BY Sequence__c];
 
             Set<Id> clauseIds = new Set<Id>();
             Set<Id> ruleIds = new Set<Id>();
