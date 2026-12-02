@@ -8,6 +8,7 @@ import saveSequences from '@salesforce/apex/SaveDocumentTemplatesection.saveDocu
 import DxcSectionEditor from 'c/dxcSectionEditor';
 import DxcTemplateProperties from 'c/dxcTemplateProperties';
 import DxcTemplateClone from 'c/dxcTemplateClone';
+import DxcPageSettings from 'c/dxcPageSettings';
 import activateTemplate from '@salesforce/apex/SaveDocumentTemplate.activateTemplate';
 import deleteTemplate from '@salesforce/apex/SaveDocumentTemplate.deleteTemplate';
 
@@ -21,6 +22,7 @@ jest.mock('c/dxcCanvasPreview', () => ({ __esModule: true, default: { open: jest
 jest.mock('c/dxcSectionEditor', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
 jest.mock('c/dxcTemplateProperties', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
 jest.mock('c/dxcTemplateClone', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
+jest.mock('c/dxcPageSettings', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
 jest.mock('@salesforce/apex/SaveDocumentTemplate.activateTemplate', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/SaveDocumentTemplate.deleteTemplate', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 
@@ -71,6 +73,19 @@ describe('c-dxc-canvas: the template itself (properties, activate, clone, delete
         const options = DxcTemplateProperties.open.mock.calls[0][0];
         expect(options.templateInfo).toEqual(template);
         options.whenChanged();
+        await flush();
+        expect(getCanvas).toHaveBeenCalledTimes(2);
+    });
+
+    it('opens the page settings, and reads the template again when they were saved', async () => {
+        const element = await openTemplate();
+        await templateTab(element);
+        find(element, 'lightning-button.page-settings').click();
+        expect(DxcPageSettings.open).toHaveBeenCalledTimes(1);
+        const options = DxcPageSettings.open.mock.calls[0][0];
+        expect(options.templateInfo).toEqual(template);
+        expect(options.hasFirstHeader).toBe(false);
+        options.whenSaved('{}');
         await flush();
         expect(getCanvas).toHaveBeenCalledTimes(2);
     });

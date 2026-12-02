@@ -64,6 +64,7 @@ export function pageSetup(setupJson, headerContent, footerContent) {
         bottom: margins['margin-bottom'] || '80px',
         left: margins['margin-left'] || '0px',
         right: margins['margin-right'] || '0px',
+        hasFirstHeader: hasHeader && Number(parseJson(headerContent).sectionsFirstCount) > 0,
         header: hasHeader ? bandCells(headerContent, styles, 'header') : [],
         footer: footerContent ? bandCells(footerContent, styles, 'footer') : []
     };

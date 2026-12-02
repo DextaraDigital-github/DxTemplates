@@ -177,6 +177,12 @@ describe('pageSetup: page 1 as the PDF prints it', () => {
         expect(left.style).not.toContain('{');
         expect(center.style).toContain('color: red;');
     });
+    it('says whether the header has its own first page columns (the page settings then edit that box too)', () => {
+        const withFirst = JSON.stringify({ sectionsCount: '1', sectionsFirstCount: '2', sectionsContent: [] });
+        expect(pageSetup(setupJson, withFirst, null).hasFirstHeader).toBe(true);
+        expect(pageSetup(setupJson, headerJson, null).hasFirstHeader).toBe(false);
+        expect(pageSetup(setupJson, null, null).hasFirstHeader).toBe(false);
+    });
     it('uses the first page header when the template has one', () => {
         const content = JSON.stringify({ sectionsCount: '1', sectionsFirstCount: '1', sectionsContent: [{ value: 'later', indexvar: 0 }, { value: 'first', indexvar: 3 }] });
         const header = pageSetup(setupJson, content, null).header;

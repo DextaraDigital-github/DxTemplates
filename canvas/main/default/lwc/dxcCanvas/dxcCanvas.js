@@ -2,12 +2,14 @@
 // text blocks and freely pinned items), the template's properties and versions, and a popup with the REAL PDF (dxcCanvasPreview). It only reads
 // templates; nothing in the template is saved by this screen yet.
 import { LightningElement, wire } from 'lwc';
+import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import getTemplates from '@salesforce/apex/DxcCanvasController.getTemplates';
 import getCanvas from '@salesforce/apex/DxcCanvasController.getCanvas';
 import DxcCanvasPreview from 'c/dxcCanvasPreview';
 import DxcSectionEditor from 'c/dxcSectionEditor';
 import DxcTemplateProperties from 'c/dxcTemplateProperties';
 import DxcTemplateClone from 'c/dxcTemplateClone';
+import DxcPageSettings from 'c/dxcPageSettings';
 import activateTemplate from '@salesforce/apex/SaveDocumentTemplate.activateTemplate';
 import deleteTemplate from '@salesforce/apex/SaveDocumentTemplate.deleteTemplate';
 import saveSequences from '@salesforce/apex/SaveDocumentTemplatesection.saveDocumentTemplateSectionSequences';
@@ -464,6 +466,15 @@ export default class DxcCanvas extends LightningElement {
     // ----- the template: properties, activate, clone (Save As), delete; they work with the designer's own Apex and components -----
     handleProperties() {
         return DxcTemplateProperties.open({ size: 'medium', templateInfo: this.data.template, whenChanged: () => this.reload() });
+    }
+    handlePageSettings() {
+        return DxcPageSettings.open({
+            size: 'large',
+            templateInfo: this.data.template,
+            hasFirstHeader: this.model.page.hasFirstHeader,
+            whenSaved: () => this.reload(),
+            notify: (title, message, variant) => this.dispatchEvent(new ShowToastEvent({ title, message, variant }))
+        });
     }
     handleClone() {
         return DxcTemplateClone.open({ size: 'medium', templateInfo: this.data.template, whenCreated: made => this.loadTemplate(made.id) });
