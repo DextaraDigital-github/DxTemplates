@@ -3,6 +3,7 @@
 // templates; nothing in the template is saved by this screen yet.
 import { LightningElement, wire } from 'lwc';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
+import LightningConfirm from 'lightning/confirm';
 import getTemplates from '@salesforce/apex/DxcCanvasController.getTemplates';
 import getCanvas from '@salesforce/apex/DxcCanvasController.getCanvas';
 import DxcCanvasPreview from 'c/dxcCanvasPreview';
@@ -11,8 +12,10 @@ import DxcTemplateProperties from 'c/dxcTemplateProperties';
 import DxcTemplateClone from 'c/dxcTemplateClone';
 import DxcPageSettings from 'c/dxcPageSettings';
 import DxcWatermark from 'c/dxcWatermark';
+import DxcSectionFilter from 'c/dxcSectionFilter';
 import activateTemplate from '@salesforce/apex/SaveDocumentTemplate.activateTemplate';
 import deleteTemplate from '@salesforce/apex/SaveDocumentTemplate.deleteTemplate';
+import deletetemplate from '@salesforce/apex/SaveDocumentTemplatesection.deletetemplate';
 import saveItem from '@salesforce/apex/DxcCanvasLayoutController.saveItem';
 import deleteItem from '@salesforce/apex/DxcCanvasLayoutController.deleteItem';
 import saveSequences from '@salesforce/apex/SaveDocumentTemplatesection.saveDocumentTemplateSectionSequences';
@@ -131,13 +134,29 @@ export default class DxcCanvas extends LightningElement {
         return `margin:0 ${page.right} 0 ${page.left};`;
     }
     get blocks() {
+        const locked = this.layoutLocked;
+        const last = this.model.blocks.length - 1;
         return this.model.blocks.map((b, index) => ({
             ...b,
             index,
+            selected: b.key === this.selectedKey,
             isText: b.type === 'Text',
             breaks: startsNewPage(b),
             css: b.key === this.selectedKey ? 'block selected' : 'block',
             outlineCss: b.key === this.selectedKey ? 'item selected' : 'item',
+            moveUpDisabled: locked || index === 0,
+            moveDownDisabled: locked || index === last,
+            moveUpTitle: locked ? 'Active templates cannot be changed' : 'Move up',
+            moveDownTitle: locked ? 'Active templates cannot be changed' : 'Move down',
+            filterVariant: b.hasFilter ? 'brand' : 'border',
+            filterDisabled: !b.sectionId,
+            filterTitle: !b.sectionId
+                ? 'Save the layout before adding a visibility filter'
+                : b.hasFilter && b.filterExpression
+                    ? `Visibility filter: ${b.filterExpression}`
+                    : 'Visibility filter(s)',
+            deleteDisabled: locked,
+            deleteTitle: locked ? 'Active templates cannot be changed' : 'Delete section',
             pins: this.model.pinned.filter(p => p.attach === 'section' && p.blockKey === b.key).map(p => this.pinView(p))
         }));
     }
@@ -267,6 +286,21 @@ export default class DxcCanvas extends LightningElement {
     get selectedBlockIsText() {
         return this.selectedBlock && this.selectedBlock.type === 'Text';
     }
+    get selectedBlockIndex() {
+        return this.model && this.selectedBlock ? this.model.blocks.findIndex(b => b.key === this.selectedKey) : -1;
+    }
+    get selectedMoveUpDisabled() {
+        return this.layoutLocked || this.selectedBlockIndex <= 0;
+    }
+    get selectedMoveDownDisabled() {
+        return this.layoutLocked || this.selectedBlockIndex < 0 || this.selectedBlockIndex >= this.model.blocks.length - 1;
+    }
+    get selectedMoveUpTitle() {
+        return this.layoutLocked ? 'Active templates cannot be changed' : 'Move up';
+    }
+    get selectedMoveDownTitle() {
+        return this.layoutLocked ? 'Active templates cannot be changed' : 'Move down';
+    }
     get nothingSelected() {
         return !this.selectedBlock && !this.selectedPin;
     }
@@ -310,15 +344,100 @@ export default class DxcCanvas extends LightningElement {
     handleNewPage(event) {
         this.model = updateBlock(this.model, this.selectedKey, { newPage: event.target.checked });
     }
+    stopToolbarBubble(event) {
+        event.stopPropagation();
+    }
     handleMoveUp() {
-        this.shift(-1);
+        return this.shift(-1);
     }
     handleMoveDown() {
-        this.shift(1);
+        return this.shift(1);
     }
-    shift(by) {
+    async shift(by) {
+        if (this.layoutLocked || !this.model || !this.selectedKey) {
+            return;
+        }
         const index = this.model.blocks.findIndex(b => b.key === this.selectedKey);
-        this.model = moveBlock(this.model, this.selectedKey, index + by);
+        const toIndex = index + by;
+        if (index < 0 || toIndex < 0 || toIndex >= this.model.blocks.length) {
+            return;
+        }
+        this.model = moveBlock(this.model, this.selectedKey, toIndex);
+        await this.persistOrder();
+    }
+    // Saves the order of all saved sections immediately while leaving unsaved text blocks and pins in the model.
+    async persistOrder() {
+        const ids = {};
+        this.model.blocks.filter(b => b.sectionId).forEach(b => (ids[b.key] = b.sectionId));
+        this.model.pinned.filter(p => p.sectionId).forEach(p => (ids[p.key] = p.sectionId));
+        const order = orderedSectionIds(this.model, ids);
+        if (!order.length) {
+            return;
+        }
+        this.busy = true;
+        this.error = undefined;
+        try {
+            await saveSequences({ allSectionRecords: order.map((id, idx) => ({ Id: id, DxCPQ__Sequence__c: idx })) });
+            const saved = (this.data && this.data.sections ? this.data.sections : []).filter(s => s.layoutDetails).map(s => s.id);
+            const plan = savePlan(this.model, saved);
+            if (plan.remove.length === 0 && plan.saves.length === 0) {
+                this.baseline = layoutSignature(this.model);
+            }
+        } catch (e) {
+            this.error = reason(e);
+        } finally {
+            this.busy = false;
+        }
+    }
+    handleFilterBlock() {
+        const block = this.selectedBlock;
+        if (!block || !block.sectionId) {
+            return undefined;
+        }
+        return DxcSectionFilter.open({
+            size: 'large',
+            sectionId: block.sectionId,
+            sectionName: block.name,
+            objectApiName: this.data.template.relatedTo,
+            readOnly: this.layoutLocked,
+            whenSaved: () => this.reload()
+        });
+    }
+    async handleDeleteBlock() {
+        const block = this.selectedBlock;
+        if (this.layoutLocked || !block) {
+            return;
+        }
+        const idx = this.model.blocks.findIndex(b => b.key === block.key);
+        const nextBlock = this.model.blocks[idx + 1] || this.model.blocks[idx - 1];
+        if (!block.sectionId) {
+            this.model = removeBlock(this.model, block.key);
+            this.selectedKey = nextBlock ? nextBlock.key : undefined;
+            return;
+        }
+        const confirmed = await LightningConfirm.open({
+            message: `Delete section ${block.name} from the template? This cannot be undone.`,
+            label: 'Delete section',
+            theme: 'warning'
+        });
+        if (!confirmed) {
+            return;
+        }
+        this.busy = true;
+        this.error = undefined;
+        try {
+            const res = await deletetemplate({ secidtobedeleted: block.sectionId, doctemplateid: this.templateId });
+            if (!res) {
+                throw new Error('Could not delete the section.');
+            }
+            this.model = removeBlock(this.model, block.key);
+            this.selectedKey = nextBlock ? nextBlock.key : undefined;
+            await this.reload();
+        } catch (e) {
+            this.error = reason(e);
+        } finally {
+            this.busy = false;
+        }
     }
     handleRemoveBlock() {
         this.model = removeBlock(this.model, this.selectedKey);

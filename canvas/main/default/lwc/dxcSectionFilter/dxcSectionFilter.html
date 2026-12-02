@@ -1,0 +1,33 @@
+<template>
+    <lightning-modal-header label={heading}></lightning-modal-header>
+    <lightning-modal-body>
+        <template lwc:if={error}>
+            <div class="slds-notify slds-notify_alert slds-alert_error slds-m-bottom_small" role="alert">{error}</div>
+        </template>
+        <template lwc:if={ready}>
+            <c-conditioncmp
+                list-of-existing-conditions={listOfExistingConditions}
+                field-wrapper={fieldWrapper}
+                existing-global-value={selectedGlobalValue}
+                existing-expression={ruleExpression}
+                read-only={readOnly}
+                style="width:100%">
+            </c-conditioncmp>
+        </template>
+        <template lwc:elseif={error}></template>
+        <template lwc:else>
+            <div class="slds-is-relative slds-p-around_large">
+                <lightning-spinner alternative-text="Loading conditions" size="small"></lightning-spinner>
+            </div>
+        </template>
+    </lightning-modal-body>
+    <lightning-modal-footer>
+        <lightning-button class="cancel" label="Cancel" onclick={handleCancel}></lightning-button>
+        <template lwc:if={showClear}>
+            <lightning-button class="clear slds-m-left_x-small" label="Clear rule" variant="destructive-text" onclick={handleClear} disabled={busy}></lightning-button>
+        </template>
+        <template lwc:if={showSave}>
+            <lightning-button class="save slds-m-left_x-small" label="Save" variant="brand" onclick={handleSave} disabled={saveDisabled}></lightning-button>
+        </template>
+    </lightning-modal-footer>
+</template>

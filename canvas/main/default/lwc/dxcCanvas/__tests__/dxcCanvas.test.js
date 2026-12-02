@@ -12,8 +12,11 @@ import DxcTemplateProperties from 'c/dxcTemplateProperties';
 import DxcTemplateClone from 'c/dxcTemplateClone';
 import DxcPageSettings from 'c/dxcPageSettings';
 import DxcWatermark from 'c/dxcWatermark';
+import DxcSectionFilter from 'c/dxcSectionFilter';
+import LightningConfirm from 'lightning/confirm';
 import activateTemplate from '@salesforce/apex/SaveDocumentTemplate.activateTemplate';
 import deleteTemplate from '@salesforce/apex/SaveDocumentTemplate.deleteTemplate';
+import deletetemplate from '@salesforce/apex/SaveDocumentTemplatesection.deletetemplate';
 
 jest.mock('@salesforce/apex/DxcCanvasController.getTemplates', () => {
     const { createApexTestWireAdapter } = require('@salesforce/sfdx-lwc-jest');
@@ -29,8 +32,11 @@ jest.mock('c/dxcTemplateProperties', () => ({ __esModule: true, default: { open:
 jest.mock('c/dxcTemplateClone', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
 jest.mock('c/dxcPageSettings', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
 jest.mock('c/dxcWatermark', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
+jest.mock('c/dxcSectionFilter', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
+jest.mock('lightning/confirm', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
 jest.mock('@salesforce/apex/SaveDocumentTemplate.activateTemplate', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/SaveDocumentTemplate.deleteTemplate', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/SaveDocumentTemplatesection.deletetemplate', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 
 const flush = () => Promise.resolve().then(() => Promise.resolve()).then(() => Promise.resolve());
 const header = JSON.stringify({ sectionsCount: '1', sectionsContent: [{ value: '<p>HDR</p>', indexvar: 0 }] });
@@ -284,9 +290,12 @@ describe('c-dxc-canvas: editing sections', () => {
         saveSequences.mockResolvedValue('ok');
         const element = await openTemplate(['Intro', 'Prices']);
         expect(find(element, 'lightning-button.save-layout')).toBeNull();
-        findAll(element, '.item')[0].click();
-        await flush();
-        find(element, 'lightning-button.move-down').click();
+        const handles = findAll(element, '.handle');
+        const blocks = findAll(element, '.block');
+        const dragStart = new CustomEvent('dragstart', { bubbles: true });
+        Object.defineProperty(dragStart, 'dataTransfer', { value: { setData: jest.fn(), getData: () => handles[0].dataset.key } });
+        handles[0].dispatchEvent(dragStart);
+        blocks[1].dispatchEvent(new CustomEvent('drop', { bubbles: true }));
         await flush();
         const saved = canvas(['Intro', 'Prices']);
         saved.sections[1].sequence = 1; // Intro now second, Prices first
@@ -364,9 +373,7 @@ describe('c-dxc-canvas: editing sections', () => {
         await flush();
         element.shadowRoot.querySelector('lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
         await flush();
-        findAll(element, '.item')[0].click();
-        await flush();
-        find(element, 'lightning-button.move-down').click();
+        find(element, 'lightning-button.add-text').click();
         await flush();
         expect(find(element, 'lightning-button.save-layout').disabled).toBe(true);
     });
@@ -655,5 +662,163 @@ describe('c-dxc-canvas: editing sections', () => {
 
         expect(find(element, '.header-mode-note').textContent).toBe(expectedNote);
         expect(findAll(element, '.band.header .cell')).toHaveLength(expectedHeaderCells);
+    });
+});
+
+describe('c-dxc-canvas: selected section toolbar (G9)', () => {
+    afterEach(() => {
+        while (document.body.firstChild) {
+            document.body.removeChild(document.body.firstChild);
+        }
+        jest.clearAllMocks();
+    });
+
+    it('shows the toolbar only when a block is selected, and never on header/footer strips', async () => {
+        const element = await openTemplate(['Intro', 'Prices']);
+        expect(findAll(element, '.block-toolbar')).toHaveLength(0);
+        expect(find(element, '.header-strip .block-toolbar')).toBeNull();
+        expect(find(element, '.footer-strip .block-toolbar')).toBeNull();
+
+        findAll(element, '.block')[0].click();
+        await flush();
+        expect(findAll(element, '.block-toolbar')).toHaveLength(1);
+        expect(find(element, '.tb-up')).not.toBeNull();
+        expect(find(element, '.tb-down')).not.toBeNull();
+        expect(find(element, '.tb-filter')).not.toBeNull();
+        expect(find(element, '.tb-delete')).not.toBeNull();
+    });
+
+    it('disables Up on the first block, Down on the last, and both when locked', async () => {
+        const element = await openTemplate(['Intro', 'Prices']);
+        findAll(element, '.block')[0].click();
+        await flush();
+        expect(find(element, '.tb-up').disabled).toBe(true);
+        expect(find(element, '.tb-down').disabled).toBe(false);
+
+        findAll(element, '.block')[1].click();
+        await flush();
+        expect(find(element, '.tb-up').disabled).toBe(false);
+        expect(find(element, '.tb-down').disabled).toBe(true);
+
+        // Locked template
+        getCanvas.mockResolvedValue({ ...canvas(['Intro', 'Prices']), template: { ...template, active: true } });
+        element.shadowRoot.querySelector('lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+        await flush();
+        findAll(element, '.block')[0].click();
+        await flush();
+        expect(find(element, '.tb-up').disabled).toBe(true);
+        expect(find(element, '.tb-down').disabled).toBe(true);
+        expect(find(element, '.tb-down').title).toBe('Active templates cannot be changed');
+        expect(find(element, '.tb-delete').disabled).toBe(true);
+    });
+
+    it('moves a block up/down and persists saved section order immediately without losing unsaved text or pins', async () => {
+        saveSequences.mockResolvedValue('ok');
+        const element = await openTemplate(['Intro', 'Prices']);
+        find(element, 'lightning-button.add-text').click();
+        await flush();
+        find(element, 'lightning-button.add-pin').click();
+        await flush();
+
+        // Select first block (Intro = S1) and move down via toolbar
+        findAll(element, '.block')[0].click();
+        await flush();
+        find(element, '.tb-down').click();
+        await flush();
+
+        expect(saveSequences).toHaveBeenCalledWith({
+            allSectionRecords: [
+                { Id: 'S2', DxCPQ__Sequence__c: 0 },
+                { Id: 'S1', DxCPQ__Sequence__c: 1 }
+            ]
+        });
+        expect(getCanvas).toHaveBeenCalledTimes(1);
+        expect(findAll(element, '.block')).toHaveLength(3);
+        expect(findAll(element, '.pin')).toHaveLength(1);
+
+        // Right-panel Move up also persists immediately
+        find(element, 'lightning-button.move-up').click();
+        await flush();
+        expect(saveSequences).toHaveBeenLastCalledWith({
+            allSectionRecords: [
+                { Id: 'S1', DxCPQ__Sequence__c: 0 },
+                { Id: 'S2', DxCPQ__Sequence__c: 1 }
+            ]
+        });
+    });
+
+    it('asks before deleting a saved section, does nothing on cancel, and deletes + reloads on confirm', async () => {
+        deletetemplate.mockResolvedValue('success');
+        const element = await openTemplate(['Intro', 'Prices']);
+        findAll(element, '.block')[0].click();
+        await flush();
+
+        // Cancel
+        LightningConfirm.open.mockResolvedValue(false);
+        find(element, '.tb-delete').click();
+        await flush();
+        expect(LightningConfirm.open).toHaveBeenCalledTimes(1);
+        expect(deletetemplate).not.toHaveBeenCalled();
+
+        // Confirm
+        LightningConfirm.open.mockResolvedValue(true);
+        getCanvas.mockResolvedValue(canvas(['Prices']));
+        find(element, '.tb-delete').click();
+        await flush();
+        expect(deletetemplate).toHaveBeenCalledWith({ secidtobedeleted: 'S1', doctemplateid: 'T1' });
+        expect(getCanvas).toHaveBeenCalledTimes(2);
+        expect(findAll(element, '.block')).toHaveLength(1);
+        // Selection moves to the next block (Prices)
+        expect(find(element, '.block.selected').textContent).toContain('Prices');
+    });
+
+    it('deletes an unsaved text block from the model without confirmation or Apex', async () => {
+        const element = await openTemplate(['Intro']);
+        find(element, 'lightning-button.add-text').click();
+        await flush();
+        expect(findAll(element, '.block')).toHaveLength(2);
+
+        findAll(element, '.block')[1].click();
+        await flush();
+        find(element, '.tb-delete').click();
+        await flush();
+
+        expect(LightningConfirm.open).not.toHaveBeenCalled();
+        expect(deletetemplate).not.toHaveBeenCalled();
+        expect(findAll(element, '.block')).toHaveLength(1);
+    });
+
+    it('opens the filter modal with section details and styles the icon when hasFilter is true', async () => {
+        const data = canvas(['Intro', 'Prices']);
+        data.sections[1].hasFilter = true;
+        data.sections[1].filterExpression = 'Condition1 && Condition2';
+        getCanvas.mockResolvedValue(data);
+        const element = createElement('c-dxc-canvas', { is: DxcCanvas });
+        document.body.appendChild(element);
+        getTemplates.emit([{ id: 'T1', name: 'Grant', relatedTo: 'Account', versionNumber: 1 }]);
+        await flush();
+        element.shadowRoot.querySelector('lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+        await flush();
+
+        // Section with filter -> brand variant + expression in tooltip
+        findAll(element, '.block')[0].click();
+        await flush();
+        const filterBtn = find(element, '.tb-filter');
+        expect(filterBtn.variant).toBe('brand');
+        expect(filterBtn.title).toContain('Condition1 && Condition2');
+
+        filterBtn.click();
+        await flush();
+        expect(DxcSectionFilter.open).toHaveBeenCalledTimes(1);
+        const opts = DxcSectionFilter.open.mock.calls[0][0];
+        expect(opts).toMatchObject({ sectionId: 'S1', sectionName: 'Intro', objectApiName: 'Account', readOnly: false });
+        opts.whenSaved();
+        await flush();
+        expect(getCanvas).toHaveBeenCalledTimes(2);
+
+        // Section without filter -> plain border variant
+        findAll(element, '.block')[1].click();
+        await flush();
+        expect(find(element, '.tb-filter').variant).toBe('border');
     });
 });

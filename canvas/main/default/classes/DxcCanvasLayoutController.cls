@@ -213,6 +213,64 @@ public with sharing class DxcCanvasLayoutController {
         return result;
     }
 
+    // Saves or updates a section's visibility rule through the product's RelatedObjectsClass and links the Rule__c to the section.
+    @AuraEnabled
+    public static Id saveSectionVisibilityRule(Id sectionId, String ruleConditions, String ruleExpression, List<Id> deleteIds) {
+        Document_Template_Section__c sec = loadUnlockedSection(sectionId);
+        String result = RelatedObjectsClass.createRuleCondition(ruleConditions, ruleExpression, deleteIds, sectionId, 'Section Visibility Rule');
+        if (result == 'Error') {
+            throw handled('Failed to save visibility rule.');
+        }
+        if (sec.Section_Visibility_Rule__c == null) {
+            if (String.isBlank(result)) {
+                throw handled('Failed to create visibility rule.');
+            }
+            Id ruleId = (Id) result;
+            update as user new Document_Template_Section__c(
+                Id = sec.Id,
+                Section_Visibility_Rule__c = ruleId
+            );
+            return ruleId;
+        }
+        return sec.Section_Visibility_Rule__c;
+    }
+
+    // Clears a section's visibility rule link and deletes the Rule__c through RelatedObjectsClass.
+    @AuraEnabled
+    public static void clearSectionVisibilityRule(Id sectionId) {
+        Document_Template_Section__c sec = loadUnlockedSection(sectionId);
+        if (sec.Section_Visibility_Rule__c == null) {
+            return;
+        }
+        Id ruleId = sec.Section_Visibility_Rule__c;
+        update as user new Document_Template_Section__c(
+            Id = sec.Id,
+            Section_Visibility_Rule__c = null
+        );
+        String res = RelatedObjectsClass.handleTemplateRuleResetCondition(ruleId);
+        if (res != 'Success') {
+            throw handled('Failed to clear visibility rule.');
+        }
+    }
+
+    private static Document_Template_Section__c loadUnlockedSection(Id sectionId) {
+        if (sectionId == null || sectionId.getSObjectType() != Document_Template_Section__c.SObjectType) {
+            throw handled('Valid section Id is required.');
+        }
+        List<Document_Template_Section__c> rows = [
+            SELECT Id, Section_Visibility_Rule__c, Document_Template__r.IsActive__c, Document_Template__r.Previously_Active__c
+            FROM Document_Template_Section__c
+            WHERE Id = :sectionId
+            WITH USER_MODE
+            LIMIT 1
+        ];
+        if (rows.isEmpty()) {
+            throw handled('Section not found.');
+        }
+        ensureUnlocked(rows[0].Document_Template__r);
+        return rows[0];
+    }
+
     private static void ensureUnlocked(Document_Template__c t) {
         if (t != null && (t.IsActive__c == true || t.Previously_Active__c == true)) {
             throw handled('Active or previously active templates cannot be modified.');

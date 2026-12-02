@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label>ZZ Merge Test Access</label>
+    <description>Throwaway test access for the ZZ merge field test objects and fields only (dev org).</description>
+    <hasActivationRequired>false</hasActivationRequired>
+    <objectPermissions><allowCreate>true</allowCreate><allowDelete>true</allowDelete><allowEdit>true</allowEdit><allowRead>true</allowRead><modifyAllRecords>false</modifyAllRecords><object>ZZ_Merge_Node__c</object><viewAllRecords>false</viewAllRecords></objectPermissions>
+    <fieldPermissions><editable>true</editable><field>ZZ_Merge_Node__c.ZZ_Text__c</field><readable>true</readable></fieldPermissions>
+    <fieldPermissions><editable>true</editable><field>ZZ_Merge_Node__c.ZZ_Amount__c</field><readable>true</readable></fieldPermissions>
+    <fieldPermissions><editable>true</editable><field>ZZ_Merge_Node__c.ZZ_Date__c</field><readable>true</readable></fieldPermissions>
+    <fieldPermissions><editable>true</editable><field>ZZ_Merge_Node__c.ZZ_Parent__c</field><readable>true</readable></fieldPermissions>
+    <fieldPermissions><editable>true</editable><field>ZZ_Merge_Node__c.ZZ_Account__c</field><readable>true</readable></fieldPermissions>
+    <fieldPermissions><editable>true</editable><field>Account.ZZ_Custom__c</field><readable>true</readable></fieldPermissions>
+    <fieldPermissions><editable>true</editable><field>Account.ZZ_Parent__c</field><readable>true</readable></fieldPermissions>
+    <fieldPermissions><editable>true</editable><field>Account.ZZ_Node__c</field><readable>true</readable></fieldPermissions>
+</PermissionSet>

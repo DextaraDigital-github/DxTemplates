@@ -32,6 +32,8 @@ public with sharing class DxcCanvasController {
         @AuraEnabled public Boolean newPage;
         @AuraEnabled public String content;
         @AuraEnabled public String layoutDetails;   // JSON of a canvas item (text block or pinned item) saved on the section, else null
+        @AuraEnabled public Boolean hasFilter;
+        @AuraEnabled public String filterExpression;
     }
     public class CanvasData {
         @AuraEnabled public TemplateInfo template;
@@ -76,12 +78,16 @@ public with sharing class DxcCanvasController {
             data.template.processName = flows.isEmpty() ? t.FlowId__c : flows[0].Label;
         }
         data.sections = new List<SectionInfo>();
-        for (Document_Template_Section__c s : [SELECT Id, Name, Type__c, Sequence__c, New_Page__c, Section_Content__c, Header_Content__c, Layout_Details__c FROM Document_Template_Section__c
+        for (Document_Template_Section__c s : [SELECT Id, Name, Type__c, Sequence__c, New_Page__c, Section_Content__c, Header_Content__c, Layout_Details__c,
+                                                      Section_Visibility_Rule__c, Section_Visibility_Rule__r.Rule_Expression__c
+                                               FROM Document_Template_Section__c
                                                WHERE Document_Template__c = :templateId WITH USER_MODE ORDER BY Sequence__c]) {
             SectionInfo item = new SectionInfo();
             item.id = s.Id; item.name = s.Name; item.type = s.Type__c; item.sequence = s.Sequence__c == null ? 0 : s.Sequence__c.intValue();
             item.newPage = s.New_Page__c;
             item.layoutDetails = String.isBlank(s.Layout_Details__c) ? null : s.Layout_Details__c;
+            item.hasFilter = s.Section_Visibility_Rule__c != null;
+            item.filterExpression = s.Section_Visibility_Rule__c == null ? null : s.Section_Visibility_Rule__r.Rule_Expression__c;
             // a related list's content is its settings; the page shows its saved column headings
             if (s.Type__c == 'Related Objects') {
                 item.content = withoutTableTags(s.Header_Content__c);

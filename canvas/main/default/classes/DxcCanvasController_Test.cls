@@ -513,4 +513,26 @@ private class DxcCanvasController_Test {
             System.assert(String.isNotBlank(e.getMessage()));
         }
     }
+
+    @IsTest
+    static void getCanvasReportsVisibilityFilterAndExpression() {
+        Document_Template__c t = template();
+        Rule__c rule = new Rule__c(Rule_Expression__c = 'Condition1 && Condition2', Rule_Description__c = 'Visibility');
+        insert rule;
+        Document_Template_Section__c first = [SELECT Id FROM Document_Template_Section__c WHERE Document_Template__c = :t.Id AND Name = 'First' LIMIT 1];
+        first.Section_Visibility_Rule__c = rule.Id;
+        update first;
+
+        DxcCanvasController.CanvasData data = DxcCanvasController.getCanvas(t.Id);
+
+        Map<Id, DxcCanvasController.SectionInfo> byId = new Map<Id, DxcCanvasController.SectionInfo>();
+        for (DxcCanvasController.SectionInfo s : data.sections) {
+            byId.put(s.id, s);
+        }
+        System.assertEquals(true, byId.get(first.Id).hasFilter);
+        System.assertEquals('Condition1 && Condition2', byId.get(first.Id).filterExpression);
+        Document_Template_Section__c second = [SELECT Id FROM Document_Template_Section__c WHERE Document_Template__c = :t.Id AND Name = 'Second' LIMIT 1];
+        System.assertEquals(false, byId.get(second.Id).hasFilter);
+        System.assertEquals(null, byId.get(second.Id).filterExpression);
+    }
 }

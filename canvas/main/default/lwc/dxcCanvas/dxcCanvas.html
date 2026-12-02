@@ -81,7 +81,17 @@
                                                 </template>
                                                 <div class={b.css} data-key={b.key} data-index={b.index} onclick={handleSelect} ondblclick={handleBlockDouble} ondragover={handleDragOver} ondrop={handleDrop}>
                                                     <div class="handle" draggable="true" data-key={b.key} ondragstart={handleDragStart} title="Drag to move">&#9776;</div>
-                                                    <div class="tag">{b.name} · {b.type}</div>
+                                                    <template lwc:if={b.selected}>
+                                                        <div class="block-corner" onclick={stopToolbarBubble}>
+                                                            <div class="tag">{b.name} · {b.type}</div>
+                                                            <div class="block-toolbar" role="toolbar" aria-label="Section actions">
+                                                                <lightning-button-icon class="tb-up" icon-name="utility:arrowup" size="small" alternative-text="Move up" title={b.moveUpTitle} disabled={b.moveUpDisabled} onclick={handleMoveUp}></lightning-button-icon>
+                                                                <lightning-button-icon class="tb-down" icon-name="utility:arrowdown" size="small" alternative-text="Move down" title={b.moveDownTitle} disabled={b.moveDownDisabled} onclick={handleMoveDown}></lightning-button-icon>
+                                                                <lightning-button-icon class="tb-filter" icon-name="utility:filterList" size="small" alternative-text="Visibility filter(s)" title={b.filterTitle} variant={b.filterVariant} disabled={b.filterDisabled} onclick={handleFilterBlock}></lightning-button-icon>
+                                                                <lightning-button-icon class="tb-delete" icon-name="utility:delete" size="small" alternative-text="Delete section" title={b.deleteTitle} disabled={b.deleteDisabled} onclick={handleDeleteBlock}></lightning-button-icon>
+                                                            </div>
+                                                        </div>
+                                                    </template>
                                                     <template lwc:if={b.isText}>
                                                         <div class="text"><p>{b.text}</p></div>
                                                     </template>
@@ -143,8 +153,8 @@
                                     <lightning-button class="edit slds-m-bottom_x-small" label="Edit section" icon-name="utility:edit" variant="brand" onclick={handleEditSection}></lightning-button>
                                     <br />
                                 </template>
-                                <lightning-button label="Move up" class="move-up" onclick={handleMoveUp}></lightning-button>
-                                <lightning-button label="Move down" onclick={handleMoveDown} class="move-down slds-m-left_xx-small"></lightning-button>
+                                <lightning-button label="Move up" class="move-up" onclick={handleMoveUp} disabled={selectedMoveUpDisabled} title={selectedMoveUpTitle}></lightning-button>
+                                <lightning-button label="Move down" onclick={handleMoveDown} class="move-down slds-m-left_xx-small" disabled={selectedMoveDownDisabled} title={selectedMoveDownTitle}></lightning-button>
                                 <lightning-button class="remove-block" label={removeLabel} variant="destructive-text" onclick={handleRemoveBlock}></lightning-button>
                             </div>
                         </template>

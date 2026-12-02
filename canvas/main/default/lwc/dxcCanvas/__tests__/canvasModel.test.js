@@ -47,6 +47,15 @@ describe('buildModel', () => {
         expect(ro.html).toContain('Contacts');
         expect(ro.html).not.toContain('"x":1');
     });
+    it('carries hasFilter and filterExpression on blocks', () => {
+        const withFilter = [
+            { id: 'S1', name: 'Intro', type: 'Context', sequence: 0, content: '<p>Hi</p>', hasFilter: true, filterExpression: 'Condition1 && Condition2' },
+            { id: 'S2', name: 'Plain', type: 'Context', sequence: 1, content: '<p>Plain</p>', hasFilter: false }
+        ];
+        const m = buildModel(withFilter);
+        expect(m.blocks[0]).toMatchObject({ hasFilter: true, filterExpression: 'Condition1 && Condition2' });
+        expect(m.blocks[1]).toMatchObject({ hasFilter: false, filterExpression: '' });
+    });
 });
 
 describe('flowing blocks', () => {

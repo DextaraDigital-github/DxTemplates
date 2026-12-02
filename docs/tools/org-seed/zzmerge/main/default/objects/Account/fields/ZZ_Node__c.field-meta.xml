@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>ZZ_Node__c</fullName>
+    <label>ZZ Node</label>
+    <referenceTo>ZZ_Merge_Node__c</referenceTo>
+    <relationshipLabel>ZZ Accounts</relationshipLabel>
+    <relationshipName>ZZ_Accounts</relationshipName>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Lookup</type>
+    <deleteConstraint>SetNull</deleteConstraint>
+</CustomField>

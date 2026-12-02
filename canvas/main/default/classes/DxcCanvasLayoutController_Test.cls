@@ -482,4 +482,131 @@ private class DxcCanvasLayoutController_Test {
             System.assert(String.isNotBlank(e.getMessage()));
         }
     }
+
+    @IsTest
+    static void saveAndClearSectionVisibilityRuleUpdatesSectionAndConditions() {
+        Profile minProfile = [SELECT Id FROM Profile WHERE Name = 'Minimum Access - Salesforce' LIMIT 1];
+        String unique = String.valueOf(Crypto.getRandomInteger()).replace('-', '');
+        User designer = new User(
+            Alias = 'dsgnr',
+            Email = 'designer.' + unique + '@example.com',
+            EmailEncodingKey = 'UTF-8',
+            LastName = 'Designer',
+            LanguageLocaleKey = 'en_US',
+            LocaleSidKey = 'en_US',
+            ProfileId = minProfile.Id,
+            TimeZoneSidKey = 'America/Los_Angeles',
+            UserName = 'designer.' + unique + '@dxtemplates.test'
+        );
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            insert designer;
+            PermissionSet ps = [SELECT Id FROM PermissionSet WHERE Name = 'Dx_Template_Access' LIMIT 1];
+            insert new PermissionSetAssignment(AssigneeId = designer.Id, PermissionSetId = ps.Id);
+        }
+
+        Document_Template__c t = makeTemplate();
+        Document_Template_Section__c sec = [SELECT Id FROM Document_Template_Section__c WHERE Document_Template__c = :t.Id AND Name = 'First' LIMIT 1];
+
+        System.runAs(designer) {
+            String conds1 = JSON.serialize(new List<Map<String, Object>>{
+                new Map<String, Object>{
+                    'Id' => null,
+                    'conditionName' => 'Condition1',
+                    'dataType' => 'STRING',
+                    'operator' => '==',
+                    'selectedObject' => 'Account',
+                    'selectedField' => 'Name',
+                    'value' => 'Acme',
+                    'conditionIndex' => '0'
+                }
+            });
+            Id ruleId = DxcCanvasLayoutController.saveSectionVisibilityRule(sec.Id, conds1, '"Condition1"', null);
+            System.assertNotEquals(null, ruleId);
+
+            Document_Template_Section__c afterSave = [SELECT Section_Visibility_Rule__c, Section_Visibility_Rule__r.Rule_Expression__c FROM Document_Template_Section__c WHERE Id = :sec.Id];
+            System.assertEquals(ruleId, afterSave.Section_Visibility_Rule__c);
+            System.assertEquals('Condition1', afterSave.Section_Visibility_Rule__r.Rule_Expression__c);
+            List<Rule_Condition__c> savedConds = [SELECT Id, Value__c FROM Rule_Condition__c WHERE Rule__c = :ruleId];
+            System.assertEquals(1, savedConds.size());
+            System.assertEquals('Acme', savedConds[0].Value__c);
+
+            // Update existing rule
+            String conds2 = JSON.serialize(new List<Map<String, Object>>{
+                new Map<String, Object>{
+                    'Id' => savedConds[0].Id,
+                    'conditionName' => 'Condition1',
+                    'dataType' => 'STRING',
+                    'operator' => '==',
+                    'selectedObject' => 'Account',
+                    'selectedField' => 'Name',
+                    'value' => 'Beta',
+                    'conditionIndex' => '0'
+                }
+            });
+            Id sameRuleId = DxcCanvasLayoutController.saveSectionVisibilityRule(sec.Id, conds2, '"Condition1"', null);
+            System.assertEquals(ruleId, sameRuleId);
+            System.assertEquals('Beta', [SELECT Value__c FROM Rule_Condition__c WHERE Id = :savedConds[0].Id].Value__c);
+
+            // Clear the rule
+            DxcCanvasLayoutController.clearSectionVisibilityRule(sec.Id);
+            Document_Template_Section__c afterClear = [SELECT Section_Visibility_Rule__c FROM Document_Template_Section__c WHERE Id = :sec.Id];
+            System.assertEquals(null, afterClear.Section_Visibility_Rule__c);
+            System.assertEquals(0, [SELECT COUNT() FROM Rule__c WHERE Id = :ruleId]);
+        }
+    }
+
+    @IsTest
+    static void visibilityRuleRejectsLockedTemplatesAndBadIds() {
+        Document_Template__c t = makeTemplate();
+        Document_Template_Section__c sec = [SELECT Id FROM Document_Template_Section__c WHERE Document_Template__c = :t.Id AND Name = 'First' LIMIT 1];
+
+        // Null sectionId
+        try {
+            DxcCanvasLayoutController.saveSectionVisibilityRule(null, '[]', '""', null);
+            System.assert(false, 'expected AuraHandledException for null sectionId');
+        } catch (AuraHandledException e) {
+            System.assert(String.isNotBlank(e.getMessage()));
+        }
+        try {
+            DxcCanvasLayoutController.clearSectionVisibilityRule(null);
+            System.assert(false, 'expected AuraHandledException for null sectionId on clear');
+        } catch (AuraHandledException e) {
+            System.assert(String.isNotBlank(e.getMessage()));
+        }
+
+        // Non-existent sectionId (wrong object Id)
+        try {
+            DxcCanvasLayoutController.saveSectionVisibilityRule(t.Id, '[]', '""', null);
+            System.assert(false, 'expected AuraHandledException for bad sectionId');
+        } catch (AuraHandledException e) {
+            System.assert(String.isNotBlank(e.getMessage()));
+        }
+
+        // Locked via IsActive__c
+        t.IsActive__c = true;
+        update t;
+        try {
+            DxcCanvasLayoutController.saveSectionVisibilityRule(sec.Id, '[]', '""', null);
+            System.assert(false, 'expected AuraHandledException when active');
+        } catch (AuraHandledException e) {
+            System.assert(String.isNotBlank(e.getMessage()));
+        }
+        try {
+            DxcCanvasLayoutController.clearSectionVisibilityRule(sec.Id);
+            System.assert(false, 'expected AuraHandledException on clear when active');
+        } catch (AuraHandledException e) {
+            System.assert(String.isNotBlank(e.getMessage()));
+        }
+
+        // Locked via Previously_Active__c
+        t.IsActive__c = false;
+        t.Previously_Active__c = true;
+        update t;
+        try {
+            DxcCanvasLayoutController.saveSectionVisibilityRule(sec.Id, '[]', '""', null);
+            System.assert(false, 'expected AuraHandledException when previously active');
+        } catch (AuraHandledException e) {
+            System.assert(String.isNotBlank(e.getMessage()));
+        }
+    }
 }

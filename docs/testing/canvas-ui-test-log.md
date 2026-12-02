@@ -87,3 +87,9 @@ Real PDF read from the saved file (images and header band per page), template "Z
 | Z2 | Typing "20" in Width or Height ended as 50 (clamp to 5 mm on every keystroke) | Defect found, fixed by Gemini (clamp on blur); retest: width 20 gives height 10 | Pass |
 | Z3 | Real mouse drag of the image pin | Pass: the pin moves and From left / From top follow (130, 5 became 86, 0). It stops at the top edge of the text area (From top cannot go below 0) |
 | Z4 | PDF with pins above or below the text area (preview payload): 5 mm above the text area prints; 15 mm above makes the PDF generation FAIL; 260 mm from the top is not printed at all | Findings (engine limits), see the design discussion |
+
+## Round 9 (2026-12-02): toolbar on the selected section (G9)
+| ID | What | Result |
+|---|---|---|
+| B1 | Jest 369 passed, canvas lint clean; Apex canvas controllers 26 of 26 | Pass |
+| B2 | Browser check of the toolbar (up, down, filter dialog, delete with confirmation), immediate order save | **Pending**: the browser extension disconnected before the check |

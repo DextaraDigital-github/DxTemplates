@@ -68,8 +68,9 @@ dt { font-weight: 700; margin-top: 6px; }
 .block.selected { outline: 2px solid #0176d3; }
 .handle { position: absolute; top: 0; right: 100%; width: 22px; padding-right: 6px; text-align: right; font: 15px sans-serif; color: #706e6b; cursor: grab; user-select: none; opacity: 0; }
 .block:hover .handle, .block.selected .handle { opacity: 1; }
-.tag { display: none; position: absolute; right: 0; bottom: 100%; margin-bottom: 2px; padding: 1px 6px; font: 11px sans-serif; color: #fff; background: #0176d3; white-space: nowrap; z-index: 3; }
-.block.selected .tag { display: block; }
+.block-corner { position: absolute; right: 0; bottom: 100%; margin-bottom: 2px; display: flex; align-items: center; gap: 4px; z-index: 3; }
+.tag { padding: 1px 6px; font: 11px sans-serif; color: #fff; background: #0176d3; white-space: nowrap; }
+.block-toolbar { display: flex; align-items: center; gap: 2px; background: #fff; border: 1px solid #d8dde6; border-radius: 4px; padding: 1px; }
 .break { margin: 14px 0; border-top: 2px dashed #9050e9; text-align: center; font: 11px sans-serif; color: #9050e9; }
 .pin { position: absolute; z-index: 2; cursor: move; outline: 1px dashed #9050e9; background: rgba(144, 80, 233, 0.08); white-space: pre-line; user-select: none; }
 .pin.selected { outline: 2px solid #9050e9; }
