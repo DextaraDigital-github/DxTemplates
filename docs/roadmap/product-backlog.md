@@ -12,7 +12,7 @@ Owner: "I want this product to be a hit and lovable by everyone. Think as if you
 |---|---|---|---|
 | 1 | **U4** page size and orientation on the template (A3, A4, A5, Letter, landscape, ...) | a Salesforce customer in the US needs Letter, a legal team needs Legal; the canvas must match | done (B5 fixed in U4b) |
 | 1b | **U5** no duplicate controls inside the section editors (filter icon, Update, Delete) and one always visible Save in the editor bar | owner rule: a function lives in one place | built and verified in the browser; related-objects and header editors still to check |
-| 1c | **U6** icons that reveal their name on hover (shared `dxcIconButton`), see canvas-ui-followups.md | owner idea: catchier, more discoverable UI | queued |
+| 1c | **U6** icons that reveal their name on hover (shared `dxcIconButton`), see canvas-ui-followups.md | owner idea: catchier, more discoverable UI | built and verified in the browser |
 | 2 | **F1** size and position popover: Width and Height on one line, plus and minus steppers on every number box | owner request, everyday pin handling | queued |
 | 3 | **Merge field formatting**: currency, number, percent, date and date-time shown the way the user's locale expects; empty values blank; case-insensitive object names; unknown fields flagged | today `125000000` and `2026-12-01T18:25:09.000+0000` print raw: unacceptable in a contract | queued |
 | 4 | **Live data preview on the canvas**: choose a record once and see real values in the page instead of `{!Account.Name}` | the single most "wow" feature for template designers; no more guessing | queued |

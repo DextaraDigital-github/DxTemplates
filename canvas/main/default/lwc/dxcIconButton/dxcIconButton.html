@@ -1,0 +1,21 @@
+<template>
+    <div class={wrapClass} onmouseenter={handleEnter} onmouseleave={handleLeave}>
+        <button
+            type="button"
+            class={buttonClass}
+            title={nativeTitle}
+            aria-label={ariaLabel}
+            disabled={disabled}
+            onclick={handleButtonClick}
+            onfocus={handleEnter}
+            onblur={handleLeave}>
+            <lightning-icon class={iconClass} icon-name={icon} size={iconSize} variant={iconVariant} aria-hidden="true"></lightning-icon>
+            <template lwc:if={showInlineLabel}>
+                <span class="label">{label}</span>
+            </template>
+        </button>
+        <template lwc:if={isChipMode}>
+            <span class="chip" aria-hidden="true">{label}</span>
+        </template>
+    </div>
+</template>

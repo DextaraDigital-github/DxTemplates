@@ -118,21 +118,33 @@ export default class DxcCanvas extends LightningElement {
         }
     }
 
+    addMenuOpen = false;
+
     connectedCallback() {
         this.onResize = () => this.measure();
         this.onKeyDown = event => {
-            if (event.key === 'Escape' && this.activePinPopover) {
-                this.activePinPopover = undefined;
+            if (event.key === 'Escape') {
+                if (this.activePinPopover) {
+                    this.activePinPopover = undefined;
+                }
+                if (this.addMenuOpen) {
+                    this.addMenuOpen = false;
+                }
             }
         };
         this.onWindowClick = event => {
-            if (!this.activePinPopover) {
-                return;
-            }
             const path = event.composedPath ? event.composedPath() : [];
-            const inside = path.some(el => el && el.classList && (el.classList.contains('pin-popover') || el.classList.contains('pin-toolbar')));
-            if (!inside) {
-                this.activePinPopover = undefined;
+            if (this.activePinPopover) {
+                const inside = path.some(el => el && el.classList && (el.classList.contains('pin-popover') || el.classList.contains('pin-toolbar')));
+                if (!inside) {
+                    this.activePinPopover = undefined;
+                }
+            }
+            if (this.addMenuOpen) {
+                const insideMenu = path.some(el => el && el.classList && el.classList.contains('add-menu-wrap'));
+                if (!insideMenu) {
+                    this.addMenuOpen = false;
+                }
             }
         };
         window.addEventListener('resize', this.onResize);
@@ -267,6 +279,7 @@ export default class DxcCanvas extends LightningElement {
                 isText: b.type === 'Text',
                 canEdit: !!b.sectionId && b.type !== 'Text',
                 canHide: !!b.sectionId,
+                hideLabel: b.hidden ? 'Show' : 'Hide',
                 hideTitle: b.hidden ? 'Show this section in the preview again' : 'Leave this section out of the preview',
                 hideVariant: b.hidden ? 'brand' : 'border',
                 breaks: startsNewPage(b),
@@ -572,16 +585,22 @@ export default class DxcCanvas extends LightningElement {
     get watermarkLayerStyle() {
         return `height:${this.sheetHeightPx}px;`;
     }
-    handleZoomStep(event) {
-        this.zoomMode = stepZoom(this.zoom, Number(event.currentTarget.dataset.step));
+    stepZoomBy(delta) {
+        this.zoomMode = stepZoom(this.zoom, delta);
     }
-    handleZoomFit() {
+    handleZoomOut = () => {
+        this.stepZoomBy(-0.1);
+    };
+    handleZoomIn = () => {
+        this.stepZoomBy(0.1);
+    };
+    handleZoomFit = () => {
         this.zoomMode = 'fit';
         this.measure();
-    }
-    handleFullScreen() {
+    };
+    handleFullScreen = () => {
         this.fullScreen = !this.fullScreen;
-    }
+    };
     get fullScreenLabel() {
         return this.fullScreen ? 'Exit full screen' : 'Full screen';
     }
@@ -609,8 +628,9 @@ export default class DxcCanvas extends LightningElement {
     get listViewVariant() {
         return this.isListView ? 'brand' : 'border';
     }
-    async handleViewChange(event) {
-        const next = event.currentTarget.dataset.view;
+    handleViewContent = () => this.switchView('content');
+    handleViewList = () => this.switchView('list');
+    async switchView(next) {
         if (next !== 'content' && next !== 'list') {
             return;
         }
@@ -774,15 +794,21 @@ export default class DxcCanvas extends LightningElement {
     get pinPopoverStyle() {
         return `top:${this.pinPopoverPos.top}px; left:${this.pinPopoverPos.left}px;`;
     }
-    handlePinPopoverToggle(event) {
-        event.stopPropagation();
-        const name = event.currentTarget.dataset.popover;
+    handlePinPopoverImage = event => this.togglePinPopover('image', event);
+    handlePinPopoverText = event => this.togglePinPopover('text', event);
+    handlePinPopoverAttach = event => this.togglePinPopover('attach', event);
+    handlePinPopoverSize = event => this.togglePinPopover('size', event);
+    togglePinPopover(name, event) {
+        if (event && event.stopPropagation) {
+            event.stopPropagation();
+        }
         if (this.activePinPopover === name) {
             this.activePinPopover = undefined;
             this.pinPopoverAnchorRect = null;
             return;
         }
-        const rect = event.currentTarget.getBoundingClientRect ? event.currentTarget.getBoundingClientRect() : null;
+        const anchor = event && event.currentTarget;
+        const rect = anchor && anchor.getBoundingClientRect ? anchor.getBoundingClientRect() : null;
         if (rect && (rect.width > 0 || rect.height > 0)) {
             this.pinPopoverAnchorRect = rect;
             this.pinPopoverPos = clampPopoverPos(rect, POPOVER_DEFAULT_WIDTH_PX, POPOVER_DEFAULT_HEIGHT_PX, window.innerWidth, window.innerHeight);
@@ -859,7 +885,7 @@ export default class DxcCanvas extends LightningElement {
         return !this.selectedPin || this.selectedPin.keepRatio !== false;
     }
 
-    handleAddText() {
+    handleAddText = () => {
         const afterKey = this.selectedBlock ? this.selectedKey : null;
         const at = afterKey ? this.model.blocks.findIndex(b => b.key === afterKey) : -1;
         this.model = addTextBlock(this.model, afterKey);
@@ -869,13 +895,13 @@ export default class DxcCanvas extends LightningElement {
             this.followKey(added.key);
         }
         this.activePinPopover = undefined;
-    }
-    handleAddPin() {
+    };
+    handleAddPin = () => {
         this.model = addPinned(this.model);
         this.selectedKey = this.model.pinned[this.model.pinned.length - 1].key;
         this.followKey(this.selectedKey);
         this.activePinPopover = undefined;
-    }
+    };
     stopToolbarBubble(event) {
         event.stopPropagation();
     }
@@ -924,12 +950,12 @@ export default class DxcCanvas extends LightningElement {
         this.activePinPopover = undefined;
         return undefined;
     }
-    handleMoveUp() {
+    handleMoveUp = () => {
         return this.shift(-1);
-    }
-    handleMoveDown() {
+    };
+    handleMoveDown = () => {
         return this.shift(1);
-    }
+    };
     async shift(by) {
         if (this.layoutLocked || !this.model || !this.selectedKey) {
             return;
@@ -964,7 +990,7 @@ export default class DxcCanvas extends LightningElement {
             this.busy = false;
         }
     }
-    handleFilterBlock() {
+    handleFilterBlock = () => {
         const block = this.selectedBlock;
         if (!block || !block.sectionId) {
             return undefined;
@@ -977,8 +1003,8 @@ export default class DxcCanvas extends LightningElement {
             readOnly: this.layoutLocked,
             whenSaved: () => this.reload()
         });
-    }
-    async handleDeleteBlock() {
+    };
+    handleDeleteBlock = async () => {
         const block = this.selectedBlock;
         if (this.layoutLocked || !block) {
             return;
@@ -1022,14 +1048,14 @@ export default class DxcCanvas extends LightningElement {
         } finally {
             this.busy = false;
         }
-    }
-    handleHideBlock() {
+    };
+    handleHideBlock = () => {
         const block = this.selectedBlock;
         if (!block || !block.sectionId) {
             return;
         }
         this.model = updateBlock(this.model, block.key, { hidden: !block.hidden });
-    }
+    };
     handlePinChange(event) {
         if (this.layoutLocked) {
             return;
@@ -1121,11 +1147,11 @@ export default class DxcCanvas extends LightningElement {
             this.model = resetPinSize(this.model, this.selectedKey);
         }
     }
-    handleRemovePin() {
+    handleRemovePin = () => {
         this.model = removePinned(this.model, this.selectedKey);
         this.selectedKey = undefined;
         this.activePinPopover = undefined;
-    }
+    };
     handlePinImageUpload(event) {
         const files = event.detail && event.detail.files;
         const imageId = files && files[0] && files[0].contentVersionId;
@@ -1208,9 +1234,9 @@ export default class DxcCanvas extends LightningElement {
     asSection(b) {
         return { id: b.sectionId, type: b.type, name: b.name, sequence: b.sequence };
     }
-    handleEditSection() {
+    handleEditSection = () => {
         return this.openEditor({ section: this.asSection(this.selectedBlock) });
-    }
+    };
     handleBlockDouble(event) {
         const block = this.model.blocks.find(b => b.key === event.currentTarget.dataset.key);
         if (block && block.sectionId) {
@@ -1276,7 +1302,19 @@ export default class DxcCanvas extends LightningElement {
         }
         return options;
     }
+    handleToggleAddMenu = event => {
+        if (event && event.stopPropagation) {
+            event.stopPropagation();
+        }
+        this.addMenuOpen = !this.addMenuOpen;
+    };
+    handleAddSectionItem(event) {
+        const value = event.currentTarget.dataset.value;
+        this.addMenuOpen = false;
+        return this.handleAddSection({ detail: { value } });
+    }
     handleAddSection(event) {
+        this.addMenuOpen = false;
         const position = Math.max(-1, ...this.data.sections.map(s => s.sequence)) + 1;
         return this.openEditor({ newType: event.detail.value, position });
     }
@@ -1495,7 +1533,7 @@ export default class DxcCanvas extends LightningElement {
     get versions() {
         return this.data.versions.map(v => ({ ...v, label: `Version ${v.versionNumber}${v.active ? ' (active)' : ''}${v.id === this.templateId ? ' · shown' : ''}` }));
     }
-    handleTemplateDetails() {
+    handleTemplateDetails = () => {
         if (!this.data) {
             return undefined;
         }
@@ -1512,7 +1550,7 @@ export default class DxcCanvas extends LightningElement {
             whenDelete: () => this.handleConfirmDelete(),
             whenSelectVersion: id => this.loadTemplate(id)
         });
-    }
+    };
 
     // ----- the template: properties, activate, clone (Save As), delete; they work with the designer's own Apex and components -----
     handleProperties() {
@@ -1565,7 +1603,7 @@ export default class DxcCanvas extends LightningElement {
     }
 
     // ----- the real PDF, in a popup so that the builder keeps the whole screen -----
-    handlePreview() {
+    handlePreview = () => {
         // the popup keeps its own copy of the layout, taken now (with auto/dragged pins resolved for the PDF)
         const { model: resolved } = resolvePinsForSave(this.model, this.measureBlockRects(), this.measurePinHeights());
         return DxcCanvasPreview.open({
@@ -1579,5 +1617,5 @@ export default class DxcCanvas extends LightningElement {
                 this.recordId = recordId;
             }
         });
-    }
+    };
 }

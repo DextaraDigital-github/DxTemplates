@@ -207,3 +207,12 @@ Real PDF pages generated for the 8 sizes x 2 orientations of "ZZ Canvas Edit Tes
 | U5-2 | Stray "Save layout" after saving a section and returning (PS6, ED3): fixed by refreshing the baseline after the post-render pin sync. First retest failed because the browser used cached code; after a hard reload and reselecting the template: no button | Pass |
 | U5-3 | Jest 548/548, lint 0 errors, canvas deploy Succeeded | Pass |
 | U5-4 | Not yet checked in the browser: related-objects and header/footer editors (Delete kept for header/footer); PDF parity of a section saved from the editor | Open |
+
+## Round 21 (2026-12-03): icons that reveal their name (U6)
+| ID | What | Result |
+|---|---|---|
+| U6-1 | Top bar and left panel icons widen on hover to show the name and float over neighbours without moving them (Zoom in, Add pin seen) | Pass |
+| U6-2 | Section toolbar shows an immediate label chip under the icon (Move down seen), no widening | Pass |
+| U6-3 | Preview PDF keeps a permanent label; icons on blue (active view, Preview PDF) were dark grey, fixed to white | Pass after fix |
+| U6-4 | Jest 557/557, lint clean (run with ESLINT_USE_FLAT_CONFIG=false), deploy Succeeded. Gemini's first version rebound methods in connectedCallback (79 Jest failures) and handlers read event.currentTarget through whenClick (process crash): both fixed | Pass |
+| U6-5 | Not checked in the browser: keyboard focus label, reduced motion, Add section dropdown clicks | Open |
