@@ -28,6 +28,8 @@ const ATTACH_LABELS = { first: 'First page', every: 'Every page', section: 'With
 const HEADER_MODE_NOTES = { all: 'Header: all pages', first: 'Header: first page only', notFirst: 'Header: all pages except the first' };
 const IMAGE_FORMATS = ['.png', '.jpg', '.jpeg', '.gif'];
 const BELOW_SCREEN_PX = 52; // room kept under the screen for the Lightning utility bar
+const VIEW_STORAGE_KEY = 'dxcCanvas.view';
+const TOOLBAR_HEADROOM_PX = 32; // unzoomed space above a selected block so its on-page toolbar is not clipped
 
 const reason = error => (error && error.body && error.body.message) || (error && error.message) || String(error);
 const fieldValue = (event, field) => (field === 'keepRatio'
@@ -69,6 +71,7 @@ export default class DxcCanvas extends LightningElement {
     middleWidth = 0;
     height;
     fullScreen = false;
+    viewMode = 'content';
     pinRatios = {}; // pin key -> naturalWidth / naturalHeight, kept out of saved model
     written = new WeakMap(); // element -> the HTML put into it
 
@@ -84,6 +87,14 @@ export default class DxcCanvas extends LightningElement {
     connectedCallback() {
         this.onResize = () => this.measure();
         window.addEventListener('resize', this.onResize);
+        try {
+            const savedView = window.localStorage.getItem(VIEW_STORAGE_KEY);
+            if (savedView === 'list' || savedView === 'content') {
+                this.viewMode = savedView;
+            }
+        } catch (e) {
+            // Ignore storage access errors in restricted browsers.
+        }
     }
     disconnectedCallback() {
         window.removeEventListener('resize', this.onResize);
@@ -201,6 +212,60 @@ export default class DxcCanvas extends LightningElement {
     get pagePins() {
         return this.model.pinned.filter(p => p.attach !== 'section').map(p => this.pinView(p));
     }
+    // Rows for the List view table: flowing blocks (1-based) followed by pinned items.
+    get listRows() {
+        if (!this.model) {
+            return [];
+        }
+        const blockRows = this.blocks.map((b, index) => ({
+            key: b.key,
+            position: index + 1,
+            name: b.name,
+            typeLabel: b.isText ? 'Text block' : b.type,
+            startsNewPage: b.breaks,
+            hasFilter: !!b.hasFilter,
+            filterTitle: b.outlineFilterTitle,
+            details: b.type === 'Related Objects' ? (b.relatedObject || '') : '',
+            isBlock: true,
+            isPin: false,
+            canEdit: !!b.sectionId && !b.isText,
+            css: b.key === this.selectedKey
+                ? (b.key === this.highlightKey ? 'list-row selected follow' : 'list-row selected')
+                : 'list-row',
+            moveUpDisabled: b.moveUpDisabled,
+            moveDownDisabled: b.moveDownDisabled,
+            moveUpTitle: b.moveUpTitle,
+            moveDownTitle: b.moveDownTitle,
+            filterVariant: b.filterVariant,
+            filterDisabled: b.filterDisabled,
+            filterTitleBtn: b.filterTitle,
+            deleteDisabled: b.deleteDisabled,
+            deleteTitle: b.deleteTitle
+        }));
+        const pinRows = this.model.pinned.map(p => {
+            const target = p.attach === 'section' ? this.model.blocks.find(b => b.key === p.blockKey) : null;
+            const attachText = p.attach === 'section'
+                ? (target ? `With ${target.name}` : ATTACH_LABELS.section)
+                : ATTACH_LABELS[p.attach];
+            return {
+                key: p.key,
+                position: '',
+                name: p.text || (p.imageId ? 'Pinned image' : 'Pinned item'),
+                typeLabel: 'Pinned item',
+                startsNewPage: false,
+                hasFilter: false,
+                filterTitle: '',
+                details: p.imageId ? `${attachText} · Image` : attachText,
+                isBlock: false,
+                isPin: true,
+                canEdit: true,
+                css: p.key === this.selectedKey
+                    ? (p.key === this.highlightKey ? 'list-row selected follow' : 'list-row selected')
+                    : 'list-row'
+            };
+        });
+        return [...blockRows, ...pinRows];
+    }
     pinView(p) {
         const heightStyle = p.heightMm != null ? `${p.heightMm}mm` : 'auto';
         return {
@@ -299,6 +364,33 @@ export default class DxcCanvas extends LightningElement {
     get fullScreenIcon() {
         return this.fullScreen ? 'utility:contract_alt' : 'utility:expand_alt';
     }
+    get isContentView() {
+        return this.viewMode !== 'list';
+    }
+    get isListView() {
+        return this.viewMode === 'list';
+    }
+    get contentViewVariant() {
+        return this.isContentView ? 'brand' : 'neutral';
+    }
+    get listViewVariant() {
+        return this.isListView ? 'brand' : 'neutral';
+    }
+    handleViewChange(event) {
+        const next = event.currentTarget.dataset.view;
+        if (next !== 'content' && next !== 'list') {
+            return;
+        }
+        this.viewMode = next;
+        try {
+            window.localStorage.setItem(VIEW_STORAGE_KEY, next);
+        } catch (e) {
+            // Ignore storage access errors in restricted browsers.
+        }
+        if (next === 'content' && this.selectedKey) {
+            this.scrollToKey = this.selectedKey;
+        }
+    }
 
     // ----- selecting and changing -----
     handleSelect(event) {
@@ -325,9 +417,19 @@ export default class DxcCanvas extends LightningElement {
     }
     scrollKeyIntoView(key) {
         const middle = this.template.querySelector('.middle');
-        const target = this.template.querySelector(`.block[data-key="${key}"]`)
-            || this.template.querySelector(`.pin[data-key="${key}"]`);
+        const target = this.isListView
+            ? this.template.querySelector(`tr.list-row[data-key="${key}"]`)
+            : (this.template.querySelector(`.block[data-key="${key}"]`)
+                || this.template.querySelector(`.pin[data-key="${key}"]`));
         scrollIfNotVisible(target, middle);
+        if (!this.isListView && target && target.classList && target.classList.contains('block')
+            && middle && middle.getBoundingClientRect && target.getBoundingClientRect) {
+            const headroom = TOOLBAR_HEADROOM_PX * this.zoom;
+            const gap = target.getBoundingClientRect().top - middle.getBoundingClientRect().top;
+            if (gap < headroom) {
+                middle.scrollTop -= headroom - gap;
+            }
+        }
         const left = this.template.querySelector('.left');
         const outlineRow = this.template.querySelector(`.item[data-key="${key}"]`);
         scrollIfNotVisible(outlineRow, left);
@@ -416,6 +518,47 @@ export default class DxcCanvas extends LightningElement {
     }
     stopToolbarBubble(event) {
         event.stopPropagation();
+    }
+    selectFromAction(event) {
+        event.stopPropagation();
+        this.selectedKey = event.currentTarget.dataset.key;
+        this.panel = 'item';
+    }
+    handleListMoveUp(event) {
+        this.selectFromAction(event);
+        return this.handleMoveUp();
+    }
+    handleListMoveDown(event) {
+        this.selectFromAction(event);
+        return this.handleMoveDown();
+    }
+    handleListFilter(event) {
+        this.selectFromAction(event);
+        return this.handleFilterBlock();
+    }
+    handleListDelete(event) {
+        this.selectFromAction(event);
+        return this.handleDeleteBlock();
+    }
+    handleListEdit(event) {
+        this.selectFromAction(event);
+        if (this.selectedBlockIsSection) {
+            return this.handleEditSection();
+        }
+        return undefined;
+    }
+    handleListRemovePin(event) {
+        this.selectFromAction(event);
+        this.handleRemovePin();
+    }
+    handleListDouble(event) {
+        const key = event.currentTarget.dataset.key;
+        if (this.model.blocks.some(b => b.key === key)) {
+            return this.handleBlockDouble(event);
+        }
+        this.selectedKey = key;
+        this.panel = 'item';
+        return undefined;
     }
     handleMoveUp() {
         return this.shift(-1);

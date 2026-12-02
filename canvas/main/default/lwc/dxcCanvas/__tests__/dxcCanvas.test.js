@@ -1080,3 +1080,227 @@ describe('c-dxc-canvas: follow moved section and outline filter indicator (G9b)'
         expect(find(element, 'lightning-button.save-layout')).toBeNull();
     });
 });
+
+describe('c-dxc-canvas: Content / List view switch and toolbar headroom', () => {
+    beforeEach(() => {
+        if (window.localStorage && typeof window.localStorage.clear === 'function') {
+            window.localStorage.clear();
+        }
+        if (!HTMLElement.prototype.scrollIntoView) {
+            HTMLElement.prototype.scrollIntoView = jest.fn();
+        } else {
+            jest.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(() => {});
+        }
+    });
+
+    afterEach(() => {
+        while (document.body.firstChild) {
+            document.body.removeChild(document.body.firstChild);
+        }
+        jest.restoreAllMocks();
+        jest.clearAllMocks();
+    });
+
+    it('renders Content and List switch buttons with Content as default', async () => {
+        const element = await openTemplate(['Intro', 'Prices']);
+        const contentBtn = find(element, '.view-switch lightning-button[data-view="content"]');
+        const listBtn = find(element, '.view-switch lightning-button[data-view="list"]');
+        expect(contentBtn).not.toBeNull();
+        expect(listBtn).not.toBeNull();
+        expect(contentBtn.variant).toBe('brand');
+        expect(listBtn.variant).toBe('neutral');
+        expect(find(element, '.paper')).not.toBeNull();
+        expect(find(element, '.list-table')).toBeNull();
+    });
+
+    it('shows one row per block and pin in List view with type chip, new page, filter icon and title, and details', async () => {
+        getCanvas.mockResolvedValue({
+            template,
+            versions: [],
+            pageSetup: '{}',
+            sections: [
+                { id: 'H', name: 'Header', type: 'Header', sequence: -1, newPage: false, content: header },
+                { id: 'S1', name: 'Intro', type: 'Context', sequence: 0, newPage: false, content: '<p>Intro</p>', hasFilter: true, filterExpression: 'Amount > 100' },
+                { id: 'S2', name: 'Line Items', type: 'Related Objects', sequence: 1, newPage: true, content: '<tr><th>Item</th></tr>', relatedObject: 'OpportunityLineItem' },
+                { id: 'S3', name: 'Terms', type: 'Clause', sequence: 2, newPage: false, content: '<p style="page-break-before: always;">Terms</p>' },
+                { id: 'P1', name: 'Pin', type: 'Context', sequence: 3, newPage: false, content: '<div></div>', layoutDetails: JSON.stringify({ kind: 'pinned', attach: 'first', xMm: 10, yMm: 20, widthMm: 50, text: 'Stamp', imageId: '068000000000001' }) }
+            ]
+        });
+        const element = createElement('c-dxc-canvas', { is: DxcCanvas });
+        document.body.appendChild(element);
+        getTemplates.emit([{ id: 'T1', name: 'Grant', relatedTo: 'Account', versionNumber: 1 }]);
+        await flush();
+        find(element, 'lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+        await flush();
+
+        // Add an unsaved text block so we also verify Text block chip
+        find(element, 'lightning-button.add-text').click();
+        await flush();
+
+        // Switch to List view
+        find(element, '.view-switch lightning-button[data-view="list"]').click();
+        await flush();
+
+        // Paper, strips, header mode note, and zoom controls are hidden
+        expect(find(element, '.paper')).toBeNull();
+        expect(find(element, '.header-strip')).toBeNull();
+        expect(find(element, '.footer-strip')).toBeNull();
+        expect(find(element, '.header-mode-note')).toBeNull();
+        expect(find(element, 'lightning-button-icon[alternative-text="Zoom out"]')).toBeNull();
+
+        const rows = findAll(element, 'table.list-table tbody tr.list-row');
+        expect(rows).toHaveLength(5);
+
+        // Row 1: Intro (Context, filter)
+        expect(rows[0].querySelector('.col-pos').textContent).toBe('1');
+        expect(rows[0].querySelector('.col-name').textContent).toContain('Intro');
+        expect(rows[0].querySelector('.col-type .type').textContent).toBe('Context');
+        expect(rows[0].querySelector('.col-newpage lightning-icon')).toBeNull();
+        const filterIcon = rows[0].querySelector('.col-filter lightning-icon');
+        expect(filterIcon).not.toBeNull();
+        expect(filterIcon.title).toBe('Amount > 100');
+        expect(rows[0].querySelector('.col-details').textContent).toBe('');
+
+        // Row 2: Line Items (Related Objects, new page, relatedObject detail)
+        expect(rows[1].querySelector('.col-pos').textContent).toBe('2');
+        expect(rows[1].querySelector('.col-type .type').textContent).toBe('Related Objects');
+        expect(rows[1].querySelector('.col-newpage lightning-icon')).not.toBeNull();
+        expect(rows[1].querySelector('.col-details').textContent).toBe('OpportunityLineItem');
+
+        // Row 3: Terms (Clause, page-break-before in HTML -> new page)
+        expect(rows[2].querySelector('.col-pos').textContent).toBe('3');
+        expect(rows[2].querySelector('.col-type .type').textContent).toBe('Clause');
+        expect(rows[2].querySelector('.col-newpage lightning-icon')).not.toBeNull();
+
+        // Row 4: New text (Text block)
+        expect(rows[3].querySelector('.col-pos').textContent).toBe('4');
+        expect(rows[3].querySelector('.col-type .type').textContent).toBe('Text block');
+
+        // Row 5: Pinned item (no #, type chip, attachment + image details, only Edit/Remove)
+        expect(rows[4].querySelector('.col-pos').textContent).toBe('');
+        expect(rows[4].querySelector('.col-name').textContent).toContain('Stamp');
+        expect(rows[4].querySelector('.col-type .type').textContent).toBe('Pinned item');
+        expect(rows[4].querySelector('.col-details').textContent).toContain('First page');
+        expect(rows[4].querySelector('.col-details').textContent).toContain('Image');
+        expect(rows[4].querySelector('.list-up')).toBeNull();
+        expect(rows[4].querySelector('.list-down')).toBeNull();
+        expect(rows[4].querySelector('.list-edit')).not.toBeNull();
+        expect(rows[4].querySelector('.list-remove-pin')).not.toBeNull();
+    });
+
+    it('selects row on click, shows details in right panel, opens editor on dblclick, and keeps selection when switching back to Content', async () => {
+        const element = await openTemplate(['Intro', 'Prices']);
+        find(element, '.view-switch lightning-button[data-view="list"]').click();
+        await flush();
+
+        const rows = findAll(element, 'table.list-table tbody tr.list-row');
+        rows[1].click();
+        await flush();
+
+        expect(rows[1].classList.contains('selected')).toBe(true);
+        expect(find(element, '.right .heading').textContent).toContain('Prices');
+
+        // Double click opens section editor
+        rows[1].dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+        await flush();
+        expect(DxcSectionEditor.open).toHaveBeenCalledTimes(1);
+        expect(DxcSectionEditor.open.mock.calls[0][0].section.id).toBe('S2');
+
+        // Switch back to Content -> keeps selection and scrolls to selected block
+        HTMLElement.prototype.scrollIntoView.mockClear();
+        find(element, '.view-switch lightning-button[data-view="content"]').click();
+        await flush();
+
+        expect(find(element, '.block.selected').textContent).toContain('Prices');
+        expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalled();
+    });
+
+    it('runs existing handlers from List row actions and disables at ends and when locked', async () => {
+        saveSequences.mockResolvedValue('ok');
+        deletetemplate.mockResolvedValue('success');
+        LightningConfirm.open.mockResolvedValue(true);
+
+        const element = await openTemplate(['Intro', 'Prices']);
+        find(element, '.view-switch lightning-button[data-view="list"]').click();
+        await flush();
+
+        let rows = findAll(element, 'table.list-table tbody tr.list-row');
+        // Disabled at the ends
+        expect(rows[0].querySelector('.list-up').disabled).toBe(true);
+        expect(rows[0].querySelector('.list-down').disabled).toBe(false);
+        expect(rows[1].querySelector('.list-up').disabled).toBe(false);
+        expect(rows[1].querySelector('.list-down').disabled).toBe(true);
+
+        // Move down on first row -> saves sequences immediately
+        rows[0].querySelector('.list-down').click();
+        await flush();
+        expect(saveSequences).toHaveBeenCalledWith({
+            allSectionRecords: [
+                { Id: 'S2', DxCPQ__Sequence__c: 0 },
+                { Id: 'S1', DxCPQ__Sequence__c: 1 }
+            ]
+        });
+
+        // Filter opens modal
+        rows = findAll(element, 'table.list-table tbody tr.list-row');
+        rows[0].querySelector('.list-filter-btn').click();
+        await flush();
+        expect(DxcSectionFilter.open).toHaveBeenCalledTimes(1);
+
+        // Edit opens section editor
+        rows[0].querySelector('.list-edit').click();
+        await flush();
+        expect(DxcSectionEditor.open).toHaveBeenCalledTimes(1);
+
+        // Delete asks to confirm and deletes
+        getCanvas.mockResolvedValue(canvas(['Intro']));
+        rows[0].querySelector('.list-delete').click();
+        await flush();
+        expect(LightningConfirm.open).toHaveBeenCalledTimes(1);
+        expect(deletetemplate).toHaveBeenCalledWith({ secidtobedeleted: 'S2', doctemplateid: 'T1' });
+
+        // Locked template disables move and delete
+        getCanvas.mockResolvedValue({ ...canvas(['Intro', 'Prices']), template: { ...template, active: true } });
+        find(element, 'lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+        await flush();
+        rows = findAll(element, 'table.list-table tbody tr.list-row');
+        expect(rows[0].querySelector('.list-down').disabled).toBe(true);
+        expect(rows[0].querySelector('.list-delete').disabled).toBe(true);
+    });
+
+    it('remembers view choice in localStorage and does not break when localStorage throws', async () => {
+        const element = await openTemplate(['Intro', 'Prices']);
+        find(element, '.view-switch lightning-button[data-view="list"]').click();
+        await flush();
+        expect(window.localStorage.getItem('dxcCanvas.view')).toBe('list');
+
+        // Re-create component -> restores List view from localStorage
+        const second = await openTemplate(['Intro', 'Prices']);
+        expect(find(second, '.list-table')).not.toBeNull();
+
+        // Throwing localStorage getter does not break mounting or switching
+        jest.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
+            throw new Error('Storage blocked');
+        });
+        const third = await openTemplate(['Intro', 'Prices']);
+        expect(find(third, '.paper')).not.toBeNull();
+        find(third, '.view-switch lightning-button[data-view="list"]').click();
+        await flush();
+        expect(find(third, '.list-table')).not.toBeNull();
+    });
+
+    it('adds 32px * zoom headroom above a selected block when scrolled into view from the outline', async () => {
+        const element = await openTemplate(['Intro', 'Prices']);
+        const middle = find(element, '.middle');
+        const block = findAll(element, '.block')[1];
+        middle.scrollTop = 200;
+        middle.getBoundingClientRect = () => ({ top: 100, bottom: 700, width: 800, height: 600 });
+        block.getBoundingClientRect = () => ({ top: 105, bottom: 205, width: 700, height: 100 });
+
+        findAll(element, '.item')[1].click();
+        await flush();
+
+        // Default zoom when middleWidth is 0 is 1; gap is 5px, headroom is 32px -> scrollTop decreases by 27
+        expect(middle.scrollTop).toBe(173);
+    });
+});

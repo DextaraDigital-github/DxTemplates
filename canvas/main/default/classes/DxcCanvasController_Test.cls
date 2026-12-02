@@ -535,4 +535,29 @@ private class DxcCanvasController_Test {
         System.assertEquals(false, byId.get(second.Id).hasFilter);
         System.assertEquals(null, byId.get(second.Id).filterExpression);
     }
+
+    @IsTest
+    static void getCanvasReportsRelatedObjectForRelatedLists() {
+        Document_Template__c t = template();
+        Document_Template_Section__c oppProducts = new Document_Template_Section__c(
+            Name = 'Products', Document_Template__c = t.Id, Type__c = 'Related Objects', Sequence__c = 2,
+            Section_Content__c = '{"mainChildObject":"OpportunityLineItem"}', Header_Content__c = '<table><tr><th>Name</th></tr></table>'
+        );
+        Document_Template_Section__c contacts = new Document_Template_Section__c(
+            Name = 'Contacts', Document_Template__c = t.Id, Type__c = 'Related Objects', Sequence__c = 3,
+            Section_Content__c = '{"childObject":"Contact"}', Header_Content__c = '<table><tr><th>Email</th></tr></table>'
+        );
+        insert new List<Document_Template_Section__c>{ oppProducts, contacts };
+
+        DxcCanvasController.CanvasData data = DxcCanvasController.getCanvas(t.Id);
+
+        Map<Id, DxcCanvasController.SectionInfo> byId = new Map<Id, DxcCanvasController.SectionInfo>();
+        for (DxcCanvasController.SectionInfo s : data.sections) {
+            byId.put(s.id, s);
+        }
+        System.assertEquals('OpportunityLineItem', byId.get(oppProducts.Id).relatedObject);
+        System.assertEquals('Contact', byId.get(contacts.Id).relatedObject);
+        Document_Template_Section__c first = [SELECT Id FROM Document_Template_Section__c WHERE Document_Template__c = :t.Id AND Name = 'First' LIMIT 1];
+        System.assertEquals(null, byId.get(first.Id).relatedObject);
+    }
 }

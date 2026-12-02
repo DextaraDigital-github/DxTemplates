@@ -169,6 +169,7 @@ export function buildModel(sections, setupJson) {
                 newPage: !!s.newPage,
                 hasFilter: !!s.hasFilter,
                 filterExpression: s.filterExpression || '',
+                relatedObject: s.relatedObject || null,
                 text: item ? item.text || '' : null,
                 html: item ? '' : s.type === 'Related Objects' ? relatedListHtml(s) : s.content || ''
             };

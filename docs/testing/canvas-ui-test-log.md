@@ -102,3 +102,13 @@ Real PDF read from the saved file (images and header band per page), template "Z
 | B4 | The outline row of a filtered section shows the `visibility_rule_assigned` icon (as the old builder); other rows show nothing | Pass |
 | B5 | The stray "Save layout" button after an immediate order save or delete | Pass after the fix (no button after Move down and Move up) |
 | B6 | Toolbar partly above the viewport when a section is selected from the outline and its top touches the top edge | Open, small (scroll with headroom): goes into the next task |
+
+## Round 11 (2026-12-02): List view (G10)
+| ID | What | Result |
+|---|---|---|
+| LV1 | Content / List switch in the top bar; List shows one row per section, text block and pin in canvas order with number, name, type chip, new page, filter icon, details (Related Objects: "Contact"; pins: "First page", "First page · Image") and the action icons | Pass |
+| LV2 | Move up disabled on the first row, Move down disabled on the last block row; pins show only Edit and Remove | Pass |
+| LV3 | Move down on a row saves at once, row stays selected and visible, outline and right panel follow; Move up restores | Pass |
+| LV4 | Back to Content: the same section is selected and the page scrolls to it; order unchanged | Pass |
+| LV5 | Top bar: with the switch the buttons "Fit width", "Full screen" and "Preview PDF" wrap onto two lines at 1272 px width in Content view | Open, small: goes into the next task |
+| LV6 | Not tried in the browser: double click on a row (opens the editor), Delete and Filter from a row, Edit | Jest only |

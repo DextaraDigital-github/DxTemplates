@@ -89,3 +89,15 @@ dt { font-weight: 700; margin-top: 6px; }
 .strip { width: 794px; margin: 4px auto; padding: 4px 8px; box-sizing: border-box; border: 1px dashed #9aa6b8; border-radius: 3px; background: #f7f9fc; color: #3e5c8a; font-size: 12px; cursor: pointer; }
 .strip:hover { background: #e8f0fb; }
 .strip-note { width: 794px; margin: -2px auto 4px; padding: 0 8px; box-sizing: border-box; font-size: 11px; color: #5c6b7f; }
+
+/* ----- list view table ----- */
+.list-view { background: #fff; border: 1px solid #d8dde6; border-radius: 4px; min-height: 100%; }
+.list-row { cursor: pointer; }
+.list-row:hover { background: #f7f9fc; }
+.list-row.selected { background: #eef6ff; }
+.list-row.selected.follow { background: #fff4e0; }
+.col-pos { width: 2.5rem; text-align: center; color: #706e6b; }
+.col-type { width: 8rem; }
+.col-newpage, .col-filter { width: 5rem; text-align: center; }
+.col-actions { width: 11rem; }
+.list-actions { display: flex; align-items: center; gap: 2px; }

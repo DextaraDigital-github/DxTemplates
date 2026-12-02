@@ -34,6 +34,7 @@ public with sharing class DxcCanvasController {
         @AuraEnabled public String layoutDetails;   // JSON of a canvas item (text block or pinned item) saved on the section, else null
         @AuraEnabled public Boolean hasFilter;
         @AuraEnabled public String filterExpression;
+        @AuraEnabled public String relatedObject;
     }
     public class CanvasData {
         @AuraEnabled public TemplateInfo template;
@@ -91,6 +92,7 @@ public with sharing class DxcCanvasController {
             // a related list's content is its settings; the page shows its saved column headings
             if (s.Type__c == 'Related Objects') {
                 item.content = withoutTableTags(s.Header_Content__c);
+                item.relatedObject = relatedObjectName(s.Section_Content__c);
             } else if (s.Type__c == 'Header' || s.Type__c == 'Footer') {
                 item.content = fitBandSectionContent(s.Section_Content__c, s.Type__c, properties);
             } else {
@@ -241,6 +243,23 @@ public with sharing class DxcCanvasController {
 
     private static String withoutTableTags(String html) {
         return html == null ? '' : html.replace('<table>', '').replace('</table>', '');
+    }
+
+    // Extracts the child object API name from a Related Objects section's JSON settings.
+    private static String relatedObjectName(String sectionContent) {
+        if (String.isBlank(sectionContent)) {
+            return null;
+        }
+        try {
+            Map<String, Object> parsed = (Map<String, Object>) JSON.deserializeUntyped(sectionContent);
+            if (parsed == null) {
+                return null;
+            }
+            Object name = parsed.containsKey('mainChildObject') ? parsed.get('mainChildObject') : parsed.get('childObject');
+            return name == null ? null : String.valueOf(name);
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     // A related list as generation builds it (documentAutomationController): saved headings, the record's rows, and the New Page table class.

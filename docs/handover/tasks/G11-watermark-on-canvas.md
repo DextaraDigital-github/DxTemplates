@@ -18,3 +18,6 @@ Apex (`DxcCanvasController_Test`): no watermark, text-only entry, image entry pr
 
 ## How we work
 You cannot run commands: write code and tests (tests first), do not deploy. I (Claude) deploy, run Apex and Jest and lint, check in the browser and compare with the real PDF (position and size). Do not commit; leave changes in the working tree and write `docs/handover/tasks/G11-report.md`, then stop.
+
+## Small fix in the same task: top bar wrapping (found in the browser)
+Since the Content / List switch was added (G10), at a window width of about 1270 px the right part of the top bar wraps in Content view: "Fit width", "Full screen" and "Preview PDF" break onto two lines each and the bar becomes taller. Make the top bar (`.bar` in `dxcCanvas.css`/`dxcCanvas.html`) stay on **one row** at 1100 px and wider: let the template picker shrink first (it can be narrower, `min-width` about 14rem), keep the note "Proof of concept: changes are not saved to the template" but let it truncate with an ellipsis (or hide it below 1400 px), and give the buttons `white-space: nowrap`. Below 1100 px wrapping to a second row is fine. No behaviour change; add a CSS-level test only if it is cheap (otherwise none).
