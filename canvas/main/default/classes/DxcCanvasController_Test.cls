@@ -26,6 +26,9 @@ private class DxcCanvasController_Test {
         System.assertEquals(1, data.template.versionNumber);
         System.assertEquals(t.Id, data.template.parentTemplateId, 'the section editors need the family of the template');
         System.assertEquals(false, data.template.previouslyActive);
+        System.assertEquals(null, data.template.classId);
+        System.assertEquals(null, data.template.flowId);
+        System.assertEquals(null, data.template.pageProperties, 'a template never opened in the designer has none saved');
         System.assertEquals(4, data.sections.size());
         System.assertEquals('Header', data.sections[0].type, 'in sequence order');
         System.assertEquals(1, data.versions.size());

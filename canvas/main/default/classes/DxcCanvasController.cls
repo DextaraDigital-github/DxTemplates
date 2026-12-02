@@ -18,6 +18,9 @@ public with sharing class DxcCanvasController {
         @AuraEnabled public Boolean hasWatermark;
         @AuraEnabled public String parentTemplateId;   // the family of the template (all its versions); the section editors save with it
         @AuraEnabled public Boolean previouslyActive;  // once active, a template stays locked for editing
+        @AuraEnabled public String classId;            // the Apex class (id) or the Flow (durable id) that supplies values at generation, if any
+        @AuraEnabled public String flowId;
+        @AuraEnabled public String pageProperties;     // the saved page properties as they are (a clone gets a copy)
     }
     public class SectionInfo {
         @AuraEnabled public String id;
@@ -52,6 +55,9 @@ public with sharing class DxcCanvasController {
         data.template = info(t);
         data.template.parentTemplateId = t.Parent_Template__c;
         data.template.previouslyActive = t.Previously_Active__c == true;
+        data.template.classId = String.isBlank(t.ClassId__c) ? null : t.ClassId__c;
+        data.template.flowId = String.isBlank(t.FlowId__c) ? null : t.FlowId__c;
+        data.template.pageProperties = String.isBlank(t.PDF_Page_Properties__c) ? null : t.PDF_Page_Properties__c;
         data.template.description = t.Description__c;
         data.template.hasWatermark = String.isNotBlank(t.Watermark_Data__c) && t.Watermark_Data__c != '{}';
         if (String.isNotBlank(t.ClassId__c)) {

@@ -1,0 +1,32 @@
+<template>
+    <lightning-modal-header label="Template properties"></lightning-modal-header>
+    <lightning-modal-body>
+        <template lwc:if={locked}>
+            <div class="slds-notify slds-notify_alert slds-alert_warning" role="alert">This template was active, so it cannot be changed. Make a new version with Clone.</div>
+        </template>
+        <template lwc:if={error}>
+            <div class="slds-notify slds-notify_alert slds-alert_error" role="alert">{error}</div>
+        </template>
+        <lightning-record-edit-form record-id={templateInfo.id} object-api-name="DxCPQ__Document_Template__c" onsuccess={handleSuccess} onerror={handleError}>
+            <lightning-input-field field-name="Name" disabled={locked}></lightning-input-field>
+            <lightning-input-field field-name="DxCPQ__Related_To_Type__c" disabled></lightning-input-field>
+            <lightning-input-field field-name="DxCPQ__Description__c" disabled={locked}></lightning-input-field>
+
+            <lightning-radio-group class="slds-m-top_small" name="process" label="Values for the document come from" options={processOptions} value={processType}
+                type="button" disabled={locked} onchange={handleProcessType}></lightning-radio-group>
+            <template lwc:if={isClass}>
+                <lightning-combobox class="class" label="Apex class (implements DXHandlerInterface)" options={classOptions} value={classId} disabled={locked}
+                    onchange={handleClass}></lightning-combobox>
+            </template>
+            <template lwc:if={isFlow}>
+                <lightning-combobox class="flow" label="Autolaunched Flow" options={flowOptions} value={flowId} disabled={locked} onchange={handleFlow}></lightning-combobox>
+            </template>
+            <template lwc:if={editable}>
+                <lightning-button class="save slds-m-top_medium" type="submit" variant="brand" label="Save" disabled={busy}></lightning-button>
+            </template>
+        </lightning-record-edit-form>
+    </lightning-modal-body>
+    <lightning-modal-footer>
+        <lightning-button class="close" label="Close" onclick={handleClose}></lightning-button>
+    </lightning-modal-footer>
+</template>

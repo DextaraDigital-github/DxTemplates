@@ -22,9 +22,9 @@ filters, headers, footers, conditions) comes along with its tests, and generatio
 | # | Milestone | Status |
 |---|---|---|
 | M0 | Page view true to the PDF, pinned items, text blocks, real PDF in a popup (read only) | done, pushed c9147b7 |
-| M1 | Section editing in the canvas: edit Context / Clause / Table / Related Objects (properties, filters, rules come with the editors); add and delete sections; saved order | in progress |
-| M2 | Header, footer and page settings (first page header, columns, page numbers, margins) | todo |
-| M3 | Template properties (name, description, class or Flow), versions, clone, activate, delete | todo |
+| M1 | Section editing in the canvas: edit Context / Clause / Table / Related Objects (properties, filters, rules come with the editors); add and delete sections; saved order | done, verified in Edge |
+| M2 | Header, footer and page settings (first page header, columns, page numbers, margins) | header and footer editors done (reused); page settings dialog todo |
+| M3 | Template properties (name, description, class or Flow), versions, clone, activate, delete | done, verified in Edge (class or Flow save only by Jest) |
 | M4 | Watermark (text and image), translations | todo |
 | M5 | Template list: new template, search, import / export | todo |
 | M6 | Data model for canvas items (pinned items, new text blocks, page arrangement), save, load | todo |

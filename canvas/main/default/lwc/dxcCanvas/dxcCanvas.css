@@ -18,6 +18,7 @@
 .tabs { display: flex; gap: 4px; }
 .xy { display: flex; gap: 6px; }
 dt { font-weight: 700; margin-top: 6px; }
+.actions { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 10px; }
 
 /* ----- the page: A4 at true size in CSS pixels, so that lines break where the PDF breaks them. It is zoomed to fit by the component. ----- */
 .paper { width: 794px; min-height: 1123px; margin: 8px auto; background: #fff; box-shadow: 0 0 6px rgba(0, 0, 0, 0.25); display: flex; flex-direction: column;

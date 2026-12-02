@@ -6,6 +6,10 @@ import getTemplates from '@salesforce/apex/DxcCanvasController.getTemplates';
 import getCanvas from '@salesforce/apex/DxcCanvasController.getCanvas';
 import saveSequences from '@salesforce/apex/SaveDocumentTemplatesection.saveDocumentTemplateSectionSequences';
 import DxcSectionEditor from 'c/dxcSectionEditor';
+import DxcTemplateProperties from 'c/dxcTemplateProperties';
+import DxcTemplateClone from 'c/dxcTemplateClone';
+import activateTemplate from '@salesforce/apex/SaveDocumentTemplate.activateTemplate';
+import deleteTemplate from '@salesforce/apex/SaveDocumentTemplate.deleteTemplate';
 
 jest.mock('@salesforce/apex/DxcCanvasController.getTemplates', () => {
     const { createApexTestWireAdapter } = require('@salesforce/sfdx-lwc-jest');
@@ -15,6 +19,10 @@ jest.mock('@salesforce/apex/DxcCanvasController.getCanvas', () => ({ default: je
 jest.mock('@salesforce/apex/SaveDocumentTemplatesection.saveDocumentTemplateSectionSequences', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('c/dxcCanvasPreview', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
 jest.mock('c/dxcSectionEditor', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
+jest.mock('c/dxcTemplateProperties', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
+jest.mock('c/dxcTemplateClone', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
+jest.mock('@salesforce/apex/SaveDocumentTemplate.activateTemplate', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/SaveDocumentTemplate.deleteTemplate', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 
 const flush = () => Promise.resolve().then(() => Promise.resolve()).then(() => Promise.resolve());
 const header = JSON.stringify({ sectionsCount: '1', sectionsContent: [{ value: '<p>HDR</p>', indexvar: 0 }] });
@@ -42,6 +50,107 @@ async function openTemplate(names = ['Intro', 'Prices']) {
 const find = (element, selector) => element.shadowRoot.querySelector(selector);
 const findAll = (element, selector) => [...element.shadowRoot.querySelectorAll(selector)];
 const opened = () => DxcSectionEditor.open.mock.calls[0][0];
+
+describe('c-dxc-canvas: the template itself (properties, activate, clone, delete, versions)', () => {
+    afterEach(() => {
+        while (document.body.firstChild) {
+            document.body.removeChild(document.body.firstChild);
+        }
+        jest.clearAllMocks();
+    });
+    const templateTab = async element => {
+        find(element, 'lightning-button.tab-template').click();
+        await flush();
+    };
+
+    it('opens the properties of the template, and reads it again after a change', async () => {
+        const element = await openTemplate();
+        await templateTab(element);
+        find(element, 'lightning-button.properties').click();
+        expect(DxcTemplateProperties.open).toHaveBeenCalledTimes(1);
+        const options = DxcTemplateProperties.open.mock.calls[0][0];
+        expect(options.templateInfo).toEqual(template);
+        options.whenChanged();
+        await flush();
+        expect(getCanvas).toHaveBeenCalledTimes(2);
+    });
+
+    it('activates an inactive template and then reads it again', async () => {
+        activateTemplate.mockResolvedValue({ DxCPQ__Previously_Active__c: true });
+        const element = await openTemplate();
+        await templateTab(element);
+        expect(find(element, 'lightning-button.activate').label).toBe('Activate');
+        find(element, 'lightning-button.activate').click();
+        await flush();
+        expect(activateTemplate).toHaveBeenCalledWith({ templateId: 'T1', parentId: 'T1', isActive: true });
+        expect(getCanvas).toHaveBeenCalledTimes(2);
+    });
+
+    it('offers to deactivate an active template', async () => {
+        getCanvas.mockResolvedValue({ ...canvas(['Intro']), template: { ...template, active: true } });
+        const element = createElement('c-dxc-canvas', { is: DxcCanvas });
+        document.body.appendChild(element);
+        getTemplates.emit([{ id: 'T1', name: 'Grant', relatedTo: 'Account', versionNumber: 1 }]);
+        await flush();
+        element.shadowRoot.querySelector('lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+        await flush();
+        await templateTab(element);
+        expect(find(element, 'lightning-button.activate').label).toBe('Deactivate');
+    });
+
+    it('opens Save As, and shows the template that was made', async () => {
+        const element = await openTemplate();
+        await templateTab(element);
+        find(element, 'lightning-button.clone').click();
+        const options = DxcTemplateClone.open.mock.calls[0][0];
+        expect(options.templateInfo).toEqual(template);
+        getCanvas.mockResolvedValue({ ...canvas(['Copy']), template: { ...template, id: 'T2', name: 'Grant v2' } });
+        options.whenCreated({ id: 'T2', name: 'Grant v2' });
+        await flush();
+        expect(getCanvas).toHaveBeenLastCalledWith({ templateId: 'T2' });
+        expect(find(element, 'lightning-combobox.pick').value).toBe('T2');
+    });
+
+    it('deletes only after a second click, and leaves an empty canvas', async () => {
+        deleteTemplate.mockResolvedValue(undefined);
+        const element = await openTemplate();
+        await templateTab(element);
+        find(element, 'lightning-button.delete').click();
+        await flush();
+        expect(deleteTemplate).not.toHaveBeenCalled();
+        find(element, 'lightning-button.confirm-delete').click();
+        await flush();
+        expect(deleteTemplate).toHaveBeenCalledWith({ templateId: 'T1' });
+        expect(find(element, '.designer')).toBeNull();
+    });
+
+    it('keeps the template when the delete is cancelled', async () => {
+        const element = await openTemplate();
+        await templateTab(element);
+        find(element, 'lightning-button.delete').click();
+        await flush();
+        find(element, 'lightning-button.cancel-delete').click();
+        await flush();
+        expect(deleteTemplate).not.toHaveBeenCalled();
+        expect(find(element, 'lightning-button.confirm-delete')).toBeNull();
+    });
+
+    it('shows another version when it is chosen', async () => {
+        const withVersions = { ...canvas(['Intro']), versions: [{ id: 'T1', versionNumber: 2, active: false }, { id: 'T0', versionNumber: 1, active: true }] };
+        getCanvas.mockResolvedValue(withVersions);
+        const element = createElement('c-dxc-canvas', { is: DxcCanvas });
+        document.body.appendChild(element);
+        getTemplates.emit([{ id: 'T1', name: 'Grant', relatedTo: 'Account', versionNumber: 2 }]);
+        await flush();
+        element.shadowRoot.querySelector('lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+        await flush();
+        await templateTab(element);
+        getCanvas.mockResolvedValue({ ...canvas(['Old']), template: { ...template, id: 'T0' } });
+        [...element.shadowRoot.querySelectorAll('lightning-button.version')].find(b => b.dataset.id === 'T0').click();
+        await flush();
+        expect(getCanvas).toHaveBeenLastCalledWith({ templateId: 'T0' });
+    });
+});
 
 describe('c-dxc-canvas: editing sections', () => {
     afterEach(() => {

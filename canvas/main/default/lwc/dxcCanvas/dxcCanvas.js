@@ -6,6 +6,10 @@ import getTemplates from '@salesforce/apex/DxcCanvasController.getTemplates';
 import getCanvas from '@salesforce/apex/DxcCanvasController.getCanvas';
 import DxcCanvasPreview from 'c/dxcCanvasPreview';
 import DxcSectionEditor from 'c/dxcSectionEditor';
+import DxcTemplateProperties from 'c/dxcTemplateProperties';
+import DxcTemplateClone from 'c/dxcTemplateClone';
+import activateTemplate from '@salesforce/apex/SaveDocumentTemplate.activateTemplate';
+import deleteTemplate from '@salesforce/apex/SaveDocumentTemplate.deleteTemplate';
 import saveSequences from '@salesforce/apex/SaveDocumentTemplatesection.saveDocumentTemplateSectionSequences';
 import {
     buildModel, refreshSections, sectionOrderChanged, sectionSequences, moveBlock, addTextBlock, removeBlock, updateBlock, addPinned, updatePinned, removePinned, previewPayload,
@@ -27,6 +31,7 @@ export default class DxcCanvas extends LightningElement {
     error;
     busy = false;
     panel = 'item';
+    confirmingDelete = false;
     zoomMode = 'fit';
     middleWidth = 0;
     height;
@@ -58,15 +63,21 @@ export default class DxcCanvas extends LightningElement {
         return this.templates.map(t => ({ value: t.id, label: `${t.name} (v${t.versionNumber || 1}) · ${t.relatedTo}` }));
     }
 
-    async handleTemplate(event) {
-        this.templateId = event.detail.value;
+    handleTemplate(event) {
+        return this.loadTemplate(event.detail.value);
+    }
+
+    async loadTemplate(templateId) {
+        this.templateId = templateId;
         this.busy = true;
         this.error = undefined;
         this.selectedKey = undefined;
         this.recordId = undefined;
+        this.confirmingDelete = false;
         try {
-            this.data = await getCanvas({ templateId: this.templateId });
+            this.data = await getCanvas({ templateId });
             this.model = buildModel(this.data.sections, this.data.pageSetup);
+            this.listTemplate(this.data.template);
         } catch (e) {
             this.error = reason(e);
             this.data = undefined;
@@ -74,6 +85,14 @@ export default class DxcCanvas extends LightningElement {
         } finally {
             this.busy = false;
         }
+    }
+
+    // The list of templates in the combobox follows what is changed here (it is read once, as it is cached).
+    listTemplate(info) {
+        const entry = { id: info.id, name: info.name, relatedTo: info.relatedTo, versionNumber: info.versionNumber, active: info.active };
+        const known = this.templates.some(t => t.id === info.id);
+        const list = known ? this.templates.map(t => (t.id === info.id ? entry : t)) : [...this.templates, entry];
+        this.templates = list.sort((a, b) => a.name.localeCompare(b.name) || (a.versionNumber || 0) - (b.versionNumber || 0));
     }
 
     // ----- what the page shows -----
@@ -361,6 +380,7 @@ export default class DxcCanvas extends LightningElement {
             const data = await getCanvas({ templateId: this.templateId });
             this.data = data;
             this.model = refreshSections(this.model, data.sections, data.pageSetup);
+            this.listTemplate(data.template);
         } catch (e) {
             this.error = reason(e);
         }
@@ -436,6 +456,55 @@ export default class DxcCanvas extends LightningElement {
     }
     get versions() {
         return this.data.versions.map(v => ({ ...v, label: `Version ${v.versionNumber}${v.active ? ' (active)' : ''}${v.id === this.templateId ? ' · shown' : ''}` }));
+    }
+    handleVersion(event) {
+        return this.loadTemplate(event.currentTarget.dataset.id);
+    }
+
+    // ----- the template: properties, activate, clone (Save As), delete; they work with the designer's own Apex and components -----
+    handleProperties() {
+        return DxcTemplateProperties.open({ size: 'medium', templateInfo: this.data.template, whenChanged: () => this.reload() });
+    }
+    handleClone() {
+        return DxcTemplateClone.open({ size: 'medium', templateInfo: this.data.template, whenCreated: made => this.loadTemplate(made.id) });
+    }
+    get activateLabel() {
+        return this.data.template.active ? 'Deactivate' : 'Activate';
+    }
+    async handleActivate() {
+        this.busy = true;
+        this.error = undefined;
+        try {
+            await activateTemplate({ templateId: this.templateId, parentId: this.data.template.parentTemplateId, isActive: !this.data.template.active });
+            await this.reload();
+        } catch (e) {
+            this.error = reason(e);
+        } finally {
+            this.busy = false;
+        }
+    }
+    handleDelete() {
+        this.confirmingDelete = true;
+    }
+    handleCancelDelete() {
+        this.confirmingDelete = false;
+    }
+    async handleConfirmDelete() {
+        this.busy = true;
+        this.error = undefined;
+        try {
+            await deleteTemplate({ templateId: this.templateId });
+            this.templates = this.templates.filter(t => t.id !== this.templateId);
+            this.templateId = undefined;
+            this.data = undefined;
+            this.model = undefined;
+            this.selectedKey = undefined;
+            this.confirmingDelete = false;
+        } catch (e) {
+            this.error = reason(e);
+        } finally {
+            this.busy = false;
+        }
     }
 
     // ----- the real PDF, in a popup so that the builder keeps the whole screen -----

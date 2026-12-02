@@ -1,0 +1,10 @@
+<template>
+    <lightning-modal-header label="Save as a new version or a new template"></lightning-modal-header>
+    <lightning-modal-body>
+        <c-clone-document-cmp record-id={templateInfo.id} object-api-name="DxCPQ__Document_Template__c" parent-template-related-to-type={templateInfo.relatedTo}
+            jsonstr={templateInfo.pageProperties} ondoccreated={handleCreated}></c-clone-document-cmp>
+    </lightning-modal-body>
+    <lightning-modal-footer>
+        <lightning-button class="close" label="Close" onclick={handleClose}></lightning-button>
+    </lightning-modal-footer>
+</template>

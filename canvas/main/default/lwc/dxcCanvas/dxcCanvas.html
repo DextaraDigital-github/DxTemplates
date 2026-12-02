@@ -104,8 +104,8 @@
                 <!-- right: properties and preview -->
                 <div class="right">
                     <div class="tabs">
-                        <lightning-button label="Selected" data-panel="item" variant={itemVariant} onclick={handlePanel}></lightning-button>
-                        <lightning-button label="Template" data-panel="template" variant={templateVariant} onclick={handlePanel}></lightning-button>
+                        <lightning-button class="tab-item" label="Selected" data-panel="item" variant={itemVariant} onclick={handlePanel}></lightning-button>
+                        <lightning-button class="tab-template" label="Template" data-panel="template" variant={templateVariant} onclick={handlePanel}></lightning-button>
                     </div>
 
                     <template lwc:if={showItem}>
@@ -157,10 +157,25 @@
                                 <dt>Watermark</dt><dd>{watermarkText}</dd>
                                 <dt>Versions</dt>
                                 <template for:each={versions} for:item="v">
-                                    <dd key={v.id}>{v.label}</dd>
+                                    <dd key={v.id}>
+                                        <lightning-button class="version" variant="base" data-id={v.id} label={v.label} onclick={handleVersion}></lightning-button>
+                                    </dd>
                                 </template>
                             </dl>
-                            <p class="slds-text-color_weak">Editing these, cloning and activating are still done in the current designer. They come to the canvas in later steps.</p>
+                            <div class="actions">
+                                <lightning-button class="properties" label="Properties" icon-name="utility:edit" onclick={handleProperties}></lightning-button>
+                                <lightning-button class="clone" label="Save as new version or template" icon-name="utility:copy" onclick={handleClone}></lightning-button>
+                                <lightning-button class="activate" label={activateLabel} icon-name="utility:check" onclick={handleActivate}></lightning-button>
+                                <template lwc:if={confirmingDelete}>
+                                    <div class="slds-notify slds-notify_alert slds-alert_warning" role="alert">Delete this template and its sections for good?</div>
+                                    <lightning-button class="confirm-delete" label="Delete for good" variant="destructive" onclick={handleConfirmDelete}></lightning-button>
+                                    <lightning-button class="cancel-delete" label="Cancel" onclick={handleCancelDelete}></lightning-button>
+                                </template>
+                                <template lwc:else>
+                                    <lightning-button class="delete" label="Delete template" icon-name="utility:delete" variant="destructive-text" onclick={handleDelete}></lightning-button>
+                                </template>
+                            </div>
+                            <p class="slds-text-color_weak slds-m-top_small">Watermark, page settings and translations are still done in the current designer; they come to the canvas next.</p>
                         </div>
                     </template>
                 </div>
