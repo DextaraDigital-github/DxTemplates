@@ -70,7 +70,9 @@ export default class DxcSectionEditor extends LightningModal {
             DxCPQ__Related_To_Type__c: t.relatedTo,
             DxCPQ__IsActive__c: !!t.active,
             DxCPQ__Version_Number__c: t.versionNumber,
-            DxCPQ__Previously_Active__c: !!t.previouslyActive,
+            // Not the real value on purpose: the text and table editors re-run their lock in every render when this is true, and that lock refreshes their own
+            // state, so they would render forever and freeze the page. They are locked once by the call in renderedCallback instead.
+            DxCPQ__Previously_Active__c: false,
             DxCPQ__Parent_Template__c: t.parentTemplateId
         };
     }
@@ -93,7 +95,7 @@ export default class DxcSectionEditor extends LightningModal {
                 editor.assignDocTempId(this.templateInfo.id);
             }
         }
-        if (this.templateInfo.active && editor.handleActivateTemplate) {
+        if ((this.templateInfo.active || this.templateInfo.previouslyActive) && editor.handleActivateTemplate) {
             editor.handleActivateTemplate(true, this.relatedTo);
         }
     }

@@ -82,6 +82,15 @@ describe('c-dxc-section-editor', () => {
         expect(callsOf('loadsectionsvaluesforCreation')).toHaveLength(1);
     });
 
+    // The text and table editors re-run their lock in every render when the template record says Previously_Active, and the lock refreshes their own state,
+    // so they render forever and freeze the page (seen in Edge and Chrome). The popup locks them once, by the call, and does not hand them that flag.
+    it('does not give the editors the Previously_Active flag of an active template (it makes them loop), but locks them by the call', async () => {
+        const element = open({ templateInfo: { ...template, active: true, previouslyActive: true }, section: { id: 'S1', type: 'Context', name: 'One', sequence: 1 } });
+        await flush();
+        expect(find(element, 'c-template-content-details').documenttemplaterecord.DxCPQ__Previously_Active__c).toBe(false);
+        expect(callsOf('handleActivateTemplate')).toHaveLength(1);
+    });
+
     it('tells an editor that the template is active, so that it locks', async () => {
         open({ templateInfo: { ...template, active: true }, section: { id: 'S1', type: 'Context', name: 'One', sequence: 1 } });
         await flush();
