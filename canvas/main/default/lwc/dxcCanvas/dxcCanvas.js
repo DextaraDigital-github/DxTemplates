@@ -17,7 +17,7 @@ import saveItem from '@salesforce/apex/DxcCanvasLayoutController.saveItem';
 import deleteItem from '@salesforce/apex/DxcCanvasLayoutController.deleteItem';
 import saveSequences from '@salesforce/apex/SaveDocumentTemplatesection.saveDocumentTemplateSectionSequences';
 import {
-    buildModel, refreshSections, layoutSignature, savePlan, orderedSectionIds, moveBlock, addTextBlock, removeBlock, updateBlock, addPinned, updatePinned, setPinImage, removePinned, previewPayload,
+    PAGE, buildModel, refreshSections, layoutSignature, savePlan, orderedSectionIds, moveBlock, addTextBlock, removeBlock, updateBlock, addPinned, updatePinned, setPinImage, sizeAfterChange, resetPinSize, removePinned, previewPayload,
     startsNewPage, zoomFor, stepZoom, pinStyle, draggedTo
 } from './canvasModel';
 
@@ -27,6 +27,9 @@ const IMAGE_FORMATS = ['.png', '.jpg', '.jpeg', '.gif'];
 const BELOW_SCREEN_PX = 52; // room kept under the screen for the Lightning utility bar
 
 const reason = error => (error && error.body && error.body.message) || (error && error.message) || String(error);
+const fieldValue = (event, field) => (field === 'keepRatio'
+    ? (event.detail && event.detail.checked !== undefined ? event.detail.checked : event.target.checked)
+    : (event.detail && event.detail.value !== undefined ? event.detail.value : event.target.value));
 
 export default class DxcCanvas extends LightningElement {
     templates = [];
@@ -43,6 +46,7 @@ export default class DxcCanvas extends LightningElement {
     middleWidth = 0;
     height;
     fullScreen = false;
+    pinRatios = {}; // pin key -> naturalWidth / naturalHeight, kept out of saved model
     written = new WeakMap(); // element -> the HTML put into it
 
     @wire(getTemplates)
@@ -80,6 +84,7 @@ export default class DxcCanvas extends LightningElement {
         this.error = undefined;
         this.selectedKey = undefined;
         this.recordId = undefined;
+        this.pinRatios = {};
         this.confirmingDelete = false;
         try {
             this.data = await getCanvas({ templateId });
@@ -140,13 +145,14 @@ export default class DxcCanvas extends LightningElement {
         return this.model.pinned.filter(p => p.attach !== 'section').map(p => this.pinView(p));
     }
     pinView(p) {
+        const heightStyle = p.heightMm != null ? `${p.heightMm}mm` : 'auto';
         return {
             ...p,
             label: ATTACH_LABELS[p.attach],
             css: p.key === this.selectedKey ? 'pin selected' : 'pin',
             style: pinStyle(p),
             imageUrl: p.imageId ? `/sfc/servlet.shepherd/version/download/${p.imageId}` : null,
-            imageStyle: `width:${p.widthMm}mm; height:auto;`
+            imageStyle: `width:${p.widthMm}mm; height:${heightStyle};`
         };
     }
 
@@ -279,6 +285,15 @@ export default class DxcCanvas extends LightningElement {
     get selectedPinImageUrl() {
         return this.selectedPin && this.selectedPin.imageId ? `/sfc/servlet.shepherd/version/download/${this.selectedPin.imageId}` : null;
     }
+    get selectedPinHasImage() {
+        return !!(this.selectedPin && this.selectedPin.imageId);
+    }
+    get selectedPinHeightValue() {
+        return this.selectedPin && this.selectedPin.heightMm != null ? this.selectedPin.heightMm : '';
+    }
+    get selectedPinKeepRatio() {
+        return !this.selectedPin || this.selectedPin.keepRatio !== false;
+    }
 
     handleAddText() {
         this.model = addTextBlock(this.model, this.selectedBlock ? this.selectedKey : null);
@@ -311,12 +326,84 @@ export default class DxcCanvas extends LightningElement {
     }
     handlePinChange(event) {
         const field = event.target.dataset.field;
-        const value = event.detail && event.detail.value !== undefined ? event.detail.value : event.target.value;
+        const value = fieldValue(event, field);
+        if (field === 'widthMm' || field === 'heightMm') {
+            const raw = value === null || value === undefined ? '' : String(value).trim();
+            const num = Number(raw);
+            if (!raw || !Number.isFinite(num) || num < 5 || num > 400) {
+                return;
+            }
+            const changes = sizeAfterChange(this.selectedPin, field, num, this.selectedPinHasImage ? this.pinRatios[this.selectedKey] : null);
+            this.model = updatePinned(this.model, this.selectedKey, changes);
+            return;
+        }
+        if (field === 'xMm' || field === 'yMm') {
+            const raw = value === null || value === undefined ? '' : String(value).trim();
+            const num = Number(raw);
+            const max = field === 'xMm' ? Math.max(0, PAGE.widthMm - this.selectedPin.widthMm) : PAGE.heightMm - 5;
+            if (!raw || !Number.isFinite(num) || num < 0 || num > max) {
+                return;
+            }
+            this.model = updatePinned(this.model, this.selectedKey, { [field]: num });
+            return;
+        }
         const changes = { [field]: value };
         if (field === 'attach' && value === 'section' && !this.selectedPin.blockKey && this.model.blocks.length) {
             changes.blockKey = this.model.blocks[0].key;
         }
         this.model = updatePinned(this.model, this.selectedKey, changes);
+    }
+    handlePinBlur(event) {
+        if (!this.selectedPin) {
+            return;
+        }
+        const field = event.target.dataset.field;
+        const value = fieldValue(event, field);
+        const raw = value === null || value === undefined ? '' : String(value).trim();
+        const ratio = this.selectedPinHasImage ? this.pinRatios[this.selectedKey] : null;
+        if (field === 'widthMm') {
+            const num = Number(raw);
+            const next = !raw ? 5 : Number.isFinite(num) ? num : this.selectedPin.widthMm;
+            const changes = sizeAfterChange(this.selectedPin, 'widthMm', next <= 0 ? 5 : next, ratio);
+            this.model = updatePinned(this.model, this.selectedKey, changes);
+            event.target.value = this.selectedPin.widthMm;
+            return;
+        }
+        if (field === 'heightMm') {
+            if (!raw) {
+                this.model = updatePinned(this.model, this.selectedKey, sizeAfterChange(this.selectedPin, 'heightMm', '', ratio));
+                event.target.value = '';
+                return;
+            }
+            const num = Number(raw);
+            if (Number.isFinite(num)) {
+                const clamped = Math.max(5, Math.min(Math.round(num), 400));
+                this.model = updatePinned(this.model, this.selectedKey, sizeAfterChange(this.selectedPin, 'heightMm', clamped, ratio));
+            }
+            event.target.value = this.selectedPinHeightValue;
+            return;
+        }
+        if (field === 'xMm' || field === 'yMm') {
+            const num = Number(raw);
+            const next = !raw ? 0 : Number.isFinite(num) ? num : this.selectedPin[field];
+            this.model = updatePinned(this.model, this.selectedKey, { [field]: next });
+            event.target.value = this.selectedPin[field];
+        }
+    }
+    handlePinImageLoad(event) {
+        const img = event.target;
+        if (!img || !img.naturalWidth || !img.naturalHeight) {
+            return;
+        }
+        const key = img.dataset.key || this.selectedKey;
+        if (key) {
+            this.pinRatios = { ...this.pinRatios, [key]: img.naturalWidth / img.naturalHeight };
+        }
+    }
+    handleResetPinSize() {
+        if (this.selectedKey) {
+            this.model = resetPinSize(this.model, this.selectedKey);
+        }
     }
     handleRemovePin() {
         this.model = removePinned(this.model, this.selectedKey);
@@ -326,11 +413,17 @@ export default class DxcCanvas extends LightningElement {
         const files = event.detail && event.detail.files;
         const imageId = files && files[0] && files[0].contentVersionId;
         if (imageId && this.selectedKey) {
+            const nextRatios = { ...this.pinRatios };
+            delete nextRatios[this.selectedKey];
+            this.pinRatios = nextRatios;
             this.model = setPinImage(this.model, this.selectedKey, imageId);
         }
     }
     handleRemovePinImage() {
         if (this.selectedKey) {
+            const nextRatios = { ...this.pinRatios };
+            delete nextRatios[this.selectedKey];
+            this.pinRatios = nextRatios;
             this.model = setPinImage(this.model, this.selectedKey, null);
         }
     }

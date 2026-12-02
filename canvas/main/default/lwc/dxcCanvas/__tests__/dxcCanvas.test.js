@@ -438,6 +438,206 @@ describe('c-dxc-canvas: editing sections', () => {
         expect(find(element, 'lightning-button.save-layout')).not.toBeNull();
     });
 
+    it('adjusts image width and height with Keep proportions on and off, and saves heightMm and keepRatio', async () => {
+        saveSequences.mockResolvedValue('ok');
+        saveItem.mockResolvedValue('NEWIMGPIN');
+        const element = await openTemplate(['Intro', 'Prices']);
+        find(element, 'lightning-button.add-pin').click();
+        await flush();
+
+        // Text-only pin does not show image size controls
+        expect(find(element, 'lightning-input.pin-height')).toBeNull();
+        expect(find(element, 'lightning-input.pin-keep-ratio')).toBeNull();
+        expect(find(element, 'lightning-button.reset-pin-size')).toBeNull();
+
+        find(element, 'lightning-file-upload.pin-upload').dispatchEvent(
+            new CustomEvent('uploadfinished', { detail: { files: [{ contentVersionId: '068000000000001AAA' }] } })
+        );
+        await flush();
+
+        const thumb = find(element, 'img.pin-thumb');
+        Object.defineProperty(thumb, 'naturalWidth', { value: 200, configurable: true });
+        Object.defineProperty(thumb, 'naturalHeight', { value: 100, configurable: true });
+        thumb.dispatchEvent(new CustomEvent('load'));
+        await flush();
+
+        expect(find(element, 'lightning-input.pin-keep-ratio').checked).toBe(true);
+
+        // Keep proportions ON: changing width updates height from natural ratio (2:1)
+        find(element, 'lightning-input[data-field="widthMm"]').dispatchEvent(new CustomEvent('change', { detail: { value: '80' } }));
+        await flush();
+        expect(find(element, 'lightning-input.pin-height').value).toBe(40);
+        expect(find(element, '.pin img.pin-img').getAttribute('style')).toBe('width:80mm; height:40mm;');
+
+        // Keep proportions ON: changing height updates width
+        find(element, 'lightning-input.pin-height').dispatchEvent(new CustomEvent('change', { detail: { value: '30' } }));
+        await flush();
+        expect(find(element, 'lightning-input[data-field="widthMm"]').value).toBe(60);
+        expect(find(element, '.pin img.pin-img').getAttribute('style')).toBe('width:60mm; height:30mm;');
+
+        // Keep proportions OFF: width and height are independent
+        find(element, 'lightning-input.pin-keep-ratio').dispatchEvent(new CustomEvent('change', { detail: { checked: false } }));
+        await flush();
+        find(element, 'lightning-input.pin-height').dispatchEvent(new CustomEvent('change', { detail: { value: '50' } }));
+        await flush();
+        expect(find(element, 'lightning-input[data-field="widthMm"]').value).toBe(60);
+        expect(find(element, 'lightning-input.pin-height').value).toBe(50);
+        expect(find(element, '.pin img.pin-img').getAttribute('style')).toBe('width:60mm; height:50mm;');
+
+        getCanvas.mockResolvedValue(canvas(['Intro', 'Prices']));
+        find(element, 'lightning-button.save-layout').click();
+        await flush();
+        expect(JSON.parse(saveItem.mock.calls[0][0].itemJson)).toMatchObject({
+            kind: 'pinned',
+            widthMm: 60,
+            heightMm: 50,
+            keepRatio: false,
+            imageId: '068000000000001AAA'
+        });
+    });
+
+    it('resets image height to automatic via Reset size and loads existing pins without heightMm cleanly', async () => {
+        const data = canvas(['Intro']);
+        data.sections.unshift({
+            id: 'P_LEGACY',
+            name: 'Canvas Pin (first)',
+            type: 'Context',
+            sequence: 0,
+            newPage: false,
+            content: '<div></div>',
+            layoutDetails: JSON.stringify({ kind: 'pinned', attach: 'first', xMm: 10, yMm: 10, widthMm: 45, text: '', imageId: '068000000000003AAA' })
+        });
+        getCanvas.mockResolvedValue(data);
+        const element = createElement('c-dxc-canvas', { is: DxcCanvas });
+        document.body.appendChild(element);
+        getTemplates.emit([{ id: 'T1', name: 'Grant', relatedTo: 'Account', versionNumber: 1 }]);
+        await flush();
+        element.shadowRoot.querySelector('lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+        await flush();
+
+        expect(find(element, 'lightning-button.save-layout')).toBeNull();
+        expect(find(element, '.pin img.pin-img').getAttribute('style')).toBe('width:45mm; height:auto;');
+
+        find(element, '.pin').click();
+        await flush();
+        expect(find(element, 'lightning-input.pin-height').value).toBe('');
+        expect(find(element, 'lightning-input.pin-keep-ratio').checked).toBe(true);
+
+        // Stretch, then reset size back to automatic
+        find(element, 'lightning-input.pin-keep-ratio').dispatchEvent(new CustomEvent('change', { detail: { checked: false } }));
+        await flush();
+        find(element, 'lightning-input.pin-height').dispatchEvent(new CustomEvent('change', { detail: { value: '70' } }));
+        await flush();
+        expect(find(element, '.pin img.pin-img').getAttribute('style')).toBe('width:45mm; height:70mm;');
+
+        find(element, 'lightning-button.reset-pin-size').click();
+        await flush();
+        expect(find(element, 'lightning-input.pin-height').value).toBe('');
+        expect(find(element, 'lightning-input.pin-keep-ratio').checked).toBe(true);
+        expect(find(element, '.pin img.pin-img').getAttribute('style')).toBe('width:45mm; height:auto;');
+    });
+
+    it('does not clamp width or height per keystroke while typing, and clamps on blur', async () => {
+        const element = await openTemplate(['Intro', 'Prices']);
+        find(element, 'lightning-button.add-pin').click();
+        await flush();
+
+        find(element, 'lightning-file-upload.pin-upload').dispatchEvent(
+            new CustomEvent('uploadfinished', { detail: { files: [{ contentVersionId: '068000000000001AAA' }] } })
+        );
+        await flush();
+
+        const thumb = find(element, 'img.pin-thumb');
+        Object.defineProperty(thumb, 'naturalWidth', { value: 200, configurable: true });
+        Object.defineProperty(thumb, 'naturalHeight', { value: 100, configurable: true });
+        thumb.dispatchEvent(new CustomEvent('load'));
+        await flush();
+
+        // Turn Keep proportions off, then type '2' followed by '20' in Height -> ends at 20
+        find(element, 'lightning-input.pin-keep-ratio').dispatchEvent(new CustomEvent('change', { detail: { checked: false } }));
+        await flush();
+
+        const heightInput = find(element, 'lightning-input.pin-height');
+        heightInput.value = '2';
+        heightInput.dispatchEvent(new CustomEvent('change', { detail: { value: '2' } }));
+        await flush();
+        expect(find(element, '.pin img.pin-img').getAttribute('style')).toBe('width:50mm; height:auto;');
+
+        heightInput.value = '20';
+        heightInput.dispatchEvent(new CustomEvent('change', { detail: { value: '20' } }));
+        await flush();
+        expect(find(element, 'lightning-input.pin-height').value).toBe(20);
+        expect(find(element, '.pin img.pin-img').getAttribute('style')).toBe('width:50mm; height:20mm;');
+
+        // Type '3' followed by '30' in Width -> ends at 30
+        const widthInput = find(element, 'lightning-input[data-field="widthMm"]');
+        widthInput.value = '3';
+        widthInput.dispatchEvent(new CustomEvent('change', { detail: { value: '3' } }));
+        await flush();
+        expect(find(element, '.pin img.pin-img').getAttribute('style')).toBe('width:50mm; height:20mm;');
+
+        widthInput.value = '30';
+        widthInput.dispatchEvent(new CustomEvent('change', { detail: { value: '30' } }));
+        await flush();
+        expect(find(element, 'lightning-input[data-field="widthMm"]').value).toBe(30);
+        expect(find(element, '.pin img.pin-img').getAttribute('style')).toBe('width:30mm; height:20mm;');
+
+        // Blur of an empty height gives auto (null)
+        heightInput.value = '';
+        heightInput.dispatchEvent(new CustomEvent('change', { detail: { value: '' } }));
+        await flush();
+        expect(find(element, '.pin img.pin-img').getAttribute('style')).toBe('width:30mm; height:20mm;');
+        heightInput.dispatchEvent(new CustomEvent('blur'));
+        await flush();
+        expect(find(element, 'lightning-input.pin-height').value).toBe('');
+        expect(find(element, '.pin img.pin-img').getAttribute('style')).toBe('width:30mm; height:auto;');
+
+        // Blur of 2 gives 5
+        widthInput.value = '2';
+        widthInput.dispatchEvent(new CustomEvent('change', { detail: { value: '2' } }));
+        await flush();
+        widthInput.dispatchEvent(new CustomEvent('blur'));
+        await flush();
+        expect(find(element, 'lightning-input[data-field="widthMm"]').value).toBe(5);
+        expect(find(element, '.pin img.pin-img').getAttribute('style')).toBe('width:5mm; height:auto;');
+
+        // With Keep proportions on, keep-ratio still follows the other dimension
+        find(element, 'lightning-input.pin-keep-ratio').dispatchEvent(new CustomEvent('change', { detail: { checked: true } }));
+        await flush();
+        widthInput.value = '80';
+        widthInput.dispatchEvent(new CustomEvent('change', { detail: { value: '80' } }));
+        await flush();
+        expect(find(element, 'lightning-input.pin-height').value).toBe(40);
+        expect(find(element, '.pin img.pin-img').getAttribute('style')).toBe('width:80mm; height:40mm;');
+    });
+
+    it('does not clamp From left / From top per keystroke while typing, and clamps on blur', async () => {
+        const element = await openTemplate(['Intro', 'Prices']);
+        find(element, 'lightning-button.add-pin').click();
+        await flush();
+
+        const xInput = find(element, 'lightning-input[data-field="xMm"]');
+        xInput.value = '';
+        xInput.dispatchEvent(new CustomEvent('change', { detail: { value: '' } }));
+        await flush();
+        // Clearing does not immediately clamp to 0
+        expect(find(element, '.pin').getAttribute('style')).toContain('left:');
+
+        xInput.value = '25';
+        xInput.dispatchEvent(new CustomEvent('change', { detail: { value: '25' } }));
+        await flush();
+        expect(find(element, 'lightning-input[data-field="xMm"]').value).toBe(25);
+
+        // Out-of-range value is ignored while typing and clamped on blur
+        xInput.value = '999';
+        xInput.dispatchEvent(new CustomEvent('change', { detail: { value: '999' } }));
+        await flush();
+        expect(find(element, 'lightning-input[data-field="xMm"]').value).toBe('999');
+        xInput.dispatchEvent(new CustomEvent('blur'));
+        await flush();
+        expect(find(element, 'lightning-input[data-field="xMm"]').value).toBe(140);
+    });
+
     it.each([
         ['all', 'Header: all pages', 1],
         ['first', 'Header: first page only', 1],

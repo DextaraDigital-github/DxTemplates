@@ -1,6 +1,8 @@
 // Server controller for saving, deleting, and reading canvas layout items on Document_Template_Section__c.
 public with sharing class DxcCanvasLayoutController {
     private static final Integer BODY_INSET_LEFT_PX = 38;
+    private static final Integer MIN_SIZE_MM = 5;
+    private static final Integer MAX_SIZE_MM = 400;
 
     public class CanvasItem {
         @AuraEnabled public Id sectionId;
@@ -12,6 +14,8 @@ public with sharing class DxcCanvasLayoutController {
         @AuraEnabled public Integer xMm;
         @AuraEnabled public Integer yMm;
         @AuraEnabled public Integer widthMm;
+        @AuraEnabled public Integer heightMm;
+        @AuraEnabled public Boolean keepRatio;
         @AuraEnabled public String text;
         @AuraEnabled public Id imageId;
         @AuraEnabled public String sectionContent;
@@ -39,6 +43,8 @@ public with sharing class DxcCanvasLayoutController {
         Integer xMm = number(item.get('xMm'));
         Integer yMm = number(item.get('yMm'));
         Integer widthMm = number(item.get('widthMm'));
+        Integer heightMm = kind == 'pinned' ? validateHeight(item.get('heightMm')) : null;
+        Boolean keepRatio = item.get('keepRatio') == null ? true : item.get('keepRatio') == true;
         String text = (String) item.get('text');
         String imageIdStr = (String) item.get('imageId');
         Boolean newPage = item.get('newPage') == true;
@@ -103,7 +109,7 @@ public with sharing class DxcCanvasLayoutController {
             sec.New_Page__c = newPage;
         }
 
-        sec.Section_Content__c = buildHtml(kind, attach, xMm, yMm, widthMm, text, imageId, newPage);
+        sec.Section_Content__c = buildHtml(kind, attach, xMm, yMm, widthMm, heightMm, text, imageId, newPage);
         Map<String, Object> layout = new Map<String, Object>{
             'kind' => kind,
             'attach' => attach,
@@ -112,6 +118,12 @@ public with sharing class DxcCanvasLayoutController {
             'widthMm' => widthMm,
             'text' => text
         };
+        if (heightMm != null) {
+            layout.put('heightMm', heightMm);
+        }
+        if (kind == 'pinned') {
+            layout.put('keepRatio', keepRatio);
+        }
         if (imageId != null) {
             layout.put('imageId', imageId);
         }
@@ -189,6 +201,8 @@ public with sharing class DxcCanvasLayoutController {
             item.xMm = number(parsed.get('xMm'));
             item.yMm = number(parsed.get('yMm'));
             item.widthMm = number(parsed.get('widthMm'));
+            item.heightMm = nullableNumber(parsed.get('heightMm'));
+            item.keepRatio = parsed.get('keepRatio') == null ? true : parsed.get('keepRatio') == true;
             item.text = (String) parsed.get('text');
             String imageIdStr = (String) parsed.get('imageId');
             item.imageId = String.isBlank(imageIdStr) ? null : (Id) imageIdStr;
@@ -254,7 +268,7 @@ public with sharing class DxcCanvasLayoutController {
     }
 
     // Matches DxcCanvasController.pinnedHtml / createPreview HTML output so saved Context sections render identically.
-    private static String buildHtml(String kind, String attach, Integer xMm, Integer yMm, Integer widthMm, String text, Id imageId, Boolean newPage) {
+    private static String buildHtml(String kind, String attach, Integer xMm, Integer yMm, Integer widthMm, Integer heightMm, String text, Id imageId, Boolean newPage) {
         if (kind == 'text') {
             String innerHtml = '<div><p>' + toHtml(text) + '</p></div>';
             return newPage == true ? '<div style="page-break-before: always;">' + innerHtml + '</div>' : innerHtml;
@@ -263,7 +277,8 @@ public with sharing class DxcCanvasLayoutController {
         String inset = attach == 'every' ? ' margin-left:' + BODY_INSET_LEFT_PX + 'px;' : '';
         String body = '';
         if (imageId != null) {
-            body += '<img src="/sfc/servlet.shepherd/version/download/' + imageId + '" style="width:' + widthMm + 'mm; height:auto;">';
+            String heightStyle = heightMm == null ? 'auto' : heightMm + 'mm';
+            body += '<img src="/sfc/servlet.shepherd/version/download/' + imageId + '" style="width:' + widthMm + 'mm; height:' + heightStyle + ';">';
         }
         if (String.isNotBlank(text) || imageId == null) {
             if (String.isNotBlank(body)) {
@@ -282,6 +297,27 @@ public with sharing class DxcCanvasLayoutController {
 
     private static Integer number(Object value) {
         return value == null ? 0 : Decimal.valueOf(String.valueOf(value)).intValue();
+    }
+
+    private static Integer nullableNumber(Object value) {
+        return value == null || String.isBlank(String.valueOf(value)) ? null : Decimal.valueOf(String.valueOf(value)).intValue();
+    }
+
+    // Validates optional pin heightMm: null/blank means automatic, otherwise must be within 5..400 mm.
+    private static Integer validateHeight(Object value) {
+        if (value == null || String.isBlank(String.valueOf(value))) {
+            return null;
+        }
+        Integer heightMm;
+        try {
+            heightMm = Decimal.valueOf(String.valueOf(value)).intValue();
+        } catch (TypeException e) {
+            throw handled('Height must be between ' + MIN_SIZE_MM + ' and ' + MAX_SIZE_MM + ' mm.');
+        }
+        if (heightMm < MIN_SIZE_MM || heightMm > MAX_SIZE_MM) {
+            throw handled('Height must be between ' + MIN_SIZE_MM + ' and ' + MAX_SIZE_MM + ' mm.');
+        }
+        return heightMm;
     }
 
     private static AuraHandledException handled(String message) {

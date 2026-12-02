@@ -247,7 +247,7 @@ private class DxcCanvasLayoutController_Test {
         );
         insert cv;
 
-        // Save 'every' pins first (each lands at index 0), then a 'first' image-only pin (lands at index 0 before 'every'), then a 'text' block (appends at end).
+        // Save 'every' pins first (each lands at index 0), then a 'first' image-only pin with explicit heightMm (lands at index 0 before 'every'), then a 'text' block (appends at end).
         DxcCanvasLayoutController.saveItem(t.Id, JSON.serialize(new Map<String, Object>{
             'kind' => 'pinned', 'attach' => 'every', 'xMm' => 120, 'yMm' => 15, 'widthMm' => 25, 'text' => 'CAPTION {!Account.Name}', 'imageId' => cv.Id
         }), null);
@@ -255,7 +255,7 @@ private class DxcCanvasLayoutController_Test {
             'kind' => 'pinned', 'attach' => 'every', 'xMm' => 100, 'yMm' => 0, 'widthMm' => 40, 'text' => 'EVERY {!Account.Name}'
         }), null);
         DxcCanvasLayoutController.saveItem(t.Id, JSON.serialize(new Map<String, Object>{
-            'kind' => 'pinned', 'attach' => 'first', 'xMm' => 50, 'yMm' => 10, 'widthMm' => 30, 'text' => '', 'imageId' => cv.Id
+            'kind' => 'pinned', 'attach' => 'first', 'xMm' => 50, 'yMm' => 10, 'widthMm' => 30, 'heightMm' => 20, 'keepRatio' => false, 'text' => '', 'imageId' => cv.Id
         }), null);
         DxcCanvasLayoutController.saveItem(t.Id, JSON.serialize(new Map<String, Object>{
             'kind' => 'text', 'text' => 'Hello {!Account.Name}\nLine 2', 'newPage' => false
@@ -273,7 +273,7 @@ private class DxcCanvasLayoutController_Test {
                 new Map<String, Object>{ 'key' => 'b1', 'sectionId' => null, 'text' => 'Hello {!Account.Name}\nLine 2', 'newPage' => false }
             },
             'pinned' => new List<Object>{
-                new Map<String, Object>{ 'key' => 'p3', 'text' => '', 'imageId' => cv.Id, 'xMm' => 50, 'yMm' => 10, 'widthMm' => 30, 'attach' => 'first', 'blockKey' => null },
+                new Map<String, Object>{ 'key' => 'p3', 'text' => '', 'imageId' => cv.Id, 'xMm' => 50, 'yMm' => 10, 'widthMm' => 30, 'heightMm' => 20, 'attach' => 'first', 'blockKey' => null },
                 new Map<String, Object>{ 'key' => 'p2', 'text' => 'EVERY {!Account.Name}', 'xMm' => 100, 'yMm' => 0, 'widthMm' => 40, 'attach' => 'every', 'blockKey' => null },
                 new Map<String, Object>{ 'key' => 'p4', 'text' => 'CAPTION {!Account.Name}', 'imageId' => cv.Id, 'xMm' => 120, 'yMm' => 15, 'widthMm' => 25, 'attach' => 'every', 'blockKey' => null }
             }
@@ -425,9 +425,9 @@ private class DxcCanvasLayoutController_Test {
             'kind' => 'pinned', 'attach' => 'first', 'xMm' => 12, 'yMm' => 18, 'widthMm' => 45, 'text' => '', 'imageId' => cv.Id
         }), null);
 
-        // Image plus text
+        // Image plus text with explicit heightMm and keepRatio=false
         Id imgAndTextId = DxcCanvasLayoutController.saveItem(t.Id, JSON.serialize(new Map<String, Object>{
-            'kind' => 'pinned', 'attach' => 'first', 'xMm' => 20, 'yMm' => 30, 'widthMm' => 35, 'text' => 'Below image', 'imageId' => cv.Id
+            'kind' => 'pinned', 'attach' => 'first', 'xMm' => 20, 'yMm' => 30, 'widthMm' => 35, 'heightMm' => 25, 'keepRatio' => false, 'text' => 'Below image', 'imageId' => cv.Id
         }), null);
 
         List<DxcCanvasLayoutController.CanvasItem> items = DxcCanvasLayoutController.getItems(t.Id);
@@ -437,14 +437,30 @@ private class DxcCanvasLayoutController_Test {
             byId.put(item.sectionId, item);
         }
         System.assertEquals(cv.Id, byId.get(imgOnlyId).imageId);
+        System.assertEquals(null, byId.get(imgOnlyId).heightMm);
+        System.assertEquals(true, byId.get(imgOnlyId).keepRatio);
         String expectedImg = '<img src="/sfc/servlet.shepherd/version/download/' + cv.Id + '" style="width:45mm; height:auto;">';
         System.assert(byId.get(imgOnlyId).sectionContent.contains(expectedImg), byId.get(imgOnlyId).sectionContent);
         System.assert(!byId.get(imgOnlyId).sectionContent.contains('<br/>'), byId.get(imgOnlyId).sectionContent);
 
         System.assertEquals(cv.Id, byId.get(imgAndTextId).imageId);
+        System.assertEquals(25, byId.get(imgAndTextId).heightMm);
+        System.assertEquals(false, byId.get(imgAndTextId).keepRatio);
         String bothContent = byId.get(imgAndTextId).sectionContent;
-        System.assert(bothContent.contains('style="width:35mm; height:auto;">'), bothContent);
+        System.assert(bothContent.contains('style="width:35mm; height:25mm;">'), bothContent);
         System.assert(bothContent.indexOf('<img ') < bothContent.indexOf('Below image'), 'image must come before text: ' + bothContent);
+
+        // Out-of-range heightMm (< 5 or > 400)
+        for (Integer badHeight : new List<Integer>{ 4, 401 }) {
+            try {
+                DxcCanvasLayoutController.saveItem(t.Id, JSON.serialize(new Map<String, Object>{
+                    'kind' => 'pinned', 'attach' => 'first', 'xMm' => 10, 'yMm' => 10, 'widthMm' => 30, 'heightMm' => badHeight, 'text' => '', 'imageId' => cv.Id
+                }), null);
+                System.assert(false, 'expected AuraHandledException for heightMm ' + badHeight);
+            } catch (AuraHandledException e) {
+                System.assert(String.isNotBlank(e.getMessage()));
+            }
+        }
 
         // Bad id
         try {

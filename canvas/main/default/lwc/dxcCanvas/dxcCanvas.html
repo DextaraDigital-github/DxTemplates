@@ -69,7 +69,7 @@
                                         <template for:each={pagePins} for:item="p">
                                             <div key={p.key} class={p.css} style={p.style} data-key={p.key} onmousedown={handlePinDown} onclick={handleSelect} title={p.label}>
                                                 <template lwc:if={p.imageUrl}>
-                                                    <img class="pin-img" src={p.imageUrl} style={p.imageStyle} alt="" draggable="false" />
+                                                    <img class="pin-img" src={p.imageUrl} style={p.imageStyle} data-key={p.key} onload={handlePinImageLoad} alt="" draggable="false" />
                                                 </template>
                                                 <template lwc:if={p.text}>{p.text}</template>
                                             </div>
@@ -91,7 +91,7 @@
                                                     <template for:each={b.pins} for:item="p">
                                                         <div key={p.key} class={p.css} style={p.style} data-key={p.key} onmousedown={handlePinDown} onclick={handleSelect} title={p.label}>
                                                             <template lwc:if={p.imageUrl}>
-                                                                <img class="pin-img" src={p.imageUrl} style={p.imageStyle} alt="" draggable="false" />
+                                                                <img class="pin-img" src={p.imageUrl} style={p.imageStyle} data-key={p.key} onload={handlePinImageLoad} alt="" draggable="false" />
                                                             </template>
                                                             <template lwc:if={p.text}>{p.text}</template>
                                                         </div>
@@ -155,7 +155,7 @@
                                     <lightning-file-upload class="pin-upload" label="Image" accept={acceptedImageFormats} record-id={templateId} onuploadfinished={handlePinImageUpload}></lightning-file-upload>
                                     <template lwc:if={selectedPinImageUrl}>
                                         <div class="pin-thumb-wrap slds-m-top_xx-small">
-                                            <img class="pin-thumb" src={selectedPinImageUrl} alt="Pinned image" />
+                                            <img class="pin-thumb" src={selectedPinImageUrl} onload={handlePinImageLoad} alt="Pinned image" />
                                             <lightning-button class="remove-pin-image" label="Remove image" variant="destructive-text" onclick={handleRemovePinImage}></lightning-button>
                                         </div>
                                     </template>
@@ -166,10 +166,19 @@
                                     <lightning-combobox label="Block" value={selectedPin.blockKey} options={blockOptions} data-field="blockKey" onchange={handlePinChange}></lightning-combobox>
                                 </template>
                                 <div class="xy">
-                                    <lightning-input type="number" label="From left (mm)" value={selectedPin.xMm} data-field="xMm" onchange={handlePinChange}></lightning-input>
-                                    <lightning-input type="number" label="From top (mm)" value={selectedPin.yMm} data-field="yMm" onchange={handlePinChange}></lightning-input>
-                                    <lightning-input type="number" label="Width (mm)" value={selectedPin.widthMm} data-field="widthMm" onchange={handlePinChange}></lightning-input>
+                                    <lightning-input type="number" label="From left (mm)" value={selectedPin.xMm} data-field="xMm" onchange={handlePinChange} onblur={handlePinBlur}></lightning-input>
+                                    <lightning-input type="number" label="From top (mm)" value={selectedPin.yMm} data-field="yMm" onchange={handlePinChange} onblur={handlePinBlur}></lightning-input>
+                                    <lightning-input type="number" label="Width (mm)" value={selectedPin.widthMm} min="5" max="400" data-field="widthMm" onchange={handlePinChange} onblur={handlePinBlur}></lightning-input>
                                 </div>
+                                <template lwc:if={selectedPinHasImage}>
+                                    <div class="xy slds-m-top_xx-small">
+                                        <lightning-input class="pin-height" type="number" label="Height (mm)" placeholder="auto" value={selectedPinHeightValue} min="5" max="400" data-field="heightMm" onchange={handlePinChange} onblur={handlePinBlur}></lightning-input>
+                                    </div>
+                                    <div class="pin-ratio slds-m-top_xx-small">
+                                        <lightning-input class="pin-keep-ratio" type="checkbox" label="Keep proportions" checked={selectedPinKeepRatio} data-field="keepRatio" onchange={handlePinChange}></lightning-input>
+                                        <lightning-button class="reset-pin-size" label="Reset size" onclick={handleResetPinSize}></lightning-button>
+                                    </div>
+                                </template>
                                 <lightning-button label="Remove" variant="destructive-text" onclick={handleRemovePin}></lightning-button>
                             </div>
                         </template>

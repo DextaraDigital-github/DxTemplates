@@ -463,14 +463,29 @@ private class DxcCanvasController_Test {
         String payload = JSON.serialize(new Map<String, Object>{
             'blocks' => new List<Object>(),
             'pinned' => new List<Object>{
-                new Map<String, Object>{ 'key' => 'p1', 'text' => '', 'imageId' => cv.Id, 'xMm' => 15, 'yMm' => 25, 'widthMm' => 45, 'attach' => 'first', 'blockKey' => null },
+                new Map<String, Object>{ 'key' => 'p1', 'text' => '', 'imageId' => cv.Id, 'xMm' => 15, 'yMm' => 25, 'widthMm' => 45, 'heightMm' => 30, 'attach' => 'first', 'blockKey' => null },
                 new Map<String, Object>{ 'key' => 'p2', 'text' => 'For {!Account.Name}', 'imageId' => cv.Id, 'xMm' => 80, 'yMm' => 5, 'widthMm' => 30, 'attach' => 'every', 'blockKey' => null }
             }
         });
         Id docId = DxcCanvasController.createPreview(t.Id, a.Id, payload);
         String body = [SELECT Document_Body__c FROM Document__c WHERE Id = :docId].Document_Body__c;
-        System.assert(body.contains('<img src="/sfc/servlet.shepherd/version/download/' + cv.Id + '" style="width:45mm; height:auto;">'), body);
+        System.assert(body.contains('<img src="/sfc/servlet.shepherd/version/download/' + cv.Id + '" style="width:45mm; height:30mm;">'), body);
         System.assert(body.contains('<img src="/sfc/servlet.shepherd/version/download/' + cv.Id + '" style="width:30mm; height:auto;"><br/>For Preview Image Co'), body);
+
+        // Out-of-range heightMm (< 5 or > 400)
+        for (Integer badHeight : new List<Integer>{ 2, 450 }) {
+            try {
+                DxcCanvasController.createPreview(t.Id, a.Id, JSON.serialize(new Map<String, Object>{
+                    'blocks' => new List<Object>(),
+                    'pinned' => new List<Object>{
+                        new Map<String, Object>{ 'key' => 'p1', 'text' => '', 'imageId' => cv.Id, 'xMm' => 10, 'yMm' => 10, 'widthMm' => 30, 'heightMm' => badHeight, 'attach' => 'first', 'blockKey' => null }
+                    }
+                }));
+                System.assert(false, 'expected AuraHandledException for heightMm ' + badHeight);
+            } catch (AuraHandledException e) {
+                System.assert(String.isNotBlank(e.getMessage()));
+            }
+        }
 
         // Bad id
         try {

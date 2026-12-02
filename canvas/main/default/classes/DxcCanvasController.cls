@@ -5,6 +5,8 @@ public with sharing class DxcCanvasController {
     // renderAsPdfLWC insets the text by the body's default margin (8px) plus the padding of its content box (30px). A fixed box ignores both
     // (it is measured from the page area), so an "every page" pin is moved right by this much. Measured: docs/experiments/canvas-poc/.
     private static final Integer BODY_INSET_LEFT_PX = 38;
+    private static final Integer MIN_SIZE_MM = 5;
+    private static final Integer MAX_SIZE_MM = 400;
 
     public class TemplateInfo {
         @AuraEnabled public String id;
@@ -296,6 +298,7 @@ public with sharing class DxcCanvasController {
             String position = attach == 'every' ? 'fixed' : 'absolute';
             String inset = attach == 'every' ? ' margin-left:' + BODY_INSET_LEFT_PX + 'px;' : '';
             Integer widthMm = number(p.get('widthMm'));
+            Integer heightMm = validateHeight(p.get('heightMm'));
             String imageIdStr = (String) p.get('imageId');
             String text = (String) p.get('text');
             String innerBody = '';
@@ -304,7 +307,8 @@ public with sharing class DxcCanvasController {
                 if (!validImages.contains(cvId)) {
                     throw handled('Image not found or not accessible.');
                 }
-                innerBody += '<img src="/sfc/servlet.shepherd/version/download/' + cvId + '" style="width:' + widthMm + 'mm; height:auto;">';
+                String heightStyle = heightMm == null ? 'auto' : heightMm + 'mm';
+                innerBody += '<img src="/sfc/servlet.shepherd/version/download/' + cvId + '" style="width:' + widthMm + 'mm; height:' + heightStyle + ';">';
             }
             if (String.isNotBlank(text) || String.isBlank(imageIdStr)) {
                 if (String.isNotBlank(innerBody)) {
@@ -320,6 +324,23 @@ public with sharing class DxcCanvasController {
 
     private static Integer number(Object value) {
         return value == null ? 0 : Decimal.valueOf(String.valueOf(value)).intValue();
+    }
+
+    // Validates optional pin heightMm: null/blank means automatic, otherwise must be within 5..400 mm.
+    private static Integer validateHeight(Object value) {
+        if (value == null || String.isBlank(String.valueOf(value))) {
+            return null;
+        }
+        Integer heightMm;
+        try {
+            heightMm = Decimal.valueOf(String.valueOf(value)).intValue();
+        } catch (TypeException e) {
+            throw handled('Height must be between ' + MIN_SIZE_MM + ' and ' + MAX_SIZE_MM + ' mm.');
+        }
+        if (heightMm < MIN_SIZE_MM || heightMm > MAX_SIZE_MM) {
+            throw handled('Height must be between ' + MIN_SIZE_MM + ' and ' + MAX_SIZE_MM + ' mm.');
+        }
+        return heightMm;
     }
 
     private static AuraHandledException handled(String message) {

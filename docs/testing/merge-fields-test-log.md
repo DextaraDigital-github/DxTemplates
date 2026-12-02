@@ -17,6 +17,18 @@ Method: server side, the same code the PDF uses. `docs/experiments/canvas-poc/6_
 | MF10 | HTML typed in a canvas text block (`<b>{!Account.Name}</b>`) | Escaped (`&lt;b&gt;`): canvas text blocks are plain text, by design |
 | MF11 | Caught exceptions logged for every merge: `DxCPQ__Document_Language__c` does not exist on Account (known RL-3); every unknown field also raises a caught query error | Known / noted |
 
+## Round 2: parents and grandparents (standard lookups), same day
+Script `docs/experiments/canvas-poc/7_merge_parent_chain.apex` builds its own chain ZZ Grand Co, ZZ Parent Co, ZZ Child Co (standard Parent link) and an Opportunity on the child, then merges text blocks.
+| ID | What | Result |
+|---|---|---|
+| MP1 | Account: `Parent.Name`, `Parent.Parent.Name`, `Parent.Parent.Industry`, `Parent.Phone`, `Parent.Parent.Owner.Name` (four levels), `Parent.Owner.Profile.Name` | Pass |
+| MP2 | Four levels up where nothing exists (`Parent.Parent.Parent.Name`) | Pass: empty text, no error |
+| MP3 | Opportunity: own fields, `Account.Name`, `Account.Parent.Name`, `Account.Parent.Parent.Name`, `Account.Parent.Parent.Phone`, `Owner.Name`, `Account.Owner.Profile.Name` | Pass |
+| MP4 | Opportunity `Amount` and `CloseDate` | Printed raw (`12345.67`, `2027-01-01`): same formatting gap as MF7 and MF8 |
+| MP5 | Account `Owner.Manager.Name`, `Owner.UserRole.Name` | Empty because the test user has no manager and no role (data, not a failure) |
+| MP6 | Custom fields and custom lookups (a custom field, a custom parent and a custom grandparent, mixed with standard ones) | **Not tested yet.** Two throwaway fields were deployed on Account (`docs/tools/org-seed/zzmerge`: ZZ_Custom__c and a self lookup ZZ_Parent__c) but a deployed field has no field level security, so no user or Apex can see it; granting it needs a permission set, which is a security change that needs the owner's OK |
+| MP7 | Limits found: a template can only be related to Opportunity, Account, Case, Lead or Quote (restricted list), so merge tests on a custom object are not possible; the canvas preview needs a template with at least one section (it uses the first section as the anchor of the merge) | Noted |
+
 ## Not tried yet
 - The merge field picker in the browser: Context editor, table cell ("Add Merge Field"), header and footer editors (insert at the caret, double insert bug C-D4 was fixed earlier, U-C5 inserts at the end only).
 - Merge fields in Related Objects section headings, in clauses, in pinned items and text blocks in the real PDF (pins and text blocks are covered by Apex tests of the canvas).

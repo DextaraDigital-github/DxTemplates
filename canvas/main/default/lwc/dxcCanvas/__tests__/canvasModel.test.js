@@ -1,5 +1,5 @@
 // The layout logic of the canvas proof of concept (no DOM): flowing blocks that can be reordered, new text blocks, and items pinned freely on the page.
-import { buildModel, moveBlock, addTextBlock, removeBlock, updateBlock, addPinned, updatePinned, setPinImage, removePinned, previewPayload, refreshSections, layoutSignature, savePlan, orderedSectionIds, pageSetup, startsNewPage, zoomFor, stepZoom, pinStyle, draggedTo, PAGE, MM_PX } from '../canvasModel';
+import { buildModel, moveBlock, addTextBlock, removeBlock, updateBlock, addPinned, updatePinned, setPinImage, sizeAfterChange, resetPinSize, removePinned, previewPayload, refreshSections, layoutSignature, savePlan, orderedSectionIds, pageSetup, startsNewPage, zoomFor, stepZoom, pinStyle, draggedTo, PAGE, MM_PX } from '../canvasModel';
 
 const headerJson = JSON.stringify({ sectionsCount: '2', sectionsContent: [{ value: '<p>right</p>', indexvar: 1 }, { value: '<p>left</p>', indexvar: 0 }, { value: '<p>unused</p>', indexvar: 2 }] });
 // what the server sends: the template's page properties, with the header and footer rules already cleaned by the product
@@ -255,7 +255,46 @@ describe('pinned items', () => {
             { id: 'P3', name: 'Canvas Pin (first)', type: 'Context', sequence: 0, newPage: false, content: '<div>..</div>', layoutDetails: layout({ kind: 'pinned', attach: 'first', xMm: 15, yMm: 25, widthMm: 60, text: '', imageId: '068000000000002AAA' }) }
         ];
         const m = buildModel(withImage);
-        expect(m.pinned[0]).toMatchObject({ sectionId: 'P3', imageId: '068000000000002AAA', text: '', widthMm: 60 });
+        expect(m.pinned[0]).toMatchObject({ sectionId: 'P3', imageId: '068000000000002AAA', text: '', widthMm: 60, heightMm: null, keepRatio: true });
+    });
+    it('reads heightMm and keepRatio from saved layoutDetails, and includes them in signature, savePlan and previewPayload', () => {
+        const withSize = [
+            { id: 'P4', name: 'Canvas Pin (first)', type: 'Context', sequence: 0, newPage: false, content: '<div>..</div>', layoutDetails: layout({ kind: 'pinned', attach: 'first', xMm: 15, yMm: 25, widthMm: 60, heightMm: 40, keepRatio: false, text: '', imageId: '068000000000002AAA' }) }
+        ];
+        let m = buildModel(withSize);
+        expect(m.pinned[0]).toMatchObject({ widthMm: 60, heightMm: 40, keepRatio: false });
+        const baseSig = layoutSignature(m);
+
+        m = updatePinned(m, m.pinned[0].key, { heightMm: 45 });
+        expect(m.pinned[0].heightMm).toBe(45);
+        expect(layoutSignature(m)).not.toBe(baseSig);
+        expect(savePlan(m, ['P4']).saves[0].json).toMatchObject({ widthMm: 60, heightMm: 45, keepRatio: false });
+        expect(previewPayload(m).pinned[0]).toMatchObject({ widthMm: 60, heightMm: 45, keepRatio: false });
+    });
+    it('computes sizeAfterChange with keepRatio on/off, clamping 5..400, and resets with resetPinSize', () => {
+        const pin = { key: 'p1', widthMm: 60, heightMm: null, keepRatio: true };
+        // Keep proportions on: width -> height, height -> width (ratio = 2.0)
+        expect(sizeAfterChange(pin, 'widthMm', 80, 2)).toEqual({ widthMm: 80, heightMm: 40 });
+        expect(sizeAfterChange(pin, 'heightMm', 30, 2)).toEqual({ widthMm: 60, heightMm: 30 });
+        // Clamping to 5..400 mm
+        expect(sizeAfterChange(pin, 'widthMm', 2, 2)).toEqual({ widthMm: 5, heightMm: 5 });
+        expect(sizeAfterChange(pin, 'widthMm', 600, 2)).toEqual({ widthMm: 400, heightMm: 200 });
+        expect(sizeAfterChange(pin, 'heightMm', 300, 2)).toEqual({ widthMm: 400, heightMm: 300 });
+        // Empty or invalid height clears to automatic (null) without changing width
+        expect(sizeAfterChange(pin, 'heightMm', '', 2)).toEqual({ widthMm: 60, heightMm: null });
+        expect(sizeAfterChange(pin, 'heightMm', 'abc', 2)).toEqual({ widthMm: 60, heightMm: null });
+
+        // Keep proportions off: width and height are independent
+        const freePin = { key: 'p2', widthMm: 60, heightMm: 30, keepRatio: false };
+        expect(sizeAfterChange(freePin, 'widthMm', 90, 2)).toEqual({ widthMm: 90, heightMm: 30 });
+        expect(sizeAfterChange(freePin, 'heightMm', 50, 2)).toEqual({ widthMm: 60, heightMm: 50 });
+
+        // resetPinSize clears heightMm to null and restores keepRatio to true
+        let m = addPinned(buildModel(sections));
+        const key = m.pinned[0].key;
+        m = updatePinned(m, key, { widthMm: 80, heightMm: 50, keepRatio: false });
+        m = resetPinSize(m, key);
+        expect(m.pinned[0]).toMatchObject({ widthMm: 80, heightMm: null, keepRatio: true });
     });
 });
 

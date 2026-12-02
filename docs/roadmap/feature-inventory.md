@@ -123,7 +123,7 @@ the canvas is built as **new, cloned components**. A row is done only when the c
 ## Canvas additions
 | ID | Function | Where | Canvas |
 |---|---|---|---|
-| N1 | Pinned items: image (upload ContentVersion, canvas preview, PDF print) | `dxcCanvas`, `DxcCanvasController`, `DxcCanvasLayoutController` | built (pending deploy & verification) |
+| N1 | Pinned items: image (upload ContentVersion, width/height mm with keep-proportions & reset, canvas preview, PDF print) | `dxcCanvas`, `DxcCanvasController`, `DxcCanvasLayoutController` | built (pending deploy & verification) |
 
 ## How this list is used
 Before the canvas replaces any part, each row it covers is marked `reuse`, `clone` or `done` and verified. Rows J to M belong to generation and administration: the designer work must not change them.

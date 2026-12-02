@@ -79,3 +79,11 @@ Real PDF read from the saved file (images and header band per page), template "Z
 | K1 | Current designer (DXTemplates tab, Edge), previously active template: header, text and table editors open locked; no long tasks and no DOM changes over 3 s (the freeze did not reproduce in the designer before the change either) | Pass |
 | K2 | After G7 (lock once per record+section+object): text editor opens locked in the designer | Pass |
 | K3 | Jest: 351 passed; lint error counts of the two editors unchanged (66 and 118, pre-existing) | Pass |
+
+## Round 8 (2026-12-02): pinned image size (G8) and pin movement
+| ID | What | Result |
+|---|---|---|
+| Z1 | Image pin: Height field, Keep proportions, Reset size appear; width 80 gives height 40 (2:1 kept) | Pass |
+| Z2 | Typing "20" in Width or Height ended as 50 (clamp to 5 mm on every keystroke) | Defect found, fixed by Gemini (clamp on blur); retest: width 20 gives height 10 | Pass |
+| Z3 | Real mouse drag of the image pin | Pass: the pin moves and From left / From top follow (130, 5 became 86, 0). It stops at the top edge of the text area (From top cannot go below 0) |
+| Z4 | PDF with pins above or below the text area (preview payload): 5 mm above the text area prints; 15 mm above makes the PDF generation FAIL; 260 mm from the top is not printed at all | Findings (engine limits), see the design discussion |

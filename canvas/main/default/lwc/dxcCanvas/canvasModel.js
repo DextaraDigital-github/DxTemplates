@@ -13,6 +13,7 @@ export const PAGE_PX = { width: 794, height: 1123 };
 // renderAsPdfLWC starts its text below and right of the page area: the body's default margin (8px) plus the content box padding (20px, 30px).
 export const INSET_PX = { top: 28, side: 38 };
 const ZOOM = { min: 0.3, max: 1.5, room: 24 };
+const SIZE = { min: 5, max: 400 };
 const CELL_NAMES = ['left', 'center', 'right']; // the product's names for the header and footer cells; with two cells the second is "center"
 
 let nextKey = 0;
@@ -94,6 +95,14 @@ export function startsNewPage(block) {
 }
 
 const limit = (value, min, max) => Math.max(min, Math.min(value, max));
+const clampSize = value => limit(Math.round(value), SIZE.min, SIZE.max);
+const parseHeight = value => {
+    if (value === '' || value === null || value === undefined) {
+        return null;
+    }
+    const num = Number(value);
+    return Number.isFinite(num) && num > 0 ? clampSize(num) : null;
+};
 
 export function zoomFor(mode, availableWidth) {
     if (mode !== 'fit') {
@@ -177,7 +186,9 @@ export function buildModel(sections, setupJson) {
                 imageId: pin.imageId || null,
                 xMm: Number(pin.xMm) || 0,
                 yMm: Number(pin.yMm) || 0,
-                widthMm: Number(pin.widthMm) || 50,
+                widthMm: clampSize(Number(pin.widthMm) || 50),
+                heightMm: parseHeight(pin.heightMm),
+                keepRatio: pin.keepRatio !== false,
                 attach: pin.attach === 'every' ? 'every' : toBlock ? 'section' : 'first',
                 blockKey: toBlock ? keyOf.get(next.id) : null
             };
@@ -247,7 +258,7 @@ export function removeBlock(model, key) {
 }
 
 export function addPinned(model) {
-    const item = { key: newKey('p'), text: 'Pinned text', xMm: 130, yMm: 5, widthMm: 50, attach: 'first', blockKey: null };
+    const item = { key: newKey('p'), text: 'Pinned text', xMm: 130, yMm: 5, widthMm: 50, heightMm: null, keepRatio: true, attach: 'first', blockKey: null };
     return { ...model, pinned: [...model.pinned, item] };
 }
 
@@ -262,8 +273,10 @@ export function updatePinned(model, key, changes) {
             if (!ATTACH.includes(next.attach)) {
                 next.attach = p.attach;
             }
-            next.widthMm = limit(Number(next.widthMm) || p.widthMm, 10, PAGE.widthMm);
-            next.xMm = limit(Math.round(Number(next.xMm) || 0), 0, PAGE.widthMm - next.widthMm);
+            next.widthMm = clampSize(Number(next.widthMm) || p.widthMm);
+            next.heightMm = 'heightMm' in changes ? parseHeight(changes.heightMm) : (p.heightMm ?? null);
+            next.keepRatio = next.keepRatio !== false;
+            next.xMm = limit(Math.round(Number(next.xMm) || 0), 0, Math.max(0, PAGE.widthMm - next.widthMm));
             next.yMm = limit(Math.round(Number(next.yMm) || 0), 0, PAGE.heightMm - 5);
             return next;
         })
@@ -274,11 +287,44 @@ export function removePinned(model, key) {
     return { ...model, pinned: model.pinned.filter(p => p.key !== key) };
 }
 
-// Sets or clears the ContentVersion image id on a pinned item without altering its position or text.
+// Sets or clears the ContentVersion image id on a pinned item and resets any explicit height to automatic.
 export function setPinImage(model, key, imageId) {
     return {
         ...model,
-        pinned: model.pinned.map(p => (p.key === key ? { ...p, imageId: imageId || null } : p))
+        pinned: model.pinned.map(p => (p.key === key ? { ...p, imageId: imageId || null, heightMm: null } : p))
+    };
+}
+
+// Computes the next { widthMm, heightMm } after editing widthMm or heightMm, respecting keepRatio and 5..400 mm bounds.
+export function sizeAfterChange(pin, field, value, ratio) {
+    const keep = pin.keepRatio !== false;
+    const hasRatio = Number.isFinite(ratio) && ratio > 0;
+    const currentHeight = pin.heightMm ?? null;
+    if (field === 'widthMm') {
+        const num = Number(value);
+        if (value === '' || value === null || value === undefined || !Number.isFinite(num) || num <= 0) {
+            return { widthMm: pin.widthMm, heightMm: currentHeight };
+        }
+        const widthMm = clampSize(num);
+        const heightMm = keep && hasRatio ? clampSize(widthMm / ratio) : currentHeight;
+        return { widthMm, heightMm };
+    }
+    if (field === 'heightMm') {
+        const heightMm = parseHeight(value);
+        if (heightMm === null) {
+            return { widthMm: pin.widthMm, heightMm: null };
+        }
+        const widthMm = keep && hasRatio ? clampSize(heightMm * ratio) : pin.widthMm;
+        return { widthMm, heightMm };
+    }
+    return { widthMm: pin.widthMm, heightMm: currentHeight };
+}
+
+// Clears explicit height (back to automatic natural proportion at the current width) and re-enables keepRatio.
+export function resetPinSize(model, key) {
+    return {
+        ...model,
+        pinned: model.pinned.map(p => (p.key === key ? { ...p, heightMm: null, keepRatio: true } : p))
     };
 }
 
@@ -287,7 +333,7 @@ export function setPinImage(model, key, imageId) {
 // Everything that is saved, as a string: the order of the blocks, the text blocks, the pinned items. The canvas compares it with the one taken when it was loaded or saved.
 export function layoutSignature(model) {
     const blocks = model.blocks.map(b => [b.sectionId, b.type === 'Text' ? b.text : null, b.newPage]);
-    const pins = model.pinned.map(p => [p.sectionId, p.text, p.imageId || null, p.xMm, p.yMm, p.widthMm, p.attach, model.blocks.findIndex(b => b.key === p.blockKey)]);
+    const pins = model.pinned.map(p => [p.sectionId, p.text, p.imageId || null, p.xMm, p.yMm, p.widthMm, p.heightMm ?? null, p.keepRatio !== false, p.attach, model.blocks.findIndex(b => b.key === p.blockKey)]);
     return JSON.stringify({ blocks, pins });
 }
 
@@ -303,7 +349,7 @@ export function savePlan(model, savedItemIds) {
     const pins = model.pinned.map(p => ({
         key: p.key,
         targetKey: p.attach === 'section' ? p.blockKey : null,
-        json: { ...itemJson(p, 'pinned'), attach: p.attach, xMm: p.xMm, yMm: p.yMm, widthMm: p.widthMm, text: p.text, imageId: p.imageId || null }
+        json: { ...itemJson(p, 'pinned'), attach: p.attach, xMm: p.xMm, yMm: p.yMm, widthMm: p.widthMm, heightMm: p.heightMm ?? null, keepRatio: p.keepRatio !== false, text: p.text, imageId: p.imageId || null }
     }));
     return { remove: savedItemIds.filter(id => !present.has(id)), saves: [...texts, ...pins] };
 }
