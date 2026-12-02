@@ -234,6 +234,92 @@ global with sharing class DisplayPDFController
     public String pageRenderAs { get { return htmlMode ? null : 'pdf'; } }
     public String inlineRteCss { get { return htmlMode ? PdfEngine.rteTableCss() : ''; } }
 
+    private static final Pattern IMG_TAG_PATTERN = Pattern.compile('(?i)<img\\b[^>]*>');
+    private static final Pattern STYLE_ATTR_PATTERN = Pattern.compile('(?i)\\bstyle\\s*=\\s*(["\'])(.*?)\\1');
+    private static final Pattern DEFAULT_MAX_HEIGHT_PATTERN = Pattern.compile('(?i)\\bmax-height\\s*:\\s*100%');
+    private static final Pattern DEFAULT_IMG_DECL_PATTERN = Pattern.compile('(?i)^(max-height\\s*:\\s*100%|max-width\\s*:\\s*100%|width\\s*:\\s*80%)$');
+
+    /**
+     * @description Computes the usable image height in px for a header or footer band by subtracting its top and
+     *              bottom paddings from its height, floored at 10px.
+     */
+    public static String bandImageHeight(Map<String, Object> band) {
+        if (band == null) {
+            return null;
+        }
+        Integer h = parsePx(band.get('height'));
+        if (h == null) {
+            return null;
+        }
+        Integer padTop = parsePx(band.get('paddingtop'));
+        Integer padBottom = parsePx(band.get('paddingbottom'));
+        Integer usable = Math.max(10, h - (padTop == null ? 0 : padTop) - (padBottom == null ? 0 : padBottom));
+        return String.valueOf(usable) + 'px';
+    }
+
+    private static Integer parsePx(Object raw) {
+        if (raw == null) {
+            return null;
+        }
+        String s = String.valueOf(raw).replaceAll('(?i)px', '').trim();
+        if (String.isBlank(s)) {
+            return null;
+        }
+        try {
+            return Decimal.valueOf(s).intValue();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /**
+     * @description Fits editor-default images (those with max-height:100%) to the band height so Blob.toPdf
+     *              and the canvas draw them without stretching or clipping, leaving custom-styled images untouched.
+     */
+    public static String fitBandImages(String html, String bandHeight) {
+        if (String.isBlank(html) || !html.toLowerCase().contains('<img')) {
+            return html;
+        }
+        Integer targetPx = parsePx(bandHeight);
+        if (targetPx == null) {
+            return html;
+        }
+        Integer heightPx = Math.max(10, targetPx);
+
+        Matcher imgMatcher = IMG_TAG_PATTERN.matcher(html);
+        String out = '';
+        Integer last = 0;
+        while (imgMatcher.find()) {
+            out += html.substring(last, imgMatcher.start());
+            out += fitSingleImgTag(imgMatcher.group(0), heightPx);
+            last = imgMatcher.end();
+        }
+        out += html.substring(last);
+        return out;
+    }
+
+    private static String fitSingleImgTag(String tag, Integer heightPx) {
+        Matcher styleMatcher = STYLE_ATTR_PATTERN.matcher(tag);
+        if (!styleMatcher.find()) {
+            return tag;
+        }
+        String quote = styleMatcher.group(1);
+        String styleBody = styleMatcher.group(2);
+        if (!DEFAULT_MAX_HEIGHT_PATTERN.matcher(styleBody).find()) {
+            return tag;
+        }
+        List<String> kept = new List<String>{ 'height:' + heightPx + 'px', 'width:auto' };
+        for (String decl : styleBody.split(';')) {
+            String trimmed = decl.trim();
+            if (String.isBlank(trimmed) || DEFAULT_IMG_DECL_PATTERN.matcher(trimmed).matches()) {
+                continue;
+            }
+            kept.add(trimmed);
+        }
+        String newStyle = 'style=' + quote + String.join(kept, '; ') + ';' + quote;
+        return tag.substring(0, styleMatcher.start()) + newStyle + tag.substring(styleMatcher.end());
+    }
+
 
     /**
     * @description Constructor for the DisplayPDFController class.
@@ -294,6 +380,9 @@ global with sharing class DisplayPDFController
             Map<String,Object> footerPropertiesLst = (Map<String,Object>) JSON.deserializeUntyped(JSON.serialize(m.get('footerProperties')));
             String height = (String) normalHeaders.get('height');
             String firstPageHeight = (String) firstPageHeaders.get('height');
+            String normalBandHeight = bandImageHeight(normalHeaders);
+            String firstBandHeight = bandImageHeight(firstPageHeaders);
+            String footerBandHeight = bandImageHeight(footerPropertiesLst);
 
             Map<String, String> headerPropertiesMap = new Map<String, String>();
             styleList.put('header_left',  (String)headerMapJSON.get('header_left'));
@@ -365,20 +454,22 @@ global with sharing class DisplayPDFController
                     headerListObject = (List<Object>) headerMap.get('sectionsContent'); 
 
                     if(!headerListObject.isEmpty()){
+                        Boolean hasUniqueFirstHeader = headerfirstsectionsCount != null && headerfirstsectionsCount > 0;
+                        String firstHeaderBandHeight = hasUniqueFirstHeader ? firstBandHeight : normalBandHeight;
                         for(Object objrec : headerListObject){
                             Map<String, Object> wrec = (Map<String, Object>) objrec;  
                             if(wrec.get('indexvar') == 0){
-                                leftheadertext = (String) wrec.get('value');
+                                leftheadertext = fitBandImages((String) wrec.get('value'), normalBandHeight);
                             } else if(wrec.get('indexvar') == 1){
-                                centerheadertext = (String) wrec.get('value');
+                                centerheadertext = fitBandImages((String) wrec.get('value'), normalBandHeight);
                             } else if(wrec.get('indexvar') == 2){
-                                rightheadertext = (String) wrec.get('value');
+                                rightheadertext = fitBandImages((String) wrec.get('value'), normalBandHeight);
                             } else if(wrec.get('indexvar') == 3){
-                                leftfirstheadertext = (String) wrec.get('value');
+                                leftfirstheadertext = fitBandImages((String) wrec.get('value'), firstHeaderBandHeight);
                             } else if(wrec.get('indexvar') == 4){
-                                centerfirstheadertext = (String) wrec.get('value');
+                                centerfirstheadertext = fitBandImages((String) wrec.get('value'), firstHeaderBandHeight);
                             } else if(wrec.get('indexvar') == 5){
-                                rightfirstheadertext = (String) wrec.get('value');
+                                rightfirstheadertext = fitBandImages((String) wrec.get('value'), firstHeaderBandHeight);
                             }
                         }
                         if (headerfirstsectionsCount == null){
@@ -399,11 +490,11 @@ global with sharing class DisplayPDFController
                         for(Object objrec : footerListObject){
                             Map<String, Object> wrec = (Map<String, Object>) objrec;  
                             if(wrec.get('indexvar') == 0){
-                                leftfootertext = (String) wrec.get('value');
+                                leftfootertext = fitBandImages((String) wrec.get('value'), footerBandHeight);
                             } else if(wrec.get('indexvar') == 1){
-                                centerfootertext = (String) wrec.get('value');
+                                centerfootertext = fitBandImages((String) wrec.get('value'), footerBandHeight);
                             } else if(wrec.get('indexvar') == 2){
-                                rightfootertext = (String) wrec.get('value');
+                                rightfootertext = fitBandImages((String) wrec.get('value'), footerBandHeight);
                             }
                         }
                     }

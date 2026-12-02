@@ -1202,5 +1202,113 @@ private class DisplayPDFController_Test {
         }
         Test.stopTest();
     }
+
+    @IsTest
+    static void testFitBandImages() {
+        String imgDefault = '<p><img src="/sfc/servlet.shepherd/version/download/068X" style="max-height:100%; max-width:100%; width:80%; margin:0 50px 0 0;"></p>';
+        System.assertEquals(
+            '<p><img src="/sfc/servlet.shepherd/version/download/068X" style="height:60px; width:auto; margin:0 50px 0 0;"></p>',
+            DisplayPDFController.fitBandImages(imgDefault, '60px')
+        );
+
+        String imgCustom = '<p><img src="/sfc/servlet.shepherd/version/download/068X" style="width:120px; height:30px;"></p>';
+        System.assertEquals(imgCustom, DisplayPDFController.fitBandImages(imgCustom, '60px'), 'custom style should be left alone');
+
+        String noImg = '<p>Plain header text</p>';
+        System.assertEquals(noImg, DisplayPDFController.fitBandImages(noImg, '60px'));
+        System.assertEquals(null, DisplayPDFController.fitBandImages(null, '60px'));
+
+        // Tiny height floors at 10px
+        System.assertEquals(
+            '<p><img src="/sfc/servlet.shepherd/version/download/068X" style="height:10px; width:auto; margin:0 50px 0 0;"></p>',
+            DisplayPDFController.fitBandImages(imgDefault, '4px')
+        );
+
+        // Paddings are subtracted from band height, missing paddings default to 0, floored at 10px
+        System.assertEquals('45px', DisplayPDFController.bandImageHeight(new Map<String, Object>{
+            'height' => '60px', 'paddingtop' => '5px', 'paddingbottom' => '10px'
+        }));
+        System.assertEquals('60px', DisplayPDFController.bandImageHeight(new Map<String, Object>{
+            'height' => '60px'
+        }));
+        System.assertEquals('10px', DisplayPDFController.bandImageHeight(new Map<String, Object>{
+            'height' => '15px', 'paddingtop' => '6px', 'paddingbottom' => '6px'
+        }));
+    }
+
+    @IsTest
+    static void testConstructorFitsHeaderAndFooterImagesByBandHeight() {
+        Map<String, Object> propsMap = (Map<String, Object>) JSON.deserializeUntyped(DefaultPageProperties.JSON_TEXT);
+        Map<String, Object> headerProps = (Map<String, Object>) propsMap.get('headerProperties');
+        Map<String, Object> normalHeaders = (Map<String, Object>) headerProps.get('normalHeaders');
+        normalHeaders.put('height', '60px');
+        normalHeaders.put('paddingtop', '5px');
+        normalHeaders.put('paddingbottom', '5px');
+        Map<String, Object> firstPageHeaders = (Map<String, Object>) headerProps.get('firstPageHeaders');
+        firstPageHeaders.put('height', '30px');
+        firstPageHeaders.put('paddingtop', '2px');
+        firstPageHeaders.put('paddingbottom', '3px');
+        Map<String, Object> footerProps = (Map<String, Object>) propsMap.get('footerProperties');
+        footerProps.put('height', '40px');
+        footerProps.put('paddingtop', '4px');
+        footerProps.put('paddingbottom', '6px');
+        String pageProps = JSON.serialize(propsMap);
+        Document_Template__c tmpl = new Document_Template__c(Name = 'Fit Band Test', PDF_Page_Properties__c = pageProps);
+        insert tmpl;
+
+        String imgTag = '<img src="/sfc/servlet.shepherd/version/download/068X" style="max-height:100%; max-width:100%; width:80%; margin:0 50px 0 0;">';
+
+        // Case 1: no unique first page header -> first page uses normalHeaders height (60 - 5 - 5 = 50px)
+        Document__c docNormal = new Document__c(
+            Document_Template__c = tmpl.Id,
+            Document_Body__c = '<p>Body</p>',
+            Document_Content__c = JSON.serialize(new Map<String, Object>{
+                'header' => new Map<String, Object>{
+                    'sectionsCount' => '1',
+                    'sectionsFirstCount' => null,
+                    'sectionsContent' => new List<Object>{
+                        new Map<String, Object>{ 'indexvar' => 0, 'value' => imgTag }
+                    }
+                },
+                'footer' => new Map<String, Object>{
+                    'sectionsCount' => '1',
+                    'sectionsContent' => new List<Object>{
+                        new Map<String, Object>{ 'indexvar' => 0, 'value' => imgTag }
+                    }
+                }
+            })
+        );
+        insert docNormal;
+
+        ApexPages.currentPage().getParameters().put('documentid', docNormal.Id);
+        ApexPages.currentPage().getParameters().put('selectedPageSize', 'A4');
+        ApexPages.currentPage().getParameters().put('selectedPageOrientation', 'Portrait');
+        DisplayPDFController ctrlNormal = new DisplayPDFController();
+        System.assert(ctrlNormal.leftheadertext.contains('height:50px; width:auto;'), ctrlNormal.leftheadertext);
+        System.assert(ctrlNormal.leftfirstheadertext.contains('height:50px; width:auto;'), ctrlNormal.leftfirstheadertext);
+        System.assert(ctrlNormal.leftfootertext.contains('height:30px; width:auto;'), ctrlNormal.leftfootertext);
+
+        // Case 2: unique first page header -> first page uses firstPageHeaders height (30 - 2 - 3 = 25px)
+        Document__c docFirst = new Document__c(
+            Document_Template__c = tmpl.Id,
+            Document_Body__c = '<p>Body</p>',
+            Document_Content__c = JSON.serialize(new Map<String, Object>{
+                'header' => new Map<String, Object>{
+                    'sectionsCount' => '1',
+                    'sectionsFirstCount' => '1',
+                    'sectionsContent' => new List<Object>{
+                        new Map<String, Object>{ 'indexvar' => 0, 'value' => imgTag },
+                        new Map<String, Object>{ 'indexvar' => 3, 'value' => imgTag }
+                    }
+                }
+            })
+        );
+        insert docFirst;
+
+        ApexPages.currentPage().getParameters().put('documentid', docFirst.Id);
+        DisplayPDFController ctrlFirst = new DisplayPDFController();
+        System.assert(ctrlFirst.leftheadertext.contains('height:50px; width:auto;'), ctrlFirst.leftheadertext);
+        System.assert(ctrlFirst.leftfirstheadertext.contains('height:25px; width:auto;'), ctrlFirst.leftfirstheadertext);
+    }
     
 }

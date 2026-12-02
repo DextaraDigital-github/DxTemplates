@@ -46,6 +46,8 @@ private class DxcCanvasController_Test {
 
         Map<String, Object> setup = (Map<String, Object>) JSON.deserializeUntyped(data.pageSetup);
         System.assertEquals('80px', ((Map<String, Object>) setup.get('margins')).get('margin-bottom'));
+        System.assertEquals('100px', setup.get('headerHeight'));
+        System.assertEquals('100px', setup.get('headerHeight'));
         System.assertEquals('100px', setup.get('firstHeaderHeight'));
         Map<String, Object> styles = (Map<String, Object>) setup.get('styles');
         System.assert(((String) styles.get('header_left')).contains('running(header_left)'), String.valueOf(styles.get('header_left')));
@@ -149,11 +151,62 @@ private class DxcCanvasController_Test {
     }
 
     @IsTest
+    static void theCanvasFitsHeaderAndFooterImagesWithoutChangingStoredContent() {
+        String pageProps = JSON.serialize(new Map<String, Object>{
+            'pageMargins' => new Map<String, Object>{ 'margin-top' => '0px', 'margin-bottom' => '80px', 'margin-left' => '0px', 'margin-right' => '0px' },
+            'headerJSONVal' => new Map<String, Object>(),
+            'footerJSONVal' => new Map<String, Object>(),
+            'headerProperties' => new Map<String, Object>{
+                'normalHeaders' => new Map<String, Object>{ 'height' => '60px', 'paddingtop' => '5px', 'paddingbottom' => '5px' },
+                'firstPageHeaders' => new Map<String, Object>{ 'height' => '30px', 'paddingtop' => '0px', 'paddingbottom' => '0px' }
+            },
+            'footerProperties' => new Map<String, Object>{ 'height' => '40px', 'paddingtop' => '0px', 'paddingbottom' => '0px' }
+        });
+        Document_Template__c t = new Document_Template__c(Name = 'Image Fit Canvas', Related_To_Type__c = 'Account', PDF_Page_Properties__c = pageProps);
+        insert t;
+        String imgTag = '<img src="/sfc/servlet.shepherd/version/download/068X" style="max-height:100%; max-width:100%; width:80%; margin:0 50px 0 0;">';
+        String rawHeader = JSON.serialize(new Map<String, Object>{
+            'sectionsCount' => '1',
+            'sectionsFirstCount' => '1',
+            'sectionsContent' => new List<Object>{
+                new Map<String, Object>{ 'indexvar' => 0, 'value' => imgTag },
+                new Map<String, Object>{ 'indexvar' => 3, 'value' => imgTag }
+            }
+        });
+        String rawFooter = JSON.serialize(new Map<String, Object>{
+            'sectionsCount' => '1',
+            'sectionsContent' => new List<Object>{
+                new Map<String, Object>{ 'indexvar' => 0, 'value' => imgTag }
+            }
+        });
+        Document_Template_Section__c hdr = new Document_Template_Section__c(
+            Name = 'Header', Document_Template__c = t.Id, Type__c = 'Header', Sequence__c = -1, Section_Content__c = rawHeader
+        );
+        Document_Template_Section__c ftr = new Document_Template_Section__c(
+            Name = 'Footer', Document_Template__c = t.Id, Type__c = 'Footer', Sequence__c = 99, Section_Content__c = rawFooter
+        );
+        insert new List<Document_Template_Section__c>{ hdr, ftr };
+
+        DxcCanvasController.CanvasData data = DxcCanvasController.getCanvas(t.Id);
+
+        String headerOut = data.sections[0].content;
+        String footerOut = data.sections[1].content;
+        System.assert(headerOut.contains('height:50px; width:auto; margin:0 50px 0 0;'), headerOut);
+        System.assert(headerOut.contains('height:30px; width:auto; margin:0 50px 0 0;'), headerOut);
+        System.assert(footerOut.contains('height:40px; width:auto; margin:0 50px 0 0;'), footerOut);
+
+        // Stored section content remains unchanged
+        Document_Template_Section__c storedHdr = [SELECT Section_Content__c FROM Document_Template_Section__c WHERE Id = :hdr.Id];
+        System.assertEquals(rawHeader, storedHdr.Section_Content__c);
+    }
+
+    @IsTest
     static void getCanvasUsesSavedPagePropertiesProcessAndVersions() {
         ApexClass anyClass = [SELECT Id, Name FROM ApexClass LIMIT 1];
         String savedProps = JSON.serialize(new Map<String, Object>{
             'pageMargins' => new Map<String, Object>{ 'margin-bottom' => '42px', 'margin-top' => '10px' },
             'headerProperties' => new Map<String, Object>{
+                'normalHeaders' => new Map<String, Object>{ 'height' => '60px' },
                 'firstPageHeaders' => new Map<String, Object>{ 'height' => '120px' }
             },
             'headerJSONVal' => new Map<String, Object>{
@@ -192,6 +245,7 @@ private class DxcCanvasController_Test {
         System.assertEquals(anyClass.Name, dataV1.template.processName);
         Map<String, Object> setup = (Map<String, Object>) JSON.deserializeUntyped(dataV1.pageSetup);
         System.assertEquals('42px', ((Map<String, Object>) setup.get('margins')).get('margin-bottom'));
+        System.assertEquals('60px', setup.get('headerHeight'));
         System.assertEquals('120px', setup.get('firstHeaderHeight'));
         System.assertEquals(2, dataV1.versions.size(), 'all versions in family should be returned');
         System.assertEquals(2, dataV1.versions[0].versionNumber, 'versions should be ordered descending');
@@ -331,5 +385,66 @@ private class DxcCanvasController_Test {
                 System.assert(true);
             }
         }
+    }
+
+    @IsTest
+    static void getCanvasFitsDefaultBandImagesWithoutChangingStoredSectionContent() {
+        String defaultImg = '<p><img src="/sfc/servlet.shepherd/version/download/068X" style="max-height:100%; max-width:100%; width:80%; margin:0 50px 0 0;"></p>';
+        String customImg = '<p><img src="/sfc/servlet.shepherd/version/download/068Y" style="height:24px; width:80px;"></p>';
+        String savedProps = JSON.serialize(new Map<String, Object>{
+            'pageMargins' => new Map<String, Object>{ 'margin-bottom' => '80px', 'margin-top' => '0px' },
+            'headerProperties' => new Map<String, Object>{
+                'normalHeaders' => new Map<String, Object>{ 'height' => '60px', 'paddingtop' => '10px', 'paddingbottom' => '0px' },
+                'firstPageHeaders' => new Map<String, Object>{ 'height' => '90px', 'paddingtop' => '5px', 'paddingbottom' => '5px' }
+            },
+            'footerProperties' => new Map<String, Object>{ 'height' => '40px', 'paddingtop' => '4px', 'paddingbottom' => '6px' },
+            'headerJSONVal' => new Map<String, Object>{ 'header_left' => 'div.header_left { position: running(header_left); }' },
+            'footerJSONVal' => new Map<String, Object>{ 'footer_left' => 'div.footer_left { position: running(footer_left); }' }
+        });
+
+        Document_Template__c t = new Document_Template__c(Name = 'Canvas Band Image Test', Related_To_Type__c = 'Account', PDF_Page_Properties__c = savedProps);
+        insert t;
+        String storedHeader = JSON.serialize(new Map<String, Object>{
+            'sectionsCount' => '2',
+            'sectionsFirstCount' => '1',
+            'sectionsContent' => new List<Object>{
+                new Map<String, Object>{ 'indexvar' => 0, 'value' => defaultImg },
+                new Map<String, Object>{ 'indexvar' => 1, 'value' => customImg },
+                new Map<String, Object>{ 'indexvar' => 3, 'value' => defaultImg }
+            }
+        });
+        String storedFooter = JSON.serialize(new Map<String, Object>{
+            'sectionsCount' => '1',
+            'sectionsContent' => new List<Object>{
+                new Map<String, Object>{ 'indexvar' => 0, 'value' => defaultImg }
+            }
+        });
+        Document_Template_Section__c hdr = new Document_Template_Section__c(
+            Name = 'Header', Document_Template__c = t.Id, Type__c = 'Header', Sequence__c = -1, Section_Content__c = storedHeader
+        );
+        Document_Template_Section__c ftr = new Document_Template_Section__c(
+            Name = 'Footer', Document_Template__c = t.Id, Type__c = 'Footer', Sequence__c = 99, Section_Content__c = storedFooter
+        );
+        insert new List<Document_Template_Section__c>{ hdr, ftr };
+
+        DxcCanvasController.CanvasData data = DxcCanvasController.getCanvas(t.Id);
+
+        Map<String, Object> hdrJson = (Map<String, Object>) JSON.deserializeUntyped(data.sections[0].content);
+        List<Object> hdrCells = (List<Object>) hdrJson.get('sectionsContent');
+        String normalVal = (String) ((Map<String, Object>) hdrCells[0]).get('value');
+        String customVal = (String) ((Map<String, Object>) hdrCells[1]).get('value');
+        String firstVal = (String) ((Map<String, Object>) hdrCells[2]).get('value');
+        System.assert(normalVal.contains('height:50px; width:auto; margin:0 50px 0 0;'), normalVal);
+        System.assertEquals(customImg, customVal);
+        System.assert(firstVal.contains('height:80px; width:auto; margin:0 50px 0 0;'), firstVal);
+
+        Map<String, Object> ftrJson = (Map<String, Object>) JSON.deserializeUntyped(data.sections[1].content);
+        List<Object> ftrCells = (List<Object>) ftrJson.get('sectionsContent');
+        String ftrVal = (String) ((Map<String, Object>) ftrCells[0]).get('value');
+        System.assert(ftrVal.contains('height:30px; width:auto; margin:0 50px 0 0;'), ftrVal);
+
+        // Stored Section_Content__c in the database must remain untouched
+        System.assertEquals(storedHeader, [SELECT Section_Content__c FROM Document_Template_Section__c WHERE Id = :hdr.Id].Section_Content__c);
+        System.assertEquals(storedFooter, [SELECT Section_Content__c FROM Document_Template_Section__c WHERE Id = :ftr.Id].Section_Content__c);
     }
 }

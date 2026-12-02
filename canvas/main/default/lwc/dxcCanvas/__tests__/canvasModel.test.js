@@ -5,6 +5,7 @@ const headerJson = JSON.stringify({ sectionsCount: '2', sectionsContent: [{ valu
 // what the server sends: the template's page properties, with the header and footer rules already cleaned by the product
 const setupJson = JSON.stringify({
     margins: { 'margin-bottom': '60px', 'margin-left': '12px', 'margin-right': '0px' },
+    headerHeight: '70px',
     firstHeaderHeight: '90px',
     styles: { header_left: 'div.header_left { padding-top: 5px; }', header_center: 'div.header_center { color: red; }', first_header_left: 'div.first_header_left { padding-top: 9px; }', footer_left: 'div.footer_left { border-top: 1px solid #000000; }' }
 });
@@ -236,9 +237,15 @@ describe('pinned items', () => {
 });
 
 describe('pageSetup: page 1 as the PDF prints it', () => {
-    it('takes the margins and the header height from the template page properties', () => {
+    it('takes the margins and the normal header height when the header has no unique first page', () => {
         const page = pageSetup(setupJson, headerJson, null);
-        expect(page).toMatchObject({ top: '90px', bottom: '60px', left: '12px', right: '0px' });
+        expect(page).toMatchObject({ top: '70px', bottom: '60px', left: '12px', right: '0px' });
+    });
+    it('takes firstHeaderHeight when the header has its own first page, and falls back to 100px when neither height is given', () => {
+        const withFirst = JSON.stringify({ sectionsCount: '1', sectionsFirstCount: '1', sectionsContent: [] });
+        expect(pageSetup(setupJson, withFirst, null).top).toBe('90px');
+        expect(pageSetup('{}', headerJson, null).top).toBe('100px');
+        expect(pageSetup('{}', withFirst, null).top).toBe('100px');
     });
     it('has no top margin without a header section, and usual margins without page properties', () => {
         expect(pageSetup(setupJson, null, null).top).toBe('0px');
@@ -258,9 +265,13 @@ describe('pageSetup: page 1 as the PDF prints it', () => {
     });
     it('uses the first page header when the template has one', () => {
         const content = JSON.stringify({ sectionsCount: '1', sectionsFirstCount: '1', sectionsContent: [{ value: 'later', indexvar: 0 }, { value: 'first', indexvar: 3 }] });
-        const header = pageSetup(setupJson, content, null).header;
-        expect(header.map(c => c.html)).toEqual(['first']);
-        expect(header[0].style).toContain('padding-top: 9px;');
+        const page = pageSetup(setupJson, content, null);
+        expect(page.top).toBe('90px');
+        expect(page.header.map(c => c.html)).toEqual(['first']);
+        expect(page.header[0].style).toContain('padding-top: 9px;');
+    });
+    it('falls back to 100px when neither headerHeight nor firstHeaderHeight is given', () => {
+        expect(pageSetup('{}', headerJson, null).top).toBe('100px');
     });
     it('puts the page number in the last footer cell when the footer asks for it', () => {
         const content = JSON.stringify({ sectionsCount: '2', displaypagesequence: true, sectionsContent: [{ value: 'a', indexvar: 0 }, { value: 'b', indexvar: 1 }] });

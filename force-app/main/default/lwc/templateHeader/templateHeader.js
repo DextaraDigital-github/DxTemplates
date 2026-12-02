@@ -340,7 +340,8 @@ export default class TemplateHeader extends NavigationMixin(LightningElement) {
 
         var sectionval = loopvar.value;
         if (sectionval.includes('img') && !this.identifyStyleTag(sectionval)) {
-          const styleTag = 'style="max-height:100%; max-width:100%; width:80%; margin:0 50px 0 0;"';
+          // Use explicit height and auto width because Blob.toPdf ignores max-height:100%.
+          const styleTag = 'style="height:50px; width:auto; margin:0 50px 0 0;"';
           sectionval = sectionval.replace(/(<img\b[^>]*)(style\s*=\s*["'][^"']*["'])?([^>]*>)/i, (match, p1, p2, p3) => {
               if (p2) {
                   return `${p1}${p2.slice(0, -1)}; ${styleTag.slice(7)}`;

@@ -52,7 +52,10 @@ public with sharing class DxcCanvasController {
         Document_Template__c t = [SELECT Id, Name, Related_To_Type__c, Description__c, Version_Number__c, IsActive__c, ClassId__c, FlowId__c, Watermark_Data__c, Parent_Template__c, Previously_Active__c, PDF_Page_Properties__c
                                   FROM Document_Template__c WHERE Id = :templateId WITH USER_MODE];
         CanvasData data = new CanvasData();
-        data.pageSetup = pageSetup(t.PDF_Page_Properties__c);
+        Map<String, Object> properties = (Map<String, Object>) JSON.deserializeUntyped(
+            String.isBlank(t.PDF_Page_Properties__c) ? DefaultPageProperties.JSON_TEXT : t.PDF_Page_Properties__c
+        );
+        data.pageSetup = pageSetupFromProperties(properties);
         data.template = info(t);
         data.template.parentTemplateId = t.Parent_Template__c;
         data.template.previouslyActive = t.Previously_Active__c == true;
@@ -78,7 +81,13 @@ public with sharing class DxcCanvasController {
             item.newPage = s.New_Page__c;
             item.layoutDetails = String.isBlank(s.Layout_Details__c) ? null : s.Layout_Details__c;
             // a related list's content is its settings; the page shows its saved column headings
-            item.content = s.Type__c == 'Related Objects' ? withoutTableTags(s.Header_Content__c) : s.Section_Content__c;
+            if (s.Type__c == 'Related Objects') {
+                item.content = withoutTableTags(s.Header_Content__c);
+            } else if (s.Type__c == 'Header' || s.Type__c == 'Footer') {
+                item.content = fitBandSectionContent(s.Section_Content__c, s.Type__c, properties);
+            } else {
+                item.content = s.Section_Content__c;
+            }
             data.sections.add(item);
         }
         data.versions = new List<TemplateInfo>();
@@ -159,8 +168,7 @@ public with sharing class DxcCanvasController {
 
     // The page properties generation uses (the saved ones, else the designer's defaults), reduced to what page 1 of the canvas needs. The header
     // and footer rules go through the product's own clean-up, so the canvas shows the spacing the PDF gets.
-    private static String pageSetup(String saved) {
-        Map<String, Object> properties = (Map<String, Object>) JSON.deserializeUntyped(String.isBlank(saved) ? DefaultPageProperties.JSON_TEXT : saved);
+    private static String pageSetupFromProperties(Map<String, Object> properties) {
         Map<String, String> rules = new Map<String, String>();
         for (String part : new List<String>{ 'headerJSONVal', 'footerJSONVal' }) {
             Map<String, Object> byName = (Map<String, Object>) properties.get(part);
@@ -168,12 +176,58 @@ public with sharing class DxcCanvasController {
             for (String name : byName.keySet()) { rules.put(name, (String) byName.get(name)); }
         }
         Map<String, Object> headers = (Map<String, Object>) properties.get('headerProperties');
+        Map<String, Object> normal = headers == null ? null : (Map<String, Object>) headers.get('normalHeaders');
         Map<String, Object> firstPage = headers == null ? null : (Map<String, Object>) headers.get('firstPageHeaders');
         return JSON.serialize(new Map<String, Object>{
             'margins' => properties.get('pageMargins'),
+            'headerHeight' => normal == null ? null : normal.get('height'),
             'firstHeaderHeight' => firstPage == null ? null : firstPage.get('height'),
             'styles' => DisplayPDFController.getSanitizedHeaderJSON(rules)
         });
+    }
+
+    // Fits editor-default images in header/footer cells to the band height at read time without changing stored Section_Content__c.
+    private static String fitBandSectionContent(String content, String type, Map<String, Object> properties) {
+        if (String.isBlank(content) || !content.toLowerCase().contains('<img')) {
+            return content;
+        }
+        Map<String, Object> parsed;
+        try {
+            parsed = (Map<String, Object>) JSON.deserializeUntyped(content);
+        } catch (Exception e) {
+            return content;
+        }
+        List<Object> cells = parsed == null ? null : (List<Object>) parsed.get('sectionsContent');
+        if (cells == null || cells.isEmpty()) {
+            return content;
+        }
+        String normalH;
+        String firstH;
+        String footerH;
+        Boolean hasFirst = false;
+        if (type == 'Header') {
+            Map<String, Object> headers = (Map<String, Object>) properties.get('headerProperties');
+            normalH = DisplayPDFController.bandImageHeight(headers == null ? null : (Map<String, Object>) headers.get('normalHeaders'));
+            firstH = DisplayPDFController.bandImageHeight(headers == null ? null : (Map<String, Object>) headers.get('firstPageHeaders'));
+            Object rawFirstCount = parsed.get('sectionsFirstCount');
+            hasFirst = rawFirstCount != null && String.isNotBlank(String.valueOf(rawFirstCount)) && Decimal.valueOf(String.valueOf(rawFirstCount)) > 0;
+        } else {
+            footerH = DisplayPDFController.bandImageHeight((Map<String, Object>) properties.get('footerProperties'));
+        }
+        for (Object obj : cells) {
+            Map<String, Object> cell = (Map<String, Object>) obj;
+            String val = (String) cell.get('value');
+            if (String.isBlank(val)) { continue; }
+            String h;
+            if (type == 'Header') {
+                Integer idx = cell.get('indexvar') == null ? 0 : Integer.valueOf(String.valueOf(cell.get('indexvar')));
+                h = (hasFirst && idx >= 3) ? firstH : normalH;
+            } else {
+                h = footerH;
+            }
+            cell.put('value', DisplayPDFController.fitBandImages(val, h));
+        }
+        return JSON.serialize(parsed);
     }
 
     private static String withoutTableTags(String html) {

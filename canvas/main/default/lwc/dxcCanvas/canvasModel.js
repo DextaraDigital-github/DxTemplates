@@ -59,12 +59,15 @@ export function pageSetup(setupJson, headerContent, footerContent) {
     const margins = setup.margins || {};
     const styles = setup.styles || {};
     const hasHeader = headerContent !== null && headerContent !== undefined;
+    // Page 1 uses firstHeaderHeight only when a unique first-page header is enabled; otherwise the PDF uses normalHeaders.height.
+    const hasFirstHeader = hasHeader && Number(parseJson(headerContent).sectionsFirstCount) > 0;
+    const headerHeight = hasFirstHeader ? setup.firstHeaderHeight : setup.headerHeight;
     return {
-        top: hasHeader ? setup.firstHeaderHeight || '100px' : '0px',
+        top: hasHeader ? headerHeight || '100px' : '0px',
         bottom: margins['margin-bottom'] || '80px',
         left: margins['margin-left'] || '0px',
         right: margins['margin-right'] || '0px',
-        hasFirstHeader: hasHeader && Number(parseJson(headerContent).sectionsFirstCount) > 0,
+        hasFirstHeader,
         header: hasHeader ? bandCells(headerContent, styles, 'header') : [],
         footer: footerContent ? bandCells(footerContent, styles, 'footer') : []
     };

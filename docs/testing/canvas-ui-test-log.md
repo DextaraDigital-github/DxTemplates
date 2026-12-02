@@ -43,3 +43,12 @@ Runtime checks make the PDF with the canvas server code (`docs/experiments/canva
 | V2 | Runtime PDF from the saved sections (same path generation uses): the pin prints at 140 mm (130 + the 10 mm text inset), the text block at the end of the last page | Pass |
 | V3 | Header and footer strips beside the page (Edit/Add header, Edit/Add footer) | Pass (seen in Edge) |
 | V4 | Delete of a saved item, block pins, active lock of Save layout | Jest only |
+
+## Round 4 (2026-12-02): header image and first page height (G3)
+| ID | What | Result |
+|---|---|---|
+| X1 | Header image with the editor's default style (`max-height:100%; width:80%`) printed huge and cut off | Defect found: the PDF engine ignores `max-height:100%` |
+| X2 | Canvas band on page 1 used the first-page height (20px) although the PDF uses the normal height (60px) when there is no unique first page header | Defect found, fixed |
+| X3 | After the fix: canvas shows the logo fitted in the 60px band; real PDF (read from the content stream): image 190 x 45 pt (169:40 kept) on pages 1, 2 and 3, inside the 45.75 pt band | Pass |
+| X4 | Header modes (first page only gives an empty coloured band and reserved space on pages 2+; "all except first" not possible) | Findings, task G5 written |
+| Note | The embedded PDF viewer in the preview popup stayed blank after this deploy (the PDF itself is fine, 17.8 KB); the PDF was checked from the saved file instead | Open: look at it again |

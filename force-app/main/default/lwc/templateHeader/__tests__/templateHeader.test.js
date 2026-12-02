@@ -230,7 +230,7 @@ describe('c-template-header', () => {
         await flush();
 
         const value = savedContent().sectionsContent[0].value;
-        expect(value).toContain('max-width:100%');
+        expect(value).toContain('height:50px; width:auto; margin:0 50px 0 0;');
         expect(value.match(/style=/g)).toHaveLength(1);
     });
 
