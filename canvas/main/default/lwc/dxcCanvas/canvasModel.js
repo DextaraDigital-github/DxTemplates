@@ -50,8 +50,8 @@ const sheetFromPage = page => (page && page.widthMm && page.heightMm
 // renderAsPdfLWC starts its text below and right of the page area: the body's default margin (8px) plus the content box padding (20px, 30px).
 export const INSET_PX = { top: 28, side: 38 };
 const ZOOM = { min: 0.3, max: 1.5, room: 24 };
-const SIZE = { min: 5, max: 400 };
-const PIN_LIMIT = { minX: -8, maxX: 250, minY: 0, maxPageY: 292, maxSectionY: 400 };
+export const SIZE = { min: 5, max: 400 };
+export const PIN_LIMIT = { minX: -8, maxX: 250, minY: 0, maxPageY: 292, maxSectionY: 400 };
 const CELL_NAMES = ['left', 'center', 'right']; // the product's names for the header and footer cells; with two cells the second is "center"
 
 const parsePx = value => {
@@ -379,6 +379,18 @@ export function addPinned(model) {
     return { ...model, pinned: [...model.pinned, item] };
 }
 
+// Sheet position limits (mm from paper top-left) for a pin of its current size.
+export function sheetPinBounds(sheetWidthMm, sheetHeightMm, pin) {
+    const width = pin && Number.isFinite(Number(pin.widthMm)) ? Number(pin.widthMm) : 0;
+    const height = pin && pin.heightMm != null && Number.isFinite(Number(pin.heightMm)) ? Number(pin.heightMm) : SIZE.min;
+    return {
+        minX: 0,
+        maxX: Math.max(0, sheetWidthMm - width),
+        minY: 0,
+        maxY: Math.max(0, sheetHeightMm - height)
+    };
+}
+
 // Moves a pin freely over the whole sheet (including header and footer bands) without changing its attachment or saved xMm/yMm fields.
 export function movePinOnSheet(model, key, sheetXMm, sheetYMm) {
     const sheet = sheetFromPage(model && model.page);
@@ -388,12 +400,11 @@ export function movePinOnSheet(model, key, sheetXMm, sheetYMm) {
             if (p.key !== key) {
                 return p;
             }
-            const maxX = Math.max(0, sheet.widthMm - p.widthMm);
-            const maxY = Math.max(0, sheet.heightMm - (p.heightMm ?? 5));
+            const bounds = sheetPinBounds(sheet.widthMm, sheet.heightMm, p);
             return {
                 ...p,
-                sheetXMm: limit(Number(sheetXMm) || 0, 0, maxX),
-                sheetYMm: limit(Number(sheetYMm) || 0, 0, maxY)
+                sheetXMm: limit(Number(sheetXMm) || 0, bounds.minX, bounds.maxX),
+                sheetYMm: limit(Number(sheetYMm) || 0, bounds.minY, bounds.maxY)
             };
         })
     };

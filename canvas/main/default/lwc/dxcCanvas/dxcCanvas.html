@@ -306,15 +306,17 @@
                             </template>
                         </template>
                         <template lwc:if={isPinSizePopover}>
-                            <div class="xy">
-                                <lightning-input type="number" label="From left (mm)" value={selectedPinSheetX} data-field="xMm" onchange={handlePinChange} onblur={handlePinBlur} disabled={layoutLocked}></lightning-input>
-                                <lightning-input type="number" label="From top (mm)" value={selectedPinSheetY} data-field="yMm" onchange={handlePinChange} onblur={handlePinBlur} disabled={layoutLocked}></lightning-input>
-                                <lightning-input type="number" label="Width (mm)" value={selectedPin.widthMm} min="5" max="400" data-field="widthMm" onchange={handlePinChange} onblur={handlePinBlur}></lightning-input>
+                            <div class="xy pin-pos-row">
+                                <c-dxc-number-stepper class="pin-x" label="From left (mm)" value={selectedPinSheetX} min={sheetXMin} max={sheetXMax} disabled={layoutLocked} data-field="xMm" when-change={handlePinStepX}></c-dxc-number-stepper>
+                                <c-dxc-number-stepper class="pin-y" label="From top (mm)" value={selectedPinSheetY} min={sheetYMin} max={sheetYMax} disabled={layoutLocked} data-field="yMm" when-change={handlePinStepY}></c-dxc-number-stepper>
+                            </div>
+                            <div class="xy pin-size-row slds-m-top_xx-small">
+                                <c-dxc-number-stepper class="pin-width" label="Width (mm)" value={selectedPin.widthMm} min={sizeMin} max={sizeMax} disabled={layoutLocked} data-field="widthMm" when-change={handlePinStepWidth}></c-dxc-number-stepper>
+                                <template lwc:if={selectedPinHasImage}>
+                                    <c-dxc-number-stepper class="pin-height" label="Height (mm)" auto-label="auto" auto-value={selectedPinAutoHeight} value={selectedPinHeightValue} min={sizeMin} max={sizeMax} disabled={layoutLocked} data-field="heightMm" when-change={handlePinStepHeight}></c-dxc-number-stepper>
+                                </template>
                             </div>
                             <template lwc:if={selectedPinHasImage}>
-                                <div class="xy slds-m-top_xx-small">
-                                    <lightning-input class="pin-height" type="number" label="Height (mm)" placeholder="auto" value={selectedPinHeightValue} min="5" max="400" data-field="heightMm" onchange={handlePinChange} onblur={handlePinBlur}></lightning-input>
-                                </div>
                                 <div class="pin-ratio slds-m-top_xx-small">
                                     <lightning-input class="pin-keep-ratio" type="checkbox" label="Keep proportions" checked={selectedPinKeepRatio} data-field="keepRatio" onchange={handlePinChange}></lightning-input>
                                     <lightning-button class="reset-pin-size" label="Reset size" onclick={handleResetPinSize}></lightning-button>

@@ -86,6 +86,19 @@ const openPinPopover = async (element, name) => {
     clickIcon(element, `.pin-toolbar .pin-tb-${name}`);
     await flush();
 };
+const typeStepper = (element, selector, value) => {
+    const stepper = find(element, selector);
+    const input = stepper.shadowRoot.querySelector('input');
+    input.value = String(value);
+    input.dispatchEvent(new CustomEvent('input'));
+    return stepper;
+};
+const blurStepper = (element, selector) => {
+    find(element, selector).shadowRoot.querySelector('input').dispatchEvent(new CustomEvent('blur'));
+};
+const stepStepper = (element, selector, dir) => {
+    find(element, selector).shadowRoot.querySelector(`lightning-button-icon.stepper-${dir > 0 ? 'inc' : 'dec'}`).click();
+};
 
 describe('c-dxc-canvas: no right panel and Template details dialog (U2)', () => {
     afterEach(() => {
@@ -655,7 +668,7 @@ describe('c-dxc-canvas: editing sections in page (U3)', () => {
 
         // Text-only pin does not show image size controls in Size and position popover
         await openPinPopover(element, 'size');
-        expect(find(element, 'lightning-input.pin-height')).toBeNull();
+        expect(find(element, 'c-dxc-number-stepper.pin-height')).toBeNull();
         expect(find(element, 'lightning-input.pin-keep-ratio')).toBeNull();
         expect(find(element, 'lightning-button.reset-pin-size')).toBeNull();
 
@@ -675,24 +688,24 @@ describe('c-dxc-canvas: editing sections in page (U3)', () => {
         expect(find(element, 'lightning-input.pin-keep-ratio').checked).toBe(true);
 
         // Keep proportions ON: changing width updates height from natural ratio (2:1)
-        find(element, 'lightning-input[data-field="widthMm"]').dispatchEvent(new CustomEvent('change', { detail: { value: '80' } }));
+        typeStepper(element, 'c-dxc-number-stepper[data-field="widthMm"]', '80');
         await flush();
-        expect(find(element, 'lightning-input.pin-height').value).toBe(40);
+        expect(find(element, 'c-dxc-number-stepper.pin-height').value).toBe(40);
         expect(find(element, '.pin img.pin-img').getAttribute('style')).toBe('width:80mm; height:40mm;');
 
         // Keep proportions ON: changing height updates width
-        find(element, 'lightning-input.pin-height').dispatchEvent(new CustomEvent('change', { detail: { value: '30' } }));
+        typeStepper(element, 'c-dxc-number-stepper.pin-height', '30');
         await flush();
-        expect(find(element, 'lightning-input[data-field="widthMm"]').value).toBe(60);
+        expect(find(element, 'c-dxc-number-stepper[data-field="widthMm"]').value).toBe(60);
         expect(find(element, '.pin img.pin-img').getAttribute('style')).toBe('width:60mm; height:30mm;');
 
         // Keep proportions OFF: width and height are independent
         find(element, 'lightning-input.pin-keep-ratio').dispatchEvent(new CustomEvent('change', { detail: { checked: false } }));
         await flush();
-        find(element, 'lightning-input.pin-height').dispatchEvent(new CustomEvent('change', { detail: { value: '50' } }));
+        typeStepper(element, 'c-dxc-number-stepper.pin-height', '50');
         await flush();
-        expect(find(element, 'lightning-input[data-field="widthMm"]').value).toBe(60);
-        expect(find(element, 'lightning-input.pin-height').value).toBe(50);
+        expect(find(element, 'c-dxc-number-stepper[data-field="widthMm"]').value).toBe(60);
+        expect(find(element, 'c-dxc-number-stepper.pin-height').value).toBe(50);
         expect(find(element, '.pin img.pin-img').getAttribute('style')).toBe('width:60mm; height:50mm;');
 
         getCanvas.mockResolvedValue(canvas(['Intro', 'Prices']));
@@ -732,19 +745,19 @@ describe('c-dxc-canvas: editing sections in page (U3)', () => {
         find(element, '.pin').click();
         await flush();
         await openPinPopover(element, 'size');
-        expect(find(element, 'lightning-input.pin-height').value).toBe('');
+        expect(find(element, 'c-dxc-number-stepper.pin-height').value).toBe('');
         expect(find(element, 'lightning-input.pin-keep-ratio').checked).toBe(true);
 
         // Stretch, then reset size back to automatic
         find(element, 'lightning-input.pin-keep-ratio').dispatchEvent(new CustomEvent('change', { detail: { checked: false } }));
         await flush();
-        find(element, 'lightning-input.pin-height').dispatchEvent(new CustomEvent('change', { detail: { value: '70' } }));
+        typeStepper(element, 'c-dxc-number-stepper.pin-height', '70');
         await flush();
         expect(find(element, '.pin img.pin-img').getAttribute('style')).toBe('width:45mm; height:70mm;');
 
         find(element, 'lightning-button.reset-pin-size').click();
         await flush();
-        expect(find(element, 'lightning-input.pin-height').value).toBe('');
+        expect(find(element, 'c-dxc-number-stepper.pin-height').value).toBe('');
         expect(find(element, 'lightning-input.pin-keep-ratio').checked).toBe(true);
         expect(find(element, '.pin img.pin-img').getAttribute('style')).toBe('width:45mm; height:auto;');
     });
@@ -776,57 +789,48 @@ describe('c-dxc-canvas: editing sections in page (U3)', () => {
         find(element, 'lightning-input.pin-keep-ratio').dispatchEvent(new CustomEvent('change', { detail: { checked: false } }));
         await flush();
 
-        const heightInput = find(element, 'lightning-input.pin-height');
-        heightInput.value = '2';
-        heightInput.dispatchEvent(new CustomEvent('change', { detail: { value: '2' } }));
+        typeStepper(element, 'c-dxc-number-stepper.pin-height', '2');
         await flush();
         expect(find(element, '.pin img.pin-img').getAttribute('style')).toBe('width:50mm; height:auto;');
 
-        heightInput.value = '20';
-        heightInput.dispatchEvent(new CustomEvent('change', { detail: { value: '20' } }));
+        typeStepper(element, 'c-dxc-number-stepper.pin-height', '20');
         await flush();
-        expect(find(element, 'lightning-input.pin-height').value).toBe(20);
+        expect(find(element, 'c-dxc-number-stepper.pin-height').value).toBe(20);
         expect(find(element, '.pin img.pin-img').getAttribute('style')).toBe('width:50mm; height:20mm;');
 
         // Type '3' followed by '30' in Width -> ends at 30
-        const widthInput = find(element, 'lightning-input[data-field="widthMm"]');
-        widthInput.value = '3';
-        widthInput.dispatchEvent(new CustomEvent('change', { detail: { value: '3' } }));
+        typeStepper(element, 'c-dxc-number-stepper[data-field="widthMm"]', '3');
         await flush();
         expect(find(element, '.pin img.pin-img').getAttribute('style')).toBe('width:50mm; height:20mm;');
 
-        widthInput.value = '30';
-        widthInput.dispatchEvent(new CustomEvent('change', { detail: { value: '30' } }));
+        typeStepper(element, 'c-dxc-number-stepper[data-field="widthMm"]', '30');
         await flush();
-        expect(find(element, 'lightning-input[data-field="widthMm"]').value).toBe(30);
+        expect(find(element, 'c-dxc-number-stepper[data-field="widthMm"]').value).toBe(30);
         expect(find(element, '.pin img.pin-img').getAttribute('style')).toBe('width:30mm; height:20mm;');
 
         // Blur of an empty height gives auto (null)
-        heightInput.value = '';
-        heightInput.dispatchEvent(new CustomEvent('change', { detail: { value: '' } }));
+        typeStepper(element, 'c-dxc-number-stepper.pin-height', '');
         await flush();
         expect(find(element, '.pin img.pin-img').getAttribute('style')).toBe('width:30mm; height:20mm;');
-        heightInput.dispatchEvent(new CustomEvent('blur'));
+        blurStepper(element, 'c-dxc-number-stepper.pin-height');
         await flush();
-        expect(find(element, 'lightning-input.pin-height').value).toBe('');
+        expect(find(element, 'c-dxc-number-stepper.pin-height').value).toBe('');
         expect(find(element, '.pin img.pin-img').getAttribute('style')).toBe('width:30mm; height:auto;');
 
         // Blur of 2 gives 5
-        widthInput.value = '2';
-        widthInput.dispatchEvent(new CustomEvent('change', { detail: { value: '2' } }));
+        typeStepper(element, 'c-dxc-number-stepper[data-field="widthMm"]', '2');
         await flush();
-        widthInput.dispatchEvent(new CustomEvent('blur'));
+        blurStepper(element, 'c-dxc-number-stepper[data-field="widthMm"]');
         await flush();
-        expect(find(element, 'lightning-input[data-field="widthMm"]').value).toBe(5);
+        expect(find(element, 'c-dxc-number-stepper[data-field="widthMm"]').value).toBe(5);
         expect(find(element, '.pin img.pin-img').getAttribute('style')).toBe('width:5mm; height:auto;');
 
         // With Keep proportions on, keep-ratio still follows the other dimension
         find(element, 'lightning-input.pin-keep-ratio').dispatchEvent(new CustomEvent('change', { detail: { checked: true } }));
         await flush();
-        widthInput.value = '80';
-        widthInput.dispatchEvent(new CustomEvent('change', { detail: { value: '80' } }));
+        typeStepper(element, 'c-dxc-number-stepper[data-field="widthMm"]', '80');
         await flush();
-        expect(find(element, 'lightning-input.pin-height').value).toBe(40);
+        expect(find(element, 'c-dxc-number-stepper.pin-height').value).toBe(40);
         expect(find(element, '.pin img.pin-img').getAttribute('style')).toBe('width:80mm; height:40mm;');
     });
 
@@ -841,26 +845,69 @@ describe('c-dxc-canvas: editing sections in page (U3)', () => {
         await flush();
         await openPinPopover(element, 'size');
 
-        const xInput = find(element, 'lightning-input[data-field="xMm"]');
-        xInput.value = '';
-        xInput.dispatchEvent(new CustomEvent('change', { detail: { value: '' } }));
+        const xStepper = typeStepper(element, 'c-dxc-number-stepper[data-field="xMm"]', '');
         await flush();
         // Clearing does not immediately clamp to 0
         expect(find(element, '.pin').getAttribute('style')).toContain('left:');
 
-        xInput.value = '25';
-        xInput.dispatchEvent(new CustomEvent('change', { detail: { value: '25' } }));
+        typeStepper(element, 'c-dxc-number-stepper[data-field="xMm"]', '25');
         await flush();
-        expect(find(element, 'lightning-input[data-field="xMm"]').value).toBe(25);
+        expect(find(element, 'c-dxc-number-stepper[data-field="xMm"]').value).toBe(25);
 
         // Out-of-range value is ignored while typing and clamped on blur
-        xInput.value = '999';
-        xInput.dispatchEvent(new CustomEvent('change', { detail: { value: '999' } }));
+        typeStepper(element, 'c-dxc-number-stepper[data-field="xMm"]', '999');
         await flush();
-        expect(find(element, 'lightning-input[data-field="xMm"]').value).toBe('999');
-        xInput.dispatchEvent(new CustomEvent('blur'));
+        expect(xStepper.shadowRoot.querySelector('input').value).toBe('999');
+        blurStepper(element, 'c-dxc-number-stepper[data-field="xMm"]');
         await flush();
-        expect(find(element, 'lightning-input[data-field="xMm"]').value).toBe(160);
+        expect(find(element, 'c-dxc-number-stepper[data-field="xMm"]').value).toBe(160);
+    });
+
+    it('lays out Width/Height on one row and Keep proportions/Reset size on one row, and steps Width and From left', async () => {
+        const element = await openTemplate(['Intro', 'Prices']);
+        const mmPx = 96 / 25.4;
+        find(element, '.paper').getBoundingClientRect = () => ({ top: 0, left: 0, width: 794, height: 1123 });
+        const blocks = findAll(element, '.block');
+        blocks[0].getBoundingClientRect = () => ({ top: 35 * mmPx, bottom: 80 * mmPx, left: 38, right: 756, width: 718, height: 45 * mmPx });
+        blocks[1].getBoundingClientRect = () => ({ top: 95 * mmPx, bottom: 160 * mmPx, left: 38, right: 756, width: 718, height: 65 * mmPx });
+        clickIcon(element, 'c-dxc-icon-button.add-pin');
+        await flush();
+
+        await openPinPopover(element, 'image');
+        find(element, 'lightning-file-upload.pin-upload').dispatchEvent(
+            new CustomEvent('uploadfinished', { detail: { files: [{ contentVersionId: '068000000000001AAA' }] } })
+        );
+        await flush();
+
+        const thumb = find(element, 'img.pin-thumb');
+        Object.defineProperty(thumb, 'naturalWidth', { value: 200, configurable: true });
+        Object.defineProperty(thumb, 'naturalHeight', { value: 100, configurable: true });
+        thumb.dispatchEvent(new CustomEvent('load'));
+        await flush();
+
+        await openPinPopover(element, 'size');
+
+        const sizeRow = find(element, '.pin-popover .pin-size-row');
+        expect(sizeRow.querySelector('c-dxc-number-stepper[data-field="widthMm"]')).not.toBeNull();
+        expect(sizeRow.querySelector('c-dxc-number-stepper[data-field="heightMm"]')).not.toBeNull();
+
+        const ratioRow = find(element, '.pin-popover .pin-ratio');
+        expect(ratioRow.querySelector('lightning-input.pin-keep-ratio')).not.toBeNull();
+        expect(ratioRow.querySelector('lightning-button.reset-pin-size')).not.toBeNull();
+
+        // Stepping Width with Keep proportions ON updates Height
+        stepStepper(element, 'c-dxc-number-stepper[data-field="widthMm"]', 1);
+        await flush();
+        expect(find(element, 'c-dxc-number-stepper[data-field="widthMm"]').value).toBe(51);
+        expect(find(element, 'c-dxc-number-stepper.pin-height').value).toBe(26);
+
+        // Stepping From left moves the pin
+        const beforeX = find(element, 'c-dxc-number-stepper[data-field="xMm"]').value;
+        const beforeStyle = find(element, '.pin').getAttribute('style');
+        stepStepper(element, 'c-dxc-number-stepper[data-field="xMm"]', 1);
+        await flush();
+        expect(find(element, 'c-dxc-number-stepper[data-field="xMm"]').value).toBe(beforeX + 1);
+        expect(find(element, '.pin').getAttribute('style')).not.toBe(beforeStyle);
     });
 
     it.each([
@@ -1700,7 +1747,7 @@ describe('c-dxc-canvas: G12 free-move pins and link on save', () => {
         window.dispatchEvent(new MouseEvent('mousemove', { clientX: 200, clientY: 50 - 500 * MM_PX }));
         await flush();
         await openPinPopover(element, 'size');
-        expect(Number(find(element, 'lightning-input[data-field="yMm"]').value)).toBeGreaterThanOrEqual(0);
+        expect(Number(find(element, 'c-dxc-number-stepper[data-field="yMm"]').value)).toBeGreaterThanOrEqual(0);
 
         window.dispatchEvent(new MouseEvent('mouseup'));
         await flush();
@@ -1726,14 +1773,10 @@ describe('c-dxc-canvas: G12 free-move pins and link on save', () => {
 
         // Place pin at x=0 (beyond -8mm from textAreaLeft ~ 10mm, so safety clamp triggers) and y=145 (inside New text)
         await openPinPopover(element, 'size');
-        const xInput = find(element, 'lightning-input[data-field="xMm"]');
-        xInput.value = '0';
-        xInput.dispatchEvent(new CustomEvent('change', { detail: { value: '0' } }));
-        xInput.dispatchEvent(new CustomEvent('blur'));
-        const yInput = find(element, 'lightning-input[data-field="yMm"]');
-        yInput.value = '145';
-        yInput.dispatchEvent(new CustomEvent('change', { detail: { value: '145' } }));
-        yInput.dispatchEvent(new CustomEvent('blur'));
+        typeStepper(element, 'c-dxc-number-stepper[data-field="xMm"]', '0');
+        blurStepper(element, 'c-dxc-number-stepper[data-field="xMm"]');
+        typeStepper(element, 'c-dxc-number-stepper[data-field="yMm"]', '145');
+        blurStepper(element, 'c-dxc-number-stepper[data-field="yMm"]');
         await flush();
 
         const toastHandler = jest.fn();
@@ -1881,10 +1924,8 @@ describe('c-dxc-canvas: header and footer band pins (G13)', () => {
 
         // Move the body pin into the header band (y = 5mm < 100px ~ 26.46mm)
         await openPinPopover(element, 'size');
-        const yInput = find(element, 'lightning-input[data-field="yMm"]');
-        yInput.value = '5';
-        yInput.dispatchEvent(new CustomEvent('change', { detail: { value: '5' } }));
-        yInput.dispatchEvent(new CustomEvent('blur'));
+        typeStepper(element, 'c-dxc-number-stepper[data-field="yMm"]', '5');
+        blurStepper(element, 'c-dxc-number-stepper[data-field="yMm"]');
         await flush();
 
         find(element, 'lightning-button.save-layout').click();
@@ -1919,10 +1960,8 @@ describe('c-dxc-canvas: header and footer band pins (G13)', () => {
         clickIcon(element, 'c-dxc-icon-button.add-pin');
         await flush();
         await openPinPopover(element, 'size');
-        const yInput = find(element, 'lightning-input[data-field="yMm"]');
-        yInput.value = '285';
-        yInput.dispatchEvent(new CustomEvent('change', { detail: { value: '285' } }));
-        yInput.dispatchEvent(new CustomEvent('blur'));
+        typeStepper(element, 'c-dxc-number-stepper[data-field="yMm"]', '285');
+        blurStepper(element, 'c-dxc-number-stepper[data-field="yMm"]');
         await flush();
 
         const toastHandler = jest.fn();

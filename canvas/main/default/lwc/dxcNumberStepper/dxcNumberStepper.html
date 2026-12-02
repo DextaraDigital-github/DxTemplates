@@ -1,0 +1,49 @@
+<template>
+    <div class="slds-form-element">
+        <template lwc:if={label}>
+            <label class="slds-form-element__label" for="stepper-input">{label}</label>
+        </template>
+        <div class={boxClass}>
+            <input
+                id="stepper-input"
+                class="stepper-input"
+                type="text"
+                inputmode="decimal"
+                value={displayValue}
+                placeholder={effectivePlaceholder}
+                disabled={disabled}
+                aria-label={label}
+                oninput={handleInput}
+                onblur={handleBlur}
+                onkeydown={handleKeyDown} />
+            <div class="stepper-buttons">
+                <lightning-button-icon
+                    class="stepper-dec"
+                    icon-name="utility:dash"
+                    size="xx-small"
+                    variant="bare"
+                    title="Decrease"
+                    alternative-text="Decrease"
+                    disabled={isMinDisabled}
+                    onmousedown={handleDecDown}
+                    onclick={handleDecClick}
+                    onmouseleave={stopHold}
+                    onblur={stopHold}>
+                </lightning-button-icon>
+                <lightning-button-icon
+                    class="stepper-inc"
+                    icon-name="utility:add"
+                    size="xx-small"
+                    variant="bare"
+                    title="Increase"
+                    alternative-text="Increase"
+                    disabled={isMaxDisabled}
+                    onmousedown={handleIncDown}
+                    onclick={handleIncClick}
+                    onmouseleave={stopHold}
+                    onblur={stopHold}>
+                </lightning-button-icon>
+            </div>
+        </div>
+    </div>
+</template>

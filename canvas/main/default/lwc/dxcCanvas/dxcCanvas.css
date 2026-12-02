@@ -29,7 +29,7 @@
 .middle.editing { overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
 .editor-host { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .xy { display: flex; gap: 6px; }
-.xy lightning-input { flex: 1 1 0; min-width: 0; }
+.xy lightning-input, .xy c-dxc-number-stepper { flex: 1 1 0; min-width: 0; }
 
 /* ----- the page: A4 at true size in CSS pixels, so that lines break where the PDF breaks them. It is zoomed to fit by the component. ----- */
 .paper { position: relative; width: 794px; min-height: 1123px; margin: 8px auto; background: #fff; box-shadow: 0 0 6px rgba(0, 0, 0, 0.25); display: flex; flex-direction: column;
@@ -97,7 +97,7 @@
 .pin.selected { outline: 2px solid #9050e9; }
 .pin-toolbar { position: absolute; right: 0; bottom: 100%; margin-bottom: 2px; display: flex; align-items: center; gap: 2px; background: #fff; border: 1px solid #d8dde6; border-radius: 4px; padding: 1px; z-index: 4; }
 .pin-toolbar.below { bottom: auto; top: 100%; margin-bottom: 0; margin-top: 2px; }
-.pin-popover { position: fixed; z-index: 8000; min-width: 280px; width: 300px; max-width: calc(100vw - 16px); }
+.pin-popover { position: fixed; z-index: 8000; min-width: 300px; width: 340px; max-width: calc(100vw - 16px); }
 .pin-img { display: block; pointer-events: none; }
 .pin-thumb { height: 60px; width: auto; display: block; }
 .pin-ratio { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px; }

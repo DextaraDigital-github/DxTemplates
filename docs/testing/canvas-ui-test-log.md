@@ -216,3 +216,11 @@ Real PDF pages generated for the 8 sizes x 2 orientations of "ZZ Canvas Edit Tes
 | U6-3 | Preview PDF keeps a permanent label; icons on blue (active view, Preview PDF) were dark grey, fixed to white | Pass after fix |
 | U6-4 | Jest 557/557, lint clean (run with ESLINT_USE_FLAT_CONFIG=false), deploy Succeeded. Gemini's first version rebound methods in connectedCallback (79 Jest failures) and handlers read event.currentTarget through whenClick (process crash): both fixed | Pass |
 | U6-5 | Not checked in the browser: keyboard focus label, reduced motion, Add section dropdown clicks | Open |
+
+## Round 22 (2026-12-03): size popover steppers (F1)
+| ID | What | Result |
+|---|---|---|
+| F1-1 | Size and position popover (text pin): From left / From top on one row, Width below, each box with minus and plus steppers; plus on From left 140 to 141 and on Width 50 to 52 moved and widened the pin on the page | Pass |
+| F1-2 | Width and Height on one line, Keep proportions and Reset size on one line: needs an image pin | Jest only, check in browser next |
+| F1-3 | Hold to repeat, Shift x10, arrow keys | Jest only |
+| F1-4 | Jest 566/566, lint clean, deploy Succeeded. Gemini's first version used setInterval (lint) and a wrong timing test: fixed | Pass |

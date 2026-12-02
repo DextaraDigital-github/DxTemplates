@@ -1,0 +1,44 @@
+.stepper-box {
+    display: flex;
+    align-items: center;
+    background: #fff;
+    border: 1px solid #c9c9c9;
+    border-radius: 0.25rem;
+    min-height: 32px;
+    box-sizing: border-box;
+}
+
+.stepper-box:focus-within {
+    border-color: #1b96ff;
+    box-shadow: 0 0 3px #0176d3;
+}
+
+.stepper-box.is-disabled {
+    background: #f3f3f3;
+    border-color: #c9c9c9;
+}
+
+.stepper-input {
+    flex: 1 1 0;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    padding: 0 4px 0 8px;
+    height: 30px;
+    font-size: 0.8125rem;
+    color: #181818;
+}
+
+.stepper-input:disabled {
+    color: #706e6b;
+    cursor: not-allowed;
+}
+
+.stepper-buttons {
+    display: flex;
+    align-items: center;
+    gap: 1px;
+    padding-right: 3px;
+    flex-shrink: 0;
+}

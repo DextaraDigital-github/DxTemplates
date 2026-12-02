@@ -21,7 +21,7 @@ import deleteItem from '@salesforce/apex/DxcCanvasLayoutController.deleteItem';
 import saveBandPins from '@salesforce/apex/DxcCanvasLayoutController.saveBandPins';
 import saveSequences from '@salesforce/apex/SaveDocumentTemplatesection.saveDocumentTemplateSectionSequences';
 import {
-    PAPER, MM_PX, pageBodyBounds, buildModel, refreshSections, layoutSignature, savePlan, orderedSectionIds, moveBlock, addTextBlock, removeBlock, updateBlock, addPinned, updatePinned, movePinOnSheet, findTargetBlock, syncPinsToSheet, resolvePinsForSave, setPinImage, sizeAfterChange, resetPinSize, removePinned, previewPayload,
+    PAPER, MM_PX, SIZE, sheetPinBounds, pageBodyBounds, buildModel, refreshSections, layoutSignature, savePlan, orderedSectionIds, moveBlock, addTextBlock, removeBlock, updateBlock, addPinned, updatePinned, movePinOnSheet, findTargetBlock, syncPinsToSheet, resolvePinsForSave, setPinImage, sizeAfterChange, resetPinSize, removePinned, previewPayload,
     startsNewPage, zoomFor, stepZoom, pinStyle, draggedTo, watermarkView
 } from './canvasModel';
 
@@ -884,6 +884,37 @@ export default class DxcCanvas extends LightningElement {
     get selectedPinKeepRatio() {
         return !this.selectedPin || this.selectedPin.keepRatio !== false;
     }
+    get sizeMin() {
+        return SIZE.min;
+    }
+    get sizeMax() {
+        return SIZE.max;
+    }
+    get sheetBounds() {
+        return sheetPinBounds(this.sheetWidthMm, this.sheetHeightMm, this.selectedPin);
+    }
+    get sheetXMin() {
+        return this.sheetBounds.minX;
+    }
+    get sheetXMax() {
+        return this.sheetBounds.maxX;
+    }
+    get sheetYMin() {
+        return this.sheetBounds.minY;
+    }
+    get sheetYMax() {
+        return this.sheetBounds.maxY;
+    }
+    get selectedPinAutoHeight() {
+        if (!this.selectedPin || !this.selectedPinHasImage) {
+            return undefined;
+        }
+        const ratio = this.pinRatios[this.selectedKey];
+        if (!Number.isFinite(ratio) || ratio <= 0) {
+            return undefined;
+        }
+        return Math.max(SIZE.min, Math.min(SIZE.max, Math.round(this.selectedPin.widthMm / ratio)));
+    }
 
     handleAddText = () => {
         const afterKey = this.selectedBlock ? this.selectedKey : null;
@@ -1056,81 +1087,85 @@ export default class DxcCanvas extends LightningElement {
         }
         this.model = updateBlock(this.model, block.key, { hidden: !block.hidden });
     };
+    handlePinStepX = detail => this.applyPinNumber('xMm', detail);
+    handlePinStepY = detail => this.applyPinNumber('yMm', detail);
+    handlePinStepWidth = detail => this.applyPinNumber('widthMm', detail);
+    handlePinStepHeight = detail => this.applyPinNumber('heightMm', detail);
+
+    applyPinNumber(field, detail) {
+        if (this.layoutLocked || !this.selectedPin) {
+            return;
+        }
+        const value = detail ? detail.value : undefined;
+        const source = detail ? detail.source : 'input';
+        const raw = value === null || value === undefined ? '' : String(value).trim();
+        const ratio = this.selectedPinHasImage ? this.pinRatios[this.selectedKey] : null;
+
+        if (field === 'widthMm') {
+            const num = Number(raw);
+            if (source === 'blur') {
+                const next = !raw ? SIZE.min : Number.isFinite(num) ? num : this.selectedPin.widthMm;
+                const changes = sizeAfterChange(this.selectedPin, 'widthMm', next <= 0 ? SIZE.min : next, ratio);
+                this.model = updatePinned(this.model, this.selectedKey, changes);
+                return;
+            }
+            if (!raw || !Number.isFinite(num) || num < SIZE.min || num > SIZE.max) {
+                return;
+            }
+            this.model = updatePinned(this.model, this.selectedKey, sizeAfterChange(this.selectedPin, 'widthMm', num, ratio));
+            return;
+        }
+
+        if (field === 'heightMm') {
+            if (source === 'blur' && !raw) {
+                this.model = updatePinned(this.model, this.selectedKey, sizeAfterChange(this.selectedPin, 'heightMm', '', ratio));
+                return;
+            }
+            const num = Number(raw);
+            if (source === 'blur') {
+                if (Number.isFinite(num)) {
+                    const clamped = Math.max(SIZE.min, Math.min(Math.round(num), SIZE.max));
+                    this.model = updatePinned(this.model, this.selectedKey, sizeAfterChange(this.selectedPin, 'heightMm', clamped, ratio));
+                }
+                return;
+            }
+            if (!raw || !Number.isFinite(num) || num < SIZE.min || num > SIZE.max) {
+                return;
+            }
+            this.model = updatePinned(this.model, this.selectedKey, sizeAfterChange(this.selectedPin, 'heightMm', num, ratio));
+            return;
+        }
+
+        if (field === 'xMm' || field === 'yMm') {
+            const num = Number(raw);
+            const bounds = this.sheetBounds;
+            const min = field === 'xMm' ? bounds.minX : bounds.minY;
+            const max = field === 'xMm' ? bounds.maxX : bounds.maxY;
+            const curX = this.selectedPin.sheetXMm !== undefined && this.selectedPin.sheetXMm !== null ? this.selectedPin.sheetXMm : this.selectedPin.xMm;
+            const curY = this.selectedPin.sheetYMm !== undefined && this.selectedPin.sheetYMm !== null ? this.selectedPin.sheetYMm : this.selectedPin.yMm;
+            if (source === 'blur') {
+                const next = !raw ? min : Number.isFinite(num) ? num : (field === 'xMm' ? curX : curY);
+                this.model = movePinOnSheet(this.model, this.selectedKey, field === 'xMm' ? next : curX, field === 'yMm' ? next : curY);
+                return;
+            }
+            if (!raw || !Number.isFinite(num) || num < min || num > max) {
+                return;
+            }
+            this.model = movePinOnSheet(this.model, this.selectedKey, field === 'xMm' ? num : curX, field === 'yMm' ? num : curY);
+        }
+    }
+
     handlePinChange(event) {
         if (this.layoutLocked) {
             return;
         }
         const field = event.target.dataset.field;
         const value = fieldValue(event, field);
-        if (field === 'widthMm' || field === 'heightMm') {
-            const raw = value === null || value === undefined ? '' : String(value).trim();
-            const num = Number(raw);
-            if (!raw || !Number.isFinite(num) || num < 5 || num > 400) {
-                return;
-            }
-            const changes = sizeAfterChange(this.selectedPin, field, num, this.selectedPinHasImage ? this.pinRatios[this.selectedKey] : null);
-            this.model = updatePinned(this.model, this.selectedKey, changes);
-            return;
-        }
-        if (field === 'xMm' || field === 'yMm') {
-            const raw = value === null || value === undefined ? '' : String(value).trim();
-            const num = Number(raw);
-            const min = 0;
-            const max = field === 'xMm'
-                ? Math.max(0, this.sheetWidthMm - this.selectedPin.widthMm)
-                : Math.max(0, this.sheetHeightMm - (this.selectedPin.heightMm ?? 5));
-            if (!raw || !Number.isFinite(num) || num < min || num > max) {
-                return;
-            }
-            const curX = this.selectedPin.sheetXMm !== undefined && this.selectedPin.sheetXMm !== null ? this.selectedPin.sheetXMm : this.selectedPin.xMm;
-            const curY = this.selectedPin.sheetYMm !== undefined && this.selectedPin.sheetYMm !== null ? this.selectedPin.sheetYMm : this.selectedPin.yMm;
-            this.model = movePinOnSheet(this.model, this.selectedKey, field === 'xMm' ? num : curX, field === 'yMm' ? num : curY);
-            return;
-        }
         const changes = { [field]: value };
         if (field === 'attach' && value !== 'section') {
             changes.blockKey = null;
         }
         this.model = updatePinned(this.model, this.selectedKey, changes);
-    }
-    handlePinBlur(event) {
-        if (this.layoutLocked || !this.selectedPin) {
-            return;
-        }
-        const field = event.target.dataset.field;
-        const value = fieldValue(event, field);
-        const raw = value === null || value === undefined ? '' : String(value).trim();
-        const ratio = this.selectedPinHasImage ? this.pinRatios[this.selectedKey] : null;
-        if (field === 'widthMm') {
-            const num = Number(raw);
-            const next = !raw ? 5 : Number.isFinite(num) ? num : this.selectedPin.widthMm;
-            const changes = sizeAfterChange(this.selectedPin, 'widthMm', next <= 0 ? 5 : next, ratio);
-            this.model = updatePinned(this.model, this.selectedKey, changes);
-            event.target.value = this.selectedPin.widthMm;
-            return;
-        }
-        if (field === 'heightMm') {
-            if (!raw) {
-                this.model = updatePinned(this.model, this.selectedKey, sizeAfterChange(this.selectedPin, 'heightMm', '', ratio));
-                event.target.value = '';
-                return;
-            }
-            const num = Number(raw);
-            if (Number.isFinite(num)) {
-                const clamped = Math.max(5, Math.min(Math.round(num), 400));
-                this.model = updatePinned(this.model, this.selectedKey, sizeAfterChange(this.selectedPin, 'heightMm', clamped, ratio));
-            }
-            event.target.value = this.selectedPinHeightValue;
-            return;
-        }
-        if (field === 'xMm' || field === 'yMm') {
-            const num = Number(raw);
-            const curX = this.selectedPin.sheetXMm !== undefined && this.selectedPin.sheetXMm !== null ? this.selectedPin.sheetXMm : this.selectedPin.xMm;
-            const curY = this.selectedPin.sheetYMm !== undefined && this.selectedPin.sheetYMm !== null ? this.selectedPin.sheetYMm : this.selectedPin.yMm;
-            const next = !raw ? 0 : Number.isFinite(num) ? num : (field === 'xMm' ? curX : curY);
-            this.model = movePinOnSheet(this.model, this.selectedKey, field === 'xMm' ? next : curX, field === 'yMm' ? next : curY);
-            event.target.value = field === 'xMm' ? this.selectedPinSheetX : this.selectedPinSheetY;
-        }
     }
     handlePinImageLoad(event) {
         const img = event.target;
