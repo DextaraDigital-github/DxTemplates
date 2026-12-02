@@ -2,7 +2,7 @@
     <div class={shellClass} style={shellStyle}>
         <div class="bar">
             <lightning-combobox class="pick" label="Template" variant="label-hidden" placeholder="Choose a template" value={templateId} options={templateOptions} onchange={handleTemplate}></lightning-combobox>
-            <span class="slds-badge">Proof of concept: changes are not saved to the template</span>
+            <span class="slds-badge poc-note" title="Proof of concept: changes are not saved to the template">Proof of concept: changes are not saved to the template</span>
             <template lwc:if={model}>
                 <div class="zoom">
                     <lightning-button-group class="view-switch">
@@ -66,7 +66,15 @@
                         <template lwc:if={headerModeNote}>
                             <div class="strip-note header-mode-note" style={paperStyle}>{headerModeNote}</div>
                         </template>
+                        <template lwc:if={watermarkNote}>
+                            <div class="strip-note watermark-note" style={paperStyle} onclick={handleWatermark} title="Edit watermark">{watermarkNote}</div>
+                        </template>
                         <div class="paper" style={paperStyle}>
+                            <template lwc:if={showWatermarkOnPage1}>
+                                <div class="watermark-layer" aria-hidden="true">
+                                    <img class="watermark-img" src={watermarkUrl} onerror={handleWatermarkError} alt="" draggable="false" />
+                                </div>
+                            </template>
                             <div class="band header" style={headerStyle} onclick={handleEditHeader} title="Edit the header">
                                 <template for:each={headerCells} for:item="cell">
                                     <div key={cell.key} class="cell" style={cell.style}>

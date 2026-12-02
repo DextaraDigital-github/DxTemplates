@@ -1304,3 +1304,84 @@ describe('c-dxc-canvas: Content / List view switch and toolbar headroom', () => 
         expect(middle.scrollTop).toBe(173);
     });
 });
+
+describe('c-dxc-canvas: watermark on canvas', () => {
+    afterEach(() => {
+        while (document.body.firstChild) {
+            document.body.removeChild(document.body.firstChild);
+        }
+        jest.clearAllMocks();
+    });
+
+    const openWithWatermark = async (watermarkVersionId, watermarkPages) => {
+        getCanvas.mockResolvedValue({
+            ...canvas(['Intro']),
+            template: { ...template, hasWatermark: !!watermarkVersionId, watermarkVersionId, watermarkPages }
+        });
+        const element = createElement('c-dxc-canvas', { is: DxcCanvas });
+        document.body.appendChild(element);
+        getTemplates.emit([{ id: 'T1', name: 'Grant', relatedTo: 'Account', versionNumber: 1 }]);
+        await flush();
+        find(element, 'lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+        await flush();
+        return element;
+    };
+
+    it('renders no watermark image or note when the template has no watermark', async () => {
+        const element = await openWithWatermark(null, null);
+        expect(find(element, '.watermark-img')).toBeNull();
+        expect(find(element, '.watermark-note')).toBeNull();
+    });
+
+    it('renders the watermark image centered on page 1 and note for All Pages, and falls back on image error', async () => {
+        const element = await openWithWatermark('068WM1', 'all');
+        const img = find(element, '.paper .watermark-img');
+        expect(img).not.toBeNull();
+        expect(img.getAttribute('src')).toBe('/sfc/servlet.shepherd/version/renditionDownload?rendition=ORIGINAL_Png&versionId=068WM1');
+        expect(find(element, '.watermark-note').textContent).toBe('Watermark: all pages');
+
+        img.dispatchEvent(new CustomEvent('error'));
+        await flush();
+        expect(find(element, '.paper .watermark-img').getAttribute('src')).toBe('/sfc/servlet.shepherd/version/download/068WM1');
+    });
+
+    it('renders the watermark image on page 1 for Only First Page with matching note', async () => {
+        const element = await openWithWatermark('068WM2', 'onlyFirst');
+        expect(find(element, '.paper .watermark-img')).not.toBeNull();
+        expect(find(element, '.watermark-note').textContent).toBe('Watermark: first page only');
+    });
+
+    it('does not render the watermark image on page 1 for All Pages Except First Page but shows the note', async () => {
+        const element = await openWithWatermark('068WM3', 'exceptFirst');
+        expect(find(element, '.paper .watermark-img')).toBeNull();
+        expect(find(element, '.watermark-note').textContent).toBe('Watermark: all pages except the first');
+    });
+
+    it('opens the watermark dialog when clicking the note and refreshes the canvas after save', async () => {
+        const element = await openWithWatermark('068WM1', 'all');
+        find(element, '.watermark-note').click();
+        await flush();
+        expect(DxcWatermark.open).toHaveBeenCalledTimes(1);
+        const options = DxcWatermark.open.mock.calls[0][0];
+
+        // Saving a new watermark updates the canvas without a page reload
+        getCanvas.mockResolvedValue({
+            ...canvas(['Intro']),
+            template: { ...template, hasWatermark: true, watermarkVersionId: '068WM9', watermarkPages: 'onlyFirst' }
+        });
+        options.whenSaved();
+        await flush();
+        expect(find(element, '.paper .watermark-img').getAttribute('src')).toBe('/sfc/servlet.shepherd/version/renditionDownload?rendition=ORIGINAL_Png&versionId=068WM9');
+        expect(find(element, '.watermark-note').textContent).toBe('Watermark: first page only');
+
+        // Clearing the watermark removes both image and note
+        getCanvas.mockResolvedValue({
+            ...canvas(['Intro']),
+            template: { ...template, hasWatermark: false, watermarkVersionId: null, watermarkPages: null }
+        });
+        options.whenSaved();
+        await flush();
+        expect(find(element, '.paper .watermark-img')).toBeNull();
+        expect(find(element, '.watermark-note')).toBeNull();
+    });
+});

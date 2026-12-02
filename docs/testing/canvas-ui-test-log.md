@@ -112,3 +112,13 @@ Real PDF read from the saved file (images and header band per page), template "Z
 | LV4 | Back to Content: the same section is selected and the page scrolls to it; order unchanged | Pass |
 | LV5 | Top bar: with the switch the buttons "Fit width", "Full screen" and "Preview PDF" wrap onto two lines at 1272 px width in Content view | Open, small: goes into the next task |
 | LV6 | Not tried in the browser: double click on a row (opens the editor), Delete and Filter from a row, Edit | Jest only |
+
+## Round 12 (2026-12-02): watermark on the canvas and top bar (G11)
+| ID | What | Result |
+|---|---|---|
+| WM1 | Note "Watermark: all pages" under the header note; click opens the Watermark settings dialog (text tab loaded, Primary ticked) | Pass |
+| WM2 | Primary watermark drawn on the sheet at natural size, centered (800 px image: 800 x 800, left -3 px; 600 px text image: centered at 97 px / 261 px), behind the content, not selectable | Pass |
+| WM3 | Compared with the real PDF of the same template: the 600 px text watermark is drawn at 450 pt (96 dpi), x 72.64 pt, y 196 pt from the top = page centre; same on every page | Pass (canvas and PDF agree) |
+| WM4 | Top bar stays on one row at 1272 px (the "proof of concept" note truncates) | Pass |
+| WM5 | Not tried in the browser: the "except first page" and "only first page" options, a watermark change through the dialog Save refreshing the canvas | Jest only |
+| Note | The image watermark stored in the throwaway template is a blank white picture from an earlier automated upload, so it shows nothing; the template's primary was switched to the text watermark for the check | Data note |

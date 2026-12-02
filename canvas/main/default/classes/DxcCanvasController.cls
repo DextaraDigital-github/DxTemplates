@@ -18,6 +18,8 @@ public with sharing class DxcCanvasController {
         @AuraEnabled public String processType;
         @AuraEnabled public String processName;
         @AuraEnabled public Boolean hasWatermark;
+        @AuraEnabled public String watermarkVersionId; // ContentVersion id of the primary watermark PNG, or null
+        @AuraEnabled public String watermarkPages;     // 'all', 'exceptFirst', 'onlyFirst', or null when none
         @AuraEnabled public String parentTemplateId;   // the family of the template (all its versions); the section editors save with it
         @AuraEnabled public Boolean previouslyActive;  // once active, a template stays locked for editing
         @AuraEnabled public String classId;            // the Apex class (id) or the Flow (durable id) that supplies values at generation, if any
@@ -69,6 +71,7 @@ public with sharing class DxcCanvasController {
         data.template.pageProperties = String.isBlank(t.PDF_Page_Properties__c) ? null : t.PDF_Page_Properties__c;
         data.template.description = t.Description__c;
         data.template.hasWatermark = String.isNotBlank(t.Watermark_Data__c) && t.Watermark_Data__c != '{}';
+        readWatermark(t.Watermark_Data__c, data.template);
         if (String.isNotBlank(t.ClassId__c)) {
             data.template.processType = 'Apex class';
             List<ApexClass> classes = [SELECT Name FROM ApexClass WHERE Id = :t.ClassId__c WITH USER_MODE];
@@ -108,6 +111,47 @@ public with sharing class DxcCanvasController {
             }
         }
         return data;
+    }
+
+    // Reads the primary watermark entry (ContentVersion id and which pages it prints on) from Document_Template__c.Watermark_Data__c.
+    private static void readWatermark(String raw, TemplateInfo info) {
+        if (String.isBlank(raw) || raw == '{}') {
+            return;
+        }
+        try {
+            Object parsed = JSON.deserializeUntyped(raw);
+            if (!(parsed instanceof List<Object>)) {
+                return;
+            }
+            for (Object item : (List<Object>) parsed) {
+                if (!(item instanceof Map<String, Object>)) { continue; }
+                Map<String, Object> entry = (Map<String, Object>) item;
+                if (entry.get('isPrimary') != true) { continue; }
+                Object rawId = entry.get('contentVersionID');
+                String versionId = rawId == null ? null : String.valueOf(rawId);
+                if (String.isBlank(versionId)) { continue; }
+                info.watermarkVersionId = versionId;
+                Object rawOption = entry.get('pageOption');
+                info.watermarkPages = watermarkPagesOf(rawOption == null ? null : String.valueOf(rawOption));
+                return;
+            }
+        } catch (Exception e) {
+            // Ignore malformed JSON; the canvas simply shows no watermark.
+        }
+    }
+
+    private static String watermarkPagesOf(String pageOption) {
+        if (String.isBlank(pageOption)) {
+            return 'all';
+        }
+        String before = pageOption.split(' - ')[0].trim();
+        if (before == 'All Pages Except First Page') {
+            return 'exceptFirst';
+        }
+        if (before == 'Only First Page') {
+            return 'onlyFirst';
+        }
+        return 'all';
     }
 
     private static TemplateInfo info(Document_Template__c t) {

@@ -560,4 +560,85 @@ private class DxcCanvasController_Test {
         Document_Template_Section__c first = [SELECT Id FROM Document_Template_Section__c WHERE Document_Template__c = :t.Id AND Name = 'First' LIMIT 1];
         System.assertEquals(null, byId.get(first.Id).relatedObject);
     }
+
+    @IsTest
+    static void getCanvasExtractsPrimaryWatermarkAndPageOption() {
+        // No watermark
+        Document_Template__c noneT = new Document_Template__c(Name = 'WM None', Related_To_Type__c = 'Account');
+        // Bad JSON
+        Document_Template__c badJsonT = new Document_Template__c(Name = 'WM Bad', Related_To_Type__c = 'Account', Watermark_Data__c = '{not valid json');
+        // Text-only entry (primary, All Pages)
+        Document_Template__c textOnlyT = new Document_Template__c(
+            Name = 'WM Text Only',
+            Related_To_Type__c = 'Account',
+            Watermark_Data__c = JSON.serialize(new List<Object>{
+                new Map<String, Object>{ 'name' => 'Text', 'isPrimary' => true, 'contentVersionID' => '068000000000001AAA', 'pageOption' => 'All Pages - Text' }
+            })
+        );
+        // Image entry primary (Only First Page)
+        Document_Template__c imageOnlyT = new Document_Template__c(
+            Name = 'WM Image Only',
+            Related_To_Type__c = 'Account',
+            Watermark_Data__c = JSON.serialize(new List<Object>{
+                new Map<String, Object>{ 'name' => 'Image', 'isPrimary' => true, 'contentVersionID' => '068000000000002AAA', 'pageOption' => 'Only First Page - Text' }
+            })
+        );
+        // Both entries, second is primary (All Pages Except First Page)
+        Document_Template__c secondPrimaryT = new Document_Template__c(
+            Name = 'WM Both Second',
+            Related_To_Type__c = 'Account',
+            Watermark_Data__c = JSON.serialize(new List<Object>{
+                new Map<String, Object>{ 'name' => 'Text', 'isPrimary' => false, 'contentVersionID' => '068000000000001AAA', 'pageOption' => 'All Pages - Text' },
+                new Map<String, Object>{ 'name' => 'Image', 'isPrimary' => true, 'contentVersionID' => '068000000000003AAA', 'pageOption' => 'All Pages Except First Page - Image' }
+            })
+        );
+        // No primary / blank id
+        Document_Template__c noPrimaryT = new Document_Template__c(
+            Name = 'WM No Primary',
+            Related_To_Type__c = 'Account',
+            Watermark_Data__c = JSON.serialize(new List<Object>{
+                new Map<String, Object>{ 'name' => 'Text', 'isPrimary' => false, 'contentVersionID' => '068000000000001AAA', 'pageOption' => 'All Pages - Text' },
+                new Map<String, Object>{ 'name' => 'Image', 'isPrimary' => true, 'contentVersionID' => '', 'pageOption' => 'All Pages - Image' }
+            })
+        );
+        // Page option without suffix
+        Document_Template__c plainOptionT = new Document_Template__c(
+            Name = 'WM Plain Opt',
+            Related_To_Type__c = 'Account',
+            Watermark_Data__c = JSON.serialize(new List<Object>{
+                new Map<String, Object>{ 'name' => 'Text', 'isPrimary' => true, 'contentVersionID' => '068000000000004AAA', 'pageOption' => 'All Pages' }
+            })
+        );
+        insert new List<Document_Template__c>{ noneT, badJsonT, textOnlyT, imageOnlyT, secondPrimaryT, noPrimaryT, plainOptionT };
+
+        DxcCanvasController.CanvasData noneData = DxcCanvasController.getCanvas(noneT.Id);
+        System.assertEquals(false, noneData.template.hasWatermark);
+        System.assertEquals(null, noneData.template.watermarkVersionId);
+        System.assertEquals(null, noneData.template.watermarkPages);
+
+        DxcCanvasController.CanvasData badData = DxcCanvasController.getCanvas(badJsonT.Id);
+        System.assertEquals(null, badData.template.watermarkVersionId);
+        System.assertEquals(null, badData.template.watermarkPages);
+
+        DxcCanvasController.CanvasData textData = DxcCanvasController.getCanvas(textOnlyT.Id);
+        System.assertEquals(true, textData.template.hasWatermark);
+        System.assertEquals('068000000000001AAA', textData.template.watermarkVersionId);
+        System.assertEquals('all', textData.template.watermarkPages);
+
+        DxcCanvasController.CanvasData imgData = DxcCanvasController.getCanvas(imageOnlyT.Id);
+        System.assertEquals('068000000000002AAA', imgData.template.watermarkVersionId);
+        System.assertEquals('onlyFirst', imgData.template.watermarkPages);
+
+        DxcCanvasController.CanvasData secondData = DxcCanvasController.getCanvas(secondPrimaryT.Id);
+        System.assertEquals('068000000000003AAA', secondData.template.watermarkVersionId);
+        System.assertEquals('exceptFirst', secondData.template.watermarkPages);
+
+        DxcCanvasController.CanvasData noPrimaryData = DxcCanvasController.getCanvas(noPrimaryT.Id);
+        System.assertEquals(null, noPrimaryData.template.watermarkVersionId);
+        System.assertEquals(null, noPrimaryData.template.watermarkPages);
+
+        DxcCanvasController.CanvasData plainOptData = DxcCanvasController.getCanvas(plainOptionT.Id);
+        System.assertEquals('068000000000004AAA', plainOptData.template.watermarkVersionId);
+        System.assertEquals('all', plainOptData.template.watermarkPages);
+    }
 }

@@ -1,5 +1,5 @@
 // The layout logic of the canvas proof of concept (no DOM): flowing blocks that can be reordered, new text blocks, and items pinned freely on the page.
-import { buildModel, moveBlock, addTextBlock, removeBlock, updateBlock, addPinned, updatePinned, setPinImage, sizeAfterChange, resetPinSize, removePinned, previewPayload, refreshSections, layoutSignature, savePlan, orderedSectionIds, pageSetup, startsNewPage, zoomFor, stepZoom, pinStyle, draggedTo, PAGE, MM_PX } from '../canvasModel';
+import { buildModel, moveBlock, addTextBlock, removeBlock, updateBlock, addPinned, updatePinned, setPinImage, sizeAfterChange, resetPinSize, removePinned, previewPayload, refreshSections, layoutSignature, savePlan, orderedSectionIds, pageSetup, startsNewPage, zoomFor, stepZoom, pinStyle, draggedTo, watermarkView, PAGE, MM_PX } from '../canvasModel';
 
 const headerJson = JSON.stringify({ sectionsCount: '2', sectionsContent: [{ value: '<p>right</p>', indexvar: 1 }, { value: '<p>left</p>', indexvar: 0 }, { value: '<p>unused</p>', indexvar: 2 }] });
 // what the server sends: the template's page properties, with the header and footer rules already cleaned by the product
@@ -433,5 +433,38 @@ describe('previewPayload', () => {
         expect(p.blocks[0]).toEqual({ key: m.blocks[0].key, sectionId: null, text: 'Bye {!Account.Name}', newPage: false });
         expect(p.blocks[1]).toEqual({ key: m.blocks[1].key, sectionId: 'S1', text: null, newPage: false });
         expect(p.pinned).toHaveLength(1);
+    });
+});
+
+describe('watermarkView', () => {
+    it('returns null when no watermark version id is set', () => {
+        expect(watermarkView(null)).toBeNull();
+        expect(watermarkView({})).toBeNull();
+        expect(watermarkView({ watermarkVersionId: '' })).toBeNull();
+    });
+
+    it('builds rendition and fallback URLs, page-1 visibility, and note for all three page options', () => {
+        const all = watermarkView({ watermarkVersionId: '068WM1', watermarkPages: 'all' });
+        expect(all).toEqual({
+            versionId: '068WM1',
+            url: '/sfc/servlet.shepherd/version/renditionDownload?rendition=ORIGINAL_Png&versionId=068WM1',
+            fallbackUrl: '/sfc/servlet.shepherd/version/download/068WM1',
+            showOnPage1: true,
+            note: 'Watermark: all pages'
+        });
+
+        const onlyFirst = watermarkView({ watermarkVersionId: '068WM2', watermarkPages: 'onlyFirst' });
+        expect(onlyFirst.showOnPage1).toBe(true);
+        expect(onlyFirst.note).toBe('Watermark: first page only');
+
+        const exceptFirst = watermarkView({ watermarkVersionId: '068WM3', watermarkPages: 'exceptFirst' });
+        expect(exceptFirst.showOnPage1).toBe(false);
+        expect(exceptFirst.note).toBe('Watermark: all pages except the first');
+    });
+
+    it('defaults unknown or missing watermarkPages to all pages', () => {
+        const fallback = watermarkView({ watermarkVersionId: '068WM4' });
+        expect(fallback.showOnPage1).toBe(true);
+        expect(fallback.note).toBe('Watermark: all pages');
     });
 });

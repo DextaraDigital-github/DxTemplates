@@ -21,7 +21,7 @@ import deleteItem from '@salesforce/apex/DxcCanvasLayoutController.deleteItem';
 import saveSequences from '@salesforce/apex/SaveDocumentTemplatesection.saveDocumentTemplateSectionSequences';
 import {
     PAGE, buildModel, refreshSections, layoutSignature, savePlan, orderedSectionIds, moveBlock, addTextBlock, removeBlock, updateBlock, addPinned, updatePinned, setPinImage, sizeAfterChange, resetPinSize, removePinned, previewPayload,
-    startsNewPage, zoomFor, stepZoom, pinStyle, draggedTo
+    startsNewPage, zoomFor, stepZoom, pinStyle, draggedTo, watermarkView
 } from './canvasModel';
 
 const ATTACH_LABELS = { first: 'First page', every: 'Every page', section: 'With a block' };
@@ -72,6 +72,7 @@ export default class DxcCanvas extends LightningElement {
     height;
     fullScreen = false;
     viewMode = 'content';
+    watermarkFallback = false;
     pinRatios = {}; // pin key -> naturalWidth / naturalHeight, kept out of saved model
     written = new WeakMap(); // element -> the HTML put into it
 
@@ -125,6 +126,7 @@ export default class DxcCanvas extends LightningElement {
         this.highlightKey = undefined;
         this.recordId = undefined;
         this.pinRatios = {};
+        this.watermarkFallback = false;
         this.confirmingDelete = false;
         try {
             this.data = await getCanvas({ templateId });
@@ -811,6 +813,26 @@ export default class DxcCanvas extends LightningElement {
     get headerModeNote() {
         return this.model.page.headerSection ? HEADER_MODE_NOTES[this.model.page.headerMode || 'all'] : null;
     }
+    get watermarkInfo() {
+        return this.data ? watermarkView(this.data.template) : null;
+    }
+    get watermarkNote() {
+        return this.watermarkInfo ? this.watermarkInfo.note : null;
+    }
+    get showWatermarkOnPage1() {
+        return !!(this.watermarkInfo && this.watermarkInfo.showOnPage1);
+    }
+    get watermarkUrl() {
+        if (!this.showWatermarkOnPage1) {
+            return null;
+        }
+        return this.watermarkFallback ? this.watermarkInfo.fallbackUrl : this.watermarkInfo.url;
+    }
+    handleWatermarkError() {
+        if (!this.watermarkFallback) {
+            this.watermarkFallback = true;
+        }
+    }
     get footerStripLabel() {
         return this.model.page.footerSection ? 'Edit footer' : 'Add footer';
     }
@@ -936,6 +958,7 @@ export default class DxcCanvas extends LightningElement {
                 ? new Set(this.model.blocks.map(b => b.sectionId).filter(Boolean))
                 : null;
             const data = await getCanvas({ templateId: this.templateId });
+            this.watermarkFallback = false;
             this.data = data;
             this.model = refreshSections(this.model, data.sections, data.pageSetup);
             this.listTemplate(data.template);

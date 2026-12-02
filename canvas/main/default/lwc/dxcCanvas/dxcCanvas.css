@@ -4,8 +4,13 @@
 /* above the Lightning header, below popups (9000 and up) */
 .shell.full { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 7000; padding: 8px; }
 .bar { display: flex; align-items: center; gap: 0.75rem; background: #fff; border: 1px solid #d8dde6; border-radius: 4px; padding: 4px 8px; }
-.pick { width: 22rem; max-width: 40%; }
-.zoom { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+.pick { flex: 0 1 22rem; min-width: 14rem; width: 22rem; }
+.poc-note { flex: 0 1 auto; min-width: 0; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.zoom { flex: none; margin-left: auto; display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.zoom lightning-button { white-space: nowrap; }
+@media (max-width: 1099px) {
+    .bar { flex-wrap: wrap; }
+}
 .percent { min-width: 3rem; text-align: center; }
 .designer { flex: 1; min-height: 0; display: grid; grid-template-columns: 190px minmax(0, 1fr) 260px; grid-template-rows: minmax(0, 1fr); gap: 8px; margin-top: 8px; }
 .left, .right { background: #fff; border: 1px solid #d8dde6; border-radius: 4px; padding: 6px; overflow: auto; }
@@ -23,12 +28,14 @@ dt { font-weight: 700; margin-top: 6px; }
 .actions { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 10px; }
 
 /* ----- the page: A4 at true size in CSS pixels, so that lines break where the PDF breaks them. It is zoomed to fit by the component. ----- */
-.paper { width: 794px; min-height: 1123px; margin: 8px auto; background: #fff; box-shadow: 0 0 6px rgba(0, 0, 0, 0.25); display: flex; flex-direction: column;
+.paper { position: relative; width: 794px; min-height: 1123px; margin: 8px auto; background: #fff; box-shadow: 0 0 6px rgba(0, 0, 0, 0.25); display: flex; flex-direction: column;
     font-family: "Times New Roman", Times, serif; font-size: 16px; line-height: normal; letter-spacing: normal; color: #000; text-align: left; }
 .paper * { box-sizing: content-box; }
-.band { display: flex; align-items: center; overflow: hidden; flex: none; }
+.watermark-layer { position: absolute; top: 0; left: 0; width: 100%; height: 1123px; display: flex; align-items: center; justify-content: center; overflow: hidden; pointer-events: none; user-select: none; z-index: 0; }
+.watermark-img { flex: none; max-width: none; max-height: none; width: auto; height: auto; pointer-events: none; user-select: none; }
+.band { position: relative; z-index: 1; display: flex; align-items: center; overflow: hidden; flex: none; }
 .cell { flex: 1 1 0; min-width: 0; }
-.sheet { flex: 1; }
+.sheet { position: relative; z-index: 1; flex: 1; }
 /* the body margin (8px) and the content box padding (20px, 30px) of renderAsPdfLWC */
 .content { padding: 28px 38px; }
 .flow { position: relative; }
@@ -89,6 +96,8 @@ dt { font-weight: 700; margin-top: 6px; }
 .strip { width: 794px; margin: 4px auto; padding: 4px 8px; box-sizing: border-box; border: 1px dashed #9aa6b8; border-radius: 3px; background: #f7f9fc; color: #3e5c8a; font-size: 12px; cursor: pointer; }
 .strip:hover { background: #e8f0fb; }
 .strip-note { width: 794px; margin: -2px auto 4px; padding: 0 8px; box-sizing: border-box; font-size: 11px; color: #5c6b7f; }
+.watermark-note { cursor: pointer; }
+.watermark-note:hover { text-decoration: underline; }
 
 /* ----- list view table ----- */
 .list-view { background: #fff; border: 1px solid #d8dde6; border-radius: 4px; min-height: 100%; }

@@ -53,6 +53,28 @@ function bandCells(content, styles, band) {
     });
 }
 
+const WATERMARK_NOTES = {
+    all: 'Watermark: all pages',
+    onlyFirst: 'Watermark: first page only',
+    exceptFirst: 'Watermark: all pages except the first'
+};
+
+// Page-1 watermark view data derived from TemplateInfo; returns null when no primary watermark is set.
+export function watermarkView(template) {
+    const versionId = template && template.watermarkVersionId ? String(template.watermarkVersionId).trim() : '';
+    if (!versionId) {
+        return null;
+    }
+    const pages = WATERMARK_NOTES[template.watermarkPages] ? template.watermarkPages : 'all';
+    return {
+        versionId,
+        url: `/sfc/servlet.shepherd/version/renditionDownload?rendition=ORIGINAL_Png&versionId=${versionId}`,
+        fallbackUrl: `/sfc/servlet.shepherd/version/download/${versionId}`,
+        showOnPage1: pages !== 'exceptFirst',
+        note: WATERMARK_NOTES[pages]
+    };
+}
+
 const headerDisplayMode = parsed => {
     const mode = parsed && parsed.displayOn;
     return mode === 'first' || mode === 'notFirst' ? mode : 'all';
