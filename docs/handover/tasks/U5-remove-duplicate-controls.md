@@ -21,3 +21,6 @@ Jest for the five editor components (flags and `save()`), `dxcSectionEditorView`
 
 ## How we work
 You cannot run commands: write code and tests (tests first), do not deploy. I (Claude) deploy (and read the deploy result), run Jest and lint, check each editor type in the browser, and check the saved section in the real PDF. Do not commit; leave the changes in the working tree and write `docs/handover/tasks/U5-report.md`, then stop.
+
+## Also in this task: the stray "Save layout" button after any reload
+Found again after saving Page settings (the canvas reloads, the baseline signature is not refreshed, and the "Save layout" button appears although nothing is unsaved). It already happened after an immediate order save (G9b), after deleting a section (G9b) and after saving a section in the editor (U3), each fixed on its own. Make it a rule in one place: every code path that reloads the template from the server (`loadTemplate` / `reload`) ends by refreshing the baseline **when there are no unsaved items** (no unsaved text blocks, unsaved or moved pins, pending removals). Remove the scattered `refreshBaseline` calls that this makes redundant only if the tests stay green. Jest: after page settings save, template properties save, watermark save, clone, section save and order change, `.save-layout` is not rendered; with an unsaved text block it is.
