@@ -317,7 +317,7 @@ describe('c-dxc-canvas: editing sections', () => {
         const element = await openTemplate(['Intro', 'Prices']);
         findAll(element, '.item')[0].click();
         await flush();
-        find(element, 'lightning-button.add-text').click();
+        find(element, 'lightning-button-icon.add-text').click();
         await flush();
         find(element, 'lightning-button.save-layout').click();
         await flush();
@@ -338,7 +338,7 @@ describe('c-dxc-canvas: editing sections', () => {
         const blocks = findAll(element, '.block');
         blocks[0].getBoundingClientRect = () => ({ top: 35 * mmPx, bottom: 80 * mmPx, left: 38, right: 756, width: 718, height: 45 * mmPx });
         blocks[1].getBoundingClientRect = () => ({ top: 95 * mmPx, bottom: 160 * mmPx, left: 38, right: 756, width: 718, height: 65 * mmPx });
-        find(element, 'lightning-button.add-pin').click();
+        find(element, 'lightning-button-icon.add-pin').click();
         await flush();
         find(element, 'lightning-button.save-layout').click();
         await flush();
@@ -378,14 +378,14 @@ describe('c-dxc-canvas: editing sections', () => {
         await flush();
         element.shadowRoot.querySelector('lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
         await flush();
-        find(element, 'lightning-button.add-text').click();
+        find(element, 'lightning-button-icon.add-text').click();
         await flush();
         expect(find(element, 'lightning-button.save-layout').disabled).toBe(true);
     });
 
     it('does not open an editor for a text block that exists only on the canvas', async () => {
         const element = await openTemplate();
-        find(element, 'lightning-button.add-text').click();
+        find(element, 'lightning-button-icon.add-text').click();
         await flush();
         const text = findAll(element, '.item').find(i => i.textContent.includes('New text'));
         text.click();
@@ -402,7 +402,7 @@ describe('c-dxc-canvas: editing sections', () => {
         const blocks = findAll(element, '.block');
         blocks[0].getBoundingClientRect = () => ({ top: 35 * mmPx, bottom: 80 * mmPx, left: 38, right: 756, width: 718, height: 45 * mmPx });
         blocks[1].getBoundingClientRect = () => ({ top: 95 * mmPx, bottom: 160 * mmPx, left: 38, right: 756, width: 718, height: 65 * mmPx });
-        find(element, 'lightning-button.add-pin').click();
+        find(element, 'lightning-button-icon.add-pin').click();
         await flush();
 
         // Clear default text and upload an image
@@ -443,7 +443,7 @@ describe('c-dxc-canvas: editing sections', () => {
         const blocks = findAll(element, '.block');
         blocks[0].getBoundingClientRect = () => ({ top: 35 * mmPx, bottom: 80 * mmPx, left: 38, right: 756, width: 718, height: 45 * mmPx });
         blocks[1].getBoundingClientRect = () => ({ top: 95 * mmPx, bottom: 160 * mmPx, left: 38, right: 756, width: 718, height: 65 * mmPx });
-        find(element, 'lightning-button.add-pin').click();
+        find(element, 'lightning-button-icon.add-pin').click();
         await flush();
 
         find(element, 'lightning-file-upload.pin-upload').dispatchEvent(
@@ -469,7 +469,7 @@ describe('c-dxc-canvas: editing sections', () => {
         const blocks = findAll(element, '.block');
         blocks[0].getBoundingClientRect = () => ({ top: 35 * mmPx, bottom: 80 * mmPx, left: 38, right: 756, width: 718, height: 45 * mmPx });
         blocks[1].getBoundingClientRect = () => ({ top: 95 * mmPx, bottom: 160 * mmPx, left: 38, right: 756, width: 718, height: 65 * mmPx });
-        find(element, 'lightning-button.add-pin').click();
+        find(element, 'lightning-button-icon.add-pin').click();
         await flush();
 
         // Text-only pin does not show image size controls
@@ -571,7 +571,7 @@ describe('c-dxc-canvas: editing sections', () => {
         const blocks = findAll(element, '.block');
         blocks[0].getBoundingClientRect = () => ({ top: 35 * mmPx, bottom: 80 * mmPx, left: 38, right: 756, width: 718, height: 45 * mmPx });
         blocks[1].getBoundingClientRect = () => ({ top: 95 * mmPx, bottom: 160 * mmPx, left: 38, right: 756, width: 718, height: 65 * mmPx });
-        find(element, 'lightning-button.add-pin').click();
+        find(element, 'lightning-button-icon.add-pin').click();
         await flush();
 
         find(element, 'lightning-file-upload.pin-upload').dispatchEvent(
@@ -650,7 +650,7 @@ describe('c-dxc-canvas: editing sections', () => {
         const blocks = findAll(element, '.block');
         blocks[0].getBoundingClientRect = () => ({ top: 35 * mmPx, bottom: 80 * mmPx, left: 38, right: 756, width: 718, height: 45 * mmPx });
         blocks[1].getBoundingClientRect = () => ({ top: 95 * mmPx, bottom: 160 * mmPx, left: 38, right: 756, width: 718, height: 65 * mmPx });
-        find(element, 'lightning-button.add-pin').click();
+        find(element, 'lightning-button-icon.add-pin').click();
         await flush();
 
         const xInput = find(element, 'lightning-input[data-field="xMm"]');
@@ -745,9 +745,9 @@ describe('c-dxc-canvas: selected section toolbar (G9)', () => {
     it('moves a block up/down and persists saved section order immediately without losing unsaved text or pins', async () => {
         saveSequences.mockResolvedValue('ok');
         const element = await openTemplate(['Intro', 'Prices']);
-        find(element, 'lightning-button.add-text').click();
+        find(element, 'lightning-button-icon.add-text').click();
         await flush();
-        find(element, 'lightning-button.add-pin').click();
+        find(element, 'lightning-button-icon.add-pin').click();
         await flush();
 
         // Select first block (Intro = S1) and move down via toolbar
@@ -806,7 +806,7 @@ describe('c-dxc-canvas: selected section toolbar (G9)', () => {
 
     it('deletes an unsaved text block from the model without confirmation or Apex', async () => {
         const element = await openTemplate(['Intro']);
-        find(element, 'lightning-button.add-text').click();
+        find(element, 'lightning-button-icon.add-text').click();
         await flush();
         expect(findAll(element, '.block')).toHaveLength(2);
 
@@ -1005,13 +1005,13 @@ describe('c-dxc-canvas: follow moved section and outline filter indicator (G9b)'
         const element = await openTemplate(['Intro', 'Prices']);
         HTMLElement.prototype.scrollIntoView.mockClear();
 
-        find(element, 'lightning-button.add-text').click();
+        find(element, 'lightning-button-icon.add-text').click();
         await flush();
         expect(find(element, '.block.selected').textContent).toContain('New text');
         expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'center', behavior: 'smooth' });
 
         HTMLElement.prototype.scrollIntoView.mockClear();
-        find(element, 'lightning-button.add-pin').click();
+        find(element, 'lightning-button-icon.add-pin').click();
         await flush();
         expect(find(element, '.pin.selected')).not.toBeNull();
         expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'center', behavior: 'smooth' });
@@ -1030,7 +1030,7 @@ describe('c-dxc-canvas: follow moved section and outline filter indicator (G9b)'
         saveSequences.mockResolvedValue('ok');
         saveItem.mockResolvedValue('NEWTEXT');
         const element = await openTemplate(['Intro', 'Prices']);
-        find(element, 'lightning-button.add-text').click();
+        find(element, 'lightning-button-icon.add-text').click();
         await flush();
 
         const reloaded = canvas(['Intro', 'Prices']);
@@ -1082,7 +1082,7 @@ describe('c-dxc-canvas: follow moved section and outline filter indicator (G9b)'
     it('keeps Save layout rendered after Move down when an unsaved text block or pin position change is present', async () => {
         saveSequences.mockResolvedValue('ok');
         const element = await openTemplate(['Intro', 'Prices']);
-        find(element, 'lightning-button.add-text').click();
+        find(element, 'lightning-button-icon.add-text').click();
         await flush();
         expect(find(element, 'lightning-button.save-layout')).not.toBeNull();
 
@@ -1133,12 +1133,12 @@ describe('c-dxc-canvas: Content / List view switch and toolbar headroom', () => 
 
     it('renders Content and List switch buttons with Content as default', async () => {
         const element = await openTemplate(['Intro', 'Prices']);
-        const contentBtn = find(element, '.view-switch lightning-button[data-view="content"]');
-        const listBtn = find(element, '.view-switch lightning-button[data-view="list"]');
+        const contentBtn = find(element, '.view-switch lightning-button-icon[data-view="content"]');
+        const listBtn = find(element, '.view-switch lightning-button-icon[data-view="list"]');
         expect(contentBtn).not.toBeNull();
         expect(listBtn).not.toBeNull();
         expect(contentBtn.variant).toBe('brand');
-        expect(listBtn.variant).toBe('neutral');
+        expect(listBtn.variant).toBe('border');
         expect(find(element, '.paper')).not.toBeNull();
         expect(find(element, '.list-table')).toBeNull();
     });
@@ -1164,11 +1164,11 @@ describe('c-dxc-canvas: Content / List view switch and toolbar headroom', () => 
         await flush();
 
         // Add an unsaved text block so we also verify Text block chip
-        find(element, 'lightning-button.add-text').click();
+        find(element, 'lightning-button-icon.add-text').click();
         await flush();
 
         // Switch to List view
-        find(element, '.view-switch lightning-button[data-view="list"]').click();
+        find(element, '.view-switch lightning-button-icon[data-view="list"]').click();
         await flush();
 
         // Paper, strips, header mode note, and zoom controls are hidden
@@ -1220,7 +1220,7 @@ describe('c-dxc-canvas: Content / List view switch and toolbar headroom', () => 
 
     it('selects row on click, shows details in right panel, opens editor on dblclick, and keeps selection when switching back to Content', async () => {
         const element = await openTemplate(['Intro', 'Prices']);
-        find(element, '.view-switch lightning-button[data-view="list"]').click();
+        find(element, '.view-switch lightning-button-icon[data-view="list"]').click();
         await flush();
 
         const rows = findAll(element, 'table.list-table tbody tr.list-row');
@@ -1238,7 +1238,7 @@ describe('c-dxc-canvas: Content / List view switch and toolbar headroom', () => 
 
         // Switch back to Content -> keeps selection and scrolls to selected block
         HTMLElement.prototype.scrollIntoView.mockClear();
-        find(element, '.view-switch lightning-button[data-view="content"]').click();
+        find(element, '.view-switch lightning-button-icon[data-view="content"]').click();
         await flush();
 
         expect(find(element, '.block.selected').textContent).toContain('Prices');
@@ -1251,7 +1251,7 @@ describe('c-dxc-canvas: Content / List view switch and toolbar headroom', () => 
         LightningConfirm.open.mockResolvedValue(true);
 
         const element = await openTemplate(['Intro', 'Prices']);
-        find(element, '.view-switch lightning-button[data-view="list"]').click();
+        find(element, '.view-switch lightning-button-icon[data-view="list"]').click();
         await flush();
 
         let rows = findAll(element, 'table.list-table tbody tr.list-row');
@@ -1300,7 +1300,7 @@ describe('c-dxc-canvas: Content / List view switch and toolbar headroom', () => 
 
     it('remembers view choice in localStorage and does not break when localStorage throws', async () => {
         const element = await openTemplate(['Intro', 'Prices']);
-        find(element, '.view-switch lightning-button[data-view="list"]').click();
+        find(element, '.view-switch lightning-button-icon[data-view="list"]').click();
         await flush();
         expect(window.localStorage.getItem('dxcCanvas.view')).toBe('list');
 
@@ -1314,7 +1314,7 @@ describe('c-dxc-canvas: Content / List view switch and toolbar headroom', () => 
         });
         const third = await openTemplate(['Intro', 'Prices']);
         expect(find(third, '.paper')).not.toBeNull();
-        find(third, '.view-switch lightning-button[data-view="list"]').click();
+        find(third, '.view-switch lightning-button-icon[data-view="list"]').click();
         await flush();
         expect(find(third, '.list-table')).not.toBeNull();
     });
@@ -1452,7 +1452,7 @@ describe('c-dxc-canvas: G12 free-move pins and link on save', () => {
             { topMm: 95, bottomMm: 160 }
         ]);
 
-        find(element, 'lightning-button.add-pin').click();
+        find(element, 'lightning-button-icon.add-pin').click();
         await flush();
 
         expect(find(element, 'lightning-combobox[data-field="attach"]').value).toBe('auto');
@@ -1482,9 +1482,9 @@ describe('c-dxc-canvas: G12 free-move pins and link on save', () => {
         saveItem.mockResolvedValueOnce('NEWTEXT').mockResolvedValueOnce('NEWPIN');
         const element = await openTemplate(['Intro', 'Prices']);
 
-        find(element, 'lightning-button.add-text').click();
+        find(element, 'lightning-button-icon.add-text').click();
         await flush();
-        find(element, 'lightning-button.add-pin').click();
+        find(element, 'lightning-button-icon.add-pin').click();
         await flush();
 
         // Mock Intro (35..70), Prices (80..120), New text (130..180)
@@ -1683,7 +1683,7 @@ describe('c-dxc-canvas: header and footer band pins (G13)', () => {
         find(element, 'lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
         await flush();
 
-        find(element, 'lightning-button.add-pin').click();
+        find(element, 'lightning-button-icon.add-pin').click();
         await flush();
         const yInput = find(element, 'lightning-input[data-field="yMm"]');
         yInput.value = '285';
@@ -1725,5 +1725,99 @@ describe('c-dxc-canvas: header and footer band pins (G13)', () => {
         window.dispatchEvent(new MouseEvent('mouseup'));
         await flush();
         expect(hdrPin.getAttribute('style')).toBe(styleBefore);
+    });
+});
+
+describe('c-dxc-canvas: U1 icons and hover texts', () => {
+    afterEach(() => {
+        while (document.body.firstChild) {
+            document.body.removeChild(document.body.firstChild);
+        }
+        jest.clearAllMocks();
+    });
+
+    it('renders the left panel add controls as one icon row with hover texts, no Add heading, and Outline right below', async () => {
+        const element = await openTemplate(['Intro', 'Prices']);
+        const addRow = find(element, '.left .add-row');
+        expect(addRow).not.toBeNull();
+
+        const addText = addRow.querySelector('lightning-button-icon.add-text');
+        const addPin = addRow.querySelector('lightning-button-icon.add-pin');
+        const addSection = addRow.querySelector('lightning-button-menu.add');
+        expect(addText).not.toBeNull();
+        expect(addPin).not.toBeNull();
+        expect(addSection).not.toBeNull();
+
+        expect(addText.title).toBe('Add a text block to the page');
+        expect(addText.alternativeText).toBe('Add a text block to the page');
+        expect(addPin.title).toBe('Add a pinned text or image that you can place anywhere');
+        expect(addPin.alternativeText).toBe('Add a pinned text or image that you can place anywhere');
+        expect(addSection.title).toBe('Add a section to the template (text, table, related list, clause...)');
+        expect(addSection.alternativeText).toBe('Add a section to the template (text, table, related list, clause...)');
+
+        const headings = findAll(element, '.left .heading').map(h => h.textContent.trim());
+        expect(headings).toEqual(['Outline']);
+        expect(addRow.nextElementSibling.classList.contains('heading')).toBe(true);
+    });
+
+    it('removes the poc-note badge and uses icon buttons with hover texts in the top bar', async () => {
+        const element = await openTemplate(['Intro', 'Prices']);
+        expect(find(element, '.poc-note')).toBeNull();
+
+        const contentBtn = find(element, '.view-switch lightning-button-icon[data-view="content"]');
+        const listBtn = find(element, '.view-switch lightning-button-icon[data-view="list"]');
+        const zoomOut = find(element, 'lightning-button-icon[data-step="-0.1"]');
+        const zoomIn = find(element, 'lightning-button-icon[data-step="0.1"]');
+        const fitWidth = find(element, 'lightning-button-icon.fit-width');
+        const fullScreen = find(element, 'lightning-button-icon.full-screen');
+        const preview = find(element, 'lightning-button-icon.preview');
+
+        expect(contentBtn.title).toBe('Content view: see the page');
+        expect(listBtn.title).toBe('List view: see the sections and their properties');
+        expect(zoomOut.title).toBe('Zoom out');
+        expect(zoomIn.title).toBe('Zoom in');
+        expect(fitWidth.title).toBe('Fit the page to the width');
+        expect(fullScreen.title).toBe('Full screen');
+        expect(preview.title).toBe('Preview the PDF with a record');
+        expect(preview.variant).toBe('brand');
+
+        fullScreen.click();
+        await flush();
+        expect(find(element, 'lightning-button-icon.full-screen').title).toBe('Exit full screen');
+    });
+
+    it('gives every lightning-button-icon a non-empty title or alternative-text and has no icon-only lightning-button', async () => {
+        const data = canvas(['Intro', 'Prices']);
+        data.sections[1].hasFilter = true;
+        data.sections[1].filterExpression = 'Amount > 100';
+        data.sections[2].newPage = true;
+        getCanvas.mockResolvedValue(data);
+
+        const element = createElement('c-dxc-canvas', { is: DxcCanvas });
+        document.body.appendChild(element);
+        getTemplates.emit([{ id: 'T1', name: 'Grant', relatedTo: 'Account', versionNumber: 1 }]);
+        await flush();
+        find(element, 'lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+        await flush();
+
+        // Select a block so the on-page toolbar renders too
+        findAll(element, '.block')[0].click();
+        await flush();
+
+        const assertControls = () => {
+            findAll(element, 'lightning-button-icon').forEach(btn => {
+                expect(Boolean((btn.title && btn.title.trim()) || (btn.alternativeText && btn.alternativeText.trim()))).toBe(true);
+            });
+            findAll(element, 'lightning-button').forEach(btn => {
+                expect(Boolean(btn.label && btn.label.trim())).toBe(true);
+            });
+        };
+
+        assertControls();
+
+        // Also verify in List view
+        find(element, '.view-switch lightning-button-icon[data-view="list"]').click();
+        await flush();
+        assertControls();
     });
 });

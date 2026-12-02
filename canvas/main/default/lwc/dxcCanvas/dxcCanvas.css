@@ -5,9 +5,7 @@
 .shell.full { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 7000; padding: 8px; }
 .bar { display: flex; align-items: center; gap: 0.75rem; background: #fff; border: 1px solid #d8dde6; border-radius: 4px; padding: 4px 8px; }
 .pick { flex: 0 1 22rem; min-width: 14rem; width: 22rem; }
-.poc-note { flex: 0 1 auto; min-width: 0; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .zoom { flex: none; margin-left: auto; display: flex; align-items: center; gap: 4px; white-space: nowrap; }
-.zoom lightning-button { white-space: nowrap; }
 @media (max-width: 1099px) {
     .bar { flex-wrap: wrap; }
 }
@@ -15,7 +13,7 @@
 .designer { flex: 1; min-height: 0; display: grid; grid-template-columns: 190px minmax(0, 1fr) 260px; grid-template-rows: minmax(0, 1fr); gap: 8px; margin-top: 8px; }
 .left, .right { background: #fff; border: 1px solid #d8dde6; border-radius: 4px; padding: 6px; overflow: auto; }
 .heading { font-weight: 700; margin: 6px 0; }
-.add { display: block; margin-bottom: 4px; }
+.add-row { display: flex; align-items: center; gap: 4px; padding-bottom: 6px; margin-bottom: 6px; border-bottom: 1px solid #d8dde6; }
 .type { flex: none; font-size: 10px; color: #706e6b; border: 1px solid #d8dde6; border-radius: 3px; padding: 0 3px; }
 .item { display: flex; align-items: center; gap: 4px; cursor: pointer; border: 1px solid transparent; border-radius: 3px; padding: 1px 2px; }
 .item-name { flex: 1; min-width: 0; }

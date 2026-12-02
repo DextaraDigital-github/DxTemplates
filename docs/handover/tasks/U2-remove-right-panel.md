@@ -27,3 +27,7 @@ Jest: no right panel in the DOM; the toolbar has the new icons in the right orde
 
 ## How we work
 You cannot run commands: write code and tests (tests first), do not deploy. I (Claude) deploy, run Jest and lint, check in the browser (popovers must not be clipped by the scroll area: use fixed positioning if needed) and send you failures. Do not commit; leave changes in the working tree and write `docs/handover/tasks/U2-report.md`, then stop.
+
+## Small fixes found after U1 (same task)
+- **Fit width** and **Full screen** use the same icon (`utility:expand_alt`) and look identical. Give Fit width its own icon (`utility:resize_horizontal`, keep the title) and keep `utility:expand_alt` for Full screen (and its existing exit icon).
+- With the right panel gone, widen the left panel (outline) from 190 px to **230 px** so section names wrap less; give the outline rows a two-line clamp with `title` showing the full name.

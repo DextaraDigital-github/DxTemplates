@@ -2,21 +2,20 @@
     <div class={shellClass} style={shellStyle}>
         <div class="bar">
             <lightning-combobox class="pick" label="Template" variant="label-hidden" placeholder="Choose a template" value={templateId} options={templateOptions} onchange={handleTemplate}></lightning-combobox>
-            <span class="slds-badge poc-note" title="Proof of concept: changes are not saved to the template">Proof of concept: changes are not saved to the template</span>
             <template lwc:if={model}>
                 <div class="zoom">
                     <lightning-button-group class="view-switch">
-                        <lightning-button label="Content" data-view="content" variant={contentViewVariant} onclick={handleViewChange}></lightning-button>
-                        <lightning-button label="List" data-view="list" variant={listViewVariant} onclick={handleViewChange}></lightning-button>
+                        <lightning-button-icon icon-name="utility:page" data-view="content" variant={contentViewVariant} alternative-text="Content view: see the page" title="Content view: see the page" onclick={handleViewChange}></lightning-button-icon>
+                        <lightning-button-icon icon-name="utility:list" data-view="list" variant={listViewVariant} alternative-text="List view: see the sections and their properties" title="List view: see the sections and their properties" onclick={handleViewChange}></lightning-button-icon>
                     </lightning-button-group>
                     <template lwc:if={isContentView}>
-                        <lightning-button-icon icon-name="utility:dash" alternative-text="Zoom out" data-step="-0.1" onclick={handleZoomStep}></lightning-button-icon>
+                        <lightning-button-icon icon-name="utility:dash" alternative-text="Zoom out" title="Zoom out" data-step="-0.1" onclick={handleZoomStep}></lightning-button-icon>
                         <span class="percent">{zoomLabel}</span>
-                        <lightning-button-icon icon-name="utility:add" alternative-text="Zoom in" data-step="0.1" onclick={handleZoomStep}></lightning-button-icon>
-                        <lightning-button label="Fit width" onclick={handleZoomFit}></lightning-button>
+                        <lightning-button-icon icon-name="utility:add" alternative-text="Zoom in" title="Zoom in" data-step="0.1" onclick={handleZoomStep}></lightning-button-icon>
+                        <lightning-button-icon class="fit-width" icon-name="utility:expand_alt" alternative-text="Fit the page to the width" title="Fit the page to the width" onclick={handleZoomFit}></lightning-button-icon>
                     </template>
-                    <lightning-button label={fullScreenLabel} icon-name={fullScreenIcon} onclick={handleFullScreen}></lightning-button>
-                    <lightning-button class="preview" label="Preview PDF" icon-name="utility:preview" variant="brand" onclick={handlePreview}></lightning-button>
+                    <lightning-button-icon class="full-screen" icon-name={fullScreenIcon} alternative-text={fullScreenLabel} title={fullScreenLabel} onclick={handleFullScreen}></lightning-button-icon>
+                    <lightning-button-icon class="preview" icon-name="utility:preview" variant="brand" alternative-text="Preview the PDF with a record" title="Preview the PDF with a record" onclick={handlePreview}></lightning-button-icon>
                 </div>
             </template>
         </div>
@@ -31,14 +30,15 @@
             <div class="designer">
                 <!-- left: add and outline -->
                 <div class="left">
-                    <div class="heading">Add</div>
-                    <lightning-button label="Text block" icon-name="utility:text" onclick={handleAddText} class="add add-text"></lightning-button>
-                    <lightning-button label="Pinned item" icon-name="utility:pin" onclick={handleAddPin} class="add add-pin"></lightning-button>
-                    <lightning-button-menu class="add" label="Add section" icon-name="utility:add" alternative-text="Add a section to the template" menu-alignment="auto" onselect={handleAddSection}>
-                        <template for:each={addSectionOptions} for:item="o">
-                            <lightning-menu-item key={o.value} class="add-item" value={o.value} label={o.label}></lightning-menu-item>
-                        </template>
-                    </lightning-button-menu>
+                    <div class="add-row">
+                        <lightning-button-icon class="add-text" icon-name="utility:text" variant="border" size="small" alternative-text="Add a text block to the page" title="Add a text block to the page" onclick={handleAddText}></lightning-button-icon>
+                        <lightning-button-icon class="add-pin" icon-name="utility:pin" variant="border" size="small" alternative-text="Add a pinned text or image that you can place anywhere" title="Add a pinned text or image that you can place anywhere" onclick={handleAddPin}></lightning-button-icon>
+                        <lightning-button-menu class="add" icon-name="utility:add" variant="border" icon-size="small" alternative-text="Add a section to the template (text, table, related list, clause...)" title="Add a section to the template (text, table, related list, clause...)" menu-alignment="auto" onselect={handleAddSection}>
+                            <template for:each={addSectionOptions} for:item="o">
+                                <lightning-menu-item key={o.value} class="add-item" value={o.value} label={o.label}></lightning-menu-item>
+                            </template>
+                        </lightning-button-menu>
+                    </div>
                     <template lwc:if={layoutChanged}>
                         <lightning-button class="save-layout slds-m-bottom_x-small" label="Save layout" variant="brand" onclick={handleSaveLayout} disabled={layoutLocked}
                             title={layoutTitle}></lightning-button>
@@ -61,7 +61,7 @@
                         <div class="holder">
                         <!-- beside the page, outside it: they do not change what the page looks like -->
                         <div class="strip header-strip" style={paperStyle} onclick={handleHeaderStrip} title="Header of every page">
-                            <lightning-icon icon-name="utility:topic2" size="xx-small"></lightning-icon> {headerStripLabel}
+                            <lightning-icon icon-name="utility:topic2" size="xx-small" alternative-text="Header"></lightning-icon> {headerStripLabel}
                         </div>
                         <template lwc:if={headerModeNote}>
                             <div class="strip-note header-mode-note" style={paperStyle}>{headerModeNote}</div>
@@ -153,7 +153,7 @@
                             </template>
                         </div>
                         <div class="strip footer-strip" style={paperStyle} onclick={handleFooterStrip} title="Footer of every page">
-                            <lightning-icon icon-name="utility:topic2" size="xx-small"></lightning-icon> {footerStripLabel}
+                            <lightning-icon icon-name="utility:topic2" size="xx-small" alternative-text="Footer"></lightning-icon> {footerStripLabel}
                         </div>
                     </div>
                     </template>
@@ -179,7 +179,7 @@
                                             <td class="col-type"><span class="type">{row.typeLabel}</span></td>
                                             <td class="col-newpage">
                                                 <template lwc:if={row.startsNewPage}>
-                                                    <lightning-icon icon-name="utility:check" size="x-small" alternative-text="Starts on a new page"></lightning-icon>
+                                                    <lightning-icon icon-name="utility:check" size="x-small" alternative-text="Starts on a new page" title="Starts on a new page"></lightning-icon>
                                                 </template>
                                             </td>
                                             <td class="col-filter">

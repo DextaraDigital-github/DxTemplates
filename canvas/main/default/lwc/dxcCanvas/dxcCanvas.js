@@ -482,10 +482,10 @@ export default class DxcCanvas extends LightningElement {
         return this.viewMode === 'list';
     }
     get contentViewVariant() {
-        return this.isContentView ? 'brand' : 'neutral';
+        return this.isContentView ? 'brand' : 'border';
     }
     get listViewVariant() {
-        return this.isListView ? 'brand' : 'neutral';
+        return this.isListView ? 'brand' : 'border';
     }
     handleViewChange(event) {
         const next = event.currentTarget.dataset.view;

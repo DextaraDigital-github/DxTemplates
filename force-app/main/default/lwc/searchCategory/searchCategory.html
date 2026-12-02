@@ -13,7 +13,7 @@
                         onclick={showOptions} onkeyup={filterOptions} value={searchString} auto-complete="off"
                         variant="label-hidden" id="combobox-id-1" type="text"></lightning-input>
                     <lightning-icon class="slds-input__icon" icon-name="utility:down" size="x-small"
-                        alternative-text="search"></lightning-icon>
+                        alternative-text="search" title="Show options"></lightning-icon>
                 </div>
             </template>
             <template if:false={hasMultiSelect}>
@@ -23,7 +23,7 @@
                             onclick={showOptions} onkeyup={filterOptions} auto-complete="off"
                             variant="label-hidden" id="combobox-id-2" type="text"> </lightning-input>
                         <lightning-icon class="slds-input__icon" icon-name="utility:down" size="x-small"
-                            alternative-text="search"></lightning-icon>
+                            alternative-text="search" title="Show options"></lightning-icon>
                     </div>
                 </template>
                 <template if:true={selectedOption}>
@@ -53,7 +53,7 @@
                                             <div class="slds-p-left_xx-small">
                                                 <template if:true={option.selected}>
                                                     <lightning-icon icon-name="utility:check" size="x-small"
-                                                        alternative-text="icon"></lightning-icon>
+                                                        alternative-text="Selected" title="Selected"></lightning-icon>
                                                 </template>
                                             </div>
                                             <div class="">

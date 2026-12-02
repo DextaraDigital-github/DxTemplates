@@ -7,7 +7,7 @@
 		<!-- <lightning-icon icon-name="utility:filter" alternative-text="Filter" title="Filter"></lightning-icon> -->
 		<!-- <lightning-combobox class="" name="Filter by SObject" label="Filter by SObject"  variant="label-hidden" value={templateValue} placeholder="SObject Filter" options={relatedTypeOptionData} onchange={handleFilterSelection} style="width:30%;">
 		</lightning-combobox> -->
-		<lightning-button-menu class="" variant="container" menu-alignment="right" icon-name="utility:filter" value={templateValue} onselect={handleFilterSelection} style="margin-right:-10px">
+		<lightning-button-menu class="" variant="container" menu-alignment="right" icon-name="utility:filter" alternative-text="Filter by object" title="Filter by object" value={templateValue} onselect={handleFilterSelection} style="margin-right:-10px">
 			 <template for:each={relatedTypeOptionData} for:item="action">
 				<lightning-menu-item
 					id="action-id"

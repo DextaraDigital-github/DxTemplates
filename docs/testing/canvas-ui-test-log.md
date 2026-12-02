@@ -151,3 +151,12 @@ Real PDF read from the saved file (images and header band per page), template "Z
 |---|---|---|
 | FM1 | Template with first page header height 20 px and normal 60 px, no unique first page header: a section pin that printed 10 mm too high now prints at 245.3 mm, the same as with both heights at 60 px (and as the canvas draws it); page 1 text starts below the header band | Pass |
 | FM2 | Apex: 57 of 57 in `DisplayPDFController_Test` (differing heights, unique first header, landscape, header modes, equal heights, no header) | Pass |
+
+## Round 16 (2026-12-02): icons and hover texts (U1)
+| ID | What | Result |
+|---|---|---|
+| UI1 | Left panel: Text block, Pinned item and Add section as three icons in one row; the Outline moves up directly under them | Pass |
+| UI2 | Top bar: Content / List, zoom, Fit width, Full screen, Preview PDF as icons; the "Proof of concept" note is gone | Pass |
+| UI3 | Every `lightning-button-icon` and `lightning-button-menu` in the canvas has a title or alternative text (15 of 15 in the DOM, 0 missing); the existing builder got titles in 8 components (not browser-checked) | Pass |
+| UI4 | "Fit width" and "Full screen" both use the icon `utility:expand_alt` (look the same) | Open, small: goes into U2 |
+| UI5 | The outline column is narrow, names wrap on 3 lines | Open: widened in U2 when the right panel goes |

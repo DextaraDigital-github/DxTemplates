@@ -137,7 +137,7 @@
 									data-id={header.Id}>
 									<div scope="col" class="slds-grid slds-wrap"
 										style="padding:10px 10px 10px 10px; width:100%; box-shadow:0px 0px 2px rgb(229, 229, 229)">
-										<lightning-icon icon-name="utility:drag_and_drop" size="small"></lightning-icon>
+										<lightning-icon icon-name="utility:drag_and_drop" size="small" alternative-text="Header section" title="Header section"></lightning-icon>
 										<div scope="col" class="slds-col" hidden>{header.Id}</div>
 										<div scope="col" class="slds-col">
 											<div
@@ -163,7 +163,7 @@
 
 										<div scope="col" class="slds-grid slds-wrap"
 											style="padding:10px 10px 10px 10px; width:100%; box-shadow:0px 0px 2px rgb(229, 229, 229)">
-											<lightning-icon icon-name="utility:drag_and_drop" size="small">
+											<lightning-icon icon-name="utility:drag_and_drop" size="small" alternative-text="Drag to reorder" title="Drag to reorder">
 											</lightning-icon>
 											<div scope="col" class="slds-col myId" hidden>{section.Id}</div>
 											<div scope="col" class="slds-col slds-size_3-of-4">
@@ -178,7 +178,7 @@
 												</div>
 											</div>
 											<div lwc:if={section.visibility} style="text-align:right;">
-												<lightning-icon icon-name="utility:visibility_rule_assigned" size="small" alternative-text="Visibility Rule Applied" ></lightning-icon>
+												<lightning-icon icon-name="utility:visibility_rule_assigned" size="small" alternative-text="Visibility Rule Applied" title="Visibility Rule Applied"></lightning-icon>
 											</div>
 											<div scope="col"
 												class="slds-col slds-float_right slds-text-align_right myIndex" hidden>
@@ -197,7 +197,7 @@
 									data-id={footer.Id}>
 									<div scope="col" class="slds-grid slds-wrap"
 										style="padding:10px 10px 10px 10px; width:100%; box-shadow:0px 0px 2px rgb(229, 229, 229)">
-										<lightning-icon icon-name="utility:drag_and_drop" size="small"></lightning-icon>
+										<lightning-icon icon-name="utility:drag_and_drop" size="small" alternative-text="Footer section" title="Footer section"></lightning-icon>
 										<div scope="col" class="slds-col" hidden>{footer.Id}</div>
 										<div scope="col" class="slds-col">
 											<div
@@ -1219,7 +1219,7 @@
 						</div>
 						<div
 							class="slds-col slds-large-size_2-of-12 slds-medium-size_2-of-12 slds-size_4-of-12 slds-m-top_large">
-							<lightning-button-icon onclick={handleImportTranslation} data-id="importTranslation" variant="border-filled" icon-name="utility:upload" disabled={isDisabled}></lightning-button-icon>
+							<lightning-button-icon onclick={handleImportTranslation} data-id="importTranslation" variant="border-filled" icon-name="utility:upload" alternative-text="Import translations" title="Import translations" disabled={isDisabled}></lightning-button-icon>
 						</div>
 						<!-- <div
 							class="slds-col slds-large-size_2-of-12 slds-medium-size_2-of-12 slds-size_4-of-12">

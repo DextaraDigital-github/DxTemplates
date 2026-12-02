@@ -6,8 +6,8 @@
 					<div class="slds-col sidenavleft">
 						<!-- Changes by Kapil - fix for SObj Filters -->
 						<lightning-button-group class="slds-float_right" style="padding-top:40px; margin: 2px 10px 0px 0px;">
-							<lightning-button-icon onclick={handleAllButtonsClicked} data-id="import" title="Import templates" variant="border-filled" icon-name="utility:upload" style="z-index:1;"></lightning-button-icon>
-							<lightning-button-icon onclick={handleAllButtonsClicked} data-id="export" title="Export templates" variant="border-filled" icon-name="utility:download" style="z-index:1;"></lightning-button-icon>
+							<lightning-button-icon onclick={handleAllButtonsClicked} data-id="import" alternative-text="Import templates" title="Import templates" variant="border-filled" icon-name="utility:upload" style="z-index:1;"></lightning-button-icon>
+							<lightning-button-icon onclick={handleAllButtonsClicked} data-id="export" alternative-text="Export templates" title="Export templates" variant="border-filled" icon-name="utility:download" style="z-index:1;"></lightning-button-icon>
 						</lightning-button-group>
 						<c-menu-setup if:true={documentsExist} grid-data={docGridData} is-template='true' template-value={templateRelatedTo}
 							placeholder-text="Search..." onactive={handleTemplateSelection} related-type-option-data={relatedTypeOptions} 
@@ -111,7 +111,7 @@
 							</div> -->
 							<div style="padding: 0px 16px 0px 0px;">
 								<div class="slds-text-align_right">
-									<lightning-button-icon variant="bare" icon-name="utility:copy_to_clipboard" title="Copy to clipboard" onclick={copyJsonData} style="position: absolute;z-index: 1;margin: 28px 0px 0px -36px;"></lightning-button-icon>
+									<lightning-button-icon variant="bare" icon-name="utility:copy_to_clipboard" alternative-text="Copy to clipboard" title="Copy to clipboard" onclick={copyJsonData} style="position: absolute;z-index: 1;margin: 28px 0px 0px -36px;"></lightning-button-icon>
 								</div>
 								<lightning-textarea label="JSON Preview" name="Data" readonly value={exportList} style="height:180px;"> 
 								</lightning-textarea>

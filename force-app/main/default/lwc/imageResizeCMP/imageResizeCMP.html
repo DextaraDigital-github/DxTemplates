@@ -11,10 +11,10 @@
                             <p>Height: {image.height}</p>
                             <!-- Add tick & cross icons if image dimensions have changed -->
                            <template if:true={image.isModified}>
-                                <lightning-icon icon-name="utility:success" alternative-text="Modified" size="x-small" class="modified-icon-tick" onclick={handleTickClick} data-id={image.id}></lightning-icon>
+                                <lightning-icon icon-name="utility:success" alternative-text="Confirm resize" title="Confirm resize" size="x-small" class="modified-icon-tick" onclick={handleTickClick} data-id={image.id}></lightning-icon>
                             </template>
                             <template if:true={image.isModified}>
-                                <lightning-icon icon-name="utility:close" alternative-text="Modified" size="x-small" class="modified-icon-cross" onclick={handleCrossClick} data-id={image.id}></lightning-icon>
+                                <lightning-icon icon-name="utility:close" alternative-text="Discard resize" title="Discard resize" size="x-small" class="modified-icon-cross" onclick={handleCrossClick} data-id={image.id}></lightning-icon>
                             </template>
                         </div>
                     </div>
