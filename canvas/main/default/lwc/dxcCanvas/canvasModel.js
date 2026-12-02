@@ -119,7 +119,7 @@ function relatedListHtml(section) {
     return headings.startsWith('<') ? `<table class="tableMainClass">${headings}<tr><td colspan="50">${note}</td></tr></table>` : `<p>${note}</p>`;
 }
 
-// A canvas item saved on a section: {"kind":"text","text":..} or {"kind":"pinned","attach":..,"xMm":..,"yMm":..,"widthMm":..,"text":..}; null for any other section.
+// A canvas item saved on a section: {"kind":"text","text":..} or {"kind":"pinned","attach":..,"xMm":..,"yMm":..,"widthMm":..,"text":..,"imageId":..}; null for any other section.
 function layoutOf(section) {
     if (!section.layoutDetails) {
         return null;
@@ -163,6 +163,7 @@ export function buildModel(sections, setupJson) {
                 key: newKey('p'),
                 sectionId: s.id,
                 text: pin.text || '',
+                imageId: pin.imageId || null,
                 xMm: Number(pin.xMm) || 0,
                 yMm: Number(pin.yMm) || 0,
                 widthMm: Number(pin.widthMm) || 50,
@@ -262,12 +263,20 @@ export function removePinned(model, key) {
     return { ...model, pinned: model.pinned.filter(p => p.key !== key) };
 }
 
+// Sets or clears the ContentVersion image id on a pinned item without altering its position or text.
+export function setPinImage(model, key, imageId) {
+    return {
+        ...model,
+        pinned: model.pinned.map(p => (p.key === key ? { ...p, imageId: imageId || null } : p))
+    };
+}
+
 // ----- saving the layout: text blocks and pinned items are saved as sections (see DxcCanvasLayoutController); the order with the designer's own Apex -----
 
 // Everything that is saved, as a string: the order of the blocks, the text blocks, the pinned items. The canvas compares it with the one taken when it was loaded or saved.
 export function layoutSignature(model) {
     const blocks = model.blocks.map(b => [b.sectionId, b.type === 'Text' ? b.text : null, b.newPage]);
-    const pins = model.pinned.map(p => [p.sectionId, p.text, p.xMm, p.yMm, p.widthMm, p.attach, model.blocks.findIndex(b => b.key === p.blockKey)]);
+    const pins = model.pinned.map(p => [p.sectionId, p.text, p.imageId || null, p.xMm, p.yMm, p.widthMm, p.attach, model.blocks.findIndex(b => b.key === p.blockKey)]);
     return JSON.stringify({ blocks, pins });
 }
 
@@ -283,7 +292,7 @@ export function savePlan(model, savedItemIds) {
     const pins = model.pinned.map(p => ({
         key: p.key,
         targetKey: p.attach === 'section' ? p.blockKey : null,
-        json: { ...itemJson(p, 'pinned'), attach: p.attach, xMm: p.xMm, yMm: p.yMm, widthMm: p.widthMm, text: p.text }
+        json: { ...itemJson(p, 'pinned'), attach: p.attach, xMm: p.xMm, yMm: p.yMm, widthMm: p.widthMm, text: p.text, imageId: p.imageId || null }
     }));
     return { remove: savedItemIds.filter(id => !present.has(id)), saves: [...texts, ...pins] };
 }

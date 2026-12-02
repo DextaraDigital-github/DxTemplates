@@ -120,6 +120,11 @@ the canvas is built as **new, cloned components**. A row is done only when the c
 | M3 | Settings in custom metadata: styles, help links, translation field, handler class, PDF engine |
 | M4 | Clean-up of temporary attachments (`AttachmentDeletionBatch`); error log (`TransactionLog__c`); pop-up messages |
 
+## Canvas additions
+| ID | Function | Where | Canvas |
+|---|---|---|---|
+| N1 | Pinned items: image (upload ContentVersion, canvas preview, PDF print) | `dxcCanvas`, `DxcCanvasController`, `DxcCanvasLayoutController` | built (pending deploy & verification) |
+
 ## How this list is used
 Before the canvas replaces any part, each row it covers is marked `reuse`, `clone` or `done` and verified. Rows J to M belong to generation and administration: the designer work must not change them.
 Not verified line by line: this list comes from code structure and screen labels; behaviour details are in `docs/testing/`.

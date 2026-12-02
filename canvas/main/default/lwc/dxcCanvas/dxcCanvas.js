@@ -17,11 +17,12 @@ import saveItem from '@salesforce/apex/DxcCanvasLayoutController.saveItem';
 import deleteItem from '@salesforce/apex/DxcCanvasLayoutController.deleteItem';
 import saveSequences from '@salesforce/apex/SaveDocumentTemplatesection.saveDocumentTemplateSectionSequences';
 import {
-    buildModel, refreshSections, layoutSignature, savePlan, orderedSectionIds, moveBlock, addTextBlock, removeBlock, updateBlock, addPinned, updatePinned, removePinned, previewPayload,
+    buildModel, refreshSections, layoutSignature, savePlan, orderedSectionIds, moveBlock, addTextBlock, removeBlock, updateBlock, addPinned, updatePinned, setPinImage, removePinned, previewPayload,
     startsNewPage, zoomFor, stepZoom, pinStyle, draggedTo
 } from './canvasModel';
 
 const ATTACH_LABELS = { first: 'First page', every: 'Every page', section: 'With a block' };
+const IMAGE_FORMATS = ['.png', '.jpg', '.jpeg', '.gif'];
 const BELOW_SCREEN_PX = 52; // room kept under the screen for the Lightning utility bar
 
 const reason = error => (error && error.body && error.body.message) || (error && error.message) || String(error);
@@ -142,7 +143,9 @@ export default class DxcCanvas extends LightningElement {
             ...p,
             label: ATTACH_LABELS[p.attach],
             css: p.key === this.selectedKey ? 'pin selected' : 'pin',
-            style: pinStyle(p)
+            style: pinStyle(p),
+            imageUrl: p.imageId ? `/sfc/servlet.shepherd/version/download/${p.imageId}` : null,
+            imageStyle: `width:${p.widthMm}mm; height:auto;`
         };
     }
 
@@ -269,6 +272,12 @@ export default class DxcCanvas extends LightningElement {
     get pinToBlock() {
         return this.selectedPin && this.selectedPin.attach === 'section';
     }
+    get acceptedImageFormats() {
+        return IMAGE_FORMATS;
+    }
+    get selectedPinImageUrl() {
+        return this.selectedPin && this.selectedPin.imageId ? `/sfc/servlet.shepherd/version/download/${this.selectedPin.imageId}` : null;
+    }
 
     handleAddText() {
         this.model = addTextBlock(this.model, this.selectedBlock ? this.selectedKey : null);
@@ -311,6 +320,18 @@ export default class DxcCanvas extends LightningElement {
     handleRemovePin() {
         this.model = removePinned(this.model, this.selectedKey);
         this.selectedKey = undefined;
+    }
+    handlePinImageUpload(event) {
+        const files = event.detail && event.detail.files;
+        const imageId = files && files[0] && files[0].contentVersionId;
+        if (imageId && this.selectedKey) {
+            this.model = setPinImage(this.model, this.selectedKey, imageId);
+        }
+    }
+    handleRemovePinImage() {
+        if (this.selectedKey) {
+            this.model = setPinImage(this.model, this.selectedKey, null);
+        }
     }
 
     // ----- editing a section in the existing section editors (a popup); the canvas follows what is saved -----

@@ -52,3 +52,11 @@ Runtime checks make the PDF with the canvas server code (`docs/experiments/canva
 | X3 | After the fix: canvas shows the logo fitted in the 60px band; real PDF (read from the content stream): image 190 x 45 pt (169:40 kept) on pages 1, 2 and 3, inside the 45.75 pt band | Pass |
 | X4 | Header modes (first page only gives an empty coloured band and reserved space on pages 2+; "all except first" not possible) | Findings, task G5 written |
 | Note | The embedded PDF viewer in the preview popup stayed blank after this deploy (the PDF itself is fine, 17.8 KB); the PDF was checked from the saved file instead | Open: look at it again |
+
+## Round 5 (2026-12-02): image in a pinned item (G4)
+| ID | What | Result |
+|---|---|---|
+| P1 | New pinned item, upload a PNG in the panel (Edge, file input): thumbnail and "Remove image" shown, the picture is drawn on the page at the pin | Pass |
+| P2 | Save layout, reload: the image pin is back | Pass |
+| P3 | Real PDF (content stream): the image prints on page 1 at 141.75 x 70.88 pt (50 mm wide, 2:1 kept), 140 mm from the left like the text pin; not on pages 2 and 3 (first page pin) | Pass |
+| P4 | Remove image, every-page and section image pins, image plus text | Jest and Apex only |

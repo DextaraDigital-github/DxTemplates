@@ -13,6 +13,7 @@ public with sharing class DxcCanvasLayoutController {
         @AuraEnabled public Integer yMm;
         @AuraEnabled public Integer widthMm;
         @AuraEnabled public String text;
+        @AuraEnabled public Id imageId;
         @AuraEnabled public String sectionContent;
         @AuraEnabled public Id visibilityRuleId;
     }
@@ -39,6 +40,7 @@ public with sharing class DxcCanvasLayoutController {
         Integer yMm = number(item.get('yMm'));
         Integer widthMm = number(item.get('widthMm'));
         String text = (String) item.get('text');
+        String imageIdStr = (String) item.get('imageId');
         Boolean newPage = item.get('newPage') == true;
         String customName = (String) item.get('name');
 
@@ -48,6 +50,7 @@ public with sharing class DxcCanvasLayoutController {
         if (kind == 'pinned' && attach != 'first' && attach != 'every' && attach != 'section') {
             throw handled('Unsupported pin attachment: ' + attach);
         }
+        Id imageId = kind == 'pinned' ? validatePinImage(imageIdStr) : null;
 
         List<Document_Template_Section__c> allSections = [
             SELECT Id, Name, Type__c, Sequence__c, Section_Visibility_Rule__c
@@ -100,15 +103,19 @@ public with sharing class DxcCanvasLayoutController {
             sec.New_Page__c = newPage;
         }
 
-        sec.Section_Content__c = buildHtml(kind, attach, xMm, yMm, widthMm, text, newPage);
-        sec.Layout_Details__c = JSON.serialize(new Map<String, Object>{
+        sec.Section_Content__c = buildHtml(kind, attach, xMm, yMm, widthMm, text, imageId, newPage);
+        Map<String, Object> layout = new Map<String, Object>{
             'kind' => kind,
             'attach' => attach,
             'xMm' => xMm,
             'yMm' => yMm,
             'widthMm' => widthMm,
             'text' => text
-        });
+        };
+        if (imageId != null) {
+            layout.put('imageId', imageId);
+        }
+        sec.Layout_Details__c = JSON.serialize(layout);
 
         if (kind == 'pinned' && attach == 'section') {
             Document_Template_Section__c target = beforeSectionId == null ? null : byId.get(beforeSectionId);
@@ -183,6 +190,8 @@ public with sharing class DxcCanvasLayoutController {
             item.yMm = number(parsed.get('yMm'));
             item.widthMm = number(parsed.get('widthMm'));
             item.text = (String) parsed.get('text');
+            String imageIdStr = (String) parsed.get('imageId');
+            item.imageId = String.isBlank(imageIdStr) ? null : (Id) imageIdStr;
             item.sectionContent = s.Section_Content__c;
             item.visibilityRuleId = s.Section_Visibility_Rule__c;
             result.add(item);
@@ -223,16 +232,47 @@ public with sharing class DxcCanvasLayoutController {
         }
     }
 
+    // Validates that a non-blank pin imageId is a ContentVersion the current user can read.
+    private static Id validatePinImage(String rawId) {
+        if (String.isBlank(rawId)) {
+            return null;
+        }
+        Id cvId;
+        try {
+            cvId = Id.valueOf(rawId);
+        } catch (StringException e) {
+            throw handled('Invalid pin image Id.');
+        }
+        if (cvId.getSObjectType() != ContentVersion.SObjectType) {
+            throw handled('Pin image must be a ContentVersion.');
+        }
+        List<ContentVersion> versions = [SELECT Id FROM ContentVersion WHERE Id = :cvId WITH USER_MODE LIMIT 1];
+        if (versions.isEmpty()) {
+            throw handled('Image not found or not accessible.');
+        }
+        return versions[0].Id;
+    }
+
     // Matches DxcCanvasController.pinnedHtml / createPreview HTML output so saved Context sections render identically.
-    private static String buildHtml(String kind, String attach, Integer xMm, Integer yMm, Integer widthMm, String text, Boolean newPage) {
+    private static String buildHtml(String kind, String attach, Integer xMm, Integer yMm, Integer widthMm, String text, Id imageId, Boolean newPage) {
         if (kind == 'text') {
             String innerHtml = '<div><p>' + toHtml(text) + '</p></div>';
             return newPage == true ? '<div style="page-break-before: always;">' + innerHtml + '</div>' : innerHtml;
         }
         String position = attach == 'every' ? 'fixed' : 'absolute';
         String inset = attach == 'every' ? ' margin-left:' + BODY_INSET_LEFT_PX + 'px;' : '';
+        String body = '';
+        if (imageId != null) {
+            body += '<img src="/sfc/servlet.shepherd/version/download/' + imageId + '" style="width:' + widthMm + 'mm; height:auto;">';
+        }
+        if (String.isNotBlank(text) || imageId == null) {
+            if (String.isNotBlank(body)) {
+                body += '<br/>';
+            }
+            body += toHtml(text);
+        }
         String innerDiv = '<div style="position:' + position + '; left:' + xMm + 'mm;' + inset + ' top:' + yMm + 'mm; width:' + widthMm + 'mm;">'
-            + toHtml(text) + '</div>';
+            + body + '</div>';
         return attach == 'every' ? innerDiv : '<div style="position:relative; height:0;">' + innerDiv + '</div>';
     }
 

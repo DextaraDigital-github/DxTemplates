@@ -73,6 +73,8 @@ dt { font-weight: 700; margin-top: 6px; }
 .break { margin: 14px 0; border-top: 2px dashed #9050e9; text-align: center; font: 11px sans-serif; color: #9050e9; }
 .pin { position: absolute; z-index: 2; cursor: move; outline: 1px dashed #9050e9; background: rgba(144, 80, 233, 0.08); white-space: pre-line; user-select: none; }
 .pin.selected { outline: 2px solid #9050e9; }
+.pin-img { display: block; height: auto; pointer-events: none; }
+.pin-thumb { height: 60px; width: auto; display: block; }
 
 /* header and footer strips beside the page (outside it, so the page keeps the PDF's geometry) */
 .strip { width: 794px; margin: 4px auto; padding: 4px 8px; box-sizing: border-box; border: 1px dashed #9aa6b8; border-radius: 3px; background: #f7f9fc; color: #3e5c8a; font-size: 12px; cursor: pointer; }

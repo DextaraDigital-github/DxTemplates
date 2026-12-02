@@ -447,4 +447,55 @@ private class DxcCanvasController_Test {
         System.assertEquals(storedHeader, [SELECT Section_Content__c FROM Document_Template_Section__c WHERE Id = :hdr.Id].Section_Content__c);
         System.assertEquals(storedFooter, [SELECT Section_Content__c FROM Document_Template_Section__c WHERE Id = :ftr.Id].Section_Content__c);
     }
+
+    @IsTest
+    static void createPreviewRendersPinnedImagesAndRejectsInvalidImageIds() {
+        Document_Template__c t = template();
+        Account a = new Account(Name = 'Preview Image Co');
+        insert a;
+        ContentVersion cv = new ContentVersion(
+            Title = 'Preview Pin Image',
+            PathOnClient = 'preview.png',
+            VersionData = Blob.valueOf('imgdata')
+        );
+        insert cv;
+
+        String payload = JSON.serialize(new Map<String, Object>{
+            'blocks' => new List<Object>(),
+            'pinned' => new List<Object>{
+                new Map<String, Object>{ 'key' => 'p1', 'text' => '', 'imageId' => cv.Id, 'xMm' => 15, 'yMm' => 25, 'widthMm' => 45, 'attach' => 'first', 'blockKey' => null },
+                new Map<String, Object>{ 'key' => 'p2', 'text' => 'For {!Account.Name}', 'imageId' => cv.Id, 'xMm' => 80, 'yMm' => 5, 'widthMm' => 30, 'attach' => 'every', 'blockKey' => null }
+            }
+        });
+        Id docId = DxcCanvasController.createPreview(t.Id, a.Id, payload);
+        String body = [SELECT Document_Body__c FROM Document__c WHERE Id = :docId].Document_Body__c;
+        System.assert(body.contains('<img src="/sfc/servlet.shepherd/version/download/' + cv.Id + '" style="width:45mm; height:auto;">'), body);
+        System.assert(body.contains('<img src="/sfc/servlet.shepherd/version/download/' + cv.Id + '" style="width:30mm; height:auto;"><br/>For Preview Image Co'), body);
+
+        // Bad id
+        try {
+            DxcCanvasController.createPreview(t.Id, a.Id, JSON.serialize(new Map<String, Object>{
+                'blocks' => new List<Object>(),
+                'pinned' => new List<Object>{
+                    new Map<String, Object>{ 'key' => 'p1', 'text' => '', 'imageId' => 'not-an-id', 'xMm' => 10, 'yMm' => 10, 'widthMm' => 30, 'attach' => 'first', 'blockKey' => null }
+                }
+            }));
+            System.assert(false, 'expected AuraHandledException for bad imageId');
+        } catch (AuraHandledException e) {
+            System.assert(String.isNotBlank(e.getMessage()));
+        }
+
+        // Id of another object (Account)
+        try {
+            DxcCanvasController.createPreview(t.Id, a.Id, JSON.serialize(new Map<String, Object>{
+                'blocks' => new List<Object>(),
+                'pinned' => new List<Object>{
+                    new Map<String, Object>{ 'key' => 'p1', 'text' => '', 'imageId' => a.Id, 'xMm' => 10, 'yMm' => 10, 'widthMm' => 30, 'attach' => 'first', 'blockKey' => null }
+                }
+            }));
+            System.assert(false, 'expected AuraHandledException for non-ContentVersion imageId');
+        } catch (AuraHandledException e) {
+            System.assert(String.isNotBlank(e.getMessage()));
+        }
+    }
 }

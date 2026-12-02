@@ -123,10 +123,11 @@ public with sharing class DxcCanvasController {
         // the product's merge function finds the template through the id of the first section it is given, so typed text travels with one
         Id anchor = [SELECT Id FROM Document_Template_Section__c WHERE Document_Template__c = :templateId WITH USER_MODE LIMIT 1].Id;
         List<Object> pinned = (List<Object>) payload.get('pinned');
+        Set<Id> validImages = validatePinImages(pinned);
         // First page pins are measured from the start of the text area (as drawn on the canvas), so they get a box of no height there as their origin.
-        String firstPage = pinnedHtml(pinned, 'first', null, anchor, recordId, processValues);
+        String firstPage = pinnedHtml(pinned, 'first', null, anchor, recordId, processValues, validImages);
         String body = (String.isBlank(firstPage) ? '' : '<div style="position:relative; height:0;">' + firstPage + '</div>')
-            + pinnedHtml(pinned, 'every', null, anchor, recordId, processValues);
+            + pinnedHtml(pinned, 'every', null, anchor, recordId, processValues, validImages);
         for (Object item : (List<Object>) payload.get('blocks')) {
             Map<String, Object> block = (Map<String, Object>) item;
             String content;
@@ -138,7 +139,7 @@ public with sharing class DxcCanvasController {
                 if (section == null) { continue; }   // hidden by its rule for this record
                 content = section.Type__c == 'Related Objects' ? relatedList(section, recordId) : section.Section_Content__c;
             }
-            String own = pinnedHtml(pinned, 'section', (String) block.get('key'), anchor, recordId, processValues);
+            String own = pinnedHtml(pinned, 'section', (String) block.get('key'), anchor, recordId, processValues, validImages);
             if (String.isNotBlank(own)) { content = '<div style="position:relative;">' + own + content + '</div>'; }
             if (block.get('newPage') == true && sectionId == null) { content = '<div style="page-break-before: always;">' + content + '</div>'; }
             body += content;
@@ -253,7 +254,40 @@ public with sharing class DxcCanvasController {
         return result[result.size() - 1].Section_Content__c;
     }
 
-    private static String pinnedHtml(List<Object> pinned, String attach, String blockKey, Id anchor, Id recordId, Map<String, Object> processValues) {
+    // Validates any ContentVersion image ids on pinned items once per preview with USER_MODE access checks.
+    private static Set<Id> validatePinImages(List<Object> pinned) {
+        Set<Id> candidateIds = new Set<Id>();
+        if (pinned == null) {
+            return candidateIds;
+        }
+        for (Object item : pinned) {
+            Map<String, Object> p = (Map<String, Object>) item;
+            String rawId = (String) p.get('imageId');
+            if (String.isBlank(rawId)) { continue; }
+            try {
+                Id cvId = Id.valueOf(rawId);
+                if (cvId.getSObjectType() != ContentVersion.SObjectType) {
+                    throw handled('Pin image must be a ContentVersion.');
+                }
+                candidateIds.add(cvId);
+            } catch (StringException e) {
+                throw handled('Invalid pin image Id.');
+            }
+        }
+        if (candidateIds.isEmpty()) {
+            return candidateIds;
+        }
+        Set<Id> readableIds = new Set<Id>();
+        for (ContentVersion cv : [SELECT Id FROM ContentVersion WHERE Id IN :candidateIds WITH USER_MODE]) {
+            readableIds.add(cv.Id);
+        }
+        if (readableIds.size() != candidateIds.size()) {
+            throw handled('Image not found or not accessible.');
+        }
+        return readableIds;
+    }
+
+    private static String pinnedHtml(List<Object> pinned, String attach, String blockKey, Id anchor, Id recordId, Map<String, Object> processValues, Set<Id> validImages) {
         String html = '';
         if (pinned == null) { return html; }
         for (Object item : pinned) {
@@ -261,8 +295,25 @@ public with sharing class DxcCanvasController {
             if (p.get('attach') != attach || (attach == 'section' && p.get('blockKey') != blockKey)) { continue; }
             String position = attach == 'every' ? 'fixed' : 'absolute';
             String inset = attach == 'every' ? ' margin-left:' + BODY_INSET_LEFT_PX + 'px;' : '';
-            html += '<div style="position:' + position + '; left:' + number(p.get('xMm')) + 'mm;' + inset + ' top:' + number(p.get('yMm')) + 'mm; width:' + number(p.get('widthMm')) + 'mm;">'
-                + mergeFields(toHtml((String) p.get('text')), anchor, recordId, processValues) + '</div>';
+            Integer widthMm = number(p.get('widthMm'));
+            String imageIdStr = (String) p.get('imageId');
+            String text = (String) p.get('text');
+            String innerBody = '';
+            if (String.isNotBlank(imageIdStr)) {
+                Id cvId = Id.valueOf(imageIdStr);
+                if (!validImages.contains(cvId)) {
+                    throw handled('Image not found or not accessible.');
+                }
+                innerBody += '<img src="/sfc/servlet.shepherd/version/download/' + cvId + '" style="width:' + widthMm + 'mm; height:auto;">';
+            }
+            if (String.isNotBlank(text) || String.isBlank(imageIdStr)) {
+                if (String.isNotBlank(innerBody)) {
+                    innerBody += '<br/>';
+                }
+                innerBody += mergeFields(toHtml(text), anchor, recordId, processValues);
+            }
+            html += '<div style="position:' + position + '; left:' + number(p.get('xMm')) + 'mm;' + inset + ' top:' + number(p.get('yMm')) + 'mm; width:' + widthMm + 'mm;">'
+                + innerBody + '</div>';
         }
         return html;
     }

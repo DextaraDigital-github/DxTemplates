@@ -64,7 +64,12 @@
                                 <div class="content">
                                     <div class="flow">
                                         <template for:each={pagePins} for:item="p">
-                                            <div key={p.key} class={p.css} style={p.style} data-key={p.key} onmousedown={handlePinDown} onclick={handleSelect} title={p.label}>{p.text}</div>
+                                            <div key={p.key} class={p.css} style={p.style} data-key={p.key} onmousedown={handlePinDown} onclick={handleSelect} title={p.label}>
+                                                <template lwc:if={p.imageUrl}>
+                                                    <img class="pin-img" src={p.imageUrl} style={p.imageStyle} alt="" draggable="false" />
+                                                </template>
+                                                <template lwc:if={p.text}>{p.text}</template>
+                                            </div>
                                         </template>
                                         <template for:each={blocks} for:item="b">
                                             <div key={b.key} class="slot">
@@ -81,7 +86,12 @@
                                                         <div class="html" data-key={b.key} lwc:dom="manual"></div>
                                                     </template>
                                                     <template for:each={b.pins} for:item="p">
-                                                        <div key={p.key} class={p.css} style={p.style} data-key={p.key} onmousedown={handlePinDown} onclick={handleSelect} title={p.label}>{p.text}</div>
+                                                        <div key={p.key} class={p.css} style={p.style} data-key={p.key} onmousedown={handlePinDown} onclick={handleSelect} title={p.label}>
+                                                            <template lwc:if={p.imageUrl}>
+                                                                <img class="pin-img" src={p.imageUrl} style={p.imageStyle} alt="" draggable="false" />
+                                                            </template>
+                                                            <template lwc:if={p.text}>{p.text}</template>
+                                                        </div>
                                                     </template>
                                                 </div>
                                             </div>
@@ -138,6 +148,15 @@
                         <template lwc:if={selectedPin}>
                             <div class="slds-p-around_x-small">
                                 <div class="heading">Pinned item</div>
+                                <div class="pin-image slds-m-bottom_x-small">
+                                    <lightning-file-upload class="pin-upload" label="Image" accept={acceptedImageFormats} record-id={templateId} onuploadfinished={handlePinImageUpload}></lightning-file-upload>
+                                    <template lwc:if={selectedPinImageUrl}>
+                                        <div class="pin-thumb-wrap slds-m-top_xx-small">
+                                            <img class="pin-thumb" src={selectedPinImageUrl} alt="Pinned image" />
+                                            <lightning-button class="remove-pin-image" label="Remove image" variant="destructive-text" onclick={handleRemovePinImage}></lightning-button>
+                                        </div>
+                                    </template>
+                                </div>
                                 <lightning-textarea label="Text" value={selectedPin.text} data-field="text" onchange={handlePinChange}></lightning-textarea>
                                 <lightning-combobox label="Pinned to" value={selectedPin.attach} options={attachOptions} data-field="attach" onchange={handlePinChange}></lightning-combobox>
                                 <template lwc:if={pinToBlock}>

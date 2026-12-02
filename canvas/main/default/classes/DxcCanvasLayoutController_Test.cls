@@ -240,13 +240,22 @@ private class DxcCanvasLayoutController_Test {
 
         Account acc = new Account(Name = 'Parity Acme');
         insert acc;
+        ContentVersion cv = new ContentVersion(
+            Title = 'Parity Logo',
+            PathOnClient = 'logo.png',
+            VersionData = Blob.valueOf('pngdata')
+        );
+        insert cv;
 
-        // Save an 'every' pin first, then a 'first' pin (lands at index 0 before 'every'), then a 'text' block (appends at end).
+        // Save 'every' pins first (each lands at index 0), then a 'first' image-only pin (lands at index 0 before 'every'), then a 'text' block (appends at end).
+        DxcCanvasLayoutController.saveItem(t.Id, JSON.serialize(new Map<String, Object>{
+            'kind' => 'pinned', 'attach' => 'every', 'xMm' => 120, 'yMm' => 15, 'widthMm' => 25, 'text' => 'CAPTION {!Account.Name}', 'imageId' => cv.Id
+        }), null);
         DxcCanvasLayoutController.saveItem(t.Id, JSON.serialize(new Map<String, Object>{
             'kind' => 'pinned', 'attach' => 'every', 'xMm' => 100, 'yMm' => 0, 'widthMm' => 40, 'text' => 'EVERY {!Account.Name}'
         }), null);
         DxcCanvasLayoutController.saveItem(t.Id, JSON.serialize(new Map<String, Object>{
-            'kind' => 'pinned', 'attach' => 'first', 'xMm' => 10, 'yMm' => 20, 'widthMm' => 40, 'text' => 'FIRST {!Account.Name}'
+            'kind' => 'pinned', 'attach' => 'first', 'xMm' => 50, 'yMm' => 10, 'widthMm' => 30, 'text' => '', 'imageId' => cv.Id
         }), null);
         DxcCanvasLayoutController.saveItem(t.Id, JSON.serialize(new Map<String, Object>{
             'kind' => 'text', 'text' => 'Hello {!Account.Name}\nLine 2', 'newPage' => false
@@ -264,8 +273,9 @@ private class DxcCanvasLayoutController_Test {
                 new Map<String, Object>{ 'key' => 'b1', 'sectionId' => null, 'text' => 'Hello {!Account.Name}\nLine 2', 'newPage' => false }
             },
             'pinned' => new List<Object>{
-                new Map<String, Object>{ 'key' => 'p1', 'text' => 'FIRST {!Account.Name}', 'xMm' => 10, 'yMm' => 20, 'widthMm' => 40, 'attach' => 'first', 'blockKey' => null },
-                new Map<String, Object>{ 'key' => 'p2', 'text' => 'EVERY {!Account.Name}', 'xMm' => 100, 'yMm' => 0, 'widthMm' => 40, 'attach' => 'every', 'blockKey' => null }
+                new Map<String, Object>{ 'key' => 'p3', 'text' => '', 'imageId' => cv.Id, 'xMm' => 50, 'yMm' => 10, 'widthMm' => 30, 'attach' => 'first', 'blockKey' => null },
+                new Map<String, Object>{ 'key' => 'p2', 'text' => 'EVERY {!Account.Name}', 'xMm' => 100, 'yMm' => 0, 'widthMm' => 40, 'attach' => 'every', 'blockKey' => null },
+                new Map<String, Object>{ 'key' => 'p4', 'text' => 'CAPTION {!Account.Name}', 'imageId' => cv.Id, 'xMm' => 120, 'yMm' => 15, 'widthMm' => 25, 'attach' => 'every', 'blockKey' => null }
             }
         });
         Id previewDocId = DxcCanvasController.createPreview(t.Id, acc.Id, previewPayload);
@@ -393,6 +403,65 @@ private class DxcCanvasLayoutController_Test {
         try {
             DxcCanvasLayoutController.saveItem(t.Id, pinJson, otherBodySec.Id);
             System.assert(false, 'expected AuraHandledException when beforeSectionId belongs to another template');
+        } catch (AuraHandledException e) {
+            System.assert(String.isNotBlank(e.getMessage()));
+        }
+    }
+
+    @IsTest
+    static void imagePinSavesImageHtmlReturnsImageIdInGetItemsAndRejectsInvalidIds() {
+        Document_Template__c t = makeTemplate();
+        Account acc = new Account(Name = 'Image Co');
+        insert acc;
+        ContentVersion cv = new ContentVersion(
+            Title = 'Pin Image',
+            PathOnClient = 'pin.png',
+            VersionData = Blob.valueOf('img')
+        );
+        insert cv;
+
+        // Image only
+        Id imgOnlyId = DxcCanvasLayoutController.saveItem(t.Id, JSON.serialize(new Map<String, Object>{
+            'kind' => 'pinned', 'attach' => 'first', 'xMm' => 12, 'yMm' => 18, 'widthMm' => 45, 'text' => '', 'imageId' => cv.Id
+        }), null);
+
+        // Image plus text
+        Id imgAndTextId = DxcCanvasLayoutController.saveItem(t.Id, JSON.serialize(new Map<String, Object>{
+            'kind' => 'pinned', 'attach' => 'first', 'xMm' => 20, 'yMm' => 30, 'widthMm' => 35, 'text' => 'Below image', 'imageId' => cv.Id
+        }), null);
+
+        List<DxcCanvasLayoutController.CanvasItem> items = DxcCanvasLayoutController.getItems(t.Id);
+        System.assertEquals(2, items.size());
+        Map<Id, DxcCanvasLayoutController.CanvasItem> byId = new Map<Id, DxcCanvasLayoutController.CanvasItem>();
+        for (DxcCanvasLayoutController.CanvasItem item : items) {
+            byId.put(item.sectionId, item);
+        }
+        System.assertEquals(cv.Id, byId.get(imgOnlyId).imageId);
+        String expectedImg = '<img src="/sfc/servlet.shepherd/version/download/' + cv.Id + '" style="width:45mm; height:auto;">';
+        System.assert(byId.get(imgOnlyId).sectionContent.contains(expectedImg), byId.get(imgOnlyId).sectionContent);
+        System.assert(!byId.get(imgOnlyId).sectionContent.contains('<br/>'), byId.get(imgOnlyId).sectionContent);
+
+        System.assertEquals(cv.Id, byId.get(imgAndTextId).imageId);
+        String bothContent = byId.get(imgAndTextId).sectionContent;
+        System.assert(bothContent.contains('style="width:35mm; height:auto;">'), bothContent);
+        System.assert(bothContent.indexOf('<img ') < bothContent.indexOf('Below image'), 'image must come before text: ' + bothContent);
+
+        // Bad id
+        try {
+            DxcCanvasLayoutController.saveItem(t.Id, JSON.serialize(new Map<String, Object>{
+                'kind' => 'pinned', 'attach' => 'first', 'xMm' => 10, 'yMm' => 10, 'widthMm' => 30, 'text' => '', 'imageId' => 'not-an-id'
+            }), null);
+            System.assert(false, 'expected AuraHandledException for bad imageId');
+        } catch (AuraHandledException e) {
+            System.assert(String.isNotBlank(e.getMessage()));
+        }
+
+        // Id of another object (Account)
+        try {
+            DxcCanvasLayoutController.saveItem(t.Id, JSON.serialize(new Map<String, Object>{
+                'kind' => 'pinned', 'attach' => 'first', 'xMm' => 10, 'yMm' => 10, 'widthMm' => 30, 'text' => '', 'imageId' => acc.Id
+            }), null);
+            System.assert(false, 'expected AuraHandledException for non-ContentVersion imageId');
         } catch (AuraHandledException e) {
             System.assert(String.isNotBlank(e.getMessage()));
         }

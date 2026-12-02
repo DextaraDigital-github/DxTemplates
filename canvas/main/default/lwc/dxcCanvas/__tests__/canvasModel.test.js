@@ -1,5 +1,5 @@
 // The layout logic of the canvas proof of concept (no DOM): flowing blocks that can be reordered, new text blocks, and items pinned freely on the page.
-import { buildModel, moveBlock, addTextBlock, removeBlock, updateBlock, addPinned, updatePinned, removePinned, previewPayload, refreshSections, layoutSignature, savePlan, orderedSectionIds, pageSetup, startsNewPage, zoomFor, stepZoom, pinStyle, draggedTo, PAGE, MM_PX } from '../canvasModel';
+import { buildModel, moveBlock, addTextBlock, removeBlock, updateBlock, addPinned, updatePinned, setPinImage, removePinned, previewPayload, refreshSections, layoutSignature, savePlan, orderedSectionIds, pageSetup, startsNewPage, zoomFor, stepZoom, pinStyle, draggedTo, PAGE, MM_PX } from '../canvasModel';
 
 const headerJson = JSON.stringify({ sectionsCount: '2', sectionsContent: [{ value: '<p>right</p>', indexvar: 1 }, { value: '<p>left</p>', indexvar: 0 }, { value: '<p>unused</p>', indexvar: 2 }] });
 // what the server sends: the template's page properties, with the header and footer rules already cleaned by the product
@@ -233,6 +233,29 @@ describe('pinned items', () => {
         let m = addPinned(buildModel(sections));
         m = updatePinned(m, m.pinned[0].key, { attach: 'page 3' });
         expect(m.pinned[0].attach).toBe('first');
+    });
+    it('sets and clears imageId on a pin, allows empty text, and includes imageId in signature, savePlan and previewPayload', () => {
+        let m = addPinned(buildModel(sections));
+        const key = m.pinned[0].key;
+        const baseSig = layoutSignature(m);
+
+        m = setPinImage(m, key, '068000000000001AAA');
+        m = updatePinned(m, key, { text: '' });
+        expect(m.pinned[0]).toMatchObject({ imageId: '068000000000001AAA', text: '' });
+        expect(layoutSignature(m)).not.toBe(baseSig);
+        expect(savePlan(m, []).saves[0].json).toMatchObject({ kind: 'pinned', imageId: '068000000000001AAA', text: '' });
+        expect(previewPayload(m).pinned[0]).toMatchObject({ imageId: '068000000000001AAA', text: '' });
+
+        m = setPinImage(m, key, null);
+        expect(m.pinned[0].imageId).toBeNull();
+        expect(savePlan(m, []).saves[0].json.imageId).toBeNull();
+    });
+    it('reads imageId from saved layoutDetails in buildModel', () => {
+        const withImage = [
+            { id: 'P3', name: 'Canvas Pin (first)', type: 'Context', sequence: 0, newPage: false, content: '<div>..</div>', layoutDetails: layout({ kind: 'pinned', attach: 'first', xMm: 15, yMm: 25, widthMm: 60, text: '', imageId: '068000000000002AAA' }) }
+        ];
+        const m = buildModel(withImage);
+        expect(m.pinned[0]).toMatchObject({ sectionId: 'P3', imageId: '068000000000002AAA', text: '', widthMm: 60 });
     });
 });
 

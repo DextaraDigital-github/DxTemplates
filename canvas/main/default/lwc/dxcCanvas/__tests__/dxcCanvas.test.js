@@ -380,4 +380,61 @@ describe('c-dxc-canvas: editing sections', () => {
         await flush();
         expect(find(element, 'lightning-button.edit')).toBeNull();
     });
+
+    it('uploads a pinned image, enables Save layout, and saves imageId in the payload', async () => {
+        saveSequences.mockResolvedValue('ok');
+        saveItem.mockResolvedValue('NEWIMGPIN');
+        const element = await openTemplate(['Intro', 'Prices']);
+        find(element, 'lightning-button.add-pin').click();
+        await flush();
+
+        // Clear default text and upload an image
+        const textarea = find(element, 'lightning-textarea[data-field="text"]');
+        textarea.value = '';
+        textarea.dispatchEvent(new CustomEvent('change', { detail: { value: '' } }));
+        await flush();
+
+        find(element, 'lightning-file-upload.pin-upload').dispatchEvent(
+            new CustomEvent('uploadfinished', { detail: { files: [{ contentVersionId: '068000000000001AAA' }] } })
+        );
+        await flush();
+
+        expect(find(element, 'lightning-button.save-layout')).not.toBeNull();
+        expect(find(element, 'lightning-button.save-layout').disabled).toBe(false);
+        expect(find(element, 'img.pin-thumb').getAttribute('src')).toBe('/sfc/servlet.shepherd/version/download/068000000000001AAA');
+        const pageImg = find(element, '.pin img.pin-img');
+        expect(pageImg.getAttribute('src')).toBe('/sfc/servlet.shepherd/version/download/068000000000001AAA');
+        expect(pageImg.getAttribute('style')).toContain('width:50mm');
+
+        // Save layout and verify payload
+        getCanvas.mockResolvedValue(canvas(['Intro', 'Prices']));
+        find(element, 'lightning-button.save-layout').click();
+        await flush();
+        expect(saveItem).toHaveBeenCalledTimes(1);
+        expect(JSON.parse(saveItem.mock.calls[0][0].itemJson)).toMatchObject({
+            kind: 'pinned',
+            attach: 'first',
+            text: '',
+            imageId: '068000000000001AAA'
+        });
+    });
+
+    it('removes a pinned image via Remove image and clears the thumbnail and page image', async () => {
+        const element = await openTemplate(['Intro', 'Prices']);
+        find(element, 'lightning-button.add-pin').click();
+        await flush();
+
+        find(element, 'lightning-file-upload.pin-upload').dispatchEvent(
+            new CustomEvent('uploadfinished', { detail: { files: [{ contentVersionId: '068000000000002AAA' }] } })
+        );
+        await flush();
+        expect(find(element, 'img.pin-thumb')).not.toBeNull();
+        expect(find(element, '.pin img.pin-img')).not.toBeNull();
+
+        find(element, 'lightning-button.remove-pin-image').click();
+        await flush();
+        expect(find(element, 'img.pin-thumb')).toBeNull();
+        expect(find(element, '.pin img.pin-img')).toBeNull();
+        expect(find(element, 'lightning-button.save-layout')).not.toBeNull();
+    });
 });
