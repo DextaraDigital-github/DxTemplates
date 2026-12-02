@@ -72,6 +72,21 @@ public with sharing class DxcCanvasLayoutController {
             throw handled('Section not found on this template.');
         }
 
+        if (kind == 'pinned' && attach == 'section') {
+            Boolean foundTarget = false;
+            if (beforeSectionId != null) {
+                for (Document_Template_Section__c s : bodySections) {
+                    if (s.Id == beforeSectionId) {
+                        foundTarget = true;
+                        break;
+                    }
+                }
+            }
+            if (!foundTarget) {
+                throw handled('Section-attached pinned items require a valid body section on this template.');
+            }
+        }
+
         Document_Template_Section__c sec = sectionId == null
             ? new Document_Template_Section__c(Document_Template__c = templateId, Type__c = 'Context', Sequence__c = 0)
             : new Document_Template_Section__c(Id = sectionId);
@@ -85,7 +100,7 @@ public with sharing class DxcCanvasLayoutController {
             sec.New_Page__c = newPage;
         }
 
-        sec.Section_Content__c = buildHtml(kind, attach, xMm, yMm, widthMm, text);
+        sec.Section_Content__c = buildHtml(kind, attach, xMm, yMm, widthMm, text, newPage);
         sec.Layout_Details__c = JSON.serialize(new Map<String, Object>{
             'kind' => kind,
             'attach' => attach,
@@ -209,9 +224,10 @@ public with sharing class DxcCanvasLayoutController {
     }
 
     // Matches DxcCanvasController.pinnedHtml / createPreview HTML output so saved Context sections render identically.
-    private static String buildHtml(String kind, String attach, Integer xMm, Integer yMm, Integer widthMm, String text) {
+    private static String buildHtml(String kind, String attach, Integer xMm, Integer yMm, Integer widthMm, String text, Boolean newPage) {
         if (kind == 'text') {
-            return '<div><p>' + toHtml(text) + '</p></div>';
+            String innerHtml = '<div><p>' + toHtml(text) + '</p></div>';
+            return newPage == true ? '<div style="page-break-before: always;">' + innerHtml + '</div>' : innerHtml;
         }
         String position = attach == 'every' ? 'fixed' : 'absolute';
         String inset = attach == 'every' ? ' margin-left:' + BODY_INSET_LEFT_PX + 'px;' : '';

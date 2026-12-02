@@ -273,4 +273,128 @@ private class DxcCanvasLayoutController_Test {
 
         System.assertEquals(previewBody, savedBody, 'saved layout HTML must match DxcCanvasController.createPreview');
     }
+
+    @IsTest
+    static void textItemNewPageMatchesCreatePreviewAndRebuildsWithoutWrapperOnUpdate() {
+        Document_Template__c t = new Document_Template__c(Name = 'NewPage Test', Related_To_Type__c = 'Account');
+        insert t;
+        t.Parent_Template__c = t.Id;
+        t.Version_Number__c = 1;
+        t.External_ID__c = t.Id;
+        update t;
+        insert new List<Document_Template_Section__c>{
+            new Document_Template_Section__c(Name = 'Header', Document_Template__c = t.Id, Type__c = 'Header', Sequence__c = -1,
+                Section_Content__c = '{"sectionsCount":"1","sectionsContent":[{"value":"<p>H</p>","indexvar":0}]}'),
+            new Document_Template_Section__c(Name = 'Footer', Document_Template__c = t.Id, Type__c = 'Footer', Sequence__c = 99,
+                Section_Content__c = '{"sectionsCount":"1","sectionsContent":[{"value":"<p>F</p>","indexvar":0}]}')
+        };
+
+        Account acc = new Account(Name = 'PageBreak Co');
+        insert acc;
+
+        String rawText = 'Page 2 {!Account.Name}\nLine 2';
+        Id textId = DxcCanvasLayoutController.saveItem(t.Id, JSON.serialize(new Map<String, Object>{
+            'kind' => 'text',
+            'text' => rawText,
+            'newPage' => true
+        }), null);
+
+        List<DxcCanvasLayoutController.CanvasItem> itemsTrue = DxcCanvasLayoutController.getItems(t.Id);
+        System.assertEquals(1, itemsTrue.size());
+        System.assertEquals(true, itemsTrue[0].newPage, 'getItems must round-trip newPage = true');
+
+        String savedBodyTrue = '';
+        for (Document_Template_Section__c s : DisplayPDFController.getTemplateSectionsForRecord(t.Id, acc.Id)) {
+            if (s.Type__c != 'Header' && s.Type__c != 'Footer') {
+                savedBodyTrue += s.Section_Content__c;
+            }
+        }
+        Id previewTrueId = DxcCanvasController.createPreview(t.Id, acc.Id, JSON.serialize(new Map<String, Object>{
+            'blocks' => new List<Object>{
+                new Map<String, Object>{ 'key' => 'b1', 'sectionId' => null, 'text' => rawText, 'newPage' => true }
+            },
+            'pinned' => new List<Object>()
+        }));
+        String previewBodyTrue = [SELECT Document_Body__c FROM Document__c WHERE Id = :previewTrueId].Document_Body__c;
+        System.assertEquals(previewBodyTrue, savedBodyTrue, 'saved text item with newPage=true must match createPreview');
+
+        // Update the same item with newPage = false and confirm wrapper is removed
+        DxcCanvasLayoutController.saveItem(t.Id, JSON.serialize(new Map<String, Object>{
+            'sectionId' => textId,
+            'kind' => 'text',
+            'text' => rawText,
+            'newPage' => false
+        }), null);
+
+        List<DxcCanvasLayoutController.CanvasItem> itemsFalse = DxcCanvasLayoutController.getItems(t.Id);
+        System.assertEquals(1, itemsFalse.size());
+        System.assertEquals(false, itemsFalse[0].newPage, 'getItems must round-trip newPage = false');
+        Document_Template_Section__c updatedSec = [
+            SELECT New_Page__c, Section_Content__c
+            FROM Document_Template_Section__c
+            WHERE Id = :textId
+        ];
+        System.assertEquals(false, updatedSec.New_Page__c);
+        System.assert(!updatedSec.Section_Content__c.contains('page-break-before'), 'updating with newPage=false must remove wrapper');
+
+        String savedBodyFalse = '';
+        for (Document_Template_Section__c s : DisplayPDFController.getTemplateSectionsForRecord(t.Id, acc.Id)) {
+            if (s.Type__c != 'Header' && s.Type__c != 'Footer') {
+                savedBodyFalse += s.Section_Content__c;
+            }
+        }
+        Id previewFalseId = DxcCanvasController.createPreview(t.Id, acc.Id, JSON.serialize(new Map<String, Object>{
+            'blocks' => new List<Object>{
+                new Map<String, Object>{ 'key' => 'b1', 'sectionId' => null, 'text' => rawText, 'newPage' => false }
+            },
+            'pinned' => new List<Object>()
+        }));
+        String previewBodyFalse = [SELECT Document_Body__c FROM Document__c WHERE Id = :previewFalseId].Document_Body__c;
+        System.assertEquals(previewBodyFalse, savedBodyFalse, 'saved text item with newPage=false must match createPreview');
+    }
+
+    @IsTest
+    static void sectionAttachedPinRequiresValidBodySectionOnTemplate() {
+        Document_Template__c t = makeTemplate();
+        Document_Template__c other = makeTemplate();
+        Document_Template_Section__c headerSec = [
+            SELECT Id FROM Document_Template_Section__c
+            WHERE Document_Template__c = :t.Id AND Type__c = 'Header'
+            LIMIT 1
+        ];
+        Document_Template_Section__c otherBodySec = [
+            SELECT Id FROM Document_Template_Section__c
+            WHERE Document_Template__c = :other.Id AND Name = 'First'
+            LIMIT 1
+        ];
+        String pinJson = JSON.serialize(new Map<String, Object>{
+            'kind' => 'pinned',
+            'attach' => 'section',
+            'xMm' => 5,
+            'yMm' => 8,
+            'widthMm' => 30,
+            'text' => 'Orphan Pin'
+        });
+
+        try {
+            DxcCanvasLayoutController.saveItem(t.Id, pinJson, null);
+            System.assert(false, 'expected AuraHandledException when beforeSectionId is null');
+        } catch (AuraHandledException e) {
+            System.assert(String.isNotBlank(e.getMessage()));
+        }
+
+        try {
+            DxcCanvasLayoutController.saveItem(t.Id, pinJson, headerSec.Id);
+            System.assert(false, 'expected AuraHandledException when beforeSectionId is a Header section');
+        } catch (AuraHandledException e) {
+            System.assert(String.isNotBlank(e.getMessage()));
+        }
+
+        try {
+            DxcCanvasLayoutController.saveItem(t.Id, pinJson, otherBodySec.Id);
+            System.assert(false, 'expected AuraHandledException when beforeSectionId belongs to another template');
+        } catch (AuraHandledException e) {
+            System.assert(String.isNotBlank(e.getMessage()));
+        }
+    }
 }
