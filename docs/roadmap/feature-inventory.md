@@ -1,6 +1,6 @@
 # Feature inventory: everything the product does today (parity checklist for the canvas)
 
-Built 2026-12-01 from the code (components, Apex calls, screen labels, entry points) and earlier test logs. **Standing rule (owner): nothing here may be lost.** The old components stay untouched;
+Status updated 2026-12-02 (canvas milestones M1 to M4a, see canvas-build-plan.md). Built 2026-12-01 from the code (components, Apex calls, screen labels, entry points) and earlier test logs. **Standing rule (owner): nothing here may be lost.** The old components stay untouched;
 the canvas is built as **new, cloned components**. A row is done only when the canvas does it and it has been verified. "Canvas" column: `todo`, `reuse` (the existing component or Apex is used as it is),
 `clone` (copied and changed), `done`.
 
@@ -9,32 +9,32 @@ the canvas is built as **new, cloned components**. A row is done only when the c
 |---|---|---|---|
 | A1 | List templates, filter by object, search | `dxTemplateSetup`, `menuSetup`, `menuSetupRow` | todo |
 | A2 | New template: name, related object, description | `dxTemplateSetup`; `SaveDocumentTemplate.createDocumentTemplate` | todo |
-| A3 | Delete template (and refresh) | `templateDesignerCMP`; `deleteTemplate` | todo |
-| A4 | Clone / Save As (new template or new version) | `cloneDocumentCmp`; `cloneDocumentTemplate` (sections copied) | todo |
-| A5 | Versions: version number per template family | `Parent_Template__c`, `Version_Number__c` | todo |
-| A6 | Activate / deactivate: one active version per family; an activated template stays locked | `activateTemplate`, `Previously_Active__c` | todo |
+| A3 | Delete template (and refresh) | `templateDesignerCMP`; `deleteTemplate` | done (Edge, 2026-12-02) |
+| A4 | Clone / Save As (new template or new version) | `cloneDocumentCmp`; `cloneDocumentTemplate` (sections copied) | done (Edge, 2026-12-02) |
+| A5 | Versions: version number per template family | `Parent_Template__c`, `Version_Number__c` | done (Edge, 2026-12-02) |
+| A6 | Activate / deactivate: one active version per family; an activated template stays locked | `activateTemplate`, `Previously_Active__c` | done (Edge, 2026-12-02) |
 | A7 | Export / import templates (select, preview, download, copy, paste JSON; new version or skip) with rules, clauses, translations, files | `dxTemplateSetup`; `TemplateMigration`, `ImportExportData` | todo |
 | A8 | Warn about unsaved changes; read-only mode for active templates | `templateDesignerCMP` and section editors | todo |
 
 ## B. Template properties
 | ID | Function | Where today | Canvas |
 |---|---|---|---|
-| B1 | Edit template name and description | `templateDesignerCMP`; `updateTemplateDetails` | todo |
-| B2 | Process type: **Apex class** (`DXHandlerInterface`) or **autolaunched Flow** | class/flow pickers in `templateDesignerCMP` and `dxTemplateSetup`; `ClassId__c`, `FlowId__c` | todo |
-| B3 | Watermark, text: text, colour, font size, rotation, opacity, primary | watermark dialog; `Watermark_Data__c` | todo |
-| B4 | Watermark, image: upload, scaling, opacity, primary | same; `saveContentVersion` | todo |
-| B5 | Page properties: margins, line height | page properties dialog; `PDF_Page_Properties__c`, `DefaultPageProperties` | todo |
-| B6 | Header and first-page header: height, background, border colour / opacity / weight, paddings | same | todo |
-| B7 | Footer: height, paddings, separate borders | same | todo |
+| B1 | Edit template name and description | `templateDesignerCMP`; `updateTemplateDetails` | done (Edge, 2026-12-02) |
+| B2 | Process type: **Apex class** (`DXHandlerInterface`) or **autolaunched Flow** | class/flow pickers in `templateDesignerCMP` and `dxTemplateSetup`; `ClassId__c`, `FlowId__c` | done (Edge, 2026-12-02) |
+| B3 | Watermark, text: text, colour, font size, rotation, opacity, primary | watermark dialog; `Watermark_Data__c` | done (Edge, 2026-12-02) |
+| B4 | Watermark, image: upload, scaling, opacity, primary | same; `saveContentVersion` | done (Edge, 2026-12-02) |
+| B5 | Page properties: margins, line height | page properties dialog; `PDF_Page_Properties__c`, `DefaultPageProperties` | done (Edge, 2026-12-02) |
+| B6 | Header and first-page header: height, background, border colour / opacity / weight, paddings | same | done (Edge, 2026-12-02) |
+| B7 | Footer: height, paddings, separate borders | same | done (Edge, 2026-12-02) |
 
 ## C. Sections (all types)
 | ID | Function | Where today | Canvas |
 |---|---|---|---|
-| C1 | Section types: Header, Footer, Context, Table, Related Objects, Clause | `Document_Template_Section__c.Type__c` | todo |
-| C2 | Add, name, delete a section | designer toolbar, section editors | todo |
-| C3 | Reorder sections | designer list; `saveDocumentTemplateSectionSequences` | todo |
+| C1 | Section types: Header, Footer, Context, Table, Related Objects, Clause | `Document_Template_Section__c.Type__c` | reuse: existing editor in the canvas popup (open, edit, save verified for text, table, related list, header) |
+| C2 | Add, name, delete a section | designer toolbar, section editors | reuse: existing editor in the canvas popup (open, edit, save verified for text, table, related list, header) |
+| C3 | Reorder sections | designer list; `saveDocumentTemplateSectionSequences` | reuse: existing editor in the canvas popup (open, edit, save verified for text, table, related list, header) |
 | C4 | Clone a section | `CloneTemplateSection` | todo |
-| C5 | Start on a new page | `New_Page__c` | todo |
+| C5 | Start on a new page | `New_Page__c` | reuse: existing editor in the canvas popup (open, edit, save verified for text, table, related list, header) |
 | C6 | Custom section CSS | `templateContentDetails` | todo |
 | C7 | Show/hide rule with AND / OR and brackets (create, update, reset) | `conditioncmp`, `conditionRowcmp`, `conditionUtil`; `Rule__c`, `SectionVisibility` | todo |
 | C8 | Help links | `DxTemplates_PDFLink__mdt` | todo |
@@ -42,40 +42,40 @@ the canvas is built as **new, cloned components**. A row is done only when the c
 ## D. Header and footer
 | ID | Function | Where today | Canvas |
 |---|---|---|---|
-| D1 | One to three columns | `templateHeader`, `templateFooter` | todo |
-| D2 | Unique first-page header | `templateHeader` | todo |
-| D3 | Rich text, images from Files with search, merge fields | `templateHeaderType`, `templateFooterType` | todo |
-| D4 | Page numbers "Page n of m" | footer option, `renderAsPdfLWC` | todo |
+| D1 | One to three columns | `templateHeader`, `templateFooter` | reuse: existing editor in the canvas popup (open, edit, save verified for text, table, related list, header) |
+| D2 | Unique first-page header | `templateHeader` | reuse: existing editor in the canvas popup (open, edit, save verified for text, table, related list, header) |
+| D3 | Rich text, images from Files with search, merge fields | `templateHeaderType`, `templateFooterType` | reuse: existing editor in the canvas popup (open, edit, save verified for text, table, related list, header) |
+| D4 | Page numbers "Page n of m" | footer option, `renderAsPdfLWC` | reuse: existing editor in the canvas popup (open, edit, save verified for text, table, related list, header) |
 
 ## E. Text (Context) and Clause sections
 | ID | Function | Where today | Canvas |
 |---|---|---|---|
-| E1 | Formatting: font, size, bold, italic, underline, strike, lists, indent, alignment, link, image, table, header, colour, code block, super/subscript, direction | `templateContentDetails` | todo |
-| E2 | Font family list | `dxPdfFonts` | todo |
-| E3 | Merge fields picker, copy / insert | `dxLookupFieldsDisplaycmp`; `MergeFieldsClass.getFields` | todo |
-| E4 | Insert images from Files; image editor (resize) | `templateContentDetails`, `imageResizeCMP`; `ScreenshotController` | todo |
-| E5 | Clauses: pick and insert a clause body | `Document_Clause__c`; `ClauseBody` | todo |
+| E1 | Formatting: font, size, bold, italic, underline, strike, lists, indent, alignment, link, image, table, header, colour, code block, super/subscript, direction | `templateContentDetails` | reuse: existing editor in the canvas popup (open, edit, save verified for text, table, related list, header) |
+| E2 | Font family list | `dxPdfFonts` | reuse: existing editor in the canvas popup (open, edit, save verified for text, table, related list, header) |
+| E3 | Merge fields picker, copy / insert | `dxLookupFieldsDisplaycmp`; `MergeFieldsClass.getFields` | reuse: existing editor in the canvas popup (open, edit, save verified for text, table, related list, header) |
+| E4 | Insert images from Files; image editor (resize) | `templateContentDetails`, `imageResizeCMP`; `ScreenshotController` | reuse: existing editor in the canvas popup (open, edit, save verified for text, table, related list, header) |
+| E5 | Clauses: pick and insert a clause body | `Document_Clause__c`; `ClauseBody` | reuse: existing editor in the canvas popup (open, edit, save verified for text, table, related list, header) |
 
 ## F. Table sections
 | ID | Function | Where today | Canvas |
 |---|---|---|---|
-| F1 | Create with rows and columns; add / delete rows and columns; merge cells | `templateTableDetails` | todo |
-| F2 | Font, size, header and body font and background colours, cell background | same | todo |
-| F3 | Borders: none, all, outside, thick variants; border colour | same | todo |
-| F4 | Header row on/off, serial numbers, resize columns, swap columns, automatic widths for new tables | same | todo |
-| F5 | Rich text, images and merge fields in cells; clear cell / table | same | todo |
-| F6 | Embed another section in a cell or text: `##Section name##` | merge step | todo |
+| F1 | Create with rows and columns; add / delete rows and columns; merge cells | `templateTableDetails` | reuse: existing editor in the canvas popup (open, edit, save verified for text, table, related list, header) |
+| F2 | Font, size, header and body font and background colours, cell background | same | reuse: existing editor in the canvas popup (open, edit, save verified for text, table, related list, header) |
+| F3 | Borders: none, all, outside, thick variants; border colour | same | reuse: existing editor in the canvas popup (open, edit, save verified for text, table, related list, header) |
+| F4 | Header row on/off, serial numbers, resize columns, swap columns, automatic widths for new tables | same | reuse: existing editor in the canvas popup (open, edit, save verified for text, table, related list, header) |
+| F5 | Rich text, images and merge fields in cells; clear cell / table | same | reuse: existing editor in the canvas popup (open, edit, save verified for text, table, related list, header) |
+| F6 | Embed another section in a cell or text: `##Section name##` | merge step | reuse: existing editor in the canvas popup (open, edit, save verified for text, table, related list, header) |
 
 ## G. Related Objects sections
 | ID | Function | Where today | Canvas |
 |---|---|---|---|
-| G1 | Pick the child object and fields, order the columns | `templateRelatedObjects`, `searchCategory` | todo |
-| G2 | Group by a category field | same | todo |
-| G3 | Record filters and visibility filters | `conditioncmp`; `RelatedObjectsClass` | todo |
-| G4 | Styles: font, header and category colours | same | todo |
-| G5 | Serial numbers; date, time, number and currency formats | same | todo |
-| G6 | Sub totals and grand total | `ROsectionAutomationController` | todo |
-| G7 | Chart (colours, label, field, own page) | same; `ChartAutomationStyleResources__mdt` | todo |
+| G1 | Pick the child object and fields, order the columns | `templateRelatedObjects`, `searchCategory` | reuse: existing editor in the canvas popup (open, edit, save verified for text, table, related list, header) |
+| G2 | Group by a category field | same | reuse: existing editor in the canvas popup (open, edit, save verified for text, table, related list, header) |
+| G3 | Record filters and visibility filters | `conditioncmp`; `RelatedObjectsClass` | reuse: existing editor in the canvas popup (open, edit, save verified for text, table, related list, header) |
+| G4 | Styles: font, header and category colours | same | reuse: existing editor in the canvas popup (open, edit, save verified for text, table, related list, header) |
+| G5 | Serial numbers; date, time, number and currency formats | same | reuse: existing editor in the canvas popup (open, edit, save verified for text, table, related list, header) |
+| G6 | Sub totals and grand total | `ROsectionAutomationController` | reuse: existing editor in the canvas popup (open, edit, save verified for text, table, related list, header) |
+| G7 | Chart (colours, label, field, own page) | same; `ChartAutomationStyleResources__mdt` | reuse: existing editor in the canvas popup (open, edit, save verified for text, table, related list, header) |
 
 ## H. Translations
 | ID | Function | Where today | Canvas |
@@ -86,7 +86,7 @@ the canvas is built as **new, cloned components**. A row is done only when the c
 ## I. Preview
 | ID | Function | Where today | Canvas |
 |---|---|---|---|
-| I1 | Preview a template with a chosen record (browser rendering, not the PDF) | `dxShowSelectedTemplate` in a designer modal | todo (replace by real PDF) |
+| I1 | Preview a template with a chosen record (browser rendering, not the PDF) | `dxShowSelectedTemplate` in a designer modal | done: real PDF in a popup (Edge) |
 
 ## J. Generation from the screen (not changed by the designer, must keep working)
 | ID | Function | Where today |
