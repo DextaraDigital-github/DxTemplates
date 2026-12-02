@@ -20,11 +20,12 @@ import saveItem from '@salesforce/apex/DxcCanvasLayoutController.saveItem';
 import deleteItem from '@salesforce/apex/DxcCanvasLayoutController.deleteItem';
 import saveSequences from '@salesforce/apex/SaveDocumentTemplatesection.saveDocumentTemplateSectionSequences';
 import {
-    PAGE, buildModel, refreshSections, layoutSignature, savePlan, orderedSectionIds, moveBlock, addTextBlock, removeBlock, updateBlock, addPinned, updatePinned, setPinImage, sizeAfterChange, resetPinSize, removePinned, previewPayload,
+    PAPER, MM_PX, pageBodyBounds, buildModel, refreshSections, layoutSignature, savePlan, orderedSectionIds, moveBlock, addTextBlock, removeBlock, updateBlock, addPinned, updatePinned, movePinOnSheet, findTargetBlock, syncPinsToSheet, resolvePinsForSave, setPinImage, sizeAfterChange, resetPinSize, removePinned, previewPayload,
     startsNewPage, zoomFor, stepZoom, pinStyle, draggedTo, watermarkView
 } from './canvasModel';
 
-const ATTACH_LABELS = { first: 'First page', every: 'Every page', section: 'With a block' };
+const ATTACH_LABELS = { auto: 'Section (automatic)', first: 'First page', every: 'Every page' };
+const PIN_LABELS = { ...ATTACH_LABELS, section: 'Section (automatic)' };
 const HEADER_MODE_NOTES = { all: 'Header: all pages', first: 'Header: first page only', notFirst: 'Header: all pages except the first' };
 const IMAGE_FORMATS = ['.png', '.jpg', '.jpeg', '.gif'];
 const BELOW_SCREEN_PX = 52; // room kept under the screen for the Lightning utility bar
@@ -73,6 +74,8 @@ export default class DxcCanvas extends LightningElement {
     fullScreen = false;
     viewMode = 'content';
     watermarkFallback = false;
+    pendingPinSync; // 'all' after template load, 'section' after block reorder/reload
+    draggingPinKey;
     pinRatios = {}; // pin key -> naturalWidth / naturalHeight, kept out of saved model
     written = new WeakMap(); // element -> the HTML put into it
 
@@ -132,6 +135,7 @@ export default class DxcCanvas extends LightningElement {
             this.data = await getCanvas({ templateId });
             this.model = buildModel(this.data.sections, this.data.pageSetup);
             this.baseline = layoutSignature(this.model);
+            this.pendingPinSync = 'all';
             this.listTemplate(this.data.template);
             if (selectSectionId) {
                 const match = [...this.model.blocks, ...this.model.pinned].find(i => i.sectionId === selectSectionId);
@@ -186,33 +190,37 @@ export default class DxcCanvas extends LightningElement {
     get blocks() {
         const locked = this.layoutLocked;
         const last = this.model.blocks.length - 1;
-        return this.model.blocks.map((b, index) => ({
-            ...b,
-            index,
-            selected: b.key === this.selectedKey,
-            isText: b.type === 'Text',
-            breaks: startsNewPage(b),
-            css: b.key === this.selectedKey ? (b.key === this.highlightKey ? 'block selected follow' : 'block selected') : 'block',
-            outlineCss: b.key === this.selectedKey ? 'item selected' : 'item',
-            outlineFilterTitle: b.filterExpression || 'Visibility filter applied',
-            moveUpDisabled: locked || index === 0,
-            moveDownDisabled: locked || index === last,
-            moveUpTitle: locked ? 'Active templates cannot be changed' : 'Move up',
-            moveDownTitle: locked ? 'Active templates cannot be changed' : 'Move down',
-            filterVariant: b.hasFilter ? 'brand' : 'border',
-            filterDisabled: !b.sectionId,
-            filterTitle: !b.sectionId
-                ? 'Save the layout before adding a visibility filter'
-                : b.hasFilter && b.filterExpression
-                    ? `Visibility filter: ${b.filterExpression}`
-                    : 'Visibility filter(s)',
-            deleteDisabled: locked,
-            deleteTitle: locked ? 'Active templates cannot be changed' : 'Delete section',
-            pins: this.model.pinned.filter(p => p.attach === 'section' && p.blockKey === b.key).map(p => this.pinView(p))
-        }));
+        const draggedPin = this.draggingPinKey ? this.model.pinned.find(p => p.key === this.draggingPinKey) : null;
+        const dragTargetKey = draggedPin ? this.pinTargetBlockKey(draggedPin) : null;
+        return this.model.blocks.map((b, index) => {
+            const selectedCss = b.key === this.selectedKey ? (b.key === this.highlightKey ? 'block selected follow' : 'block selected') : 'block';
+            return {
+                ...b,
+                index,
+                selected: b.key === this.selectedKey,
+                isText: b.type === 'Text',
+                breaks: startsNewPage(b),
+                css: b.key === dragTargetKey ? `${selectedCss} pin-target` : selectedCss,
+                outlineCss: b.key === this.selectedKey ? 'item selected' : 'item',
+                outlineFilterTitle: b.filterExpression || 'Visibility filter applied',
+                moveUpDisabled: locked || index === 0,
+                moveDownDisabled: locked || index === last,
+                moveUpTitle: locked ? 'Active templates cannot be changed' : 'Move up',
+                moveDownTitle: locked ? 'Active templates cannot be changed' : 'Move down',
+                filterVariant: b.hasFilter ? 'brand' : 'border',
+                filterDisabled: !b.sectionId,
+                filterTitle: !b.sectionId
+                    ? 'Save the layout before adding a visibility filter'
+                    : b.hasFilter && b.filterExpression
+                        ? `Visibility filter: ${b.filterExpression}`
+                        : 'Visibility filter(s)',
+                deleteDisabled: locked,
+                deleteTitle: locked ? 'Active templates cannot be changed' : 'Delete section'
+            };
+        });
     }
-    get pagePins() {
-        return this.model.pinned.filter(p => p.attach !== 'section').map(p => this.pinView(p));
+    get allPins() {
+        return this.model.pinned.map(p => this.pinView(p));
     }
     // Rows for the List view table: flowing blocks (1-based) followed by pinned items.
     get listRows() {
@@ -247,8 +255,8 @@ export default class DxcCanvas extends LightningElement {
         const pinRows = this.model.pinned.map(p => {
             const target = p.attach === 'section' ? this.model.blocks.find(b => b.key === p.blockKey) : null;
             const attachText = p.attach === 'section'
-                ? (target ? `With ${target.name}` : ATTACH_LABELS.section)
-                : ATTACH_LABELS[p.attach];
+                ? (target ? `With ${target.name}` : PIN_LABELS.section)
+                : PIN_LABELS[p.attach];
             return {
                 key: p.key,
                 position: '',
@@ -272,12 +280,65 @@ export default class DxcCanvas extends LightningElement {
         const heightStyle = p.heightMm != null ? `${p.heightMm}mm` : 'auto';
         return {
             ...p,
-            label: ATTACH_LABELS[p.attach],
+            label: PIN_LABELS[p.attach] || PIN_LABELS.auto,
             css: p.key === this.selectedKey ? (p.key === this.highlightKey ? 'pin selected follow' : 'pin selected') : 'pin',
             style: pinStyle(p),
             imageUrl: p.imageId ? `/sfc/servlet.shepherd/version/download/${p.imageId}` : null,
             imageStyle: `width:${p.widthMm}mm; height:${heightStyle};`
         };
+    }
+
+    // Measures rendered .block elements in sheet millimetres relative to .paper.
+    measureBlockRects() {
+        const paper = this.template.querySelector('.paper');
+        const zoom = this.zoom;
+        if (!paper || !paper.getBoundingClientRect || !zoom) {
+            return [];
+        }
+        const paperRect = paper.getBoundingClientRect();
+        const scale = zoom * MM_PX;
+        return [...this.template.querySelectorAll('.block')]
+            .filter(el => el.getBoundingClientRect)
+            .map(el => {
+                const r = el.getBoundingClientRect();
+                return {
+                    key: el.dataset.key,
+                    topMm: (r.top - paperRect.top) / scale,
+                    bottomMm: (r.bottom - paperRect.top) / scale
+                };
+            });
+    }
+
+    // Measures rendered .pin heights in millimetres so the footer safety clamp respects actual pin height.
+    measurePinHeights() {
+        const zoom = this.zoom;
+        const heights = {};
+        if (!zoom) {
+            return heights;
+        }
+        const scale = zoom * MM_PX;
+        this.template.querySelectorAll('.pin').forEach(el => {
+            if (!el.getBoundingClientRect) {
+                return;
+            }
+            const h = el.getBoundingClientRect().height / scale;
+            if (h > 0) {
+                heights[el.dataset.key] = h;
+            }
+        });
+        return heights;
+    }
+
+    // Returns the block key that an auto or section pin currently lies over on the sheet.
+    pinTargetBlockKey(pin) {
+        if (!pin || (pin.attach !== 'auto' && pin.attach !== 'section') || !this.model || !this.model.blocks.length) {
+            return null;
+        }
+        const rects = this.measureBlockRects();
+        if (rects.length) {
+            return findTargetBlock(pin.sheetYMm ?? pin.yMm ?? 0, rects);
+        }
+        return pin.blockKey || this.model.blocks[0].key;
     }
 
     renderedCallback() {
@@ -296,6 +357,18 @@ export default class DxcCanvas extends LightningElement {
                 this.written.set(element, content);
             }
         });
+        if (this.pendingPinSync && this.isContentView) {
+            const mode = this.pendingPinSync;
+            this.pendingPinSync = undefined;
+            const blockTops = {};
+            this.measureBlockRects().forEach(r => {
+                blockTops[r.key] = r.topMm;
+            });
+            this.model = syncPinsToSheet(this.model, blockTops, { onlySection: mode === 'section' });
+            if (mode === 'all') {
+                this.refreshBaseline();
+            }
+        }
         if (this.scrollToKey) {
             const key = this.scrollToKey;
             this.scrollToKey = undefined;
@@ -473,11 +546,34 @@ export default class DxcCanvas extends LightningElement {
     get attachOptions() {
         return Object.keys(ATTACH_LABELS).map(value => ({ value, label: ATTACH_LABELS[value] }));
     }
-    get blockOptions() {
-        return this.model.blocks.map(b => ({ value: b.key, label: b.name }));
+    get selectedPinAttachValue() {
+        if (!this.selectedPin) {
+            return 'auto';
+        }
+        return this.selectedPin.attach === 'section' ? 'auto' : this.selectedPin.attach;
     }
-    get pinToBlock() {
-        return this.selectedPin && this.selectedPin.attach === 'section';
+    get selectedPinTargetLabel() {
+        const pin = this.selectedPin;
+        if (!pin || (pin.attach !== 'auto' && pin.attach !== 'section')) {
+            return null;
+        }
+        const key = this.pinTargetBlockKey(pin);
+        const block = key && this.model.blocks.find(b => b.key === key);
+        return block ? `Will be linked to: ${block.name}` : 'Will be linked to: (no sections)';
+    }
+    get selectedPinSheetX() {
+        if (!this.selectedPin) {
+            return 0;
+        }
+        const x = this.selectedPin.sheetXMm !== undefined && this.selectedPin.sheetXMm !== null ? this.selectedPin.sheetXMm : this.selectedPin.xMm;
+        return Math.round(x);
+    }
+    get selectedPinSheetY() {
+        if (!this.selectedPin) {
+            return 0;
+        }
+        const y = this.selectedPin.sheetYMm !== undefined && this.selectedPin.sheetYMm !== null ? this.selectedPin.sheetYMm : this.selectedPin.yMm;
+        return Math.round(y);
     }
     get acceptedImageFormats() {
         return IMAGE_FORMATS;
@@ -578,6 +674,7 @@ export default class DxcCanvas extends LightningElement {
             return;
         }
         this.model = moveBlock(this.model, this.selectedKey, toIndex);
+        this.pendingPinSync = 'section';
         this.followKey(this.selectedKey);
         await this.persistOrder();
     }
@@ -673,6 +770,9 @@ export default class DxcCanvas extends LightningElement {
         }
     }
     handlePinChange(event) {
+        if (this.layoutLocked) {
+            return;
+        }
         const field = event.target.dataset.field;
         const value = fieldValue(event, field);
         if (field === 'widthMm' || field === 'heightMm') {
@@ -688,21 +788,28 @@ export default class DxcCanvas extends LightningElement {
         if (field === 'xMm' || field === 'yMm') {
             const raw = value === null || value === undefined ? '' : String(value).trim();
             const num = Number(raw);
-            const max = field === 'xMm' ? Math.max(0, PAGE.widthMm - this.selectedPin.widthMm) : PAGE.heightMm - 5;
-            if (!raw || !Number.isFinite(num) || num < 0 || num > max) {
+            const bounds = pageBodyBounds(this.model.page);
+            const pinH = this.measurePinHeights()[this.selectedKey] ?? this.selectedPin.heightMm ?? 5;
+            const min = field === 'xMm' ? 0 : bounds.headerBottomMm;
+            const max = field === 'xMm'
+                ? Math.max(0, PAPER.widthMm - this.selectedPin.widthMm)
+                : Math.max(bounds.headerBottomMm, bounds.footerTopMm - pinH);
+            if (!raw || !Number.isFinite(num) || num < min || num > max) {
                 return;
             }
-            this.model = updatePinned(this.model, this.selectedKey, { [field]: num });
+            const curX = this.selectedPin.sheetXMm !== undefined && this.selectedPin.sheetXMm !== null ? this.selectedPin.sheetXMm : this.selectedPin.xMm;
+            const curY = this.selectedPin.sheetYMm !== undefined && this.selectedPin.sheetYMm !== null ? this.selectedPin.sheetYMm : this.selectedPin.yMm;
+            this.model = movePinOnSheet(this.model, this.selectedKey, field === 'xMm' ? num : curX, field === 'yMm' ? num : curY, pinH);
             return;
         }
         const changes = { [field]: value };
-        if (field === 'attach' && value === 'section' && !this.selectedPin.blockKey && this.model.blocks.length) {
-            changes.blockKey = this.model.blocks[0].key;
+        if (field === 'attach' && value !== 'section') {
+            changes.blockKey = null;
         }
         this.model = updatePinned(this.model, this.selectedKey, changes);
     }
     handlePinBlur(event) {
-        if (!this.selectedPin) {
+        if (this.layoutLocked || !this.selectedPin) {
             return;
         }
         const field = event.target.dataset.field;
@@ -733,9 +840,12 @@ export default class DxcCanvas extends LightningElement {
         }
         if (field === 'xMm' || field === 'yMm') {
             const num = Number(raw);
-            const next = !raw ? 0 : Number.isFinite(num) ? num : this.selectedPin[field];
-            this.model = updatePinned(this.model, this.selectedKey, { [field]: next });
-            event.target.value = this.selectedPin[field];
+            const curX = this.selectedPin.sheetXMm !== undefined && this.selectedPin.sheetXMm !== null ? this.selectedPin.sheetXMm : this.selectedPin.xMm;
+            const curY = this.selectedPin.sheetYMm !== undefined && this.selectedPin.sheetYMm !== null ? this.selectedPin.sheetYMm : this.selectedPin.yMm;
+            const next = !raw ? 0 : Number.isFinite(num) ? num : (field === 'xMm' ? curX : curY);
+            const pinH = this.measurePinHeights()[this.selectedKey] ?? this.selectedPin.heightMm ?? 5;
+            this.model = movePinOnSheet(this.model, this.selectedKey, field === 'xMm' ? next : curX, field === 'yMm' ? next : curY, pinH);
+            event.target.value = field === 'xMm' ? this.selectedPinSheetX : this.selectedPinSheetY;
         }
     }
     handlePinImageLoad(event) {
@@ -900,7 +1010,10 @@ export default class DxcCanvas extends LightningElement {
             }
             const attachId = p.attach === 'section' ? modelBlockIds.get(p.blockKey) || null : null;
             const origAttachId = orig.attach === 'section' ? serverBlockIds.get(orig.blockKey) || null : null;
-            return p.text !== orig.text
+            const sheetMoved = p.sheetXMm !== undefined && p.sheetXMm !== null && p.savedSheetXMm !== undefined && p.savedSheetXMm !== null
+                && (Math.round(p.sheetXMm * 10) !== Math.round(p.savedSheetXMm * 10) || Math.round(p.sheetYMm * 10) !== Math.round(p.savedSheetYMm * 10));
+            return sheetMoved
+                || p.text !== orig.text
                 || (p.imageId || null) !== (orig.imageId || null)
                 || p.xMm !== orig.xMm
                 || p.yMm !== orig.yMm
@@ -927,6 +1040,11 @@ export default class DxcCanvas extends LightningElement {
         this.error = undefined;
         try {
             const templateId = this.templateId;
+            const { model: resolved, clamped } = resolvePinsForSave(this.model, this.measureBlockRects(), this.measurePinHeights());
+            this.model = resolved;
+            if (clamped) {
+                this.toast('Pin moved inside printable area', 'One or more pins were moved inside the printable area before saving.', 'info');
+            }
             const saved = this.data.sections.filter(s => s.layoutDetails).map(s => s.id);
             const plan = savePlan(this.model, saved);
             for (const sectionId of plan.remove) {
@@ -961,6 +1079,7 @@ export default class DxcCanvas extends LightningElement {
             this.watermarkFallback = false;
             this.data = data;
             this.model = refreshSections(this.model, data.sections, data.pageSetup);
+            this.pendingPinSync = 'section';
             this.listTemplate(data.template);
             if (previousIds) {
                 const added = this.model.blocks.find(b => b.sectionId && !previousIds.has(b.sectionId));
@@ -1005,6 +1124,7 @@ export default class DxcCanvas extends LightningElement {
         event.preventDefault();
         if (this.draggedKey) {
             this.model = moveBlock(this.model, this.draggedKey, Number(event.currentTarget.dataset.index));
+            this.pendingPinSync = 'section';
             this.draggedKey = undefined;
         }
     }
@@ -1016,18 +1136,27 @@ export default class DxcCanvas extends LightningElement {
         const key = event.currentTarget.dataset.key;
         this.selectedKey = key;
         this.panel = 'item';
+        if (this.layoutLocked) {
+            return;
+        }
         const pin = this.model.pinned.find(p => p.key === key);
-        const start = { x: event.clientX, y: event.clientY, xMm: pin.xMm, yMm: pin.yMm };
+        const startX = pin.sheetXMm !== undefined && pin.sheetXMm !== null ? pin.sheetXMm : pin.xMm;
+        const startY = pin.sheetYMm !== undefined && pin.sheetYMm !== null ? pin.sheetYMm : pin.yMm;
+        const start = { x: event.clientX, y: event.clientY, xMm: startX, yMm: startY };
         const zoom = this.zoom;
+        const pinH = this.measurePinHeights()[key] ?? pin.heightMm ?? 5;
         this.stopDragging();
+        this.draggingPinKey = key;
         this.onMove = move => {
-            this.model = updatePinned(this.model, key, draggedTo(start, move.clientX - start.x, move.clientY - start.y, zoom));
+            const next = draggedTo(start, move.clientX - start.x, move.clientY - start.y, zoom);
+            this.model = movePinOnSheet(this.model, key, next.xMm, next.yMm, pinH);
         };
         this.onUp = () => this.stopDragging();
         window.addEventListener('mousemove', this.onMove);
         window.addEventListener('mouseup', this.onUp);
     }
     stopDragging() {
+        this.draggingPinKey = undefined;
         if (this.onMove) {
             window.removeEventListener('mousemove', this.onMove);
             window.removeEventListener('mouseup', this.onUp);
@@ -1130,13 +1259,14 @@ export default class DxcCanvas extends LightningElement {
 
     // ----- the real PDF, in a popup so that the builder keeps the whole screen -----
     handlePreview() {
-        // the popup keeps its own copy of the layout, taken now
+        // the popup keeps its own copy of the layout, taken now (with auto/dragged pins resolved for the PDF)
+        const { model: resolved } = resolvePinsForSave(this.model, this.measureBlockRects(), this.measurePinHeights());
         return DxcCanvasPreview.open({
             size: 'full',
             label: 'PDF preview',
             templateId: this.templateId,
             objectApiName: this.data.template.relatedTo,
-            payloadJson: JSON.stringify(previewPayload(this.model)),
+            payloadJson: JSON.stringify(previewPayload(resolved)),
             recordId: this.recordId,
             whenRecordChosen: recordId => {
                 this.recordId = recordId;

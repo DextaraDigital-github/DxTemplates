@@ -327,13 +327,16 @@ describe('c-dxc-canvas: editing sections', () => {
         expect(saveSequences).toHaveBeenCalledWith({ allSectionRecords: [{ Id: 'S1', DxCPQ__Sequence__c: 0 }, { Id: 'NEWTEXT', DxCPQ__Sequence__c: 1 }, { Id: 'S2', DxCPQ__Sequence__c: 2 }] });
     });
 
-    it('saves a pinned item attached to a block before that block', async () => {
+    it('saves a new auto pin as section-attached before the target block', async () => {
         saveSequences.mockResolvedValue('ok');
         saveItem.mockResolvedValue('NEWPIN');
         const element = await openTemplate(['Intro', 'Prices']);
+        const mmPx = 96 / 25.4;
+        find(element, '.paper').getBoundingClientRect = () => ({ top: 0, left: 0, width: 794, height: 1123 });
+        const blocks = findAll(element, '.block');
+        blocks[0].getBoundingClientRect = () => ({ top: 35 * mmPx, bottom: 80 * mmPx, left: 38, right: 756, width: 718, height: 45 * mmPx });
+        blocks[1].getBoundingClientRect = () => ({ top: 95 * mmPx, bottom: 160 * mmPx, left: 38, right: 756, width: 718, height: 65 * mmPx });
         find(element, 'lightning-button.add-pin').click();
-        await flush();
-        find(element, 'lightning-combobox[data-field="attach"]').dispatchEvent(new CustomEvent('change', { detail: { value: 'section' } }));
         await flush();
         find(element, 'lightning-button.save-layout').click();
         await flush();
@@ -392,6 +395,11 @@ describe('c-dxc-canvas: editing sections', () => {
         saveSequences.mockResolvedValue('ok');
         saveItem.mockResolvedValue('NEWIMGPIN');
         const element = await openTemplate(['Intro', 'Prices']);
+        const mmPx = 96 / 25.4;
+        find(element, '.paper').getBoundingClientRect = () => ({ top: 0, left: 0, width: 794, height: 1123 });
+        const blocks = findAll(element, '.block');
+        blocks[0].getBoundingClientRect = () => ({ top: 35 * mmPx, bottom: 80 * mmPx, left: 38, right: 756, width: 718, height: 45 * mmPx });
+        blocks[1].getBoundingClientRect = () => ({ top: 95 * mmPx, bottom: 160 * mmPx, left: 38, right: 756, width: 718, height: 65 * mmPx });
         find(element, 'lightning-button.add-pin').click();
         await flush();
 
@@ -420,7 +428,7 @@ describe('c-dxc-canvas: editing sections', () => {
         expect(saveItem).toHaveBeenCalledTimes(1);
         expect(JSON.parse(saveItem.mock.calls[0][0].itemJson)).toMatchObject({
             kind: 'pinned',
-            attach: 'first',
+            attach: 'section',
             text: '',
             imageId: '068000000000001AAA'
         });
@@ -428,6 +436,11 @@ describe('c-dxc-canvas: editing sections', () => {
 
     it('removes a pinned image via Remove image and clears the thumbnail and page image', async () => {
         const element = await openTemplate(['Intro', 'Prices']);
+        const mmPx = 96 / 25.4;
+        find(element, '.paper').getBoundingClientRect = () => ({ top: 0, left: 0, width: 794, height: 1123 });
+        const blocks = findAll(element, '.block');
+        blocks[0].getBoundingClientRect = () => ({ top: 35 * mmPx, bottom: 80 * mmPx, left: 38, right: 756, width: 718, height: 45 * mmPx });
+        blocks[1].getBoundingClientRect = () => ({ top: 95 * mmPx, bottom: 160 * mmPx, left: 38, right: 756, width: 718, height: 65 * mmPx });
         find(element, 'lightning-button.add-pin').click();
         await flush();
 
@@ -449,6 +462,11 @@ describe('c-dxc-canvas: editing sections', () => {
         saveSequences.mockResolvedValue('ok');
         saveItem.mockResolvedValue('NEWIMGPIN');
         const element = await openTemplate(['Intro', 'Prices']);
+        const mmPx = 96 / 25.4;
+        find(element, '.paper').getBoundingClientRect = () => ({ top: 0, left: 0, width: 794, height: 1123 });
+        const blocks = findAll(element, '.block');
+        blocks[0].getBoundingClientRect = () => ({ top: 35 * mmPx, bottom: 80 * mmPx, left: 38, right: 756, width: 718, height: 45 * mmPx });
+        blocks[1].getBoundingClientRect = () => ({ top: 95 * mmPx, bottom: 160 * mmPx, left: 38, right: 756, width: 718, height: 65 * mmPx });
         find(element, 'lightning-button.add-pin').click();
         await flush();
 
@@ -546,6 +564,11 @@ describe('c-dxc-canvas: editing sections', () => {
 
     it('does not clamp width or height per keystroke while typing, and clamps on blur', async () => {
         const element = await openTemplate(['Intro', 'Prices']);
+        const mmPx = 96 / 25.4;
+        find(element, '.paper').getBoundingClientRect = () => ({ top: 0, left: 0, width: 794, height: 1123 });
+        const blocks = findAll(element, '.block');
+        blocks[0].getBoundingClientRect = () => ({ top: 35 * mmPx, bottom: 80 * mmPx, left: 38, right: 756, width: 718, height: 45 * mmPx });
+        blocks[1].getBoundingClientRect = () => ({ top: 95 * mmPx, bottom: 160 * mmPx, left: 38, right: 756, width: 718, height: 65 * mmPx });
         find(element, 'lightning-button.add-pin').click();
         await flush();
 
@@ -620,6 +643,11 @@ describe('c-dxc-canvas: editing sections', () => {
 
     it('does not clamp From left / From top per keystroke while typing, and clamps on blur', async () => {
         const element = await openTemplate(['Intro', 'Prices']);
+        const mmPx = 96 / 25.4;
+        find(element, '.paper').getBoundingClientRect = () => ({ top: 0, left: 0, width: 794, height: 1123 });
+        const blocks = findAll(element, '.block');
+        blocks[0].getBoundingClientRect = () => ({ top: 35 * mmPx, bottom: 80 * mmPx, left: 38, right: 756, width: 718, height: 45 * mmPx });
+        blocks[1].getBoundingClientRect = () => ({ top: 95 * mmPx, bottom: 160 * mmPx, left: 38, right: 756, width: 718, height: 65 * mmPx });
         find(element, 'lightning-button.add-pin').click();
         await flush();
 
@@ -642,7 +670,7 @@ describe('c-dxc-canvas: editing sections', () => {
         expect(find(element, 'lightning-input[data-field="xMm"]').value).toBe('999');
         xInput.dispatchEvent(new CustomEvent('blur'));
         await flush();
-        expect(find(element, 'lightning-input[data-field="xMm"]').value).toBe(140);
+        expect(find(element, 'lightning-input[data-field="xMm"]').value).toBe(160);
     });
 
     it.each([
@@ -1383,5 +1411,158 @@ describe('c-dxc-canvas: watermark on canvas', () => {
         await flush();
         expect(find(element, '.paper .watermark-img')).toBeNull();
         expect(find(element, '.watermark-note')).toBeNull();
+    });
+});
+
+describe('c-dxc-canvas: G12 free-move pins and link on save', () => {
+    const MM_PX = 96 / 25.4;
+
+    afterEach(() => {
+        while (document.body.firstChild) {
+            document.body.removeChild(document.body.firstChild);
+        }
+        jest.clearAllMocks();
+    });
+
+    const mockPaperAndBlocks = (element, blockRangesMm) => {
+        const paper = find(element, '.paper');
+        paper.getBoundingClientRect = () => ({ top: 0, left: 0, width: 794, height: 1123 });
+        const blocks = findAll(element, '.block');
+        blocks.forEach((b, idx) => {
+            const r = blockRangesMm[idx];
+            if (r) {
+                b.getBoundingClientRect = () => ({
+                    top: r.topMm * MM_PX,
+                    bottom: r.bottomMm * MM_PX,
+                    left: 38,
+                    right: 756,
+                    width: 718,
+                    height: (r.bottomMm - r.topMm) * MM_PX
+                });
+            }
+        });
+    };
+
+    it('defaults new pins to auto, updates live "Will be linked to" and dashed target highlight while dragging, and stops at bands', async () => {
+        const element = await openTemplate(['Intro', 'Prices']);
+        mockPaperAndBlocks(element, [
+            { topMm: 35, bottomMm: 80 },
+            { topMm: 95, bottomMm: 160 }
+        ]);
+
+        find(element, 'lightning-button.add-pin').click();
+        await flush();
+
+        expect(find(element, 'lightning-combobox[data-field="attach"]').value).toBe('auto');
+        expect(find(element, '.pin-target-note').textContent).toContain('Will be linked to: Intro');
+
+        // Drag pin down onto Prices (e.g. +100mm vertically, and into left margin to x=0)
+        const pinEl = find(element, '.pin');
+        pinEl.dispatchEvent(new MouseEvent('mousedown', { clientX: 200, clientY: 50, bubbles: true }));
+        window.dispatchEvent(new MouseEvent('mousemove', { clientX: 200 - 200 * MM_PX, clientY: 50 + 100 * MM_PX }));
+        await flush();
+
+        expect(find(element, '.pin-target-note').textContent).toContain('Will be linked to: Prices');
+        expect(findAll(element, '.block')[1].classList.contains('pin-target')).toBe(true);
+
+        // Dragging above header band stops at header bottom; dragging below footer stops at footer top
+        window.dispatchEvent(new MouseEvent('mousemove', { clientX: 200, clientY: 50 - 500 * MM_PX }));
+        await flush();
+        expect(Number(find(element, 'lightning-input[data-field="yMm"]').value)).toBeGreaterThanOrEqual(0);
+
+        window.dispatchEvent(new MouseEvent('mouseup'));
+        await flush();
+        expect(findAll(element, '.block.pin-target')).toHaveLength(0);
+    });
+
+    it('links an auto pin to the block under its top-left corner on Save layout (including unsaved text block) and shows safety clamp toast', async () => {
+        saveSequences.mockResolvedValue('ok');
+        saveItem.mockResolvedValueOnce('NEWTEXT').mockResolvedValueOnce('NEWPIN');
+        const element = await openTemplate(['Intro', 'Prices']);
+
+        find(element, 'lightning-button.add-text').click();
+        await flush();
+        find(element, 'lightning-button.add-pin').click();
+        await flush();
+
+        // Mock Intro (35..70), Prices (80..120), New text (130..180)
+        mockPaperAndBlocks(element, [
+            { topMm: 35, bottomMm: 70 },
+            { topMm: 80, bottomMm: 120 },
+            { topMm: 130, bottomMm: 180 }
+        ]);
+
+        // Place pin at x=0 (beyond -8mm from textAreaLeft ~ 10mm, so safety clamp triggers) and y=145 (inside New text)
+        const xInput = find(element, 'lightning-input[data-field="xMm"]');
+        xInput.value = '0';
+        xInput.dispatchEvent(new CustomEvent('change', { detail: { value: '0' } }));
+        xInput.dispatchEvent(new CustomEvent('blur'));
+        const yInput = find(element, 'lightning-input[data-field="yMm"]');
+        yInput.value = '145';
+        yInput.dispatchEvent(new CustomEvent('change', { detail: { value: '145' } }));
+        yInput.dispatchEvent(new CustomEvent('blur'));
+        await flush();
+
+        const toastHandler = jest.fn();
+        element.addEventListener('lightning__showtoast', toastHandler);
+
+        getCanvas.mockResolvedValue(canvas(['Intro', 'Prices']));
+        find(element, 'lightning-button.save-layout').click();
+        await flush();
+
+        expect(saveItem).toHaveBeenCalledTimes(2);
+        const pinCall = saveItem.mock.calls[1][0];
+        expect(pinCall.beforeSectionId).toBe('NEWTEXT');
+        expect(JSON.parse(pinCall.itemJson)).toMatchObject({
+            kind: 'pinned',
+            attach: 'section',
+            xMm: -8,
+            yMm: 15
+        });
+        expect(toastHandler).toHaveBeenCalledTimes(1);
+    });
+
+    it('converts saved section pins back to sheet coordinates after load and prevents dragging on locked templates', async () => {
+        const data = canvas(['Intro', 'Prices']);
+        data.sections.splice(2, 0, {
+            id: 'P1',
+            name: 'Canvas Pin (section)',
+            type: 'Context',
+            sequence: 1,
+            newPage: false,
+            content: '<div></div>',
+            layoutDetails: JSON.stringify({ kind: 'pinned', attach: 'section', xMm: 20, yMm: 12, widthMm: 50, text: 'SEC-PIN' })
+        });
+        data.sections[3].sequence = 2;
+        getCanvas.mockResolvedValue(data);
+
+        const element = createElement('c-dxc-canvas', { is: DxcCanvas });
+        document.body.appendChild(element);
+        getTemplates.emit([{ id: 'T1', name: 'Grant', relatedTo: 'Account', versionNumber: 1 }]);
+        await flush();
+        find(element, 'lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+        await flush();
+
+        // Mock block positions and trigger resize/render so sheet sync runs
+        mockPaperAndBlocks(element, [
+            { topMm: 35, bottomMm: 70 },
+            { topMm: 90, bottomMm: 150 }
+        ]);
+        // Re-load to run one-shot post-load sync with mocked rects
+        find(element, 'lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+        await flush();
+        // Save layout should still be hidden after load sync
+        expect(find(element, 'lightning-button.save-layout')).toBeNull();
+
+        // Locked template: pin cannot be dragged
+        getCanvas.mockResolvedValue({ ...data, template: { ...template, active: true } });
+        find(element, 'lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+        await flush();
+        const pinBefore = find(element, '.pin').getAttribute('style');
+        find(element, '.pin').dispatchEvent(new MouseEvent('mousedown', { clientX: 100, clientY: 100, bubbles: true }));
+        window.dispatchEvent(new MouseEvent('mousemove', { clientX: 250, clientY: 250 }));
+        window.dispatchEvent(new MouseEvent('mouseup'));
+        await flush();
+        expect(find(element, '.pin').getAttribute('style')).toBe(pinBefore);
     });
 });

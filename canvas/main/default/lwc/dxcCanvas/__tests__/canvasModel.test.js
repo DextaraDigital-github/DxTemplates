@@ -1,5 +1,5 @@
 // The layout logic of the canvas proof of concept (no DOM): flowing blocks that can be reordered, new text blocks, and items pinned freely on the page.
-import { buildModel, moveBlock, addTextBlock, removeBlock, updateBlock, addPinned, updatePinned, setPinImage, sizeAfterChange, resetPinSize, removePinned, previewPayload, refreshSections, layoutSignature, savePlan, orderedSectionIds, pageSetup, startsNewPage, zoomFor, stepZoom, pinStyle, draggedTo, watermarkView, PAGE, MM_PX } from '../canvasModel';
+import { buildModel, moveBlock, addTextBlock, removeBlock, updateBlock, addPinned, updatePinned, movePinOnSheet, findTargetBlock, savedToSheetPosition, syncPinsToSheet, resolvePinsForSave, setPinImage, sizeAfterChange, resetPinSize, removePinned, previewPayload, refreshSections, layoutSignature, savePlan, orderedSectionIds, pageSetup, startsNewPage, zoomFor, stepZoom, pinStyle, draggedTo, watermarkView, PAPER, MM_PX } from '../canvasModel';
 
 const headerJson = JSON.stringify({ sectionsCount: '2', sectionsContent: [{ value: '<p>right</p>', indexvar: 1 }, { value: '<p>left</p>', indexvar: 0 }, { value: '<p>unused</p>', indexvar: 2 }] });
 // what the server sends: the template's page properties, with the header and footer rules already cleaned by the product
@@ -227,21 +227,30 @@ describe('orderedSectionIds: the final order of all the sections', () => {
 });
 
 describe('pinned items', () => {
-    it('starts on the first page and stays inside the page when moved', () => {
-        let m = addPinned(buildModel(sections));
+    it('defaults new pins to auto, keeps sheet position separate from saved fields, and clamps to the body area', () => {
+        let m = addPinned(buildModel(sections, setupJson));
         const key = m.pinned[0].key;
-        expect(m.pinned[0]).toMatchObject({ attach: 'first', widthMm: 50 });
-        m = updatePinned(m, key, { xMm: -10, yMm: 9999 });
-        expect(m.pinned[0].xMm).toBe(0);
-        expect(m.pinned[0].yMm).toBe(PAGE.heightMm - 5);
-        m = updatePinned(m, key, { xMm: 400 });
-        expect(m.pinned[0].xMm).toBe(PAGE.widthMm - m.pinned[0].widthMm);
+        expect(m.pinned[0]).toMatchObject({ attach: 'auto', widthMm: 50, blockKey: null });
+        const origSaved = { attach: m.pinned[0].attach, xMm: m.pinned[0].xMm, yMm: m.pinned[0].yMm, blockKey: m.pinned[0].blockKey };
+
+        // Dragging on sheet never changes attachment or saved xMm/yMm
+        m = movePinOnSheet(m, key, -20, 9999);
+        expect(m.pinned[0].sheetXMm).toBe(0);
+        // headerHeight is 70px (~18.5mm), footer bottom is 60px (~15.9mm), so footerTopMm ~ 281.25mm, minus 5mm default height
+        expect(m.pinned[0].sheetYMm).toBeCloseTo((1123 - 60) / MM_PX - 5, 1);
+        expect({ attach: m.pinned[0].attach, xMm: m.pinned[0].xMm, yMm: m.pinned[0].yMm, blockKey: m.pinned[0].blockKey }).toEqual(origSaved);
+
+        // Dragging above header stops at header band bottom
+        m = movePinOnSheet(m, key, 400, 0);
+        expect(m.pinned[0].sheetXMm).toBe(PAPER.widthMm - m.pinned[0].widthMm);
+        expect(m.pinned[0].sheetYMm).toBeCloseTo(70 / MM_PX, 1);
+
         expect(removePinned(m, key).pinned).toEqual([]);
     });
     it('accepts only the known places to pin to', () => {
         let m = addPinned(buildModel(sections));
         m = updatePinned(m, m.pinned[0].key, { attach: 'page 3' });
-        expect(m.pinned[0].attach).toBe('first');
+        expect(m.pinned[0].attach).toBe('auto');
     });
     it('sets and clears imageId on a pin, allows empty text, and includes imageId in signature, savePlan and previewPayload', () => {
         let m = addPinned(buildModel(sections));
@@ -401,17 +410,96 @@ describe('zoom', () => {
 });
 
 describe('where a pinned item is drawn', () => {
-    it('is at its millimetres from the start of the text area', () => {
-        expect(pinStyle({ attach: 'first', xMm: 100, yMm: 10, widthMm: 50 })).toBe('left:378px; top:38px; width:189px;');
+    it('is drawn at its sheet millimetres from the paper top-left corner', () => {
+        expect(pinStyle({ attach: 'first', sheetXMm: 100, sheetYMm: 10, xMm: 0, yMm: 0, widthMm: 50 })).toBe('left:378px; top:38px; width:189px;');
         expect(pinStyle({ attach: 'section', xMm: 0, yMm: 0, widthMm: 190 })).toBe('left:0px; top:0px; width:718px;');
-    });
-    it('is measured from the top of the page body when it repeats on every page, as the PDF does', () => {
-        expect(pinStyle({ attach: 'every', xMm: 0, yMm: 10, widthMm: 50 })).toBe('left:0px; top:10px; width:189px;');
+        expect(pinStyle({ attach: 'every', sheetXMm: 10, sheetYMm: 20, xMm: 0, yMm: 0, widthMm: 50 })).toBe('left:38px; top:76px; width:189px;');
     });
     it('follows the mouse at any zoom', () => {
         const moved = draggedTo({ xMm: 10, yMm: 20 }, MM_PX * 0.5 * 30, MM_PX * 0.5 * -5, 0.5);
         expect(moved.xMm).toBeCloseTo(40);
         expect(moved.yMm).toBeCloseTo(15);
+    });
+});
+
+describe('G12: target block lookup, safety clamp on save, and load-to-sheet conversion', () => {
+    const rects = [
+        { key: 'b1', topMm: 40, bottomMm: 80 },
+        { key: 'b2', topMm: 95, bottomMm: 140 },
+        { key: 'b3', topMm: 155, bottomMm: 200 }
+    ];
+
+    it('finds the target block from measured rectangles (inside, between, above first, below last)', () => {
+        expect(findTargetBlock(50, rects)).toBe('b1');
+        expect(findTargetBlock(88, rects)).toBe('b1'); // between b1 and b2 -> nearest above (b1)
+        expect(findTargetBlock(25, rects)).toBe('b1'); // above first -> first
+        expect(findTargetBlock(220, rects)).toBe('b3'); // below last -> last
+        expect(findTargetBlock(50, [])).toBeNull();
+    });
+
+    it('links auto pins and re-links section pins on save, including unsaved text blocks', () => {
+        let m = buildModel(sections, setupJson);
+        m = addTextBlock(m, m.blocks[2].key); // unsaved text block at index 3
+        const textKey = m.blocks[3].key;
+        m = addPinned(m); // auto pin
+        const autoKey = m.pinned[0].key;
+        const blockRects = [
+            { key: m.blocks[0].key, topMm: 30, bottomMm: 60 },
+            { key: m.blocks[1].key, topMm: 70, bottomMm: 100 },
+            { key: m.blocks[2].key, topMm: 110, bottomMm: 140 },
+            { key: textKey, topMm: 150, bottomMm: 190 }
+        ];
+        // Place auto pin over the unsaved text block, including into the left margin (-5 mm from textAreaLeft)
+        const textAreaLeftMm = (12 + 38) / MM_PX; // ~13.23 mm
+        m = movePinOnSheet(m, autoKey, textAreaLeftMm - 5, 165);
+
+        const { model: resolved, clamped } = resolvePinsForSave(m, blockRects);
+        expect(clamped).toBe(false);
+        expect(resolved.pinned[0]).toMatchObject({
+            attach: 'section',
+            blockKey: textKey,
+            xMm: -5,
+            yMm: 15
+        });
+    });
+
+    it('applies the safety clamp on save (left < -8, right, top above header/block, bottom into footer) and flags clamped', () => {
+        let m = buildModel(sections, setupJson);
+        m = addPinned(m);
+        const key = m.pinned[0].key;
+        const blockRects = [{ key: m.blocks[0].key, topMm: 40, bottomMm: 120 }];
+
+        // Left beyond -8mm from text area left (sheetX = 0, textAreaLeft ~ 13.23 -> xMm ~ -13 -> clamped to -8)
+        // Top above block (sheetY = 20 < blockTop 40 -> yMm clamped to 0)
+        m = movePinOnSheet(m, key, 0, 20);
+        let res = resolvePinsForSave(m, blockRects);
+        expect(res.clamped).toBe(true);
+        expect(res.model.pinned[0].xMm).toBe(-8);
+        expect(res.model.pinned[0].yMm).toBe(0);
+
+        // Bottom into footer (footerTopMm ~ 281.25mm, pin height 20mm -> max sheetYMm ~ 261.25mm)
+        m = updatePinned(m, key, { heightMm: 20 });
+        m = movePinOnSheet(m, key, 180, 275);
+        res = resolvePinsForSave(m, blockRects, { [key]: 20 });
+        expect(res.clamped).toBe(true);
+        expect(res.model.pinned[0].sheetYMm + 20).toBeLessThanOrEqual((1123 - 60) / MM_PX + 0.01);
+        expect(res.model.pinned[0].xMm).toBeLessThanOrEqual(Math.floor(PAPER.widthMm - (12 + 38) / MM_PX - 50));
+    });
+
+    it('converts saved pins back to sheet positions after load', () => {
+        const withHeader = [...saved, { id: 'H', name: 'Header', type: 'Header', sequence: -1, content: headerJson }];
+        const m = buildModel(withHeader, setupJson);
+        const textAreaLeftMm = (12 + 38) / MM_PX;
+        const textAreaTopMm = (70 + 28) / MM_PX;
+        const blockTops = { [m.blocks[1].key]: 85 };
+
+        const firstSheet = savedToSheetPosition(m.pinned[0], m.page);
+        expect(firstSheet.sheetXMm).toBeCloseTo(textAreaLeftMm + 120, 2);
+        expect(firstSheet.sheetYMm).toBeCloseTo(textAreaTopMm + 5, 2);
+
+        const synced = syncPinsToSheet(m, blockTops);
+        expect(synced.pinned[1].sheetXMm).toBeCloseTo(textAreaLeftMm + 100, 2);
+        expect(synced.pinned[1].sheetYMm).toBeCloseTo(85 + 2, 2);
     });
 });
 

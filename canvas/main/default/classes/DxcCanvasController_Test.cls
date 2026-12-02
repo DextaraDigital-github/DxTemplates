@@ -641,4 +641,46 @@ private class DxcCanvasController_Test {
         System.assertEquals('068000000000004AAA', plainOptData.template.watermarkVersionId);
         System.assertEquals('all', plainOptData.template.watermarkPages);
     }
+
+    @IsTest
+    static void createPreviewValidatesPinCoordinateRanges() {
+        Document_Template__c t = template();
+        Account a = new Account(Name = 'Range Co');
+        insert a;
+        Id firstId = [SELECT Id FROM Document_Template_Section__c WHERE Document_Template__c = :t.Id AND Name = 'First' LIMIT 1].Id;
+
+        // Accepted boundaries: section (-8, 0), (-8, 400), (250, 400), first (-8, 292), every (-8, 292)
+        String okPayload = JSON.serialize(new Map<String, Object>{
+            'blocks' => new List<Object>{
+                new Map<String, Object>{ 'key' => 'b1', 'sectionId' => firstId, 'text' => null, 'newPage' => false }
+            },
+            'pinned' => new List<Object>{
+                new Map<String, Object>{ 'key' => 'p1', 'text' => 'SEC', 'xMm' => -8, 'yMm' => 400, 'widthMm' => 30, 'attach' => 'section', 'blockKey' => 'b1' },
+                new Map<String, Object>{ 'key' => 'p2', 'text' => 'FST', 'xMm' => -8, 'yMm' => 292, 'widthMm' => 30, 'attach' => 'first', 'blockKey' => null },
+                new Map<String, Object>{ 'key' => 'p3', 'text' => 'EVR', 'xMm' => 250, 'yMm' => 292, 'widthMm' => 30, 'attach' => 'every', 'blockKey' => null }
+            }
+        });
+        Id docId = DxcCanvasController.createPreview(t.Id, a.Id, okPayload);
+        System.assertNotEquals(null, docId);
+
+        // Rejected: xMm = -9, yMm = -1, section yMm = 401, first yMm = 293, every yMm = 293
+        List<Map<String, Object>> badPins = new List<Map<String, Object>>{
+            new Map<String, Object>{ 'key' => 'b', 'text' => 'X', 'xMm' => -9, 'yMm' => 0, 'widthMm' => 30, 'attach' => 'section', 'blockKey' => 'b1' },
+            new Map<String, Object>{ 'key' => 'b', 'text' => 'X', 'xMm' => 0, 'yMm' => -1, 'widthMm' => 30, 'attach' => 'section', 'blockKey' => 'b1' },
+            new Map<String, Object>{ 'key' => 'b', 'text' => 'X', 'xMm' => 0, 'yMm' => 401, 'widthMm' => 30, 'attach' => 'section', 'blockKey' => 'b1' },
+            new Map<String, Object>{ 'key' => 'b', 'text' => 'X', 'xMm' => 0, 'yMm' => 293, 'widthMm' => 30, 'attach' => 'first', 'blockKey' => null },
+            new Map<String, Object>{ 'key' => 'b', 'text' => 'X', 'xMm' => 0, 'yMm' => 293, 'widthMm' => 30, 'attach' => 'every', 'blockKey' => null }
+        };
+        for (Map<String, Object> bad : badPins) {
+            try {
+                DxcCanvasController.createPreview(t.Id, a.Id, JSON.serialize(new Map<String, Object>{
+                    'blocks' => new List<Object>{ new Map<String, Object>{ 'key' => 'b1', 'sectionId' => firstId, 'text' => null, 'newPage' => false } },
+                    'pinned' => new List<Object>{ bad }
+                }));
+                System.assert(false, 'expected AuraHandledException for out-of-range pin: ' + bad);
+            } catch (AuraHandledException e) {
+                System.assert(String.isNotBlank(e.getMessage()));
+            }
+        }
+    }
 }

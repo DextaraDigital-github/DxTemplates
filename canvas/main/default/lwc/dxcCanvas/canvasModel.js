@@ -4,7 +4,8 @@
 // Every function returns a new model; the one given is not changed.
 
 export const PAGE = { widthMm: 190, heightMm: 250 }; // the printable body of the A4 page (inside margins, header and footer), used to keep pinned items on the page
-export const ATTACH = ['first', 'every', 'section'];
+export const PAPER = { widthMm: 210, heightMm: 297 }; // full A4 paper in millimetres
+export const ATTACH = ['auto', 'first', 'every', 'section'];
 
 // The canvas draws the A4 page at its true size in CSS pixels (96 per inch, as the PDF engine counts them) and is then zoomed to fit the screen,
 // so text breaks into lines as it does in the PDF.
@@ -14,7 +15,13 @@ export const PAGE_PX = { width: 794, height: 1123 };
 export const INSET_PX = { top: 28, side: 38 };
 const ZOOM = { min: 0.3, max: 1.5, room: 24 };
 const SIZE = { min: 5, max: 400 };
+const PIN_LIMIT = { minX: -8, maxX: 250, minY: 0, maxPageY: 292, maxSectionY: 400 };
 const CELL_NAMES = ['left', 'center', 'right']; // the product's names for the header and footer cells; with two cells the second is "center"
+
+const parsePx = value => {
+    const num = parseFloat(value);
+    return Number.isFinite(num) ? num : 0;
+};
 
 let nextKey = 0;
 const newKey = prefix => `${prefix}-${++nextKey}`;
@@ -140,11 +147,26 @@ export function stepZoom(current, by) {
     return limit(Math.round((current + by) * 10) / 10, ZOOM.min, ZOOM.max);
 }
 
-// CSS position of a pinned item inside the text area. An item on every page is measured from the top of the page body, which on page 1 is
-// above the start of the text.
+// Sheet coordinates (mm from paper top-left) of the page's header bottom, footer top, and text area origin.
+export function pageBodyBounds(page) {
+    const topPx = parsePx(page && page.top);
+    const bottomPx = parsePx(page && page.bottom);
+    const leftPx = parsePx(page && page.left);
+    return {
+        leftMm: 0,
+        rightMm: PAPER.widthMm,
+        headerBottomMm: topPx / MM_PX,
+        footerTopMm: (PAGE_PX.height - bottomPx) / MM_PX,
+        textAreaLeftMm: (leftPx + INSET_PX.side) / MM_PX,
+        textAreaTopMm: (topPx + INSET_PX.top) / MM_PX
+    };
+}
+
+// CSS position of a pinned item on the paper sheet (mm from the paper's top-left corner).
 export function pinStyle(pin) {
-    const top = Math.round(pin.yMm * MM_PX) - (pin.attach === 'every' ? INSET_PX.top : 0);
-    return `left:${Math.round(pin.xMm * MM_PX)}px; top:${top}px; width:${Math.round(pin.widthMm * MM_PX)}px;`;
+    const x = pin.sheetXMm !== undefined && pin.sheetXMm !== null ? pin.sheetXMm : pin.xMm;
+    const y = pin.sheetYMm !== undefined && pin.sheetYMm !== null ? pin.sheetYMm : pin.yMm;
+    return `left:${Math.round(x * MM_PX)}px; top:${Math.round(y * MM_PX)}px; width:${Math.round(pin.widthMm * MM_PX)}px;`;
 }
 
 // New millimetre position after the mouse moved dxPx, dyPx on a canvas shown at this zoom.
@@ -283,11 +305,172 @@ export function removeBlock(model, key) {
 }
 
 export function addPinned(model) {
-    const item = { key: newKey('p'), text: 'Pinned text', xMm: 130, yMm: 5, widthMm: 50, heightMm: null, keepRatio: true, attach: 'first', blockKey: null };
+    const bounds = pageBodyBounds(model && model.page);
+    const widthMm = 50;
+    const sheetXMm = limit(bounds.textAreaLeftMm + 130, 0, PAPER.widthMm - widthMm);
+    const sheetYMm = limit(bounds.textAreaTopMm + 5, bounds.headerBottomMm, Math.max(bounds.headerBottomMm, bounds.footerTopMm - 5));
+    const item = {
+        key: newKey('p'),
+        text: 'Pinned text',
+        xMm: 130,
+        yMm: 5,
+        sheetXMm,
+        sheetYMm,
+        savedSheetXMm: null,
+        savedSheetYMm: null,
+        widthMm,
+        heightMm: null,
+        keepRatio: true,
+        attach: 'auto',
+        blockKey: null
+    };
     return { ...model, pinned: [...model.pinned, item] };
 }
 
+// Moves a pin freely over the body area of the paper without changing its attachment or saved xMm/yMm fields.
+export function movePinOnSheet(model, key, sheetXMm, sheetYMm, pinHeightMm) {
+    const bounds = pageBodyBounds(model && model.page);
+    return {
+        ...model,
+        pinned: model.pinned.map(p => {
+            if (p.key !== key) {
+                return p;
+            }
+            const h = pinHeightMm != null ? pinHeightMm : (p.heightMm ?? 5);
+            const maxX = Math.max(0, PAPER.widthMm - p.widthMm);
+            const maxY = Math.max(bounds.headerBottomMm, bounds.footerTopMm - h);
+            return {
+                ...p,
+                sheetXMm: limit(Number(sheetXMm) || 0, 0, maxX),
+                sheetYMm: limit(Number(sheetYMm) || 0, bounds.headerBottomMm, maxY)
+            };
+        })
+    };
+}
+
+// Finds the block under the pin's top-left corner from measured block rectangles (sheet mm).
+export function findTargetBlock(sheetYMm, blockRects) {
+    if (!blockRects || !blockRects.length) {
+        return null;
+    }
+    const inside = blockRects.find(b => sheetYMm >= b.topMm && sheetYMm <= b.bottomMm);
+    if (inside) {
+        return inside.key;
+    }
+    const above = blockRects.filter(b => b.bottomMm < sheetYMm);
+    return above.length ? above[above.length - 1].key : blockRects[0].key;
+}
+
+// Converts a saved pin's attachment offsets back to sheet coordinates (mm from the paper's top-left corner).
+export function savedToSheetPosition(pin, page, blockTopMm = 0) {
+    const bounds = pageBodyBounds(page);
+    const sheetXMm = bounds.textAreaLeftMm + (Number(pin.xMm) || 0);
+    let sheetYMm;
+    if (pin.attach === 'every') {
+        sheetYMm = bounds.headerBottomMm + (Number(pin.yMm) || 0);
+    } else if (pin.attach === 'first') {
+        sheetYMm = bounds.textAreaTopMm + (Number(pin.yMm) || 0);
+    } else {
+        sheetYMm = blockTopMm + (Number(pin.yMm) || 0);
+    }
+    return { sheetXMm, sheetYMm };
+}
+
+// Populates transient sheet coordinates for loaded pins (or only section-attached pins after a block reorder).
+export function syncPinsToSheet(model, blockTopsByKey = {}, { onlySection = false } = {}) {
+    return {
+        ...model,
+        pinned: model.pinned.map(p => {
+            if (p.attach === 'auto' || (onlySection && p.attach !== 'section')) {
+                return p;
+            }
+            const blockTopMm = blockTopsByKey[p.blockKey] ?? 0;
+            const { sheetXMm, sheetYMm } = savedToSheetPosition(p, model.page, blockTopMm);
+            return {
+                ...p,
+                sheetXMm,
+                sheetYMm,
+                savedSheetXMm: onlySection ? p.savedSheetXMm : sheetXMm,
+                savedSheetYMm: onlySection ? p.savedSheetYMm : sheetYMm
+            };
+        })
+    };
+}
+
+// Resolves auto/section pins to the block under their top-left corner and applies the safety clamp before saving.
+export function resolvePinsForSave(model, blockRects = [], pinHeightsByKey = {}) {
+    const bounds = pageBodyBounds(model && model.page);
+    const rectByKey = new Map(blockRects.map(r => [r.key, r]));
+    let clamped = false;
+    const pinned = model.pinned.map(p => {
+        let sheetX = p.sheetXMm !== undefined && p.sheetXMm !== null ? p.sheetXMm : bounds.textAreaLeftMm + (Number(p.xMm) || 0);
+        let sheetY = p.sheetYMm !== undefined && p.sheetYMm !== null ? p.sheetYMm : bounds.textAreaTopMm + (Number(p.yMm) || 0);
+        const pinH = pinHeightsByKey[p.key] ?? p.heightMm ?? 5;
+
+        const rawX = Math.round(sheetX - bounds.textAreaLeftMm);
+        const maxX = Math.min(PIN_LIMIT.maxX, Math.max(PIN_LIMIT.minX, Math.floor(PAPER.widthMm - bounds.textAreaLeftMm - p.widthMm)));
+        const xMm = limit(rawX, PIN_LIMIT.minX, maxX);
+        if (xMm !== rawX) {
+            clamped = true;
+            sheetX = bounds.textAreaLeftMm + xMm;
+        }
+
+        const minSheetY = bounds.headerBottomMm;
+        const maxSheetY = Math.max(minSheetY, bounds.footerTopMm - pinH);
+        if (sheetY < minSheetY - 0.01) {
+            clamped = true;
+            sheetY = minSheetY;
+        } else if (sheetY > maxSheetY + 0.01) {
+            clamped = true;
+            sheetY = maxSheetY;
+        }
+
+        let attach = p.attach;
+        let blockKey = p.blockKey;
+        let yMm;
+        if (attach === 'auto' || attach === 'section') {
+            const targetKey = findTargetBlock(sheetY, blockRects);
+            if (targetKey && rectByKey.has(targetKey)) {
+                attach = 'section';
+                blockKey = targetKey;
+                const originY = rectByKey.get(targetKey).topMm;
+                const rawY = Math.round(sheetY - originY);
+                const maxYInFooter = Math.max(PIN_LIMIT.minY, Math.floor(bounds.footerTopMm - pinH - originY));
+                const maxY = Math.min(PIN_LIMIT.maxSectionY, maxYInFooter);
+                yMm = limit(rawY, PIN_LIMIT.minY, maxY);
+                if (yMm !== rawY) {
+                    clamped = true;
+                    sheetY = originY + yMm;
+                }
+            } else {
+                attach = 'first';
+                blockKey = null;
+                const rawY = Math.round(sheetY - bounds.textAreaTopMm);
+                yMm = limit(rawY, PIN_LIMIT.minY, PIN_LIMIT.maxPageY);
+                if (yMm !== rawY) {
+                    clamped = true;
+                    sheetY = bounds.textAreaTopMm + yMm;
+                }
+            }
+        } else {
+            blockKey = null;
+            const originY = attach === 'every' ? bounds.headerBottomMm : bounds.textAreaTopMm;
+            const rawY = Math.round(sheetY - originY);
+            const maxYInFooter = Math.max(PIN_LIMIT.minY, Math.floor(bounds.footerTopMm - pinH - originY));
+            const maxY = Math.min(PIN_LIMIT.maxPageY, maxYInFooter);
+            yMm = limit(rawY, PIN_LIMIT.minY, maxY);
+            if (yMm !== rawY) {
+                clamped = true;
+                sheetY = originY + yMm;
+            }
+        }
+        return { ...p, attach, blockKey, xMm, yMm, sheetXMm: sheetX, sheetYMm: sheetY };
+    });
+    return { model: { ...model, pinned }, clamped };
+}
+
 export function updatePinned(model, key, changes) {
+    const bounds = pageBodyBounds(model && model.page);
     return {
         ...model,
         pinned: model.pinned.map(p => {
@@ -301,8 +484,15 @@ export function updatePinned(model, key, changes) {
             next.widthMm = clampSize(Number(next.widthMm) || p.widthMm);
             next.heightMm = 'heightMm' in changes ? parseHeight(changes.heightMm) : (p.heightMm ?? null);
             next.keepRatio = next.keepRatio !== false;
-            next.xMm = limit(Math.round(Number(next.xMm) || 0), 0, Math.max(0, PAGE.widthMm - next.widthMm));
-            next.yMm = limit(Math.round(Number(next.yMm) || 0), 0, PAGE.heightMm - 5);
+            next.xMm = limit(Math.round(Number(next.xMm) || 0), PIN_LIMIT.minX, PIN_LIMIT.maxX);
+            next.yMm = limit(Math.round(Number(next.yMm) || 0), PIN_LIMIT.minY, next.attach === 'section' ? PIN_LIMIT.maxSectionY : PIN_LIMIT.maxPageY);
+            if (next.sheetXMm !== undefined && next.sheetXMm !== null) {
+                next.sheetXMm = limit(Number(next.sheetXMm) || 0, 0, Math.max(0, PAPER.widthMm - next.widthMm));
+            }
+            if (next.sheetYMm !== undefined && next.sheetYMm !== null) {
+                const h = next.heightMm ?? 5;
+                next.sheetYMm = limit(Number(next.sheetYMm) || 0, bounds.headerBottomMm, Math.max(bounds.headerBottomMm, bounds.footerTopMm - h));
+            }
             return next;
         })
     };
@@ -358,7 +548,20 @@ export function resetPinSize(model, key) {
 // Everything that is saved, as a string: the order of the blocks, the text blocks, the pinned items. The canvas compares it with the one taken when it was loaded or saved.
 export function layoutSignature(model) {
     const blocks = model.blocks.map(b => [b.sectionId, b.type === 'Text' ? b.text : null, b.newPage]);
-    const pins = model.pinned.map(p => [p.sectionId, p.text, p.imageId || null, p.xMm, p.yMm, p.widthMm, p.heightMm ?? null, p.keepRatio !== false, p.attach, model.blocks.findIndex(b => b.key === p.blockKey)]);
+    const pins = model.pinned.map(p => [
+        p.sectionId,
+        p.text,
+        p.imageId || null,
+        p.xMm,
+        p.yMm,
+        p.sheetXMm !== undefined && p.sheetXMm !== null ? Math.round(p.sheetXMm * 10) : null,
+        p.sheetYMm !== undefined && p.sheetYMm !== null ? Math.round(p.sheetYMm * 10) : null,
+        p.widthMm,
+        p.heightMm ?? null,
+        p.keepRatio !== false,
+        p.attach,
+        model.blocks.findIndex(b => b.key === p.blockKey)
+    ]);
     return JSON.stringify({ blocks, pins });
 }
 

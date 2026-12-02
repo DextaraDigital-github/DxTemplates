@@ -3,6 +3,11 @@ public with sharing class DxcCanvasLayoutController {
     private static final Integer BODY_INSET_LEFT_PX = 38;
     private static final Integer MIN_SIZE_MM = 5;
     private static final Integer MAX_SIZE_MM = 400;
+    private static final Integer MIN_X_MM = -8;
+    private static final Integer MAX_X_MM = 250;
+    private static final Integer MIN_Y_MM = 0;
+    private static final Integer MAX_PAGE_Y_MM = 292;
+    private static final Integer MAX_SECTION_Y_MM = 400;
 
     public class CanvasItem {
         @AuraEnabled public Id sectionId;
@@ -55,6 +60,10 @@ public with sharing class DxcCanvasLayoutController {
         }
         if (kind == 'pinned' && attach != 'first' && attach != 'every' && attach != 'section') {
             throw handled('Unsupported pin attachment: ' + attach);
+        }
+        if (kind == 'pinned') {
+            xMm = validateX(item.get('xMm'));
+            yMm = validateY(item.get('yMm'), attach);
         }
         Id imageId = kind == 'pinned' ? validatePinImage(imageIdStr) : null;
 
@@ -359,6 +368,41 @@ public with sharing class DxcCanvasLayoutController {
 
     private static Integer nullableNumber(Object value) {
         return value == null || String.isBlank(String.valueOf(value)) ? null : Decimal.valueOf(String.valueOf(value)).intValue();
+    }
+
+    // Validates pin xMm: null/blank defaults to 0, otherwise must be within -8..250 mm.
+    private static Integer validateX(Object value) {
+        if (value == null || String.isBlank(String.valueOf(value))) {
+            return 0;
+        }
+        Integer xMm;
+        try {
+            xMm = Decimal.valueOf(String.valueOf(value)).intValue();
+        } catch (TypeException e) {
+            throw handled('Horizontal offset must be between ' + MIN_X_MM + ' and ' + MAX_X_MM + ' mm.');
+        }
+        if (xMm < MIN_X_MM || xMm > MAX_X_MM) {
+            throw handled('Horizontal offset must be between ' + MIN_X_MM + ' and ' + MAX_X_MM + ' mm.');
+        }
+        return xMm;
+    }
+
+    // Validates pin yMm: null/blank defaults to 0, otherwise 0..400 mm for section pins or 0..292 mm for first/every pins.
+    private static Integer validateY(Object value, String attach) {
+        Integer maxY = attach == 'section' ? MAX_SECTION_Y_MM : MAX_PAGE_Y_MM;
+        if (value == null || String.isBlank(String.valueOf(value))) {
+            return 0;
+        }
+        Integer yMm;
+        try {
+            yMm = Decimal.valueOf(String.valueOf(value)).intValue();
+        } catch (TypeException e) {
+            throw handled('Vertical offset must be between ' + MIN_Y_MM + ' and ' + maxY + ' mm.');
+        }
+        if (yMm < MIN_Y_MM || yMm > maxY) {
+            throw handled('Vertical offset must be between ' + MIN_Y_MM + ' and ' + maxY + ' mm.');
+        }
+        return yMm;
     }
 
     // Validates optional pin heightMm: null/blank means automatic, otherwise must be within 5..400 mm.

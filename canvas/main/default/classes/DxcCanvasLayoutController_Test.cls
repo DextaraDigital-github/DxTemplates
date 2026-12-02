@@ -609,4 +609,50 @@ private class DxcCanvasLayoutController_Test {
             System.assert(String.isNotBlank(e.getMessage()));
         }
     }
+
+    @IsTest
+    static void saveItemValidatesPinCoordinateRangesAndMatchesPreview() {
+        Document_Template__c t = makeTemplate();
+        Document_Template_Section__c firstSec = [
+            SELECT Id FROM Document_Template_Section__c
+            WHERE Document_Template__c = :t.Id AND Name = 'First'
+            LIMIT 1
+        ];
+
+        // Accepted boundaries: section (-8, 0), (-8, 400), (250, 400); first (-8, 292); every (-8, 292)
+        Id secPin = DxcCanvasLayoutController.saveItem(t.Id, JSON.serialize(new Map<String, Object>{
+            'kind' => 'pinned', 'attach' => 'section', 'xMm' => -8, 'yMm' => 400, 'widthMm' => 30, 'text' => 'NEG-X'
+        }), firstSec.Id);
+        System.assertNotEquals(null, secPin);
+
+        Id firstPin = DxcCanvasLayoutController.saveItem(t.Id, JSON.serialize(new Map<String, Object>{
+            'kind' => 'pinned', 'attach' => 'first', 'xMm' => -8, 'yMm' => 292, 'widthMm' => 30, 'text' => 'FIRST-MAX'
+        }), null);
+        System.assertNotEquals(null, firstPin);
+
+        Id everyPin = DxcCanvasLayoutController.saveItem(t.Id, JSON.serialize(new Map<String, Object>{
+            'kind' => 'pinned', 'attach' => 'every', 'xMm' => 250, 'yMm' => 292, 'widthMm' => 30, 'text' => 'EVERY-MAX'
+        }), null);
+        System.assertNotEquals(null, everyPin);
+
+        // Rejected ranges: x -9, x 251, y -1, section y 401, first y 293, every y 293
+        List<Map<String, Object>> badCases = new List<Map<String, Object>>{
+            new Map<String, Object>{ 'attach' => 'section', 'xMm' => -9, 'yMm' => 0, 'before' => firstSec.Id },
+            new Map<String, Object>{ 'attach' => 'section', 'xMm' => 251, 'yMm' => 0, 'before' => firstSec.Id },
+            new Map<String, Object>{ 'attach' => 'section', 'xMm' => 0, 'yMm' => -1, 'before' => firstSec.Id },
+            new Map<String, Object>{ 'attach' => 'section', 'xMm' => 0, 'yMm' => 401, 'before' => firstSec.Id },
+            new Map<String, Object>{ 'attach' => 'first', 'xMm' => 0, 'yMm' => 293, 'before' => null },
+            new Map<String, Object>{ 'attach' => 'every', 'xMm' => 0, 'yMm' => 293, 'before' => null }
+        };
+        for (Map<String, Object> c : badCases) {
+            try {
+                DxcCanvasLayoutController.saveItem(t.Id, JSON.serialize(new Map<String, Object>{
+                    'kind' => 'pinned', 'attach' => c.get('attach'), 'xMm' => c.get('xMm'), 'yMm' => c.get('yMm'), 'widthMm' => 30, 'text' => 'BAD'
+                }), (Id) c.get('before'));
+                System.assert(false, 'expected AuraHandledException for out-of-range pin: ' + c);
+            } catch (AuraHandledException e) {
+                System.assert(String.isNotBlank(e.getMessage()));
+            }
+        }
+    }
 }

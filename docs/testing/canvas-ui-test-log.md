@@ -122,3 +122,15 @@ Real PDF read from the saved file (images and header band per page), template "Z
 | WM4 | Top bar stays on one row at 1272 px (the "proof of concept" note truncates) | Pass |
 | WM5 | Not tried in the browser: the "except first page" and "only first page" options, a watermark change through the dialog Save refreshing the canvas | Jest only |
 | Note | The image watermark stored in the throwaway template is a blank white picture from an earlier automated upload, so it shows nothing; the template's primary was switched to the text watermark for the check | Data note |
+
+## Round 13 (2026-12-02): free pin movement and linking on save (G12)
+| ID | What | Result |
+|---|---|---|
+| PF1 | Saved pins reload at the place where they were (first page pins now include the header band in their page position) | Pass |
+| PF2 | Drag the image pin to the page's left edge: it moves freely, the panel shows page positions (0 / 37 mm), Save layout appears | Pass |
+| PF3 | "Pinned to" offers Section (automatic), First page, Every page; automatic shows "Will be linked to: Project Introduction EDITED" | Pass |
+| PF4 | Save layout: the pin is stored as a section pin (`attach: section`, `xMm -8` = the minimum, `yMm 14` from the section top) and reloads at 2 mm / 37 mm (the safety clamp moved it 2 mm in from the page edge) | Pass |
+| PF5 | Real PDF: the pin prints 2.0 mm from the left (as on the canvas). Vertically 26.7 mm instead of 37 mm because of the product's first page margin (RL-12); with the first page header height made equal to the normal one the PDF prints it at **37.3 mm** | Pass (G12 geometry); RL-12 raised |
+| PF6 | Typed From top = 280 mm: clamped to 246 mm; saved as `yMm 222` on its section; the real PDF prints it on page 1 at 245.3 mm (not dropped) | Pass |
+| PF7 | Not tried in the browser: dropping a pin onto a different section (live "Will be linked to" change and the dashed highlight), a pin over an unsaved text block, the toast when a pin is moved inside | Jest only |
+| PF8 | A section pin keeps the name "Canvas Pin (first)" in the outline and the database (cosmetic) | Open, small |
