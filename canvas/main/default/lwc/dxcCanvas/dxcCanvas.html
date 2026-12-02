@@ -165,6 +165,7 @@
                             <div class="actions">
                                 <lightning-button class="properties" label="Properties" icon-name="utility:edit" onclick={handleProperties}></lightning-button>
                                 <lightning-button class="page-settings" label="Page settings" icon-name="utility:page" onclick={handlePageSettings}></lightning-button>
+                                <lightning-button class="watermark" label="Watermark" icon-name="utility:image" onclick={handleWatermark}></lightning-button>
                                 <lightning-button class="clone" label="Save as new version or template" icon-name="utility:copy" onclick={handleClone}></lightning-button>
                                 <lightning-button class="activate" label={activateLabel} icon-name="utility:check" onclick={handleActivate}></lightning-button>
                                 <template lwc:if={confirmingDelete}>
@@ -176,7 +177,7 @@
                                     <lightning-button class="delete" label="Delete template" icon-name="utility:delete" variant="destructive-text" onclick={handleDelete}></lightning-button>
                                 </template>
                             </div>
-                            <p class="slds-text-color_weak slds-m-top_small">Watermark and translations are still done in the current designer; they come to the canvas next.</p>
+                            <p class="slds-text-color_weak slds-m-top_small">Translations are still done in the current designer; they come to the canvas next.</p>
                         </div>
                     </template>
                 </div>

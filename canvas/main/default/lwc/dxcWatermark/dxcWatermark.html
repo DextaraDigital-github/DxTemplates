@@ -1,0 +1,139 @@
+<template>
+    <lightning-modal-header label="Watermark settings"></lightning-modal-header>
+    <lightning-modal-body>
+        <div class="watermark">
+						<lightning-tabset>
+							<lightning-tab label="Text" onactive={handleTabChange} data-name="Text">
+
+								<div class="slds-grid slds-wrap slds-gutters_small slds-grid_vertical-align-center">
+									<div
+										class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12 slds-large-size_4-of-12">
+										<lightning-input type="text" label="Watermark Text" value={watermarkText}
+											onchange={handleWatermarkChange} data-label="watermarkText" disabled ={readonlyVal}>
+										</lightning-input>
+									</div>
+									<div
+										class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12 slds-large-size_4-of-12">
+										<lightning-input type="color" name="input-color" label="Color"
+											value={colorValue} data-label="color" onchange={handleWatermarkChange} disabled ={readonlyVal}>
+										</lightning-input>
+									</div>
+									<div
+										class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12 slds-large-size_4-of-12">
+										<lightning-combobox name="FontSize" label="Font Size" value={fontSizeValue}
+											placeholder="" data-label="fontSize" options={fontSizeOptions}
+											onchange={handleWatermarkChange} disabled ={readonlyVal}> </lightning-combobox>
+									</div>
+									<div
+										class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12 slds-large-size_4-of-12">
+										<lightning-slider class="rotationSlider" label="Rotation" size="x-small"
+											value={rotationValue} onchange={handleRotationChange} data-label="rotation"
+											min="-180" max="180" step="5" data-type="Text" disabled ={readonlyVal}></lightning-slider>
+									</div>
+									<div
+										class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12 slds-large-size_4-of-12">
+										<lightning-combobox name="opacity" label="Opacity" data-label="opacity"
+											value={opacityValue} placeholder="" options={opacityOptions}
+											onchange={handleWatermarkChange} disabled ={readonlyVal}> </lightning-combobox>
+									</div>
+									<div
+										class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12 slds-large-size_4-of-12">
+										<lightning-input type="checkbox" label="Primary" name="textPrimary"
+											checked={checkedValText} onchange={handleWatermarkPrimary}
+											data-label="textPrimary" disabled ={readonlyVal}></lightning-input>
+									</div>
+								</div>
+								<div class="slds-grid slds-gutters_small">
+									<template for:each={watermarkPageOptionsText} for:item="item">
+										<fieldset key={item.value} style="display: block; float: left;">
+											<div class="slds-form-element__control" style="margin:15px 0px 10px 15px">
+												<span class="slds-radio">
+																<input name="radiogroup" id={item.value} type="radio" value={item.value} onchange={handleWatermarkPageChange} checked = {item.checked} disabled ={readonlyVal}/>
+																<label class="slds-radio__label" for={item.value}>
+																	<span class="slds-radio_faux"></span>
+												<span class="slds-form-element__label" style="display: inline !important;">{item.label}</span>
+												</label>
+												</span>
+											</div>
+										</fieldset>
+									</template>
+								</div>
+								<div
+									class="slds-grid slds-grid_vertical-align-center slds-grid_align-center slds-text-align_center">
+									<div class="output-container slds-col slds-size_1-of-1 slds-medium-size_12-of-12 slds-large-size_12-of-12 "
+										style="border:1px solid #333;">
+										<canvas id="outputCanvas" class="canvasText" width="600px"
+											height="600px"></canvas>
+									</div>
+								</div>
+
+							</lightning-tab>
+							<lightning-tab label="Image" onactive={handleTabChange} data-name="Image" >
+								<div class="slds-grid slds-wrap slds-gutters_small slds-grid_vertical-align-center">
+									<div
+										class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12 slds-large-size_4-of-12">
+										<input type="file" accept="image/*" onchange={handleUploadFinished} disabled ={readonlyVal}>
+												</div>
+										<div
+											class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12 slds-large-size_4-of-12">
+											<lightning-slider label="Image Scaling %" size="x-small"
+												value={imageScalingValue} onchange={handleWatermarkChange} min="0"
+												max="200" data-label="imagescaling" disabled ={readonlyVal}></lightning-slider>
+										</div>
+										<div
+											class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12 slds-large-size_4-of-12">
+											<lightning-combobox name="opacityImage" label="Opacity"
+												value={opacityImageValue} placeholder="" data-label="opacityImage"
+												options={opacityOptions} onchange={handleWatermarkChange} disabled ={readonlyVal}>
+											</lightning-combobox>
+										</div>
+										<div
+											class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12 slds-large-size_4-of-12">
+											<lightning-slider class="rotationSlider" label="Rotation" size="x-small"
+												value={rotationImagevalue} onchange={handleRotationChange}
+												data-label="rotation" min="-180" max="180" step="5" data-type="Image" disabled ={readonlyVal}>
+											</lightning-slider>
+										</div>
+
+										<div
+											class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12 slds-large-size_4-of-12">
+											<lightning-input type="checkbox" label="Primary" name="imagePrimary"
+												checked={checkedValImage} onchange={handleWatermarkPrimary} disabled ={readonlyVal}
+												data-label="imagePrimary"></lightning-input>
+										</div>
+									</div>
+									<div class="slds-grid slds-wrap slds-gutters_small">
+										<template for:each={watermarkPageOptionsImage} for:item="item">
+											<fieldset key={item.value} style="display: block; float: left;">
+												<div class="slds-form-element__control"
+													style="margin:15px 0px 10px 15px">
+													<span class="slds-radio">
+															<input name="radiogroupforImage" id={item.value} type="radio" value={item.value} onchange={handleWatermarkPageChange} checked = {item.checked} disabled ={readonlyVal}/>
+															<label class="slds-radio__label" for={item.value}>
+																<span class="slds-radio_faux"></span>
+													<span class="slds-form-element__label" style="display: inline !important;">{item.label}</span>
+													</label>
+													</span>
+												</div>
+											</fieldset>
+										</template>
+									</div>
+									<div class="slds-grid slds-grid_vertical-align-center slds-grid_align-center slds-text-align_center">
+										<div class="output-container slds-col slds-size_1-of-1 slds-medium-size_12-of-12 slds-large-size_12-of-12 "
+											style="border:1px solid #333;">
+											<canvas class="canvasImage" width="800px" height="800px"></canvas>
+
+
+										</div>
+									</div>
+							</lightning-tab>
+						</lightning-tabset>
+        </div>
+    </lightning-modal-body>
+    <lightning-modal-footer>
+        <lightning-button class="cancel" label="Cancel" onclick={handleWaterMarkCancel}></lightning-button>
+        <template lwc:if={editable}>
+            <lightning-button class="save slds-m-left_x-small" label="Save" variant="brand" onclick={handleWaterMarkSave}></lightning-button>
+        </template>
+    </lightning-modal-footer>
+</template>

@@ -10,6 +10,7 @@ import DxcSectionEditor from 'c/dxcSectionEditor';
 import DxcTemplateProperties from 'c/dxcTemplateProperties';
 import DxcTemplateClone from 'c/dxcTemplateClone';
 import DxcPageSettings from 'c/dxcPageSettings';
+import DxcWatermark from 'c/dxcWatermark';
 import activateTemplate from '@salesforce/apex/SaveDocumentTemplate.activateTemplate';
 import deleteTemplate from '@salesforce/apex/SaveDocumentTemplate.deleteTemplate';
 import saveSequences from '@salesforce/apex/SaveDocumentTemplatesection.saveDocumentTemplateSectionSequences';
@@ -467,14 +468,19 @@ export default class DxcCanvas extends LightningElement {
     handleProperties() {
         return DxcTemplateProperties.open({ size: 'medium', templateInfo: this.data.template, whenChanged: () => this.reload() });
     }
+    // A popup cannot show a toast itself, so it is given this function.
+    toast = (title, message, variant) => this.dispatchEvent(new ShowToastEvent({ title, message, variant }));
     handlePageSettings() {
         return DxcPageSettings.open({
             size: 'large',
             templateInfo: this.data.template,
             hasFirstHeader: this.model.page.hasFirstHeader,
             whenSaved: () => this.reload(),
-            notify: (title, message, variant) => this.dispatchEvent(new ShowToastEvent({ title, message, variant }))
+            notify: this.toast
         });
+    }
+    handleWatermark() {
+        return DxcWatermark.open({ size: 'large', templateInfo: this.data.template, whenSaved: () => this.reload(), notify: this.toast });
     }
     handleClone() {
         return DxcTemplateClone.open({ size: 'medium', templateInfo: this.data.template, whenCreated: made => this.loadTemplate(made.id) });

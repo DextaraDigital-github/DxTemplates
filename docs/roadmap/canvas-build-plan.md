@@ -25,7 +25,7 @@ filters, headers, footers, conditions) comes along with its tests, and generatio
 | M1 | Section editing in the canvas: edit Context / Clause / Table / Related Objects (properties, filters, rules come with the editors); add and delete sections; saved order | done, verified in Edge |
 | M2 | Header, footer and page settings (first page header, columns, page numbers, margins) | done, verified in Edge (header and footer editors reused; page settings cloned) |
 | M3 | Template properties (name, description, class or Flow), versions, clone, activate, delete | done, verified in Edge (class or Flow save only by Jest) |
-| M4 | Watermark (text and image), translations | todo |
+| M4 | Watermark (text and image), translations | watermark done (cloned popup; saved from the canvas and found on all pages of the runtime PDF); translations todo |
 | M5 | Template list: new template, search, import / export | todo |
 | M6 | Data model for canvas items (pinned items, new text blocks, page arrangement), save, load | todo |
 | M7 | Runtime: generate the actual PDF from the saved template (screen, Flow, API, chained) and compare with the canvas preview | todo |
