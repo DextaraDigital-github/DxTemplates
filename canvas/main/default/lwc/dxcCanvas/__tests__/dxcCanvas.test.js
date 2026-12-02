@@ -437,4 +437,23 @@ describe('c-dxc-canvas: editing sections', () => {
         expect(find(element, '.pin img.pin-img')).toBeNull();
         expect(find(element, 'lightning-button.save-layout')).not.toBeNull();
     });
+
+    it.each([
+        ['all', 'Header: all pages', 1],
+        ['first', 'Header: first page only', 1],
+        ['notFirst', 'Header: all pages except the first', 0]
+    ])('shows the header mode note "%s" under the header strip', async (mode, expectedNote, expectedHeaderCells) => {
+        const base = canvas(['Intro']);
+        base.sections[0].content = JSON.stringify({ sectionsCount: '1', displayOn: mode, sectionsContent: [{ value: '<p>HDR</p>', indexvar: 0 }] });
+        getCanvas.mockResolvedValue(base);
+        const element = createElement('c-dxc-canvas', { is: DxcCanvas });
+        document.body.appendChild(element);
+        getTemplates.emit([{ id: 'T1', name: 'Grant', relatedTo: 'Account', versionNumber: 1 }]);
+        await flush();
+        element.shadowRoot.querySelector('lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+        await flush();
+
+        expect(find(element, '.header-mode-note').textContent).toBe(expectedNote);
+        expect(findAll(element, '.band.header .cell')).toHaveLength(expectedHeaderCells);
+    });
 });

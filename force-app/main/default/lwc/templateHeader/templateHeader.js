@@ -25,6 +25,7 @@ export default class TemplateHeader extends NavigationMixin(LightningElement) {
   classvar = 'slds-col slds-size_1-of-3';
   classfirstvar = 'slds-col slds-size_1-of-3';
   showfirstpageheader=false;
+  displayOn = 'all';
   popUpMessage;
   oldHeaderColumnList = {};
   oldHeaderFirstColumnList={};
@@ -41,6 +42,11 @@ export default class TemplateHeader extends NavigationMixin(LightningElement) {
     DxCPQ__Document_Clause__c: ''
   };
   countoptions = [{ label: '1', value: '1' }, { label: '2', value: '2' }, { label: '3', value: '3' }];
+  displayOnOptions = [
+    { label: 'All pages', value: 'all' },
+    { label: 'First page only', value: 'first' },
+    { label: 'All pages except the first', value: 'notFirst' }
+  ];
 
 
   @wire(getAllPopupMessages)
@@ -61,6 +67,12 @@ export default class TemplateHeader extends NavigationMixin(LightningElement) {
     this.showfirstpageheader = event.detail.checked;
     const firstHeaderEvent = new CustomEvent('firstheader', {detail: event.detail.checked });
     this.dispatchEvent(firstHeaderEvent);
+  }
+
+  handleDisplayOnChange(event) {
+    this.displayOn = event.detail.value;
+    const saveEvent = new CustomEvent('datasaved', { detail: false });
+    this.dispatchEvent(saveEvent);
   }
 
   handlefirstcolumncomboChange(event){
@@ -252,6 +264,7 @@ export default class TemplateHeader extends NavigationMixin(LightningElement) {
     this.headerSectionsMap = [];
     this.headerFirstSectionsMap = [];
     this.showfirstpageheader = false;
+    this.displayOn = 'all';
 
     this.Recorddetailsnew = {
       Name: '', DxCPQ__Section_Content__c: '', DxCPQ__DisplaySectionName__c: false,
@@ -271,6 +284,7 @@ export default class TemplateHeader extends NavigationMixin(LightningElement) {
     this.headerSectionsMap = [];
     this.headerFirstSectionsMap = [];
     this.showfirstpageheader = false;
+    this.displayOn = 'all';
     gettemplatesectiondata({ editrecordid: recordID })
       .then(result => {
         if (result != null) {
@@ -278,6 +292,7 @@ export default class TemplateHeader extends NavigationMixin(LightningElement) {
           this.columnvalue = sectioncontent.sectionsCount;
           this.translateEnabled = this.columnvalue > 0? false: true;
           this.columnfirstvalue = sectioncontent.sectionsFirstCount;
+          this.displayOn = ['all', 'first', 'notFirst'].includes(sectioncontent.displayOn) ? sectioncontent.displayOn : 'all';
           if (sectioncontent.sectionsFirstCount>0){
             this.showfirstpageheader = true;
           }
@@ -358,6 +373,7 @@ export default class TemplateHeader extends NavigationMixin(LightningElement) {
       var obj = {};
       obj.sectionsCount = this.columnvalue;
       obj.sectionsFirstCount = firstPageHeaderOn ? this.columnfirstvalue : null;
+      obj.displayOn = this.displayOn;
       obj.sectionsContent = this.headerMap;
       this.Recorddetailsnew.DxCPQ__Section_Content__c = JSON.stringify(obj);
     }

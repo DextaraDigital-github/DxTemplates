@@ -328,6 +328,11 @@ global with sharing class DisplayPDFController
     public DisplayPDFController() {
         try {
             styleList = new Map<String,String>();
+            headerRelative = null;
+            headerAbsolute = null;
+            headerFirstRelative = null;
+            headerFirstAbsolute = null;
+            isNoHeader = null;
             showAllPages =  'All Pages';
             displaypagesequence = false;
             Document__c docrec = new Document__c();
@@ -443,12 +448,14 @@ global with sharing class DisplayPDFController
             } else {
                 displayText = 'ID not found ' + inputparam;
             }
+            String headerDisplayMode = 'all';
             if(docrec.Document_Content__c != null){
                 Map<String, Object> mapjson = (Map<String, Object>) JSON.deserializeUntyped(docrec.Document_Content__c);  
                 isNoHeader = mapjson.containsKey('header')?false:true;
                 if(mapjson.containsKey('header')){
                     List<Object> headerListObject = new List<Object>();
                     Map<String, Object> headerMap = (Map<String, Object>) mapjson.get('header');
+                    headerDisplayMode = headerModeFromMap(headerMap);
                     headersectionsCount = Integer.valueOf(headerMap.get('sectionsCount'));
                     headerfirstsectionsCount = Integer.valueOf(headerMap.get('sectionsFirstCount'));
                     headerListObject = (List<Object>) headerMap.get('sectionsContent'); 
@@ -472,7 +479,7 @@ global with sharing class DisplayPDFController
                                 rightfirstheadertext = fitBandImages((String) wrec.get('value'), firstHeaderBandHeight);
                             }
                         }
-                        if (headerfirstsectionsCount == null){
+                        if (headerfirstsectionsCount == null && headerDisplayMode != 'notFirst'){
                             leftfirstheadertext = leftheadertext;
                             centerfirstheadertext = centerheadertext;
                             rightfirstheadertext = rightheadertext;
@@ -539,6 +546,7 @@ global with sharing class DisplayPDFController
             }
             //marginHeightValue =  (Integer.valueOf(height.replace('px', '')) + 10) + 'px';
             marginFirstHeightValue = firstPageHeight ; //(Integer.valueOf(firstPageHeight.replace('px', '')) + 40) + 'px';
+            applyHeaderMode(headerDisplayMode, (String) pageProperries.get('margin-top'), height);
             if (marPadList == null) {
                 marPadList = new Map<String, String>();
             }
@@ -1173,5 +1181,98 @@ global with sharing class DisplayPDFController
             sanitizedHeaderJSON.put(key, isHeaderOrFooterStyle(key) ? ensureMinimumSidePadding(css) : css);
         }
         return sanitizedHeaderJSON;
+    }
+
+    /**
+     * @description Returns the header display mode ('all', 'first', or 'notFirst') from a header section JSON string.
+     *              Missing, null, malformed, or unrecognized values default to 'all'.
+     * @param headerSectionJson JSON string stored in the Header section's Section_Content__c.
+     * @return String 'all', 'first', or 'notFirst'
+     */
+    public static String headerMode(String headerSectionJson) {
+        if (String.isBlank(headerSectionJson)) {
+            return 'all';
+        }
+        try {
+            Object parsed = JSON.deserializeUntyped(headerSectionJson);
+            if (parsed instanceof Map<String, Object>) {
+                return headerModeFromMap((Map<String, Object>) parsed);
+            }
+        } catch (Exception ex) {
+            // Bad JSON falls back to the default mode.
+        }
+        return 'all';
+    }
+
+    private static String headerModeFromMap(Map<String, Object> headerMap) {
+        if (headerMap == null) {
+            return 'all';
+        }
+        Object raw = headerMap.get('displayOn');
+        if (raw == 'first' || raw == 'notFirst') {
+            return (String) raw;
+        }
+        return 'all';
+    }
+
+    // Applies 'first' or 'notFirst' header suppression using the existing Visualforce page bindings.
+    private void applyHeaderMode(String mode, String marginTop, String normalHeight) {
+        String topMargin = String.isBlank(marginTop) ? '0px' : marginTop;
+        if (mode == 'first') {
+            // Without a unique first-page header, @page :first inherits element(header_*) from @page;
+            // point page 1 at first_header_* with the normal styles and height before clearing normal rules.
+            if (headerfirstsectionsCount == null && headersectionsCount != null) {
+                headerfirstsectionsCount = headersectionsCount;
+                headerFirstRelative = 'position:relative; width:100%;overflow:hidden;height:' + normalHeight + ';';
+                headerFirstAbsolute = 'position:absolute; width:100%;overflow:hidden;height:' + normalHeight + ';';
+                marginFirstHeightValue = normalHeight;
+                copyNormalHeaderStylesToFirstPage();
+            }
+            leftheadertext = '';
+            centerheadertext = '';
+            rightheadertext = '';
+            headerRelative = 'position:relative; width:100%;overflow:hidden;height:0px;';
+            headerAbsolute = 'position:absolute; width:100%;overflow:hidden;height:0px;';
+            marginHeightValue = topMargin;
+            clearHeaderRules('header_');
+        } else if (mode == 'notFirst') {
+            // Ensure @page :first overrides @top-* with empty first_header_* instead of inheriting normal header_*.
+            if (headerfirstsectionsCount == null && headersectionsCount != null) {
+                headerfirstsectionsCount = headersectionsCount;
+            }
+            leftfirstheadertext = '';
+            centerfirstheadertext = '';
+            rightfirstheadertext = '';
+            headerFirstRelative = 'position:relative; width:100%;overflow:hidden;height:0px;';
+            headerFirstAbsolute = 'position:absolute; width:100%;overflow:hidden;height:0px;';
+            marginFirstHeightValue = topMargin;
+            clearHeaderRules('first_header_');
+        }
+    }
+
+    private void copyNormalHeaderStylesToFirstPage() {
+        for (String suffix : new List<String>{ 'left', 'center', 'right', 'left_landscape', 'center_landscape', 'right_landscape' }) {
+            String normalKey = 'header_' + suffix;
+            String firstKey = 'first_header_' + suffix;
+            String css = styleList.get(normalKey);
+            if (css != null) {
+                styleList.put(firstKey, css.replace('div.header_', 'div.first_header_').replace('running(header_', 'running(first_header_'));
+            }
+            String sanitizedCss = sanitizedHeaderJSON.get(normalKey);
+            if (sanitizedCss != null) {
+                sanitizedHeaderJSON.put(firstKey, sanitizedCss.replace('div.header_', 'div.first_header_').replace('running(header_', 'running(first_header_'));
+            }
+        }
+    }
+
+    private void clearHeaderRules(String prefix) {
+        for (String side : new List<String>{ 'left', 'center', 'right' }) {
+            String name = prefix + side;
+            String minimal = 'div.' + name + ' { position: running(' + name + '); }';
+            styleList.put(name, minimal);
+            styleList.put(name + '_landscape', minimal);
+            sanitizedHeaderJSON.put(name, minimal);
+            sanitizedHeaderJSON.put(name + '_landscape', minimal);
+        }
     }
 }

@@ -60,3 +60,15 @@ Runtime checks make the PDF with the canvas server code (`docs/experiments/canva
 | P2 | Save layout, reload: the image pin is back | Pass |
 | P3 | Real PDF (content stream): the image prints on page 1 at 141.75 x 70.88 pt (50 mm wide, 2:1 kept), 140 mm from the left like the text pin; not on pages 2 and 3 (first page pin) | Pass |
 | P4 | Remove image, every-page and section image pins, image plus text | Jest and Apex only |
+
+## Round 6 (2026-12-02): header modes (G5)
+Real PDF read from the saved file (images and header band per page), template "ZZ Canvas Edit Test", header logo in the normal cell:
+| ID | Mode | Unique first page header | Result |
+|---|---|---|---|
+| M1 | All pages | off | Pass: header on pages 1, 2, 3 |
+| M2 | First page only | off | Pass: page 1 header; pages 2 and 3 no band, no image |
+| M3 | All pages except the first | off | Pass: page 1 none; pages 2 and 3 header |
+| M4 | First page only | on | Pass: page 1 prints the first-page cell (30px logo), pages 2 and 3 none |
+| M5 | All pages except the first | on | Pass: page 1 none; pages 2 and 3 header |
+| M6 | All pages | on | **Open finding RL-10**: page 1 prints the normal cell's image, not the first-page cell's. The same output came from the code before G5 (checked), so it is not a regression of G5 |
+| M7 | Editor: "Show header on" in the header popup (Edge), choose First page only, Save: stored as `displayOn: first`; canvas shows "Header: first page only" under the header strip | Pass |

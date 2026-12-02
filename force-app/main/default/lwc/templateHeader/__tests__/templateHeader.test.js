@@ -243,5 +243,46 @@ describe('c-template-header', () => {
 
         expect(button(element, 'Save').disabled).toBe(true);
         expect(button(element, 'Delete').disabled).toBe(true);
+        expect(combo(element, 'Show header on').disabled).toBe(true);
+    });
+
+    it('defaults "Show header on" to "all" and saves displayOn', async () => {
+        const element = mount();
+        getAllConstants.emit({ TEMPLATEHEADER_CREATED: ' was Saved' });
+        await flush();
+
+        expect(combo(element, 'Show header on').value).toBe('all');
+
+        await choose(element, 'Select column count', '1');
+        await typeInto(editors(element)[0], 0, '<p>Header</p>');
+        button(element, 'Save').click();
+        await flush();
+
+        expect(savedContent().displayOn).toBe('all');
+    });
+
+    it.each(['all', 'first', 'notFirst'])('loads and saves displayOn "%s"', async mode => {
+        gettemplatesectiondata.mockResolvedValue({
+            Name: 'Header',
+            DxCPQ__Section_Content__c: JSON.stringify({
+                sectionsCount: '1', sectionsFirstCount: null, displayOn: mode,
+                sectionsContent: [{ value: '<p>Header</p>', indexvar: 0, key: 'k0', columnCount: '1', headerVal: '' }]
+            })
+        });
+        const element = mount({ sectionrecordid: 'a02HEADER' });
+        getAllConstants.emit({ TEMPLATEHEADER_CREATED: ' was Saved' });
+        element.loadsectionvaluesforedit('a02HEADER');
+        await flush();
+        jest.runAllTimers();
+        await flush();
+
+        expect(combo(element, 'Show header on').value).toBe(mode);
+
+        const nextMode = mode === 'first' ? 'notFirst' : 'first';
+        await choose(element, 'Show header on', nextMode);
+        button(element, 'Save').click();
+        await flush();
+
+        expect(savedContent().displayOn).toBe(nextMode);
     });
 });

@@ -52,6 +52,11 @@ function bandCells(content, styles, band) {
     });
 }
 
+const headerDisplayMode = parsed => {
+    const mode = parsed && parsed.displayOn;
+    return mode === 'first' || mode === 'notFirst' ? mode : 'all';
+};
+
 // Page 1 as the PDF prints it: its margins, and the header and footer cells with the template's own styles.
 // setupJson comes from the server (page margins, first page header height, header and footer style rules).
 export function pageSetup(setupJson, headerContent, footerContent) {
@@ -59,16 +64,22 @@ export function pageSetup(setupJson, headerContent, footerContent) {
     const margins = setup.margins || {};
     const styles = setup.styles || {};
     const hasHeader = headerContent !== null && headerContent !== undefined;
+    const parsedHeader = hasHeader ? parseJson(headerContent) : {};
+    const headerMode = hasHeader ? headerDisplayMode(parsedHeader) : 'all';
+    const marginTop = margins['margin-top'] || '0px';
+    const firstPageHasHeader = hasHeader && headerMode !== 'notFirst';
     // Page 1 uses firstHeaderHeight only when a unique first-page header is enabled; otherwise the PDF uses normalHeaders.height.
-    const hasFirstHeader = hasHeader && Number(parseJson(headerContent).sectionsFirstCount) > 0;
+    const hasFirstHeader = firstPageHasHeader && Number(parsedHeader.sectionsFirstCount) > 0;
     const headerHeight = hasFirstHeader ? setup.firstHeaderHeight : setup.headerHeight;
     return {
-        top: hasHeader ? headerHeight || '100px' : '0px',
+        top: hasHeader ? (firstPageHasHeader ? headerHeight || '100px' : marginTop) : '0px',
         bottom: margins['margin-bottom'] || '80px',
         left: margins['margin-left'] || '0px',
         right: margins['margin-right'] || '0px',
         hasFirstHeader,
-        header: hasHeader ? bandCells(headerContent, styles, 'header') : [],
+        headerMode,
+        laterPagesHaveHeader: hasHeader && headerMode !== 'first',
+        header: firstPageHasHeader ? bandCells(headerContent, styles, 'header') : [],
         footer: footerContent ? bandCells(footerContent, styles, 'footer') : []
     };
 }

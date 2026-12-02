@@ -22,6 +22,7 @@ import {
 } from './canvasModel';
 
 const ATTACH_LABELS = { first: 'First page', every: 'Every page', section: 'With a block' };
+const HEADER_MODE_NOTES = { all: 'Header: all pages', first: 'Header: first page only', notFirst: 'Header: all pages except the first' };
 const IMAGE_FORMATS = ['.png', '.jpg', '.jpeg', '.gif'];
 const BELOW_SCREEN_PX = 52; // room kept under the screen for the Lightning utility bar
 
@@ -367,6 +368,9 @@ export default class DxcCanvas extends LightningElement {
     // the strips beside the page: edit the header or footer, or add it when the template has none
     get headerStripLabel() {
         return this.model.page.headerSection ? 'Edit header' : 'Add header';
+    }
+    get headerModeNote() {
+        return this.model.page.headerSection ? HEADER_MODE_NOTES[this.model.page.headerMode || 'all'] : null;
     }
     get footerStripLabel() {
         return this.model.page.footerSection ? 'Edit footer' : 'Add footer';

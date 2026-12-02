@@ -4,16 +4,27 @@
 
 		<div class="slds-grid slds-wrap slds-p-around_small slds-border_bottom"
 			style="border:1px solid #e5e5e5; border-radius:5px; background: rgb(243 243 243);">
-			<div class="slds-col slds-size_1-of-1 slds-medium-size_5-of-12 slds-large-size_5-of-12">
+			<div class="slds-col slds-size_1-of-1 slds-medium-size_3-of-12 slds-large-size_3-of-12">
 				<lightning-input type="text" variant="standard" name="name" label="Name" value={sectiontype}
 					onchange={handlename} disabled=true>
 				</lightning-input>
 			</div>
-			<div class="slds-col slds-size_1-of-1 slds-medium-size_5-of-12 slds-large-size_5-of-12 slds-text-align_right slds-m-top_large slds-text-align_right">
+			<div class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12 slds-large-size_4-of-12 slds-p-left_small">
+				<lightning-combobox
+					name="displayOn"
+					label="Show header on"
+					value={displayOn}
+					options={displayOnOptions}
+					onchange={handleDisplayOnChange}
+					disabled={isDisabled}
+					variant="standard">
+				</lightning-combobox>
+			</div>
+			<div class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12 slds-large-size_4-of-12 slds-text-align_right slds-m-top_large">
                 <lightning-input class="green-checkbox checkboxlabel dx-chk-h" type="checkbox" disabled={isDisabled} data-id="uniqueheader" name="Unique First Page Header" label="Unique First Page Header" value={showfirstpageheader} onchange={handleDiffHeader}>
                 </lightning-input>
             </div>
-			<div class="slds-col slds-size_1-of-1 slds-medium-size_2-of-12 slds-large-size_2-of-12 slds-p-left_small slds-text-align_right">
+			<div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-12 slds-large-size_1-of-12 slds-p-left_small slds-text-align_right">
 				<div>
 					<lightning-button-icon icon-name="utility:help_doc_ext" onclick={handlehelp}
 						alternative-text="Need Help?" title="Need Help?" size="medium" variant="bare"

@@ -300,6 +300,30 @@ describe('pageSetup: page 1 as the PDF prints it', () => {
         const content = JSON.stringify({ sectionsCount: '2', displaypagesequence: true, sectionsContent: [{ value: 'a', indexvar: 0 }, { value: 'b', indexvar: 1 }] });
         expect(pageSetup(setupJson, null, content).footer.map(c => c.pageNumber)).toEqual([false, true]);
     });
+    it('handles header displayOn modes (all, first, notFirst) on page 1 and laterPagesHaveHeader', () => {
+        const withTop = JSON.stringify({ ...JSON.parse(setupJson), margins: { 'margin-top': '18px', 'margin-bottom': '60px', 'margin-left': '12px', 'margin-right': '0px' } });
+
+        const allPage = pageSetup(withTop, headerJson, null);
+        expect(allPage.top).toBe('70px');
+        expect(allPage.header).toHaveLength(2);
+        expect(allPage.laterPagesHaveHeader).toBe(true);
+        expect(allPage.headerMode).toBe('all');
+
+        const firstOnly = pageSetup(withTop, JSON.stringify({ ...JSON.parse(headerJson), displayOn: 'first' }), null);
+        expect(firstOnly.top).toBe('70px');
+        expect(firstOnly.header).toHaveLength(2);
+        expect(firstOnly.laterPagesHaveHeader).toBe(false);
+        expect(firstOnly.headerMode).toBe('first');
+
+        const notFirst = pageSetup(withTop, JSON.stringify({ sectionsCount: '1', sectionsFirstCount: '1', displayOn: 'notFirst', sectionsContent: [{ value: 'normal', indexvar: 0 }, { value: 'first', indexvar: 3 }] }), null);
+        expect(notFirst.top).toBe('18px');
+        expect(notFirst.header).toEqual([]);
+        expect(notFirst.hasFirstHeader).toBe(false);
+        expect(notFirst.laterPagesHaveHeader).toBe(true);
+        expect(notFirst.headerMode).toBe('notFirst');
+
+        expect(pageSetup(withTop, null, null).laterPagesHaveHeader).toBe(false);
+    });
 });
 
 describe('page breaks shown on the canvas', () => {

@@ -52,6 +52,9 @@
                         <div class="strip header-strip" style={paperStyle} onclick={handleHeaderStrip} title="Header of every page">
                             <lightning-icon icon-name="utility:topic2" size="xx-small"></lightning-icon> {headerStripLabel}
                         </div>
+                        <template lwc:if={headerModeNote}>
+                            <div class="strip-note header-mode-note" style={paperStyle}>{headerModeNote}</div>
+                        </template>
                         <div class="paper" style={paperStyle}>
                             <div class="band header" style={headerStyle} onclick={handleEditHeader} title="Edit the header">
                                 <template for:each={headerCells} for:item="cell">
