@@ -132,4 +132,189 @@ private class DxcCanvasController_Test {
         // in a test the Visualforce route returns a placeholder
         System.assertEquals(EncodingUtil.base64Encode(Blob.valueOf('Test')), DxcCanvasController.renderPreview('a00000000000000'));
     }
+
+    @IsTest
+    static void getCanvasUsesSavedPagePropertiesProcessAndVersions() {
+        ApexClass anyClass = [SELECT Id, Name FROM ApexClass LIMIT 1];
+        String savedProps = JSON.serialize(new Map<String, Object>{
+            'pageMargins' => new Map<String, Object>{ 'margin-bottom' => '42px', 'margin-top' => '10px' },
+            'headerProperties' => new Map<String, Object>{
+                'firstPageHeaders' => new Map<String, Object>{ 'height' => '120px' }
+            },
+            'headerJSONVal' => new Map<String, Object>{
+                'header_left' => 'div.header_left { position: running(header_left); }'
+            },
+            'footerJSONVal' => null
+        });
+
+        Document_Template__c v1 = new Document_Template__c(
+            Name = 'Saved Props Test',
+            Related_To_Type__c = 'Account',
+            PDF_Page_Properties__c = savedProps,
+            ClassId__c = anyClass.Id,
+            Watermark_Data__c = '{"text":"DRAFT"}'
+        );
+        insert v1;
+        v1.Parent_Template__c = v1.Id;
+        v1.Version_Number__c = 1;
+        v1.External_ID__c = v1.Id;
+        update v1;
+
+        Document_Template__c v2 = new Document_Template__c(
+            Name = 'Saved Props Test',
+            Related_To_Type__c = 'Account',
+            Parent_Template__c = v1.Id,
+            Version_Number__c = 2,
+            FlowId__c = '300000000000000AAA',
+            Watermark_Data__c = '{}'
+        );
+        insert v2;
+
+        DxcCanvasController.CanvasData dataV1 = DxcCanvasController.getCanvas(v1.Id);
+        System.assertEquals(savedProps, dataV1.template.pageProperties);
+        System.assertEquals(true, dataV1.template.hasWatermark);
+        System.assertEquals('Apex class', dataV1.template.processType);
+        System.assertEquals(anyClass.Name, dataV1.template.processName);
+        Map<String, Object> setup = (Map<String, Object>) JSON.deserializeUntyped(dataV1.pageSetup);
+        System.assertEquals('42px', ((Map<String, Object>) setup.get('margins')).get('margin-bottom'));
+        System.assertEquals('120px', setup.get('firstHeaderHeight'));
+        System.assertEquals(2, dataV1.versions.size(), 'all versions in family should be returned');
+        System.assertEquals(2, dataV1.versions[0].versionNumber, 'versions should be ordered descending');
+
+        DxcCanvasController.CanvasData dataV2 = DxcCanvasController.getCanvas(v2.Id);
+        System.assertEquals(false, dataV2.template.hasWatermark, 'empty JSON object should not count as watermark');
+        System.assertEquals('Flow', dataV2.template.processType);
+        System.assertEquals('300000000000000AAA', dataV2.template.processName);
+    }
+
+    @IsTest
+    static void getTemplatesOrdersByNameThenVersionNumber() {
+        String prefix = 'ZZ_Order_' + String.valueOf(Crypto.getRandomInteger());
+        Document_Template__c zeta = new Document_Template__c(Name = prefix + '_Zeta', Related_To_Type__c = 'Account', Version_Number__c = 1);
+        Document_Template__c alphaV2 = new Document_Template__c(Name = prefix + '_Alpha', Related_To_Type__c = 'Account', Version_Number__c = 2);
+        Document_Template__c alphaV1 = new Document_Template__c(Name = prefix + '_Alpha', Related_To_Type__c = 'Account', Version_Number__c = 1);
+        insert new List<Document_Template__c>{ zeta, alphaV2, alphaV1 };
+
+        List<DxcCanvasController.TemplateInfo> all = DxcCanvasController.getTemplates();
+        List<DxcCanvasController.TemplateInfo> mine = new List<DxcCanvasController.TemplateInfo>();
+        for (DxcCanvasController.TemplateInfo info : all) {
+            if (info.name != null && info.name.startsWith(prefix)) {
+                mine.add(info);
+            }
+        }
+        System.assertEquals(3, mine.size());
+        System.assertEquals(prefix + '_Alpha', mine[0].name);
+        System.assertEquals(1, mine[0].versionNumber);
+        System.assertEquals(prefix + '_Alpha', mine[1].name);
+        System.assertEquals(2, mine[1].versionNumber);
+        System.assertEquals(prefix + '_Zeta', mine[2].name);
+    }
+
+    @IsTest
+    static void createPreviewRejectsBodyLargerThanMaxBody() {
+        Document_Template__c t = template();
+        Account a = new Account(Name = 'Large Doc');
+        insert a;
+
+        String hugeText = 'x'.repeat(131100);
+        String payload = JSON.serialize(new Map<String, Object>{
+            'blocks' => new List<Object>{
+                new Map<String, Object>{ 'key' => 'b1', 'sectionId' => null, 'text' => hugeText, 'newPage' => false }
+            },
+            'pinned' => new List<Object>()
+        });
+
+        try {
+            DxcCanvasController.createPreview(t.Id, a.Id, payload);
+            System.assert(false, 'expected AuraHandledException when body exceeds MAX_BODY');
+        } catch (AuraHandledException e) {
+            System.assert(e.getMessage().contains('too large'), 'unexpected message: ' + e.getMessage());
+        }
+    }
+
+    @IsTest
+    static void createPreviewHandlesStandardRelatedListHiddenSectionAndNullPinned() {
+        Document_Template__c t = template();
+        Account a = new Account(Name = 'Edge Cases');
+        insert a;
+        Document_Template_Section__c related = new Document_Template_Section__c(
+            Name = 'Contacts',
+            Document_Template__c = t.Id,
+            Type__c = 'Related Objects',
+            Sequence__c = 2,
+            New_Page__c = false,
+            Header_Content__c = '<table><tr><th>Email</th></tr></table>'
+        );
+        insert related;
+
+        // Also test a sectionId not in merged (skipped) and null recordId rejection
+        try {
+            DxcCanvasController.createPreview(t.Id, null, '{"blocks":[],"pinned":null}');
+            System.assert(false, 'expected AuraHandledException for null recordId');
+        } catch (AuraHandledException e) {
+            System.assert(e.getMessage().contains('Account'), e.getMessage());
+        }
+
+        String payload = JSON.serialize(new Map<String, Object>{
+            'blocks' => new List<Object>{
+                new Map<String, Object>{ 'key' => 'r', 'sectionId' => related.Id, 'text' => null, 'newPage' => false },
+                new Map<String, Object>{ 'key' => 'missing', 'sectionId' => t.Id, 'text' => null, 'newPage' => false }
+            },
+            'pinned' => null
+        });
+
+        Id docId = DxcCanvasController.createPreview(t.Id, a.Id, payload);
+        String body = [SELECT Document_Body__c FROM Document__c WHERE Id = :docId].Document_Body__c;
+        System.assert(body.startsWith('<table class="tableMainClass">'), body);
+
+        // Empty blocks produces blank body (Salesforce trims single-space string on insert)
+        Id blankDocId = DxcCanvasController.createPreview(t.Id, a.Id, '{"blocks":[],"pinned":[]}');
+        String blankBody = [SELECT Document_Body__c FROM Document__c WHERE Id = :blankDocId].Document_Body__c;
+        System.assert(String.isBlank(blankBody), 'expected blank body, got: ' + blankBody);
+    }
+
+    @IsTest
+    static void restrictedUserWithoutObjectAccessIsRejected() {
+        Document_Template__c t = template();
+        Account a = new Account(Name = 'Restricted');
+        insert a;
+
+        Profile minProfile = [SELECT Id FROM Profile WHERE Name = 'Minimum Access - Salesforce' LIMIT 1];
+        String unique = String.valueOf(Crypto.getRandomInteger()).replace('-', '');
+        User restricted = new User(
+            Alias = 'restr',
+            Email = 'restricted.' + unique + '@example.com',
+            EmailEncodingKey = 'UTF-8',
+            LastName = 'Restricted',
+            LanguageLocaleKey = 'en_US',
+            LocaleSidKey = 'en_US',
+            ProfileId = minProfile.Id,
+            TimeZoneSidKey = 'America/Los_Angeles',
+            UserName = 'restricted.' + unique + '@dxtemplates.test'
+        );
+        insert restricted;
+
+        System.runAs(restricted) {
+            try {
+                DxcCanvasController.getTemplates();
+                System.assert(false, 'expected QueryException in getTemplates for restricted user');
+            } catch (System.QueryException e) {
+                System.assert(true);
+            }
+
+            try {
+                DxcCanvasController.getCanvas(t.Id);
+                System.assert(false, 'expected QueryException in getCanvas for restricted user');
+            } catch (System.QueryException e) {
+                System.assert(true);
+            }
+
+            try {
+                DxcCanvasController.createPreview(t.Id, a.Id, '{"blocks":[],"pinned":[]}');
+                System.assert(false, 'expected QueryException in createPreview for restricted user');
+            } catch (System.QueryException e) {
+                System.assert(true);
+            }
+        }
+    }
 }
