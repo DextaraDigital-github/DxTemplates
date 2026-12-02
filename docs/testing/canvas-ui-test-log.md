@@ -145,3 +145,9 @@ Real PDF read from the saved file (images and header band per page), template "Z
 | HP5 | Footer pin (put into the footer content by a script, 30 x 8 mm at x 20, y 3): prints on all pages at left 20.0 mm, top 280.3 mm | Pass |
 | HP6 | Canvas drawing of the same pins: header 57.9 / 6.1 mm, footer 20.1 mm (the canvas is one continuous sheet, so its vertical footer position is not comparable) | Pass |
 | HP7 | Not tried in the browser: dragging a pin into the footer band, "Add a header/footer first" message, moving a band pin back into the body, header modes with pins, unique first page header with pins | Jest and Apex only |
+
+## Round 15 (2026-12-02): first page margin without a unique first page header (G14, RL-12)
+| ID | What | Result |
+|---|---|---|
+| FM1 | Template with first page header height 20 px and normal 60 px, no unique first page header: a section pin that printed 10 mm too high now prints at 245.3 mm, the same as with both heights at 60 px (and as the canvas draws it); page 1 text starts below the header band | Pass |
+| FM2 | Apex: 57 of 57 in `DisplayPDFController_Test` (differing heights, unique first header, landscape, header modes, equal heights, no header) | Pass |

@@ -665,7 +665,8 @@ global with sharing class DisplayPDFController
                 marginHeightValue =  (Integer.valueOf(height.replace('px', '')) + 30) + 'px'; //height;
             }
             //marginHeightValue =  (Integer.valueOf(height.replace('px', '')) + 10) + 'px';
-            marginFirstHeightValue = firstPageHeight ; //(Integer.valueOf(firstPageHeight.replace('px', '')) + 40) + 'px';
+            // Page 1 uses the normal header band unless a unique first-page header is enabled; keep its top margin aligned with the band shown.
+            marginFirstHeightValue = headerfirstsectionsCount != null ? firstPageHeight : height;
             applyHeaderMode(headerDisplayMode, (String) pageProperries.get('margin-top'), height);
             // Flying Saucer caches images by URL and reuses the first occurrence's size; give repeated internal
             // image URLs a unique dxi query parameter so each band or body occurrence renders at its own dimensions.

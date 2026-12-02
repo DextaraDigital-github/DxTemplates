@@ -4,11 +4,6 @@ Items the owner asked to keep on a list and look at later. Add new ones at the t
 
 ## Open
 
-### RL-12: First page body starts under the normal header when the first page header height differs (raised 2026-12-02)
-
-- `DisplayPDFController` (constructor, about line 450) always sets the first page top margin to the **first page header height** (`marginFirstHeightValue = firstPageHeight`), also when "Unique First Page Header" is not ticked and page 1 prints the normal header in the **normal** height box. With normal 60 px and first 20 px (the same template) the page 1 text starts at 48 px, inside the 60 px header band, 40 px higher than the text on later pages would start. Measured with a pin: section top 12.7 mm in the PDF against 23 mm on the canvas; with both heights set to 60 px the PDF and the canvas agree (37.3 mm).
-- Proposed fix (one line plus tests): without a unique first page header use the normal margin for page 1. It changes where page 1 text starts for templates whose two heights differ (today it can overlap the header). **Owner decision needed.**
-
 ### RL-9: Section editors loop forever for a template that was active (raised 2026-12-02, kept open by the owner)
 
 - **Found in the canvas popup** (Edge and Chrome froze when the text editor opened on an activated template). Cause in the existing code: `templateContentDetails.renderedCallback` (and `templateTableDetails`) call `handleActivateTemplate(true, ...)` on every render while `documenttemplaterecord.DxCPQ__Previously_Active__c` is true; that call runs `handleRuleWrapperMaking()`, which assigns a new `fieldWrapper` array, which renders again.
@@ -61,6 +56,10 @@ Items the owner asked to keep on a list and look at later. Add new ones at the t
 The "Observations for the UI discussion" tables in `docs/testing/table-ui-test-log.md`, `context-ui-test-log.md`, `related-objects-ui-test-log.md` and `clause-ui-test-log.md` hold design questions (not defects) that are waiting for the owner.
 
 ## Closed
+
+### RL-12: First page body started under the normal header when the first page header height differed (raised and closed 2026-12-02)
+
+- Fixed (owner approved) in `DisplayPDFController`: `marginFirstHeightValue` is the first page header height only with a unique first page header, otherwise the normal header height. Measured with a pin before (10 mm too high) and after (matches the canvas). Apex 57 of 57. Existing documents of templates whose two heights differed now start page 1 lower, below the header band.
 
 ### RL-10: Unique first page header with all pages does not print the first-page cell (raised and closed 2026-12-02)
 

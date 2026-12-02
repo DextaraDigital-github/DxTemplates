@@ -1929,5 +1929,162 @@ private class DisplayPDFController_Test {
         DisplayPDFController ctrl100Neg = new DisplayPDFController();
         assertCloseMm(-26.46, extractLeftMm(ctrl100Neg.leftheadertext), 0.01, '100px pad cell 1 xMm=-5 clamped');
     }
+
+    @IsTest
+    static void testFirstPageMarginWithoutUniqueFirstHeader() {
+        // Template with differing normal (60px) and first-page (20px) header heights
+        Map<String, Object> propsDiff = (Map<String, Object>) JSON.deserializeUntyped(DefaultPageProperties.JSON_TEXT);
+        ((Map<String, Object>) propsDiff.get('pageMargins')).put('margin-top', '15px');
+        Map<String, Object> headerPropsDiff = (Map<String, Object>) propsDiff.get('headerProperties');
+        ((Map<String, Object>) headerPropsDiff.get('normalHeaders')).put('height', '60px');
+        ((Map<String, Object>) headerPropsDiff.get('firstPageHeaders')).put('height', '20px');
+        Document_Template__c tmplDiff = new Document_Template__c(
+            Name = 'First Page Margin Diff Heights',
+            PDF_Page_Properties__c = JSON.serialize(propsDiff)
+        );
+
+        // Template with equal normal (60px) and first-page (60px) header heights
+        Map<String, Object> propsEqual = (Map<String, Object>) JSON.deserializeUntyped(DefaultPageProperties.JSON_TEXT);
+        ((Map<String, Object>) propsEqual.get('pageMargins')).put('margin-top', '15px');
+        Map<String, Object> headerPropsEqual = (Map<String, Object>) propsEqual.get('headerProperties');
+        ((Map<String, Object>) headerPropsEqual.get('normalHeaders')).put('height', '60px');
+        ((Map<String, Object>) headerPropsEqual.get('firstPageHeaders')).put('height', '60px');
+        Document_Template__c tmplEqual = new Document_Template__c(
+            Name = 'First Page Margin Equal Heights',
+            PDF_Page_Properties__c = JSON.serialize(propsEqual)
+        );
+        insert new List<Document_Template__c>{ tmplDiff, tmplEqual };
+
+        List<Object> normalCells = new List<Object>{
+            new Map<String, Object>{ 'indexvar' => 0, 'value' => '<p>Normal Header</p>' }
+        };
+        List<Object> bothCells = new List<Object>{
+            new Map<String, Object>{ 'indexvar' => 0, 'value' => '<p>Normal Header</p>' },
+            new Map<String, Object>{ 'indexvar' => 3, 'value' => '<p>First Header</p>' }
+        };
+
+        // 1. Differing heights, no unique first header
+        Document__c docNoUnique = new Document__c(
+            Document_Template__c = tmplDiff.Id,
+            Document_Body__c = '<p>Body</p>',
+            Document_Content__c = JSON.serialize(new Map<String, Object>{
+                'header' => new Map<String, Object>{
+                    'sectionsCount' => '1',
+                    'sectionsFirstCount' => null,
+                    'sectionsContent' => normalCells
+                }
+            })
+        );
+        // 2. Differing heights, with unique first header
+        Document__c docUnique = new Document__c(
+            Document_Template__c = tmplDiff.Id,
+            Document_Body__c = '<p>Body</p>',
+            Document_Content__c = JSON.serialize(new Map<String, Object>{
+                'header' => new Map<String, Object>{
+                    'sectionsCount' => '1',
+                    'sectionsFirstCount' => '1',
+                    'sectionsContent' => bothCells
+                }
+            })
+        );
+        // 3. displayOn = 'first' without unique first header
+        Document__c docFirstMode = new Document__c(
+            Document_Template__c = tmplDiff.Id,
+            Document_Body__c = '<p>Body</p>',
+            Document_Content__c = JSON.serialize(new Map<String, Object>{
+                'header' => new Map<String, Object>{
+                    'sectionsCount' => '1',
+                    'sectionsFirstCount' => null,
+                    'displayOn' => 'first',
+                    'sectionsContent' => normalCells
+                }
+            })
+        );
+        // 4. displayOn = 'notFirst' without unique first header
+        Document__c docNotFirstMode = new Document__c(
+            Document_Template__c = tmplDiff.Id,
+            Document_Body__c = '<p>Body</p>',
+            Document_Content__c = JSON.serialize(new Map<String, Object>{
+                'header' => new Map<String, Object>{
+                    'sectionsCount' => '1',
+                    'sectionsFirstCount' => null,
+                    'displayOn' => 'notFirst',
+                    'sectionsContent' => normalCells
+                }
+            })
+        );
+        // 5. Equal heights without unique first header
+        Document__c docEqualNoUnique = new Document__c(
+            Document_Template__c = tmplEqual.Id,
+            Document_Body__c = '<p>Body</p>',
+            Document_Content__c = JSON.serialize(new Map<String, Object>{
+                'header' => new Map<String, Object>{
+                    'sectionsCount' => '1',
+                    'sectionsFirstCount' => null,
+                    'sectionsContent' => normalCells
+                }
+            })
+        );
+        // 6. No header section at all (footer only)
+        Document__c docNoHeader = new Document__c(
+            Document_Template__c = tmplDiff.Id,
+            Document_Body__c = '<p>Body</p>',
+            Document_Content__c = JSON.serialize(new Map<String, Object>{
+                'footer' => new Map<String, Object>{
+                    'sectionsCount' => '1',
+                    'sectionsContent' => new List<Object>{
+                        new Map<String, Object>{ 'indexvar' => 0, 'value' => '<p>Footer</p>' }
+                    }
+                }
+            })
+        );
+        insert new List<Document__c>{ docNoUnique, docUnique, docFirstMode, docNotFirstMode, docEqualNoUnique, docNoHeader };
+
+        // Portrait assertions
+        ApexPages.currentPage().getParameters().put('selectedPageSize', 'A4');
+        ApexPages.currentPage().getParameters().put('selectedPageOrientation', 'Portrait');
+
+        ApexPages.currentPage().getParameters().put('documentid', docNoUnique.Id);
+        DisplayPDFController ctrlNoUnique = new DisplayPDFController();
+        System.assertEquals('60px', ctrlNoUnique.marginFirstHeightValue);
+        System.assertEquals('90px', ctrlNoUnique.marginHeightValue);
+
+        ApexPages.currentPage().getParameters().put('documentid', docUnique.Id);
+        DisplayPDFController ctrlUnique = new DisplayPDFController();
+        System.assertEquals('20px', ctrlUnique.marginFirstHeightValue);
+        System.assertEquals('90px', ctrlUnique.marginHeightValue);
+
+        ApexPages.currentPage().getParameters().put('documentid', docFirstMode.Id);
+        DisplayPDFController ctrlFirstMode = new DisplayPDFController();
+        System.assertEquals('60px', ctrlFirstMode.marginFirstHeightValue);
+        System.assertEquals('15px', ctrlFirstMode.marginHeightValue);
+
+        ApexPages.currentPage().getParameters().put('documentid', docNotFirstMode.Id);
+        DisplayPDFController ctrlNotFirstMode = new DisplayPDFController();
+        System.assertEquals('15px', ctrlNotFirstMode.marginFirstHeightValue);
+        System.assertEquals('90px', ctrlNotFirstMode.marginHeightValue);
+
+        ApexPages.currentPage().getParameters().put('documentid', docEqualNoUnique.Id);
+        DisplayPDFController ctrlEqual = new DisplayPDFController();
+        System.assertEquals('60px', ctrlEqual.marginFirstHeightValue);
+        System.assertEquals('90px', ctrlEqual.marginHeightValue);
+
+        ApexPages.currentPage().getParameters().put('documentid', docNoHeader.Id);
+        DisplayPDFController ctrlNoHeader = new DisplayPDFController();
+        System.assertEquals(true, DisplayPDFController.isNoHeader);
+
+        // Landscape assertions
+        ApexPages.currentPage().getParameters().put('selectedPageOrientation', 'Landscape');
+
+        ApexPages.currentPage().getParameters().put('documentid', docNoUnique.Id);
+        DisplayPDFController ctrlNoUniqueLandscape = new DisplayPDFController();
+        System.assertEquals('60px', ctrlNoUniqueLandscape.marginFirstHeightValue);
+        System.assertEquals('95px', ctrlNoUniqueLandscape.marginHeightValue);
+
+        ApexPages.currentPage().getParameters().put('documentid', docUnique.Id);
+        DisplayPDFController ctrlUniqueLandscape = new DisplayPDFController();
+        System.assertEquals('20px', ctrlUniqueLandscape.marginFirstHeightValue);
+        System.assertEquals('95px', ctrlUniqueLandscape.marginHeightValue);
+    }
     
 }
