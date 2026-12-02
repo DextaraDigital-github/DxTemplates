@@ -38,7 +38,7 @@ jest.mock('@salesforce/apex/SaveDocumentTemplate.activateTemplate', () => ({ __e
 jest.mock('@salesforce/apex/SaveDocumentTemplate.deleteTemplate', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/SaveDocumentTemplatesection.deletetemplate', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 
-const flush = () => Promise.resolve().then(() => Promise.resolve()).then(() => Promise.resolve());
+const flush = () => Promise.resolve().then(() => Promise.resolve()).then(() => Promise.resolve()).then(() => Promise.resolve()).then(() => Promise.resolve());
 const header = JSON.stringify({ sectionsCount: '1', sectionsContent: [{ value: '<p>HDR</p>', indexvar: 0 }] });
 const template = { id: 'T1', name: 'Grant', relatedTo: 'Account', active: false, versionNumber: 1, previouslyActive: false, parentTemplateId: 'T1' };
 const canvas = names => ({
@@ -762,7 +762,9 @@ describe('c-dxc-canvas: selected section toolbar (G9)', () => {
 
         // Confirm
         LightningConfirm.open.mockResolvedValue(true);
-        getCanvas.mockResolvedValue(canvas(['Prices']));
+        const afterDelete = canvas(['Intro', 'Prices']);
+        afterDelete.sections = afterDelete.sections.filter(s => s.id !== 'S1');
+        getCanvas.mockResolvedValue(afterDelete);
         find(element, '.tb-delete').click();
         await flush();
         expect(deletetemplate).toHaveBeenCalledWith({ secidtobedeleted: 'S1', doctemplateid: 'T1' });
@@ -820,5 +822,261 @@ describe('c-dxc-canvas: selected section toolbar (G9)', () => {
         findAll(element, '.block')[1].click();
         await flush();
         expect(find(element, '.tb-filter').variant).toBe('border');
+    });
+});
+
+describe('c-dxc-canvas: follow moved section and outline filter indicator (G9b)', () => {
+    const originalScrollIntoView = HTMLElement.prototype.scrollIntoView;
+
+    beforeEach(() => {
+        HTMLElement.prototype.scrollIntoView = jest.fn();
+    });
+
+    afterEach(() => {
+        HTMLElement.prototype.scrollIntoView = originalScrollIntoView;
+        while (document.body.firstChild) {
+            document.body.removeChild(document.body.firstChild);
+        }
+        jest.clearAllMocks();
+    });
+
+    it('shows the filter icon with expression title only for hasFilter outline rows, and updates on save/clear', async () => {
+        const data = canvas(['Intro', 'Prices']);
+        data.sections[1].hasFilter = true;
+        data.sections[1].filterExpression = 'Status = "Draft"';
+        getCanvas.mockResolvedValue(data);
+
+        const element = createElement('c-dxc-canvas', { is: DxcCanvas });
+        document.body.appendChild(element);
+        getTemplates.emit([{ id: 'T1', name: 'Grant', relatedTo: 'Account', versionNumber: 1 }]);
+        await flush();
+        find(element, 'lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+        await flush();
+
+        const items = findAll(element, '.item');
+        const introIcon = items[0].querySelector('lightning-icon.outline-filter');
+        expect(introIcon).not.toBeNull();
+        expect(introIcon.iconName).toBe('utility:visibility_rule_assigned');
+        expect(introIcon.size).toBe('x-small');
+        expect(introIcon.alternativeText).toBe('Visibility filter applied');
+        expect(introIcon.title).toBe('Status = "Draft"');
+        expect(items[1].querySelector('lightning-icon.outline-filter')).toBeNull();
+
+        // Clear filter from dialog -> icon disappears after canvas refresh
+        findAll(element, '.block')[0].click();
+        await flush();
+        find(element, '.tb-filter').click();
+        await flush();
+        const cleared = canvas(['Intro', 'Prices']);
+        cleared.sections[1].hasFilter = false;
+        cleared.sections[1].filterExpression = '';
+        getCanvas.mockResolvedValue(cleared);
+        DxcSectionFilter.open.mock.calls[0][0].whenSaved();
+        await flush();
+        expect(findAll(element, '.item')[0].querySelector('lightning-icon.outline-filter')).toBeNull();
+
+        // Save filter on second section -> icon appears immediately after refresh
+        findAll(element, '.block')[1].click();
+        await flush();
+        find(element, '.tb-filter').click();
+        await flush();
+        const added = canvas(['Intro', 'Prices']);
+        added.sections[2].hasFilter = true;
+        added.sections[2].filterExpression = 'Amount > 100';
+        getCanvas.mockResolvedValue(added);
+        DxcSectionFilter.open.mock.calls[1][0].whenSaved();
+        await flush();
+        const pricesIcon = findAll(element, '.item')[1].querySelector('lightning-icon.outline-filter');
+        expect(pricesIcon).not.toBeNull();
+        expect(pricesIcon.title).toBe('Amount > 100');
+    });
+
+    it('keeps the moved block selected, scrolls it and its outline row into view, and sets highlight class once', async () => {
+        saveSequences.mockResolvedValue('ok');
+        const element = await openTemplate(['Intro', 'Prices']);
+        findAll(element, '.block')[0].click();
+        await flush();
+        HTMLElement.prototype.scrollIntoView.mockClear();
+
+        find(element, '.tb-down').click();
+        await flush();
+
+        expect(find(element, '.block.selected').textContent).toContain('Intro');
+        expect(find(element, '.item.selected').textContent).toContain('Intro');
+        expect(findAll(element, '.block.follow')).toHaveLength(1);
+        expect(find(element, '.block.selected').classList.contains('follow')).toBe(true);
+        expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'center', behavior: 'smooth' });
+        expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalledTimes(2);
+    });
+
+    it('does not scroll when the move is blocked (first/last) or when the template is locked', async () => {
+        const element = await openTemplate(['Intro', 'Prices']);
+        findAll(element, '.block')[0].click();
+        await flush();
+        HTMLElement.prototype.scrollIntoView.mockClear();
+
+        // First block: Move up is blocked
+        find(element, '.tb-up').click();
+        await flush();
+        expect(HTMLElement.prototype.scrollIntoView).not.toHaveBeenCalled();
+        expect(findAll(element, '.block.follow')).toHaveLength(0);
+
+        // Last block: Move down is blocked
+        findAll(element, '.block')[1].click();
+        await flush();
+        HTMLElement.prototype.scrollIntoView.mockClear();
+        find(element, '.tb-down').click();
+        await flush();
+        expect(HTMLElement.prototype.scrollIntoView).not.toHaveBeenCalled();
+
+        // Locked template: Move down is blocked
+        getCanvas.mockResolvedValue({ ...canvas(['Intro', 'Prices']), template: { ...template, active: true } });
+        find(element, 'lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+        await flush();
+        findAll(element, '.block')[0].click();
+        await flush();
+        HTMLElement.prototype.scrollIntoView.mockClear();
+        find(element, '.tb-down').click();
+        await flush();
+        expect(HTMLElement.prototype.scrollIntoView).not.toHaveBeenCalled();
+    });
+
+    it('selects and scrolls to the neighbour block after Delete (next, or previous when last)', async () => {
+        deletetemplate.mockResolvedValue('success');
+        LightningConfirm.open.mockResolvedValue(true);
+        const element = await openTemplate(['Intro', 'Prices', 'Terms']);
+
+        // Delete first -> selects next (Prices)
+        findAll(element, '.block')[0].click();
+        await flush();
+        HTMLElement.prototype.scrollIntoView.mockClear();
+        const withoutIntro = canvas(['Intro', 'Prices', 'Terms']);
+        withoutIntro.sections = withoutIntro.sections.filter(s => s.id !== 'S1');
+        getCanvas.mockResolvedValue(withoutIntro);
+        find(element, '.tb-delete').click();
+        await flush();
+        expect(find(element, '.block.selected').textContent).toContain('Prices');
+        expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'center', behavior: 'smooth' });
+
+        // Delete last -> selects previous (Prices)
+        findAll(element, '.block')[1].click();
+        await flush();
+        HTMLElement.prototype.scrollIntoView.mockClear();
+        const onlyPrices = canvas(['Intro', 'Prices', 'Terms']);
+        onlyPrices.sections = onlyPrices.sections.filter(s => s.id === 'H' || s.id === 'S2');
+        getCanvas.mockResolvedValue(onlyPrices);
+        find(element, '.tb-delete').click();
+        await flush();
+        expect(find(element, '.block.selected').textContent).toContain('Prices');
+        expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'center', behavior: 'smooth' });
+    });
+
+    it('selects and scrolls to newly added text block, pinned item, and section', async () => {
+        const element = await openTemplate(['Intro', 'Prices']);
+        HTMLElement.prototype.scrollIntoView.mockClear();
+
+        find(element, 'lightning-button.add-text').click();
+        await flush();
+        expect(find(element, '.block.selected').textContent).toContain('New text');
+        expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'center', behavior: 'smooth' });
+
+        HTMLElement.prototype.scrollIntoView.mockClear();
+        find(element, 'lightning-button.add-pin').click();
+        await flush();
+        expect(find(element, '.pin.selected')).not.toBeNull();
+        expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'center', behavior: 'smooth' });
+
+        HTMLElement.prototype.scrollIntoView.mockClear();
+        find(element, 'lightning-button-menu.add').dispatchEvent(new CustomEvent('select', { detail: { value: 'Table' } }));
+        await flush();
+        getCanvas.mockResolvedValue(canvas(['Intro', 'Prices', 'Added']));
+        DxcSectionEditor.open.mock.calls[0][0].whenChanged();
+        await flush();
+        expect(find(element, '.block.selected').textContent).toContain('Added');
+        expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'center', behavior: 'smooth' });
+    });
+
+    it('keeps selection by Id across server layout reload', async () => {
+        saveSequences.mockResolvedValue('ok');
+        saveItem.mockResolvedValue('NEWTEXT');
+        const element = await openTemplate(['Intro', 'Prices']);
+        find(element, 'lightning-button.add-text').click();
+        await flush();
+
+        const reloaded = canvas(['Intro', 'Prices']);
+        reloaded.sections.splice(1, 0, {
+            id: 'NEWTEXT',
+            name: 'Canvas Text',
+            type: 'Context',
+            sequence: 1,
+            newPage: false,
+            content: '<div></div>',
+            layoutDetails: JSON.stringify({ kind: 'text', text: 'Type here', newPage: false })
+        });
+        reloaded.sections[2].sequence = 2;
+        reloaded.sections[3].sequence = 3;
+        getCanvas.mockResolvedValue(reloaded);
+
+        find(element, 'lightning-button.save-layout').click();
+        await flush();
+
+        expect(find(element, '.block.selected')).not.toBeNull();
+        expect(find(element, '.item.selected').textContent).toContain('Canvas Text');
+    });
+
+    it('hides Save layout after Move down of a saved section, including when saved layout items exist unchanged', async () => {
+        saveSequences.mockResolvedValue('ok');
+        const data = canvas(['Intro', 'Prices']);
+        data.sections.push(
+            { id: 'T1', name: 'Canvas Text', type: 'Context', sequence: 2, newPage: false, content: '<div></div>', layoutDetails: JSON.stringify({ kind: 'text', text: 'Saved text', newPage: false }) },
+            { id: 'P1', name: 'Canvas Pin', type: 'Context', sequence: 3, newPage: false, content: '<div></div>', layoutDetails: JSON.stringify({ kind: 'pinned', attach: 'first', xMm: 10, yMm: 20, widthMm: 50, text: 'Saved pin' }) }
+        );
+        getCanvas.mockResolvedValue(data);
+        const element = createElement('c-dxc-canvas', { is: DxcCanvas });
+        document.body.appendChild(element);
+        getTemplates.emit([{ id: 'T1', name: 'Grant', relatedTo: 'Account', versionNumber: 1 }]);
+        await flush();
+        find(element, 'lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+        await flush();
+
+        expect(find(element, 'lightning-button.save-layout')).toBeNull();
+        findAll(element, '.block')[0].click();
+        await flush();
+        find(element, '.tb-down').click();
+        await flush();
+
+        expect(saveSequences).toHaveBeenCalledTimes(1);
+        expect(find(element, 'lightning-button.save-layout')).toBeNull();
+    });
+
+    it('keeps Save layout rendered after Move down when an unsaved text block or pin position change is present', async () => {
+        saveSequences.mockResolvedValue('ok');
+        const element = await openTemplate(['Intro', 'Prices']);
+        find(element, 'lightning-button.add-text').click();
+        await flush();
+        expect(find(element, 'lightning-button.save-layout')).not.toBeNull();
+
+        findAll(element, '.block')[0].click();
+        await flush();
+        find(element, '.tb-down').click();
+        await flush();
+
+        expect(saveSequences).toHaveBeenCalledTimes(1);
+        expect(find(element, 'lightning-button.save-layout')).not.toBeNull();
+    });
+
+    it('hides Save layout after Delete of a saved section', async () => {
+        deletetemplate.mockResolvedValue('success');
+        LightningConfirm.open.mockResolvedValue(true);
+        const element = await openTemplate(['Intro', 'Prices']);
+
+        findAll(element, '.block')[0].click();
+        await flush();
+        getCanvas.mockResolvedValue(canvas(['Prices']));
+        find(element, '.tb-delete').click();
+        await flush();
+
+        expect(deletetemplate).toHaveBeenCalledWith({ secidtobedeleted: 'S1', doctemplateid: 'T1' });
+        expect(find(element, 'lightning-button.save-layout')).toBeNull();
     });
 });

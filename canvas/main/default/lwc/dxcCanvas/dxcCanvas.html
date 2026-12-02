@@ -40,7 +40,11 @@
                     <div class="heading">Outline</div>
                     <template for:each={blocks} for:item="b">
                         <div key={b.key} class={b.outlineCss} data-key={b.key} onclick={handleOutline}>
-                            <span class="type">{b.type}</span> {b.name}
+                            <span class="type">{b.type}</span>
+                            <span class="item-name">{b.name}</span>
+                            <template lwc:if={b.hasFilter}>
+                                <lightning-icon class="outline-filter" icon-name="utility:visibility_rule_assigned" size="x-small" alternative-text="Visibility filter applied" title={b.outlineFilterTitle}></lightning-icon>
+                            </template>
                         </div>
                     </template>
                 </div>

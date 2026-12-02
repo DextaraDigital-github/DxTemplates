@@ -34,12 +34,32 @@ const fieldValue = (event, field) => (field === 'keepRatio'
     ? (event.detail && event.detail.checked !== undefined ? event.detail.checked : event.target.checked)
     : (event.detail && event.detail.value !== undefined ? event.detail.value : event.target.value));
 
+// Scrolls el into view (centered, smooth) only when it is not already fully visible inside container.
+const scrollIfNotVisible = (el, container) => {
+    if (!el || !el.scrollIntoView) {
+        return;
+    }
+    if (container && container.getBoundingClientRect && el.getBoundingClientRect) {
+        const bounds = container.getBoundingClientRect();
+        const rect = el.getBoundingClientRect();
+        if ((bounds.width > 0 || bounds.height > 0) && rect.top >= bounds.top && rect.bottom <= bounds.bottom) {
+            return;
+        }
+    }
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+};
+
 export default class DxcCanvas extends LightningElement {
     templates = [];
     templateId;
     data;
     model;
     selectedKey;
+    pendingSelectSectionId;
+    pendingSelectKey;
+    scrollToKey;
+    highlightKey;
+    highlightTimer;
     recordId; // the record of the last preview
     error;
     busy = false;
@@ -70,6 +90,10 @@ export default class DxcCanvas extends LightningElement {
         if (this.observer) {
             this.observer.disconnect();
         }
+        if (this.highlightTimer) {
+            clearTimeout(this.highlightTimer);
+            this.highlightTimer = undefined;
+        }
         this.stopDragging();
     }
 
@@ -81,11 +105,13 @@ export default class DxcCanvas extends LightningElement {
         return this.loadTemplate(event.detail.value);
     }
 
-    async loadTemplate(templateId) {
+    async loadTemplate(templateId, { selectSectionId } = {}) {
         this.templateId = templateId;
         this.busy = true;
         this.error = undefined;
         this.selectedKey = undefined;
+        this.scrollToKey = undefined;
+        this.highlightKey = undefined;
         this.recordId = undefined;
         this.pinRatios = {};
         this.confirmingDelete = false;
@@ -94,11 +120,22 @@ export default class DxcCanvas extends LightningElement {
             this.model = buildModel(this.data.sections, this.data.pageSetup);
             this.baseline = layoutSignature(this.model);
             this.listTemplate(this.data.template);
+            if (selectSectionId) {
+                const match = [...this.model.blocks, ...this.model.pinned].find(i => i.sectionId === selectSectionId);
+                if (match) {
+                    this.selectedKey = match.key;
+                    this.followKey(match.key);
+                }
+            } else if (this.pendingSelectSectionId !== undefined || this.pendingSelectKey !== undefined) {
+                this.applyPendingSelection();
+            }
         } catch (e) {
             this.error = reason(e);
             this.data = undefined;
             this.model = undefined;
         } finally {
+            this.pendingSelectSectionId = undefined;
+            this.pendingSelectKey = undefined;
             this.busy = false;
         }
     }
@@ -142,8 +179,9 @@ export default class DxcCanvas extends LightningElement {
             selected: b.key === this.selectedKey,
             isText: b.type === 'Text',
             breaks: startsNewPage(b),
-            css: b.key === this.selectedKey ? 'block selected' : 'block',
+            css: b.key === this.selectedKey ? (b.key === this.highlightKey ? 'block selected follow' : 'block selected') : 'block',
             outlineCss: b.key === this.selectedKey ? 'item selected' : 'item',
+            outlineFilterTitle: b.filterExpression || 'Visibility filter applied',
             moveUpDisabled: locked || index === 0,
             moveDownDisabled: locked || index === last,
             moveUpTitle: locked ? 'Active templates cannot be changed' : 'Move up',
@@ -168,7 +206,7 @@ export default class DxcCanvas extends LightningElement {
         return {
             ...p,
             label: ATTACH_LABELS[p.attach],
-            css: p.key === this.selectedKey ? 'pin selected' : 'pin',
+            css: p.key === this.selectedKey ? (p.key === this.highlightKey ? 'pin selected follow' : 'pin selected') : 'pin',
             style: pinStyle(p),
             imageUrl: p.imageId ? `/sfc/servlet.shepherd/version/download/${p.imageId}` : null,
             imageStyle: `width:${p.widthMm}mm; height:${heightStyle};`
@@ -191,6 +229,11 @@ export default class DxcCanvas extends LightningElement {
                 this.written.set(element, content);
             }
         });
+        if (this.scrollToKey) {
+            const key = this.scrollToKey;
+            this.scrollToKey = undefined;
+            this.scrollKeyIntoView(key);
+        }
     }
 
     // ----- fitting the screen -----
@@ -265,10 +308,29 @@ export default class DxcCanvas extends LightningElement {
     }
     handleOutline(event) {
         this.handleSelect(event);
-        const block = this.template.querySelector(`.block[data-key="${this.selectedKey}"]`);
-        if (block && block.scrollIntoView) {
-            block.scrollIntoView({ block: 'nearest' });
+        this.scrollToKey = this.selectedKey;
+    }
+    // Schedules a one-shot scroll and brief outline highlight for the given block or pin key after the next render.
+    followKey(key) {
+        this.scrollToKey = key;
+        this.highlightKey = key;
+        if (this.highlightTimer) {
+            clearTimeout(this.highlightTimer);
         }
+        // eslint-disable-next-line @lwc/lwc/no-async-operation
+        this.highlightTimer = setTimeout(() => {
+            this.highlightTimer = undefined;
+            this.highlightKey = undefined;
+        }, 1000);
+    }
+    scrollKeyIntoView(key) {
+        const middle = this.template.querySelector('.middle');
+        const target = this.template.querySelector(`.block[data-key="${key}"]`)
+            || this.template.querySelector(`.pin[data-key="${key}"]`);
+        scrollIfNotVisible(target, middle);
+        const left = this.template.querySelector('.left');
+        const outlineRow = this.template.querySelector(`.item[data-key="${key}"]`);
+        scrollIfNotVisible(outlineRow, left);
     }
     get selectedBlock() {
         return this.model && this.model.blocks.find(b => b.key === this.selectedKey);
@@ -330,12 +392,20 @@ export default class DxcCanvas extends LightningElement {
     }
 
     handleAddText() {
-        this.model = addTextBlock(this.model, this.selectedBlock ? this.selectedKey : null);
+        const afterKey = this.selectedBlock ? this.selectedKey : null;
+        const at = afterKey ? this.model.blocks.findIndex(b => b.key === afterKey) : -1;
+        this.model = addTextBlock(this.model, afterKey);
+        const added = this.model.blocks[at < 0 ? this.model.blocks.length - 1 : at + 1];
+        if (added) {
+            this.selectedKey = added.key;
+            this.followKey(added.key);
+        }
         this.panel = 'item';
     }
     handleAddPin() {
         this.model = addPinned(this.model);
         this.selectedKey = this.model.pinned[this.model.pinned.length - 1].key;
+        this.followKey(this.selectedKey);
         this.panel = 'item';
     }
     handleBlockText(event) {
@@ -363,6 +433,7 @@ export default class DxcCanvas extends LightningElement {
             return;
         }
         this.model = moveBlock(this.model, this.selectedKey, toIndex);
+        this.followKey(this.selectedKey);
         await this.persistOrder();
     }
     // Saves the order of all saved sections immediately while leaving unsaved text blocks and pins in the model.
@@ -378,11 +449,7 @@ export default class DxcCanvas extends LightningElement {
         this.error = undefined;
         try {
             await saveSequences({ allSectionRecords: order.map((id, idx) => ({ Id: id, DxCPQ__Sequence__c: idx })) });
-            const saved = (this.data && this.data.sections ? this.data.sections : []).filter(s => s.layoutDetails).map(s => s.id);
-            const plan = savePlan(this.model, saved);
-            if (plan.remove.length === 0 && plan.saves.length === 0) {
-                this.baseline = layoutSignature(this.model);
-            }
+            this.refreshBaseline();
         } catch (e) {
             this.error = reason(e);
         } finally {
@@ -413,6 +480,9 @@ export default class DxcCanvas extends LightningElement {
         if (!block.sectionId) {
             this.model = removeBlock(this.model, block.key);
             this.selectedKey = nextBlock ? nextBlock.key : undefined;
+            if (this.selectedKey) {
+                this.followKey(this.selectedKey);
+            }
             return;
         }
         const confirmed = await LightningConfirm.open({
@@ -430,9 +500,18 @@ export default class DxcCanvas extends LightningElement {
             if (!res) {
                 throw new Error('Could not delete the section.');
             }
+            this.pendingSelectSectionId = nextBlock && nextBlock.sectionId ? nextBlock.sectionId : undefined;
+            this.pendingSelectKey = nextBlock && !nextBlock.sectionId ? nextBlock.key : undefined;
             this.model = removeBlock(this.model, block.key);
             this.selectedKey = nextBlock ? nextBlock.key : undefined;
+            if (this.selectedKey) {
+                this.followKey(this.selectedKey);
+            }
+            this.refreshBaseline();
             await this.reload();
+            if (!this.error) {
+                this.refreshBaseline();
+            }
         } catch (e) {
             this.error = reason(e);
         } finally {
@@ -440,8 +519,13 @@ export default class DxcCanvas extends LightningElement {
         }
     }
     handleRemoveBlock() {
+        const idx = this.model.blocks.findIndex(b => b.key === this.selectedKey);
+        const nextBlock = idx >= 0 ? this.model.blocks[idx + 1] || this.model.blocks[idx - 1] : null;
         this.model = removeBlock(this.model, this.selectedKey);
-        this.selectedKey = undefined;
+        this.selectedKey = nextBlock ? nextBlock.key : undefined;
+        if (this.selectedKey) {
+            this.followKey(this.selectedKey);
+        }
     }
     handlePinChange(event) {
         const field = event.target.dataset.field;
@@ -553,7 +637,7 @@ export default class DxcCanvas extends LightningElement {
             size: 'full',
             label: 'Section editor',
             templateInfo: this.data.template,
-            whenChanged: () => this.reload(),
+            whenChanged: () => this.reload({ selectAdded: !options.section }),
             ...options
         });
     }
@@ -616,6 +700,57 @@ export default class DxcCanvas extends LightningElement {
     get layoutChanged() {
         return !!this.model && layoutSignature(this.model) !== this.baseline;
     }
+    // Returns true when the canvas still has unsaved layout items or edits compared to the server data.
+    hasUnsavedItems() {
+        if (!this.model) {
+            return false;
+        }
+        if (this.model.blocks.some(b => !b.sectionId) || this.model.pinned.some(p => !p.sectionId)) {
+            return true;
+        }
+        const sections = (this.data && this.data.sections) || [];
+        const saved = sections.filter(s => s.layoutDetails).map(s => s.id);
+        if (savePlan(this.model, saved).remove.length > 0) {
+            return true;
+        }
+        const server = buildModel(sections, this.data && this.data.pageSetup);
+        const serverBlocks = new Map(server.blocks.filter(b => b.sectionId).map(b => [b.sectionId, b]));
+        const serverBlockIds = new Map(server.blocks.map(b => [b.key, b.sectionId]));
+        const modelBlockIds = new Map(this.model.blocks.map(b => [b.key, b.sectionId]));
+        const textChanged = this.model.blocks.some(b => {
+            if (!b.sectionId || b.type !== 'Text') {
+                return false;
+            }
+            const orig = serverBlocks.get(b.sectionId);
+            return !orig || orig.text !== b.text || orig.newPage !== b.newPage;
+        });
+        if (textChanged) {
+            return true;
+        }
+        const serverPins = new Map(server.pinned.filter(p => p.sectionId).map(p => [p.sectionId, p]));
+        return this.model.pinned.some(p => {
+            const orig = serverPins.get(p.sectionId);
+            if (!orig) {
+                return true;
+            }
+            const attachId = p.attach === 'section' ? modelBlockIds.get(p.blockKey) || null : null;
+            const origAttachId = orig.attach === 'section' ? serverBlockIds.get(orig.blockKey) || null : null;
+            return p.text !== orig.text
+                || (p.imageId || null) !== (orig.imageId || null)
+                || p.xMm !== orig.xMm
+                || p.yMm !== orig.yMm
+                || p.widthMm !== orig.widthMm
+                || (p.heightMm ?? null) !== (orig.heightMm ?? null)
+                || (p.keepRatio !== false) !== (orig.keepRatio !== false)
+                || p.attach !== orig.attach
+                || attachId !== origAttachId;
+        });
+    }
+    refreshBaseline() {
+        if (this.model && !this.hasUnsavedItems()) {
+            this.baseline = layoutSignature(this.model);
+        }
+    }
     get layoutLocked() {
         return !!this.data.template.active || !!this.data.template.previouslyActive;
     }
@@ -639,9 +774,12 @@ export default class DxcCanvas extends LightningElement {
                 const beforeSectionId = item.targetKey ? ids[item.targetKey] : null;
                 ids[item.key] = await saveItem({ templateId, itemJson: JSON.stringify(item.json), beforeSectionId }); // eslint-disable-line no-await-in-loop
             }
+            const selectedSectionId = ids[this.selectedKey]
+                || (this.selectedBlock && this.selectedBlock.sectionId)
+                || (this.selectedPin && this.selectedPin.sectionId);
             const order = orderedSectionIds(this.model, ids);
             await saveSequences({ allSectionRecords: order.map((id, index) => ({ Id: id, DxCPQ__Sequence__c: index })) });
-            await this.loadTemplate(templateId);
+            await this.loadTemplate(templateId, { selectSectionId: selectedSectionId });
         } catch (e) {
             this.error = reason(e);
         } finally {
@@ -649,14 +787,43 @@ export default class DxcCanvas extends LightningElement {
         }
     }
     // The saved template again, with the arrangement made on the canvas kept.
-    async reload() {
+    async reload({ selectAdded = false } = {}) {
         try {
+            const previousIds = selectAdded && this.model
+                ? new Set(this.model.blocks.map(b => b.sectionId).filter(Boolean))
+                : null;
             const data = await getCanvas({ templateId: this.templateId });
             this.data = data;
             this.model = refreshSections(this.model, data.sections, data.pageSetup);
             this.listTemplate(data.template);
+            if (previousIds) {
+                const added = this.model.blocks.find(b => b.sectionId && !previousIds.has(b.sectionId));
+                if (added) {
+                    this.selectedKey = added.key;
+                    this.followKey(added.key);
+                }
+            } else if (this.pendingSelectSectionId !== undefined || this.pendingSelectKey !== undefined) {
+                this.applyPendingSelection();
+            }
         } catch (e) {
             this.error = reason(e);
+        } finally {
+            this.pendingSelectSectionId = undefined;
+            this.pendingSelectKey = undefined;
+        }
+    }
+    applyPendingSelection() {
+        let match;
+        if (this.pendingSelectSectionId) {
+            match = this.model.blocks.find(b => b.sectionId === this.pendingSelectSectionId);
+        } else if (this.pendingSelectKey) {
+            match = this.model.blocks.find(b => b.key === this.pendingSelectKey) || this.model.blocks[0];
+        }
+        this.pendingSelectSectionId = undefined;
+        this.pendingSelectKey = undefined;
+        this.selectedKey = match ? match.key : undefined;
+        if (match) {
+            this.followKey(match.key);
         }
     }
 

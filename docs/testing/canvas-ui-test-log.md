@@ -93,3 +93,12 @@ Real PDF read from the saved file (images and header band per page), template "Z
 |---|---|---|
 | B1 | Jest 369 passed, canvas lint clean; Apex canvas controllers 26 of 26 | Pass |
 | B2 | Browser check of the toolbar (up, down, filter dialog, delete with confirmation), immediate order save | **Pending**: the browser extension disconnected before the check |
+
+## Round 10 (2026-12-02): follow the moved section and the outline filter icon (G9b), G9 retest
+| ID | What | Result |
+|---|---|---|
+| B2 | G9 toolbar in the browser: icons shown, filter dialog loads the rule (Cancel, Clear rule, Save), move down saves at once (database sequence checked), delete asks, Cancel keeps the section, OK deletes it from the database | Pass |
+| B3 | After Move down the page scrolls to the moved section and the outline row follows (and after Move up) | Pass |
+| B4 | The outline row of a filtered section shows the `visibility_rule_assigned` icon (as the old builder); other rows show nothing | Pass |
+| B5 | The stray "Save layout" button after an immediate order save or delete | Pass after the fix (no button after Move down and Move up) |
+| B6 | Toolbar partly above the viewport when a section is selected from the outline and its top touches the top edge | Open, small (scroll with headroom): goes into the next task |
