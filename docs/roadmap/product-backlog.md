@@ -22,8 +22,8 @@ Owner: "I want this product to be a hit and lovable by everyone. Think as if you
 | 8 | **Generation regression suite (M7)**: the same canvas-built template generated through every real path (Flow action, Apex/API, chained, bulk) and checked automatically in the PDF (size, pins, bands, watermark, page size, merge values) | guarantees nothing regresses as the canvas grows | queued |
 | 9 | Footer "Border Weight" defect (handler lower-cases the field name) and the other small open defects | a setting that does nothing makes people distrust the others | queued |
 | 10 | **Polish pass**: undo and redo on the canvas, keyboard shortcuts, empty states and friendly errors, accessibility (keyboard and screen reader labels), speed with heavy templates | the difference between "works" and "lovely" | queued |
-| 11 | **Starter templates gallery** (Invoice, Proposal, Quote, NDA, Letter) | new users succeed in minutes | queued |
-| 12 | **Package and upgrade**: new package version with the canvas as the designer, upgrade path from the old designer, installed-package checks (Flow pick, RL-2, RL-5), user and admin guides | what customers actually install | queued |
+| 11 | **Starter templates gallery** (Invoice, Proposal, Quote, NDA, Letter) | new users succeed in minutes | **paused by the owner (2026-12-03)**, resume after items 1 to 10 are done |
+| 12 | **Package and upgrade**: new package version with the canvas as the designer, upgrade path from the old designer, installed-package checks (Flow pick, RL-2, RL-5), user and admin guides | what customers actually install | **paused by the owner (2026-12-03)**, resume after items 1 to 10 are done |
 
 ## Process per item
 Task file in `docs/handover/tasks/` with measured facts, tests first, Gemini builds, I deploy (reading the deploy result), run Jest and Apex, test in the browser and in the real PDF, write the round in `docs/testing/canvas-ui-test-log.md`, commit and push, then the next.
