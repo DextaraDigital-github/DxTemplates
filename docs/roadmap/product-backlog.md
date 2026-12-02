@@ -11,6 +11,7 @@ Owner: "I want this product to be a hit and lovable by everyone. Think as if you
 | # | Item | Why it matters | Status |
 |---|---|---|---|
 | 1 | **U4** page size and orientation on the template (A3, A4, A5, Letter, landscape, ...) | a Salesforce customer in the US needs Letter, a legal team needs Legal; the canvas must match | built, being verified |
+| 1b | **U5** no duplicate controls inside the section editors (filter icon, Update, Delete) and one always visible Save in the editor bar | owner rule: a function lives in one place | queued |
 | 2 | **F1** size and position popover: Width and Height on one line, plus and minus steppers on every number box | owner request, everyday pin handling | queued |
 | 3 | **Merge field formatting**: currency, number, percent, date and date-time shown the way the user's locale expects; empty values blank; case-insensitive object names; unknown fields flagged | today `125000000` and `2026-12-01T18:25:09.000+0000` print raw: unacceptable in a contract | queued |
 | 4 | **Live data preview on the canvas**: choose a record once and see real values in the page instead of `{!Account.Name}` | the single most "wow" feature for template designers; no more guessing | queued |
@@ -25,3 +26,10 @@ Owner: "I want this product to be a hit and lovable by everyone. Think as if you
 
 ## Process per item
 Task file in `docs/handover/tasks/` with measured facts, tests first, Gemini builds, I deploy (reading the deploy result), run Jest and Apex, test in the browser and in the real PDF, write the round in `docs/testing/canvas-ui-test-log.md`, commit and push, then the next.
+
+## Definition of done (every item; owner rules 2026-12-03)
+1. Jest, Apex and lint green; the **deploy result is read** (a failed deploy looks like "completed").
+2. Checked in the browser (what the user sees), including hover texts on every icon.
+3. **PDF parity**: whatever the user sees or sets on the canvas is compared with the real PDF (position, size, colour, text, page size); a difference is a defect, or a documented product limit.
+4. **One place per function**: a function is not duplicated in two screens (the canvas toolbar has the filter, so the editor does not); anything the canvas already does is removed from the editors when they are hosted by the canvas.
+5. Test log round written, backlog status updated, committed and pushed.

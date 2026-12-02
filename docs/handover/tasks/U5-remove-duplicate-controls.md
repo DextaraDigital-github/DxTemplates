@@ -1,0 +1,23 @@
+# U5: no duplicate controls inside the section editors; one always-visible Save
+
+Owner feedback (2026-12-03): the canvas toolbar has the filter icon, yet the editor still shows "Apply Filter(s)" inside the section. "Remove the inside option. So check for such things as well." Rule from now on: **a function lives in one place**. Part of `docs/roadmap/product-backlog.md`.
+
+## Audit I did (editors in `force-app/main/default/lwc`)
+| Control inside the editor | Also on the canvas | Decision |
+|---|---|---|
+| **Visibility filter icon** (`utility:filter_criteria_rule`, title "Apply Filter(s)" / "Apply Visibility Filter(s)", handler `handleFiltering`) in `templateContentDetails.html` (line ~40), `templateTableDetails.html` (line ~26-29) and `templateRelatedObjects.html` (line ~26) | the Filter icon on the on-page toolbar, in the list view and the outline indicator (G9) | **hide it inside the editors when hosted by the canvas** |
+| **Update** button beside the Name field (`handlesectionsave`) and the **Save** button at the bottom (`handlesectionsave` too) in the text, table and related-list editors | none (both save the same thing) | keep one: **Save**, shown in the editor view's top bar (see below); hide Update and the bottom Save |
+| **Delete** button at the bottom of the text, table and related-list editors | the Delete icon on the toolbar and in the list view | hide inside the editor when hosted by the canvas for **Context, Table and Related Objects** sections. **Keep Delete for Header and Footer** (they have no toolbar on the page; the strips only edit) |
+| **Related Objects "Apply Filter(s)"** (`utility:filter_criteria`, record filter criteria for the related records, lines ~15 and ~162 of `templateRelatedObjects.html`) | not on the canvas | **keep**: it is a different function (which child records are listed), not the section visibility rule |
+| Name field, New Page checkbox, Custom CSS icon, help icon | New Page and Name are not on the canvas | keep |
+
+## Work
+1. **Small additive product change** (old designer keeps working: default values keep today's behaviour): in `templateContentDetails`, `templateTableDetails`, `templateRelatedObjects` add `@api hideVisibilityFilter = false` (hides the visibility filter icon), `@api hideActionButtons = false` (hides Update, the bottom Save and the bottom Delete, but not the Update/Save of other dialogs such as image or CSS modals) and make the existing save **callable from outside**: `@api save()` that runs the same code path as the Save button (`handlesectionsave`, same validations, same events and toasts) and `@api get dirty()` (true when the editor reported unsaved changes: the `datasaved` event with `detail:false` is already fired on edits; keep a flag). Do the same in `templateHeader` and `templateFooter` for `hideActionButtons` (hide only their Save; **keep their Delete**) and `save()`. Jest tests for each component: defaults unchanged; with the flags the controls are gone; `save()` triggers the save handler once.
+2. **In-page editor view** (`canvas/main/default/lwc/dxcSectionEditorView`): pass `hide-visibility-filter` and `hide-action-buttons` to the editors; for Header and Footer pass only `hide-action-buttons`. Add to the editor bar (right side, next to Back's breadcrumb) a primary **Save** button (`lightning-button`, label "Save", brand) that calls the child's `save()`, disabled for locked templates and while saving, and for Header and Footer also a **Delete** icon button (`utility:delete`, title "Delete this header" / "Delete this footer") **only if** the child's own Delete was hidden by you (otherwise keep theirs; simplest rule: keep the Delete inside Header and Footer editors, add nothing). Keep the "dirty" guard (U3) unchanged. This also fixes the Save and Delete buttons being cut off at the bottom of a short window (follow-up F3).
+3. List the files touched in the report. No other behaviour changes.
+
+## Tests first
+Jest for the five editor components (flags and `save()`), `dxcSectionEditorView` (flags passed per type, the top bar Save calls `save()` of the rendered editor, disabled when locked, Header and Footer keep Delete), canvas tests updated. Lint: do not add errors in `force-app`; `canvas/` stays clean. An `@api` name may not start with `on`.
+
+## How we work
+You cannot run commands: write code and tests (tests first), do not deploy. I (Claude) deploy (and read the deploy result), run Jest and lint, check each editor type in the browser, and check the saved section in the real PDF. Do not commit; leave the changes in the working tree and write `docs/handover/tasks/U5-report.md`, then stop.
