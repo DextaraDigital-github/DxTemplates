@@ -160,3 +160,17 @@ Real PDF read from the saved file (images and header band per page), template "Z
 | UI3 | Every `lightning-button-icon` and `lightning-button-menu` in the canvas has a title or alternative text (15 of 15 in the DOM, 0 missing); the existing builder got titles in 8 components (not browser-checked) | Pass |
 | UI4 | "Fit width" and "Full screen" both use the icon `utility:expand_alt` (look the same) | Open, small: goes into U2 |
 | UI5 | The outline column is narrow, names wrap on 3 lines | Open: widened in U2 when the right panel goes |
+
+## Round 17 (2026-12-03): right panel removed (U2)
+| ID | What | Result |
+|---|---|---|
+| RP1 | No right panel; the page uses the full width; the outline is 230 px wide and shows names on one line | Pass |
+| RP2 | Section toolbar: name tag plus Edit, Up, Down, Filter, Hide, Delete | Pass (seen); Edit and Hide not clicked in the browser |
+| RP3 | A selected pin shows a floating toolbar with five icons (image, text, pinned to, size, delete) | Pass |
+| RP4 | Size and position popover: first version ran off the right edge of the window; after the fix it opens above and left of the button, inside the window | Pass after fix |
+| RP5 | Template gear icon opens "Template details": first version needed scrolling to reach the actions; after the fix the actions are on top, details in a compact grid, versions on one line | Pass after fix |
+| RP6 | The dialog's Page settings action opens the page properties dialog | Pass; Properties, Watermark, Save as, Activate, Delete only in Jest |
+| RP7 | Icons: Fit width was blank (`utility:resize_horizontal` does not exist), then Full screen was blank (`utility:fullscreen` does not exist in this org's icon set); checked against the org's SLDS sprite (`/_slds/icons/utility-sprite/svg/symbols.svg`); now Fit width `utility:full_width_view`, Full screen `utility:expand_alt` / `contract_alt`; every other icon used in canvas and builder exists | Pass after fix |
+| RP8 | Deploy mistake: an `@api onProperties` name made the first deploy fail (LWC1108) while I read only "completed"; deploy output is now always read | Process note |
+| RP9 | Jest 420 of 420, lint clean | Pass |
+| RP10 | Not tried in the browser: the pin popovers for image upload, text and pinned to; hiding a section from the preview; list view and locked-template behaviour without the panel | Jest only |

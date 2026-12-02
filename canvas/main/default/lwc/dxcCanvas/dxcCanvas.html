@@ -3,6 +3,7 @@
         <div class="bar">
             <lightning-combobox class="pick" label="Template" variant="label-hidden" placeholder="Choose a template" value={templateId} options={templateOptions} onchange={handleTemplate}></lightning-combobox>
             <template lwc:if={model}>
+                <lightning-button-icon class="template-details" icon-name="utility:settings" variant="border" alternative-text="Template details and settings" title="Template details and settings" onclick={handleTemplateDetails}></lightning-button-icon>
                 <div class="zoom">
                     <lightning-button-group class="view-switch">
                         <lightning-button-icon icon-name="utility:page" data-view="content" variant={contentViewVariant} alternative-text="Content view: see the page" title="Content view: see the page" onclick={handleViewChange}></lightning-button-icon>
@@ -12,7 +13,7 @@
                         <lightning-button-icon icon-name="utility:dash" alternative-text="Zoom out" title="Zoom out" data-step="-0.1" onclick={handleZoomStep}></lightning-button-icon>
                         <span class="percent">{zoomLabel}</span>
                         <lightning-button-icon icon-name="utility:add" alternative-text="Zoom in" title="Zoom in" data-step="0.1" onclick={handleZoomStep}></lightning-button-icon>
-                        <lightning-button-icon class="fit-width" icon-name="utility:expand_alt" alternative-text="Fit the page to the width" title="Fit the page to the width" onclick={handleZoomFit}></lightning-button-icon>
+                        <lightning-button-icon class="fit-width" icon-name="utility:full_width_view" alternative-text="Fit the page to the width" title="Fit the page to the width" onclick={handleZoomFit}></lightning-button-icon>
                     </template>
                     <lightning-button-icon class="full-screen" icon-name={fullScreenIcon} alternative-text={fullScreenLabel} title={fullScreenLabel} onclick={handleFullScreen}></lightning-button-icon>
                     <lightning-button-icon class="preview" icon-name="utility:preview" variant="brand" alternative-text="Preview the PDF with a record" title="Preview the PDF with a record" onclick={handlePreview}></lightning-button-icon>
@@ -47,7 +48,7 @@
                     <template for:each={blocks} for:item="b">
                         <div key={b.key} class={b.outlineCss} data-key={b.key} onclick={handleOutline}>
                             <span class="type">{b.type}</span>
-                            <span class="item-name">{b.name}</span>
+                            <span class="item-name" title={b.name}>{b.name}</span>
                             <template lwc:if={b.hasFilter}>
                                 <lightning-icon class="outline-filter" icon-name="utility:visibility_rule_assigned" size="x-small" alternative-text="Visibility filter applied" title={b.outlineFilterTitle}></lightning-icon>
                             </template>
@@ -56,7 +57,7 @@
                 </div>
 
                 <!-- middle: page 1 at its true size, zoomed to fit, or the List view table -->
-                <div class="middle">
+                <div class="middle" onscroll={handleMiddleScroll}>
                     <template lwc:if={isContentView}>
                         <div class="holder">
                         <!-- beside the page, outside it: they do not change what the page looks like -->
@@ -83,6 +84,15 @@
                                 </template>
                                 <template for:each={headerPins} for:item="p">
                                     <div key={p.key} class={p.css} style={p.style} data-key={p.key} onmousedown={handlePinDown} onclick={handleSelect} title={p.label}>
+                                        <template lwc:if={p.selected}>
+                                            <div class={pinToolbarCss} onmousedown={stopToolbarBubble} onclick={stopToolbarBubble} role="toolbar" aria-label="Pinned item actions">
+                                                <lightning-button-icon class="pin-tb-image" icon-name="utility:image" size="small" alternative-text="Pin image" title="Image" variant={pinImagePopoverVariant} data-popover="image" onclick={handlePinPopoverToggle}></lightning-button-icon>
+                                                <lightning-button-icon class="pin-tb-text" icon-name="utility:edit_form" size="small" alternative-text="Pin text" title="Text" variant={pinTextPopoverVariant} data-popover="text" onclick={handlePinPopoverToggle}></lightning-button-icon>
+                                                <lightning-button-icon class="pin-tb-attach" icon-name="utility:pinned" size="small" alternative-text="Pinned to" title="Pinned to" variant={pinAttachPopoverVariant} data-popover="attach" onclick={handlePinPopoverToggle}></lightning-button-icon>
+                                                <lightning-button-icon class="pin-tb-size" icon-name="utility:expand" size="small" alternative-text="Size and position" title="Size and position" variant={pinSizePopoverVariant} data-popover="size" onclick={handlePinPopoverToggle}></lightning-button-icon>
+                                                <lightning-button-icon class="pin-tb-delete" icon-name="utility:delete" size="small" alternative-text="Delete pinned item" title="Delete pinned item" onclick={handleRemovePin}></lightning-button-icon>
+                                            </div>
+                                        </template>
                                         <template lwc:if={p.imageUrl}>
                                             <img class="pin-img" src={p.imageUrl} style={p.imageStyle} data-key={p.key} onload={handlePinImageLoad} alt="" draggable="false" />
                                         </template>
@@ -104,9 +114,15 @@
                                                         <div class="block-corner" onclick={stopToolbarBubble}>
                                                             <div class="tag">{b.name} · {b.type}</div>
                                                             <div class="block-toolbar" role="toolbar" aria-label="Section actions">
+                                                                <template lwc:if={b.canEdit}>
+                                                                    <lightning-button-icon class="tb-edit" icon-name="utility:edit" size="small" alternative-text="Edit section" title="Edit the content of this section" onclick={handleEditSection}></lightning-button-icon>
+                                                                </template>
                                                                 <lightning-button-icon class="tb-up" icon-name="utility:arrowup" size="small" alternative-text="Move up" title={b.moveUpTitle} disabled={b.moveUpDisabled} onclick={handleMoveUp}></lightning-button-icon>
                                                                 <lightning-button-icon class="tb-down" icon-name="utility:arrowdown" size="small" alternative-text="Move down" title={b.moveDownTitle} disabled={b.moveDownDisabled} onclick={handleMoveDown}></lightning-button-icon>
                                                                 <lightning-button-icon class="tb-filter" icon-name="utility:filterList" size="small" alternative-text="Visibility filter(s)" title={b.filterTitle} variant={b.filterVariant} disabled={b.filterDisabled} onclick={handleFilterBlock}></lightning-button-icon>
+                                                                <template lwc:if={b.canHide}>
+                                                                    <lightning-button-icon class="tb-hide" icon-name="utility:hide" size="small" alternative-text={b.hideTitle} title={b.hideTitle} variant={b.hideVariant} onclick={handleHideBlock}></lightning-button-icon>
+                                                                </template>
                                                                 <lightning-button-icon class="tb-delete" icon-name="utility:delete" size="small" alternative-text="Delete section" title={b.deleteTitle} disabled={b.deleteDisabled} onclick={handleDeleteBlock}></lightning-button-icon>
                                                             </div>
                                                         </div>
@@ -136,6 +152,15 @@
                                 </template>
                                 <template for:each={footerPins} for:item="p">
                                     <div key={p.key} class={p.css} style={p.style} data-key={p.key} onmousedown={handlePinDown} onclick={handleSelect} title={p.label}>
+                                        <template lwc:if={p.selected}>
+                                            <div class={pinToolbarCss} onmousedown={stopToolbarBubble} onclick={stopToolbarBubble} role="toolbar" aria-label="Pinned item actions">
+                                                <lightning-button-icon class="pin-tb-image" icon-name="utility:image" size="small" alternative-text="Pin image" title="Image" variant={pinImagePopoverVariant} data-popover="image" onclick={handlePinPopoverToggle}></lightning-button-icon>
+                                                <lightning-button-icon class="pin-tb-text" icon-name="utility:edit_form" size="small" alternative-text="Pin text" title="Text" variant={pinTextPopoverVariant} data-popover="text" onclick={handlePinPopoverToggle}></lightning-button-icon>
+                                                <lightning-button-icon class="pin-tb-attach" icon-name="utility:pinned" size="small" alternative-text="Pinned to" title="Pinned to" variant={pinAttachPopoverVariant} data-popover="attach" onclick={handlePinPopoverToggle}></lightning-button-icon>
+                                                <lightning-button-icon class="pin-tb-size" icon-name="utility:expand" size="small" alternative-text="Size and position" title="Size and position" variant={pinSizePopoverVariant} data-popover="size" onclick={handlePinPopoverToggle}></lightning-button-icon>
+                                                <lightning-button-icon class="pin-tb-delete" icon-name="utility:delete" size="small" alternative-text="Delete pinned item" title="Delete pinned item" onclick={handleRemovePin}></lightning-button-icon>
+                                            </div>
+                                        </template>
                                         <template lwc:if={p.imageUrl}>
                                             <img class="pin-img" src={p.imageUrl} style={p.imageStyle} data-key={p.key} onload={handlePinImageLoad} alt="" draggable="false" />
                                         </template>
@@ -145,6 +170,15 @@
                             </div>
                             <template for:each={bodyPins} for:item="p">
                                 <div key={p.key} class={p.css} style={p.style} data-key={p.key} onmousedown={handlePinDown} onclick={handleSelect} title={p.label}>
+                                    <template lwc:if={p.selected}>
+                                        <div class={pinToolbarCss} onmousedown={stopToolbarBubble} onclick={stopToolbarBubble} role="toolbar" aria-label="Pinned item actions">
+                                            <lightning-button-icon class="pin-tb-image" icon-name="utility:image" size="small" alternative-text="Pin image" title="Image" variant={pinImagePopoverVariant} data-popover="image" onclick={handlePinPopoverToggle}></lightning-button-icon>
+                                            <lightning-button-icon class="pin-tb-text" icon-name="utility:edit_form" size="small" alternative-text="Pin text" title="Text" variant={pinTextPopoverVariant} data-popover="text" onclick={handlePinPopoverToggle}></lightning-button-icon>
+                                            <lightning-button-icon class="pin-tb-attach" icon-name="utility:pinned" size="small" alternative-text="Pinned to" title="Pinned to" variant={pinAttachPopoverVariant} data-popover="attach" onclick={handlePinPopoverToggle}></lightning-button-icon>
+                                            <lightning-button-icon class="pin-tb-size" icon-name="utility:expand" size="small" alternative-text="Size and position" title="Size and position" variant={pinSizePopoverVariant} data-popover="size" onclick={handlePinPopoverToggle}></lightning-button-icon>
+                                            <lightning-button-icon class="pin-tb-delete" icon-name="utility:delete" size="small" alternative-text="Delete pinned item" title="Delete pinned item" onclick={handleRemovePin}></lightning-button-icon>
+                                        </div>
+                                    </template>
                                     <template lwc:if={p.imageUrl}>
                                         <img class="pin-img" src={p.imageUrl} style={p.imageStyle} data-key={p.key} onload={handlePinImageLoad} alt="" draggable="false" />
                                     </template>
@@ -213,110 +247,58 @@
                     </template>
                 </div>
 
-                <!-- right: properties and preview -->
-                <div class="right">
-                    <div class="tabs">
-                        <lightning-button class="tab-item" label="Selected" data-panel="item" variant={itemVariant} onclick={handlePanel}></lightning-button>
-                        <lightning-button class="tab-template" label="Template" data-panel="template" variant={templateVariant} onclick={handlePanel}></lightning-button>
-                    </div>
-
-                    <template lwc:if={showItem}>
-                        <template lwc:if={nothingSelected}>
-                            <p class="slds-p-around_small">Click a block or a pinned item on the page.</p>
-                        </template>
-                        <template lwc:if={selectedBlock}>
-                            <div class="slds-p-around_x-small">
-                                <div class="heading">{selectedBlock.name} ({selectedBlock.type})</div>
-                                <template lwc:if={selectedBlockIsText}>
-                                    <lightning-textarea label="Text (merge fields like {!Account.Name} work)" value={selectedBlock.text} onchange={handleBlockText}></lightning-textarea>
-                                    <lightning-input type="checkbox" label="Start on a new page" checked={selectedBlock.newPage} onchange={handleNewPage}></lightning-input>
-                                </template>
-                                <template lwc:if={selectedBlockIsSection}>
-                                    <lightning-button class="edit slds-m-bottom_x-small" label="Edit section" icon-name="utility:edit" variant="brand" onclick={handleEditSection}></lightning-button>
-                                    <br />
-                                </template>
-                                <lightning-button label="Move up" class="move-up" onclick={handleMoveUp} disabled={selectedMoveUpDisabled} title={selectedMoveUpTitle}></lightning-button>
-                                <lightning-button label="Move down" onclick={handleMoveDown} class="move-down slds-m-left_xx-small" disabled={selectedMoveDownDisabled} title={selectedMoveDownTitle}></lightning-button>
-                                <lightning-button class="remove-block" label={removeLabel} variant="destructive-text" onclick={handleRemoveBlock}></lightning-button>
-                            </div>
-                        </template>
-                        <template lwc:if={selectedPin}>
-                            <div class="slds-p-around_x-small">
-                                <div class="heading">Pinned item</div>
-                                <div class="pin-image slds-m-bottom_x-small">
-                                    <lightning-file-upload class="pin-upload" label="Image" accept={acceptedImageFormats} record-id={templateId} onuploadfinished={handlePinImageUpload}></lightning-file-upload>
-                                    <template lwc:if={selectedPinImageUrl}>
-                                        <div class="pin-thumb-wrap slds-m-top_xx-small">
-                                            <img class="pin-thumb" src={selectedPinImageUrl} onload={handlePinImageLoad} alt="Pinned image" />
-                                            <lightning-button class="remove-pin-image" label="Remove image" variant="destructive-text" onclick={handleRemovePinImage}></lightning-button>
-                                        </div>
-                                    </template>
-                                </div>
-                                <lightning-textarea label="Text" value={selectedPin.text} data-field="text" onchange={handlePinChange}></lightning-textarea>
-                                <template lwc:if={selectedPinIsBand}>
-                                    <lightning-input label="Pinned to" value={selectedPinBandLabel} readonly></lightning-input>
-                                </template>
-                                <template lwc:else>
-                                    <lightning-combobox label="Pinned to" value={selectedPinAttachValue} options={attachOptions} data-field="attach" onchange={handlePinChange} disabled={layoutLocked}></lightning-combobox>
-                                </template>
-                                <template lwc:if={selectedPinTargetLabel}>
-                                    <div class="pin-target-note slds-text-body_small slds-m-top_xx-small">{selectedPinTargetLabel}</div>
-                                </template>
-                                <div class="xy">
-                                    <lightning-input type="number" label="From left (mm)" value={selectedPinSheetX} data-field="xMm" onchange={handlePinChange} onblur={handlePinBlur} disabled={layoutLocked}></lightning-input>
-                                    <lightning-input type="number" label="From top (mm)" value={selectedPinSheetY} data-field="yMm" onchange={handlePinChange} onblur={handlePinBlur} disabled={layoutLocked}></lightning-input>
-                                    <lightning-input type="number" label="Width (mm)" value={selectedPin.widthMm} min="5" max="400" data-field="widthMm" onchange={handlePinChange} onblur={handlePinBlur}></lightning-input>
-                                </div>
-                                <template lwc:if={selectedPinHasImage}>
-                                    <div class="xy slds-m-top_xx-small">
-                                        <lightning-input class="pin-height" type="number" label="Height (mm)" placeholder="auto" value={selectedPinHeightValue} min="5" max="400" data-field="heightMm" onchange={handlePinChange} onblur={handlePinBlur}></lightning-input>
-                                    </div>
-                                    <div class="pin-ratio slds-m-top_xx-small">
-                                        <lightning-input class="pin-keep-ratio" type="checkbox" label="Keep proportions" checked={selectedPinKeepRatio} data-field="keepRatio" onchange={handlePinChange}></lightning-input>
-                                        <lightning-button class="reset-pin-size" label="Reset size" onclick={handleResetPinSize}></lightning-button>
-                                    </div>
-                                </template>
-                                <lightning-button label="Remove" variant="destructive-text" onclick={handleRemovePin}></lightning-button>
-                            </div>
-                        </template>
-                    </template>
-
-                    <template lwc:if={showTemplate}>
-                        <div class="slds-p-around_x-small">
-                            <dl>
-                                <dt>Name</dt><dd>{data.template.name}</dd>
-                                <dt>Related to</dt><dd>{data.template.relatedTo}</dd>
-                                <dt>Description</dt><dd>{data.template.description}</dd>
-                                <dt>Status</dt><dd>{statusText}</dd>
-                                <dt>Class or Flow</dt><dd>{processText}</dd>
-                                <dt>Watermark</dt><dd>{watermarkText}</dd>
-                                <dt>Versions</dt>
-                                <template for:each={versions} for:item="v">
-                                    <dd key={v.id}>
-                                        <lightning-button class="version" variant="base" data-id={v.id} label={v.label} onclick={handleVersion}></lightning-button>
-                                    </dd>
-                                </template>
-                            </dl>
-                            <div class="actions">
-                                <lightning-button class="properties" label="Properties" icon-name="utility:edit" onclick={handleProperties}></lightning-button>
-                                <lightning-button class="page-settings" label="Page settings" icon-name="utility:page" onclick={handlePageSettings}></lightning-button>
-                                <lightning-button class="watermark" label="Watermark" icon-name="utility:image" onclick={handleWatermark}></lightning-button>
-                                <lightning-button class="clone" label="Save as new version or template" icon-name="utility:copy" onclick={handleClone}></lightning-button>
-                                <lightning-button class="activate" label={activateLabel} icon-name="utility:check" onclick={handleActivate}></lightning-button>
-                                <template lwc:if={confirmingDelete}>
-                                    <div class="slds-notify slds-notify_alert slds-alert_warning" role="alert">Delete this template and its sections for good?</div>
-                                    <lightning-button class="confirm-delete" label="Delete for good" variant="destructive" onclick={handleConfirmDelete}></lightning-button>
-                                    <lightning-button class="cancel-delete" label="Cancel" onclick={handleCancelDelete}></lightning-button>
-                                </template>
-                                <template lwc:else>
-                                    <lightning-button class="delete" label="Delete template" icon-name="utility:delete" variant="destructive-text" onclick={handleDelete}></lightning-button>
-                                </template>
-                            </div>
-                            <p class="slds-text-color_weak slds-m-top_small">Translations are still done in the current designer; they come to the canvas next.</p>
-                        </div>
-                    </template>
-                </div>
             </div>
+
+            <template lwc:if={showPinPopover}>
+                <section class="slds-popover slds-popover_medium pin-popover" style={pinPopoverStyle} role="dialog" aria-label={pinPopoverTitle} onclick={stopToolbarBubble}>
+                    <header class="slds-popover__header">
+                        <h2 class="slds-text-heading_small">{pinPopoverTitle}</h2>
+                    </header>
+                    <div class="slds-popover__body">
+                        <template lwc:if={isPinImagePopover}>
+                            <div class="pin-image">
+                                <lightning-file-upload class="pin-upload" label="Image" accept={acceptedImageFormats} record-id={templateId} onuploadfinished={handlePinImageUpload}></lightning-file-upload>
+                                <template lwc:if={selectedPinImageUrl}>
+                                    <div class="pin-thumb-wrap slds-m-top_xx-small">
+                                        <img class="pin-thumb" src={selectedPinImageUrl} onload={handlePinImageLoad} alt="Pinned image" />
+                                        <lightning-button class="remove-pin-image" label="Remove image" variant="destructive-text" onclick={handleRemovePinImage}></lightning-button>
+                                    </div>
+                                </template>
+                            </div>
+                        </template>
+                        <template lwc:if={isPinTextPopover}>
+                            <lightning-textarea label="Text" value={selectedPin.text} data-field="text" onchange={handlePinChange}></lightning-textarea>
+                        </template>
+                        <template lwc:if={isPinAttachPopover}>
+                            <template lwc:if={selectedPinIsBand}>
+                                <lightning-input label="Pinned to" value={selectedPinBandLabel} readonly></lightning-input>
+                            </template>
+                            <template lwc:else>
+                                <lightning-combobox label="Pinned to" value={selectedPinAttachValue} options={attachOptions} data-field="attach" onchange={handlePinChange} disabled={layoutLocked}></lightning-combobox>
+                            </template>
+                            <template lwc:if={selectedPinTargetLabel}>
+                                <div class="pin-target-note slds-text-body_small slds-m-top_xx-small">{selectedPinTargetLabel}</div>
+                            </template>
+                        </template>
+                        <template lwc:if={isPinSizePopover}>
+                            <div class="xy">
+                                <lightning-input type="number" label="From left (mm)" value={selectedPinSheetX} data-field="xMm" onchange={handlePinChange} onblur={handlePinBlur} disabled={layoutLocked}></lightning-input>
+                                <lightning-input type="number" label="From top (mm)" value={selectedPinSheetY} data-field="yMm" onchange={handlePinChange} onblur={handlePinBlur} disabled={layoutLocked}></lightning-input>
+                                <lightning-input type="number" label="Width (mm)" value={selectedPin.widthMm} min="5" max="400" data-field="widthMm" onchange={handlePinChange} onblur={handlePinBlur}></lightning-input>
+                            </div>
+                            <template lwc:if={selectedPinHasImage}>
+                                <div class="xy slds-m-top_xx-small">
+                                    <lightning-input class="pin-height" type="number" label="Height (mm)" placeholder="auto" value={selectedPinHeightValue} min="5" max="400" data-field="heightMm" onchange={handlePinChange} onblur={handlePinBlur}></lightning-input>
+                                </div>
+                                <div class="pin-ratio slds-m-top_xx-small">
+                                    <lightning-input class="pin-keep-ratio" type="checkbox" label="Keep proportions" checked={selectedPinKeepRatio} data-field="keepRatio" onchange={handlePinChange}></lightning-input>
+                                    <lightning-button class="reset-pin-size" label="Reset size" onclick={handleResetPinSize}></lightning-button>
+                                </div>
+                            </template>
+                        </template>
+                    </div>
+                </section>
+            </template>
         </template>
     </div>
 </template>

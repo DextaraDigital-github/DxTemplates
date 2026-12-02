@@ -652,7 +652,7 @@ export function orderedSectionIds(model, ids) {
 // A text block is always sent as text (its edited text), never as the section saved for it.
 export function previewPayload(model) {
     return {
-        blocks: model.blocks.map(b => ({ key: b.key, sectionId: b.type === 'Text' ? null : b.sectionId, text: b.text, newPage: b.newPage })),
+        blocks: model.blocks.filter(b => !b.hidden).map(b => ({ key: b.key, sectionId: b.type === 'Text' ? null : b.sectionId, text: b.text, newPage: b.newPage })),
         pinned: model.pinned.filter(p => !isBandPin(p))
     };
 }

@@ -10,20 +10,18 @@
     .bar { flex-wrap: wrap; }
 }
 .percent { min-width: 3rem; text-align: center; }
-.designer { flex: 1; min-height: 0; display: grid; grid-template-columns: 190px minmax(0, 1fr) 260px; grid-template-rows: minmax(0, 1fr); gap: 8px; margin-top: 8px; }
-.left, .right { background: #fff; border: 1px solid #d8dde6; border-radius: 4px; padding: 6px; overflow: auto; }
+.designer { flex: 1; min-height: 0; display: grid; grid-template-columns: 230px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 8px; margin-top: 8px; }
+.left { background: #fff; border: 1px solid #d8dde6; border-radius: 4px; padding: 6px; overflow: auto; }
 .heading { font-weight: 700; margin: 6px 0; }
 .add-row { display: flex; align-items: center; gap: 4px; padding-bottom: 6px; margin-bottom: 6px; border-bottom: 1px solid #d8dde6; }
 .type { flex: none; font-size: 10px; color: #706e6b; border: 1px solid #d8dde6; border-radius: 3px; padding: 0 3px; }
 .item { display: flex; align-items: center; gap: 4px; cursor: pointer; border: 1px solid transparent; border-radius: 3px; padding: 1px 2px; }
-.item-name { flex: 1; min-width: 0; }
+.item-name { flex: 1; min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
 .outline-filter { flex: none; margin-left: auto; line-height: 1; }
 .item.selected { border-color: #0176d3; background: #f5faff; }
 .middle { overflow: auto; min-width: 0; }
-.tabs { display: flex; gap: 4px; }
 .xy { display: flex; gap: 6px; }
-dt { font-weight: 700; margin-top: 6px; }
-.actions { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 10px; }
+.xy lightning-input { flex: 1 1 0; min-width: 0; }
 
 /* ----- the page: A4 at true size in CSS pixels, so that lines break where the PDF breaks them. It is zoomed to fit by the component. ----- */
 .paper { position: relative; width: 794px; min-height: 1123px; margin: 8px auto; background: #fff; box-shadow: 0 0 6px rgba(0, 0, 0, 0.25); display: flex; flex-direction: column;
@@ -73,6 +71,7 @@ dt { font-weight: 700; margin-top: 6px; }
 .block { position: relative; cursor: pointer; outline: 1px dashed transparent; outline-offset: 2px; }
 .block:hover { outline-color: #7f9fc8; }
 .block.selected { outline: 2px solid #0176d3; }
+.block.hidden { opacity: 0.45; }
 .block.pin-target { outline: 2px dashed #9050e9; outline-offset: 2px; }
 .pin-target-note { color: #5c6b7f; }
 @keyframes follow-outline {
@@ -88,6 +87,9 @@ dt { font-weight: 700; margin-top: 6px; }
 .break { margin: 14px 0; border-top: 2px dashed #9050e9; text-align: center; font: 11px sans-serif; color: #9050e9; }
 .pin { position: absolute; z-index: 2; cursor: move; outline: 1px dashed #9050e9; background: rgba(144, 80, 233, 0.08); white-space: pre-line; user-select: none; }
 .pin.selected { outline: 2px solid #9050e9; }
+.pin-toolbar { position: absolute; right: 0; bottom: 100%; margin-bottom: 2px; display: flex; align-items: center; gap: 2px; background: #fff; border: 1px solid #d8dde6; border-radius: 4px; padding: 1px; z-index: 4; }
+.pin-toolbar.below { bottom: auto; top: 100%; margin-bottom: 0; margin-top: 2px; }
+.pin-popover { position: fixed; z-index: 8000; min-width: 280px; width: 300px; max-width: calc(100vw - 16px); }
 .pin-img { display: block; pointer-events: none; }
 .pin-thumb { height: 60px; width: auto; display: block; }
 .pin-ratio { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px; }

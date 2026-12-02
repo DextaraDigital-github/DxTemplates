@@ -1,0 +1,81 @@
+<template>
+    <lightning-modal-header label={modalTitle}></lightning-modal-header>
+    <lightning-modal-body>
+        <div class="details-section" data-section="actions">
+            <div class="actions-grid">
+                <lightning-button class="properties" label="Properties" icon-name="utility:edit" onclick={handleProperties}></lightning-button>
+                <lightning-button class="page-settings" label="Page settings" icon-name="utility:page" onclick={handlePageSettings}></lightning-button>
+                <lightning-button class="watermark" label="Watermark" icon-name="utility:image" onclick={handleWatermark}></lightning-button>
+                <lightning-button class="clone" label="Save as" title="Save as new version or template" icon-name="utility:copy" onclick={handleClone}></lightning-button>
+                <lightning-button class="activate" label={activateLabel} icon-name="utility:check" onclick={handleActivate}></lightning-button>
+                <template lwc:if={confirmingDelete}>
+                    <div class="delete-confirm">
+                        <div class="slds-notify slds-notify_alert slds-alert_warning" role="alert">Delete this template and its sections for good?</div>
+                        <div class="delete-confirm-buttons slds-m-top_xx-small">
+                            <lightning-button class="confirm-delete" label="Delete for good" variant="destructive" onclick={handleConfirmDelete}></lightning-button>
+                            <lightning-button class="cancel-delete" label="Cancel" onclick={handleCancelDelete}></lightning-button>
+                        </div>
+                    </div>
+                </template>
+                <template lwc:else>
+                    <lightning-button class="delete" label="Delete" title="Delete template" icon-name="utility:delete" variant="destructive-text" disabled={deleteDisabled} onclick={handleDelete}></lightning-button>
+                </template>
+            </div>
+        </div>
+
+        <div class="details-section compact-gap" data-section="details">
+            <dl class="summary-grid">
+                <div class="summary-item">
+                    <dt>Name</dt>
+                    <dd>{templateName}</dd>
+                </div>
+                <div class="summary-item">
+                    <dt>Related to</dt>
+                    <dd>{relatedTo}</dd>
+                </div>
+                <div class="summary-item">
+                    <dt>Version · Status</dt>
+                    <dd>{versionText} · {statusText}</dd>
+                </div>
+                <div class="summary-item">
+                    <dt>Process type</dt>
+                    <dd>{processTypeText}</dd>
+                </div>
+                <div class="summary-item">
+                    <dt>Apex class</dt>
+                    <dd>{apexClassText}</dd>
+                </div>
+                <div class="summary-item">
+                    <dt>Flow</dt>
+                    <dd>{flowText}</dd>
+                </div>
+                <div class="summary-item">
+                    <dt>Watermark</dt>
+                    <dd>{watermarkText}</dd>
+                </div>
+                <div class="summary-item summary-span-2">
+                    <dt>Description</dt>
+                    <dd>{descriptionText}</dd>
+                </div>
+            </dl>
+        </div>
+
+        <template lwc:if={hasVersions}>
+            <div class="details-section compact-gap versions-row" data-section="versions">
+                <span class="versions-label">Versions:</span>
+                <ul class="version-list">
+                    <template for:each={versions} for:item="v">
+                        <li key={v.id}>
+                            <lightning-button class="version" variant="base" data-id={v.id} label={v.label} onclick={handleVersion}></lightning-button>
+                        </li>
+                    </template>
+                </ul>
+            </div>
+        </template>
+
+        <p class="translations-note slds-text-color_weak">Translations are still done in the current designer; they come to the canvas next.</p>
+    </lightning-modal-body>
+    <lightning-modal-footer>
+        <lightning-button class="close" label="Close" onclick={handleClose}></lightning-button>
+    </lightning-modal-footer>
+</template>
