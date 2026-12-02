@@ -50,7 +50,7 @@ describe('c-dxc-watermark', () => {
         await flush();
         expect(find(element, 'lightning-button.save')).not.toBeNull();
         find(element, 'lightning-button.cancel').click();
-        expect(find(element, 'lightning-tabset')).not.toBeNull();
+        expect(closed).toHaveBeenCalledTimes(1);
     });
 
     it('is read only for a template that was active', async () => {

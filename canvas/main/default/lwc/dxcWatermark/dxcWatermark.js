@@ -310,10 +310,11 @@ export default class DxcWatermark extends LightningModal {
     this.previousRotationValue = '0';
     this.previousImgRotationValue = '0';
     this.callImage = 0;
+    this.close(); // in the designer the modal closed because showwatermarkbtn became false; here the popup must be closed
   }
 
   /**
-  * Method to catch the data of the uploaded image files 
+  * Method to catch the data of the uploaded image files
   * @param {Object} event
   */
   handleUploadFinished(event) {
