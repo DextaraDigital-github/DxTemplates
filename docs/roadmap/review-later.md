@@ -4,10 +4,6 @@ Items the owner asked to keep on a list and look at later. Add new ones at the t
 
 ## Open
 
-### RL-11: Merge field through two custom lookups is not resolved (raised 2026-12-02)
-
-- `{!DxCPQ__Document__c.DxCPQ__Document_Template__r.DxCPQ__Parent_Template__r.Name}` (and fields behind it) stay as literal text in the document, while one custom lookup hop and the standard Parent.Parent chain work. See `merge-fields-test-log.md` MC4 and the script `8_merge_custom_object.apex`. Code: `MergeFieldsClass.mergefieldsMethod` (one SOQL for all fields, then a map walk). Next: Gemini task (find the cause, fix, tests); I verify with the script.
-
 ### RL-9: Section editors loop forever for a template that was active (raised 2026-12-02, kept open by the owner)
 
 - **Found in the canvas popup** (Edge and Chrome froze when the text editor opened on an activated template). Cause in the existing code: `templateContentDetails.renderedCallback` (and `templateTableDetails`) call `handleActivateTemplate(true, ...)` on every render while `documenttemplaterecord.DxCPQ__Previously_Active__c` is true; that call runs `handleRuleWrapperMaking()`, which assigns a new `fieldWrapper` array, which renders again.
