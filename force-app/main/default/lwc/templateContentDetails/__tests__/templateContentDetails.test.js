@@ -700,4 +700,75 @@ describe('c-template-content-details', () => {
         expect(nameInput(element).value).toBe('');
         expect(seen.some(e => e.detail === true)).toBe(true);
     });
+
+    // G7: renderedCallback used to call handleActivateTemplate on every render while Previously_Active__c was true.
+    it('locks a previously active template once per section even across multiple re-renders', async () => {
+        const element = mount({
+            selectedObjectName: 'Account',
+            sectionrecordid: 'a02SECTION1',
+            documenttemplaterecord: { Id: 'a00TEMPLATE', DxCPQ__Previously_Active__c: true }
+        });
+        await flush();
+
+        expect(nameInput(element).disabled).toBe(true);
+        expect(button(element, 'Save').disabled).toBe(true);
+        expect(button(element, 'Delete').disabled).toBe(true);
+        getSObjectListFiltering.mockClear();
+
+        for (let i = 0; i < 5; i++) {
+            nameInput(element).dispatchEvent(new CustomEvent('change', { detail: { value: `Section ${i}` } }));
+            // eslint-disable-next-line no-await-in-loop
+            await flush();
+        }
+
+        expect(getSObjectListFiltering).not.toHaveBeenCalled();
+    });
+
+    it('locks again once when sectionrecordid changes on the same editor instance', async () => {
+        const element = mount({
+            selectedObjectName: 'Account',
+            sectionrecordid: 'a02SECTION1',
+            documenttemplaterecord: { Id: 'a00TEMPLATE', DxCPQ__Previously_Active__c: true }
+        });
+        await flush();
+        getSObjectListFiltering.mockClear();
+
+        element.sectionrecordid = 'a02SECTION2';
+        nameInput(element).dispatchEvent(new CustomEvent('change', { detail: { value: 'Section 2' } }));
+        await flush();
+
+        expect(getSObjectListFiltering).toHaveBeenCalledTimes(1);
+
+        nameInput(element).dispatchEvent(new CustomEvent('change', { detail: { value: 'Section 2 updated' } }));
+        await flush();
+
+        expect(getSObjectListFiltering).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not lock when Previously_Active__c is false, and locks once if it becomes true later', async () => {
+        const element = mount({
+            selectedObjectName: 'Account',
+            sectionrecordid: 'a02SECTION1',
+            documenttemplaterecord: { Id: 'a00TEMPLATE', DxCPQ__Previously_Active__c: false }
+        });
+        await flush();
+
+        expect(nameInput(element).disabled).toBe(false);
+        expect(button(element, 'Save').disabled).toBe(false);
+        expect(getSObjectListFiltering).toHaveBeenCalledTimes(1);
+        getSObjectListFiltering.mockClear();
+
+        element.documenttemplaterecord = { Id: 'a00TEMPLATE', DxCPQ__Previously_Active__c: true };
+        nameInput(element).dispatchEvent(new CustomEvent('change', { detail: { value: 'Now Active' } }));
+        await flush();
+
+        expect(nameInput(element).disabled).toBe(true);
+        expect(button(element, 'Save').disabled).toBe(true);
+        expect(getSObjectListFiltering).toHaveBeenCalledTimes(1);
+
+        nameInput(element).dispatchEvent(new CustomEvent('change', { detail: { value: 'Still Active' } }));
+        await flush();
+
+        expect(getSObjectListFiltering).toHaveBeenCalledTimes(1);
+    });
 });

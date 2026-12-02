@@ -72,3 +72,10 @@ Real PDF read from the saved file (images and header band per page), template "Z
 | M5 | All pages except the first | on | Pass: page 1 none; pages 2 and 3 header |
 | M6 | All pages | on | **Pass after G6b** (RL-10 closed): the PDF engine cached the image by URL and reused the first size, so the first-page cell printed at the normal cell's size. Repeated image URLs now get a unique `?dxi=N`. Page 1 prints the first-page cell (95 x 22.5 pt), pages 2 and 3 the normal one (190 x 45 pt) |
 | M7 | Editor: "Show header on" in the header popup (Edge), choose First page only, Save: stored as `displayOn: first`; canvas shows "Header: first page only" under the header strip | Pass |
+
+## Round 7 (2026-12-02): RL-9, lock once per section (G7)
+| ID | What | Result |
+|---|---|---|
+| K1 | Current designer (DXTemplates tab, Edge), previously active template: header, text and table editors open locked; no long tasks and no DOM changes over 3 s (the freeze did not reproduce in the designer before the change either) | Pass |
+| K2 | After G7 (lock once per record+section+object): text editor opens locked in the designer | Pass |
+| K3 | Jest: 351 passed; lint error counts of the two editors unchanged (66 and 118, pre-existing) | Pass |

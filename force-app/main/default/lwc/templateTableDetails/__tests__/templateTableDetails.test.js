@@ -761,4 +761,77 @@ describe('c-template-table-details', () => {
 
         expect(headerValues()).toEqual(['<p>H1</p>', '<p>H2</p>', '<p>H3</p>']);
     });
+
+    // G7: renderedCallback used to call handleActivateTemplate on every render while Previously_Active__c was true.
+    it('locks a previously active template once per section even across multiple re-renders', async () => {
+        const element = mount({
+            selectedObjectName: 'Account',
+            sectionrecordid: 'a02SECTION1',
+            documenttemplaterecord: { Id: 'a00TEMPLATE', DxCPQ__Previously_Active__c: true }
+        });
+        await flush();
+
+        expect(nameInput(element).disabled).toBe(true);
+        expect(button(element, 'Update').disabled).toBe(true);
+        expect(element.disableButton).toBe(true);
+        getSObjectListFiltering.mockClear();
+
+        for (let i = 0; i < 5; i++) {
+            setName(element, `Section ${i}`);
+            // eslint-disable-next-line no-await-in-loop
+            await flush();
+        }
+
+        expect(getSObjectListFiltering).not.toHaveBeenCalled();
+    });
+
+    it('locks again once when sectionrecordid changes on the same editor instance', async () => {
+        const element = mount({
+            selectedObjectName: 'Account',
+            sectionrecordid: 'a02SECTION1',
+            documenttemplaterecord: { Id: 'a00TEMPLATE', DxCPQ__Previously_Active__c: true }
+        });
+        await flush();
+        getSObjectListFiltering.mockClear();
+
+        element.sectionrecordid = 'a02SECTION2';
+        setName(element, 'Section 2');
+        await flush();
+
+        expect(getSObjectListFiltering).toHaveBeenCalledTimes(1);
+
+        setName(element, 'Section 2 updated');
+        await flush();
+
+        expect(getSObjectListFiltering).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not lock when Previously_Active__c is false, and locks once if it becomes true later', async () => {
+        const element = mount({
+            selectedObjectName: 'Account',
+            sectionrecordid: 'a02SECTION1',
+            documenttemplaterecord: { Id: 'a00TEMPLATE', DxCPQ__Previously_Active__c: false }
+        });
+        await flush();
+
+        expect(nameInput(element).disabled).toBe(false);
+        expect(button(element, 'Update').disabled).toBe(false);
+        expect(element.disableButton).toBe(false);
+        expect(getSObjectListFiltering).toHaveBeenCalledTimes(1);
+        getSObjectListFiltering.mockClear();
+
+        element.documenttemplaterecord = { Id: 'a00TEMPLATE', DxCPQ__Previously_Active__c: true };
+        setName(element, 'Now Active');
+        await flush();
+
+        expect(nameInput(element).disabled).toBe(true);
+        expect(button(element, 'Update').disabled).toBe(true);
+        expect(element.disableButton).toBe(true);
+        expect(getSObjectListFiltering).toHaveBeenCalledTimes(1);
+
+        setName(element, 'Still Active');
+        await flush();
+
+        expect(getSObjectListFiltering).toHaveBeenCalledTimes(1);
+    });
 });

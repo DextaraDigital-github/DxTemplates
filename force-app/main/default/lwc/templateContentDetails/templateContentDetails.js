@@ -74,6 +74,7 @@ export default class TemplateContentDetails extends NavigationMixin(LightningEle
   @track mergefieldname;
   @track savedRecordID;
   isDisabled = false;
+  lockedFor = null;
   selectedClauseId;
   @track ruleCondition = false;
   @track globalItems;
@@ -145,8 +146,15 @@ export default class TemplateContentDetails extends NavigationMixin(LightningEle
   }
 
   renderedCallback() {
+    // Lock an active template once per (template, section, object) key so re-renders do not loop via handleRuleWrapperMaking.
     if (this.documenttemplaterecord && this.documenttemplaterecord.DxCPQ__Previously_Active__c == true) {
-      this.handleActivateTemplate(true, this.selectedObjectName);
+      const lockKey = `${this.documenttemplaterecord.Id}|${this.sectionrecordid}|${this.selectedObjectName}`;
+      if (this.lockedFor !== lockKey) {
+        this.lockedFor = lockKey;
+        this.handleActivateTemplate(true, this.selectedObjectName);
+      }
+    } else {
+      this.lockedFor = null;
     }
     const richTextEditor = this.template.querySelector('[data-id="dev-richtext"]');
     // console.log('richtexteditor ---> ', richTextEditor);

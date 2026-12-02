@@ -8,7 +8,7 @@ Items the owner asked to keep on a list and look at later. Add new ones at the t
 
 - **Found in the canvas popup** (Edge and Chrome froze when the text editor opened on an activated template). Cause in the existing code: `templateContentDetails.renderedCallback` (and `templateTableDetails`) call `handleActivateTemplate(true, ...)` on every render while `documenttemplaterecord.DxCPQ__Previously_Active__c` is true; that call runs `handleRuleWrapperMaking()`, which assigns a new `fieldWrapper` array, which renders again.
 - **Canvas:** fixed in `dxcSectionEditor` (it passes the flag as false and locks the editor once by the call). Jest test added; **browser re-test passed 2026-12-02 (Edge)**.
-- **Current designer:** the same editors are used with the real flag, so it may have the same loop. Not tried. **Owner decision 2026-12-02: fix it** (check in the browser, then Gemini fixes the editors so they render only when the value changes).
+- **Current designer:** the same editors are used with the real flag, so it may have the same loop. Not tried. **Owner decision 2026-12-02: fix it.** Checked in the browser: it does NOT freeze in the current designer (no long tasks, no DOM changes over 3 s). G7 (Gemini) hardened both editors anyway: they lock once per record+section+object instead of on every render (Jest 351 passed, designer re-checked). The canvas keeps its own workaround; it can be removed later.
 - **Open items agreed 2026-12-02 (owner: track, do later):**
   - Footer "Border Weight" in the page settings cannot be changed (handler lower-cases the field name). Future discussion.
   - Flow pick can only be tested in a non-namespaced org (installed package). Test later.

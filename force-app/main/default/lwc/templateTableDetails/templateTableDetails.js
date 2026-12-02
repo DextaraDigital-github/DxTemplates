@@ -147,8 +147,15 @@ export default class TemplateTableDetails extends NavigationMixin(LightningEleme
                 console.error(error.body.message);
             });
         this.newfontsize();
+        // Lock an active template once per (template, section, object) key so re-renders do not loop via handleRuleWrapperMaking.
         if (this.documenttemplaterecord && this.documenttemplaterecord.DxCPQ__Previously_Active__c == true) {
-            this.handleActivateTemplate(true, this.selectedObjectName);
+            const lockKey = `${this.documenttemplaterecord.Id}|${this.sectionrecordid}|${this.selectedObjectName}`;
+            if (this.lockedFor !== lockKey) {
+                this.lockedFor = lockKey;
+                this.handleActivateTemplate(true, this.selectedObjectName);
+            }
+        } else {
+            this.lockedFor = null;
         }
     }
 
@@ -192,6 +199,7 @@ export default class TemplateTableDetails extends NavigationMixin(LightningEleme
     draggedColumnIndex = null;
     tablecolumns = [];
     isDisabled = false;
+    lockedFor = null;
     @track selectedfontcolor = '#8DC141';
     @track selectedbgcolor = '#003366';
     @api sectionrecordid;
