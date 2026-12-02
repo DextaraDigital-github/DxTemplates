@@ -8,7 +8,6 @@ import getTemplates from '@salesforce/apex/DxcCanvasController.getTemplates';
 import getCanvas from '@salesforce/apex/DxcCanvasController.getCanvas';
 import DxcCanvasPreview from 'c/dxcCanvasPreview';
 import DxcTemplateDetails from 'c/dxcTemplateDetails';
-import DxcSectionEditor from 'c/dxcSectionEditor';
 import DxcTemplateProperties from 'c/dxcTemplateProperties';
 import DxcTemplateClone from 'c/dxcTemplateClone';
 import DxcPageSettings from 'c/dxcPageSettings';
@@ -102,6 +101,11 @@ export default class DxcCanvas extends LightningElement {
     watermarkFallback = false;
     pendingPinSync; // 'all' after template load, 'section' after block reorder/reload
     draggingPinKey;
+    editingOptions;
+    editorDirty = false;
+    savedScrollTop = 0;
+    savedFullScreen = false;
+    pendingRestoreScroll = false;
     pinRatios = {}; // pin key -> naturalWidth / naturalHeight, kept out of saved model
     written = new WeakMap(); // element -> the HTML put into it
 
@@ -161,14 +165,27 @@ export default class DxcCanvas extends LightningElement {
         return this.templates.map(t => ({ value: t.id, label: `${t.name} (v${t.versionNumber || 1}) · ${t.relatedTo}` }));
     }
 
-    handleTemplate(event) {
-        return this.loadTemplate(event.detail.value);
+    async handleTemplate(event) {
+        const nextId = event.detail.value;
+        if (!(await this.confirmLeaveEditor())) {
+            event.target.value = this.templateId;
+            return undefined;
+        }
+        return this.loadTemplate(nextId);
     }
 
     async loadTemplate(templateId, { selectSectionId } = {}) {
         this.templateId = templateId;
         this.busy = true;
         this.error = undefined;
+        if (this.isEditing) {
+            this.fullScreen = !!this.savedFullScreen;
+        }
+        this.savedFullScreen = false;
+        this.editingOptions = undefined;
+        this.editorDirty = false;
+        this.savedScrollTop = 0;
+        this.pendingRestoreScroll = false;
         this.selectedKey = undefined;
         this.scrollToKey = undefined;
         this.highlightKey = undefined;
@@ -444,7 +461,7 @@ export default class DxcCanvas extends LightningElement {
                 this.written.set(element, content);
             }
         });
-        if (this.pendingPinSync && this.isContentView) {
+        if (!this.isEditing && this.pendingPinSync && this.isContentView) {
             const mode = this.pendingPinSync;
             this.pendingPinSync = undefined;
             const blockTops = {};
@@ -454,6 +471,13 @@ export default class DxcCanvas extends LightningElement {
             this.model = syncPinsToSheet(this.model, blockTops, { onlySection: mode === 'section' });
             if (mode === 'all') {
                 this.refreshBaseline();
+            }
+        }
+        if (!this.isEditing && this.pendingRestoreScroll) {
+            this.pendingRestoreScroll = false;
+            const middle = this.template.querySelector('.middle');
+            if (middle) {
+                middle.scrollTop = this.savedScrollTop || 0;
             }
         }
         if (this.scrollToKey) {
@@ -539,6 +563,15 @@ export default class DxcCanvas extends LightningElement {
     get fullScreenIcon() {
         return this.fullScreen ? 'utility:contract_alt' : 'utility:expand_alt';
     }
+    get isEditing() {
+        return !!this.editingOptions;
+    }
+    get showZoomControls() {
+        return this.isContentView && !this.isEditing;
+    }
+    get middleClass() {
+        return this.isEditing ? 'middle editing' : 'middle';
+    }
     get isContentView() {
         return this.viewMode !== 'list';
     }
@@ -551,10 +584,16 @@ export default class DxcCanvas extends LightningElement {
     get listViewVariant() {
         return this.isListView ? 'brand' : 'border';
     }
-    handleViewChange(event) {
+    async handleViewChange(event) {
         const next = event.currentTarget.dataset.view;
         if (next !== 'content' && next !== 'list') {
             return;
+        }
+        if (this.isEditing) {
+            if (!(await this.confirmLeaveEditor())) {
+                return;
+            }
+            this.closeEditor({ restoreScroll: false });
         }
         this.viewMode = next;
         this.activePinPopover = undefined;
@@ -577,9 +616,30 @@ export default class DxcCanvas extends LightningElement {
         }
         this.selectedKey = nextKey;
     }
-    handleOutline(event) {
-        this.handleSelect(event);
-        this.scrollToKey = this.selectedKey;
+    async handleOutline(event) {
+        event.stopPropagation();
+        const nextKey = event.currentTarget.dataset.key;
+        if (!this.isEditing) {
+            this.handleSelect(event);
+            this.scrollToKey = this.selectedKey;
+            return;
+        }
+        const block = this.model && this.model.blocks.find(b => b.key === nextKey);
+        if (this.editingOptions && this.editingOptions.section && block && block.sectionId === this.editingOptions.section.id) {
+            return;
+        }
+        if (!(await this.confirmLeaveEditor())) {
+            return;
+        }
+        this.selectedKey = nextKey;
+        this.activePinPopover = undefined;
+        if (block && block.sectionId && block.type !== 'Text') {
+            this.editorDirty = false;
+            this.editingOptions = { section: this.asSection(block) };
+        } else {
+            this.closeEditor({ restoreScroll: false });
+            this.scrollToKey = nextKey;
+        }
     }
     handleMiddleScroll() {
         if (this.selectedPin) {
@@ -629,10 +689,14 @@ export default class DxcCanvas extends LightningElement {
         scrollIfNotVisible(target, middle);
         if (!this.isListView && target && target.classList && target.classList.contains('block')
             && middle && middle.getBoundingClientRect && target.getBoundingClientRect) {
-            const headroom = TOOLBAR_HEADROOM_PX * this.zoom;
-            const gap = target.getBoundingClientRect().top - middle.getBoundingClientRect().top;
-            if (gap < headroom) {
-                middle.scrollTop -= headroom - gap;
+            const middleRect = middle.getBoundingClientRect();
+            const targetRect = target.getBoundingClientRect();
+            if ((middleRect.width > 0 || middleRect.height > 0) && (targetRect.width > 0 || targetRect.height > 0)) {
+                const headroom = TOOLBAR_HEADROOM_PX * this.zoom;
+                const gap = targetRect.top - middleRect.top;
+                if (gap < headroom) {
+                    middle.scrollTop -= headroom - gap;
+                }
             }
         }
         const left = this.template.querySelector('.left');
@@ -1059,15 +1123,71 @@ export default class DxcCanvas extends LightningElement {
         }
     }
 
-    // ----- editing a section in the existing section editors (a popup); the canvas follows what is saved -----
-    openEditor(options) {
-        return DxcSectionEditor.open({
-            size: 'full',
-            label: 'Section editor',
-            templateInfo: this.data.template,
-            whenChanged: () => this.reload({ selectAdded: !options.section }),
-            ...options
+    // ----- editing a section in the existing section editors (in-page view); the canvas follows what is saved -----
+    async confirmLeaveEditor() {
+        if (!this.isEditing || !this.editorDirty) {
+            return true;
+        }
+        return LightningConfirm.open({
+            message: 'Leave this section? Unsaved changes will be lost',
+            label: 'Unsaved changes',
+            theme: 'warning'
         });
+    }
+    async openEditor(options) {
+        if (this.isEditing && !(await this.confirmLeaveEditor())) {
+            return;
+        }
+        const middle = this.template.querySelector('.middle');
+        if (!this.isEditing) {
+            if (middle) {
+                this.savedScrollTop = middle.scrollTop || 0;
+            }
+            this.savedFullScreen = this.fullScreen;
+            this.fullScreen = true;
+        }
+        const editType = (options.section && options.section.type) || options.newType;
+        if (editType === 'Header' || editType === 'Footer') {
+            this.selectedKey = undefined;
+            this.highlightKey = undefined;
+        }
+        this.activePinPopover = undefined;
+        this.editorDirty = false;
+        this.editingOptions = {
+            section: options.section,
+            newType: options.newType,
+            position: options.position
+        };
+    }
+    closeEditor({ restoreScroll = true } = {}) {
+        this.editingOptions = undefined;
+        this.editorDirty = false;
+        this.fullScreen = !!this.savedFullScreen;
+        this.savedFullScreen = false;
+        if (restoreScroll) {
+            this.pendingRestoreScroll = true;
+        }
+    }
+    handleEditorBack() {
+        this.closeEditor({ restoreScroll: true });
+    }
+    async handleEditorSaved() {
+        const selectAdded = !(this.editingOptions && this.editingOptions.section);
+        await this.reload({ selectAdded });
+        if (!this.error) {
+            this.refreshBaseline();
+        }
+        this.closeEditor({ restoreScroll: !selectAdded });
+    }
+    async handleEditorDeleted() {
+        await this.reload();
+        if (!this.error) {
+            this.refreshBaseline();
+        }
+        this.closeEditor({ restoreScroll: true });
+    }
+    handleEditorDirtyChange(event) {
+        this.editorDirty = !!event.detail;
     }
     asSection(b) {
         return { id: b.sectionId, type: b.type, name: b.name, sequence: b.sequence };

@@ -9,7 +9,7 @@
                         <lightning-button-icon icon-name="utility:page" data-view="content" variant={contentViewVariant} alternative-text="Content view: see the page" title="Content view: see the page" onclick={handleViewChange}></lightning-button-icon>
                         <lightning-button-icon icon-name="utility:list" data-view="list" variant={listViewVariant} alternative-text="List view: see the sections and their properties" title="List view: see the sections and their properties" onclick={handleViewChange}></lightning-button-icon>
                     </lightning-button-group>
-                    <template lwc:if={isContentView}>
+                    <template lwc:if={showZoomControls}>
                         <lightning-button-icon icon-name="utility:dash" alternative-text="Zoom out" title="Zoom out" data-step="-0.1" onclick={handleZoomStep}></lightning-button-icon>
                         <span class="percent">{zoomLabel}</span>
                         <lightning-button-icon icon-name="utility:add" alternative-text="Zoom in" title="Zoom in" data-step="0.1" onclick={handleZoomStep}></lightning-button-icon>
@@ -56,9 +56,22 @@
                     </template>
                 </div>
 
-                <!-- middle: page 1 at its true size, zoomed to fit, or the List view table -->
-                <div class="middle" onscroll={handleMiddleScroll}>
-                    <template lwc:if={isContentView}>
+                <!-- middle: page 1 at its true size, zoomed to fit, List view table, or in-page section editor -->
+                <div class={middleClass} onscroll={handleMiddleScroll}>
+                    <template lwc:if={isEditing}>
+                        <c-dxc-section-editor-view
+                            class="editor-host"
+                            template-info={data.template}
+                            section={editingOptions.section}
+                            new-type={editingOptions.newType}
+                            position={editingOptions.position}
+                            onback={handleEditorBack}
+                            onsectionsaved={handleEditorSaved}
+                            onsectiondeleted={handleEditorDeleted}
+                            ondirtychange={handleEditorDirtyChange}>
+                        </c-dxc-section-editor-view>
+                    </template>
+                    <template lwc:elseif={isContentView}>
                         <div class="holder">
                         <!-- beside the page, outside it: they do not change what the page looks like -->
                         <div class="strip header-strip" style={paperStyle} onclick={handleHeaderStrip} title="Header of every page">

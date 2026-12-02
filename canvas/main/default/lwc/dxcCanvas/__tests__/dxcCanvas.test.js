@@ -1,4 +1,4 @@
-// The canvas screen: choosing a template, and editing its sections in the existing section editors (opened in a popup) with the canvas following
+// The canvas screen: choosing a template, and editing its sections in the existing section editors (in-page view) with the canvas following
 // what was saved.
 import { createElement } from 'lwc';
 import DxcCanvas from 'c/dxcCanvas';
@@ -8,7 +8,6 @@ import saveItem from '@salesforce/apex/DxcCanvasLayoutController.saveItem';
 import deleteItem from '@salesforce/apex/DxcCanvasLayoutController.deleteItem';
 import saveBandPins from '@salesforce/apex/DxcCanvasLayoutController.saveBandPins';
 import saveSequences from '@salesforce/apex/SaveDocumentTemplatesection.saveDocumentTemplateSectionSequences';
-import DxcSectionEditor from 'c/dxcSectionEditor';
 import DxcCanvasPreview from 'c/dxcCanvasPreview';
 import DxcTemplateDetails from 'c/dxcTemplateDetails';
 import DxcTemplateProperties from 'c/dxcTemplateProperties';
@@ -20,6 +19,7 @@ import LightningConfirm from 'lightning/confirm';
 import activateTemplate from '@salesforce/apex/SaveDocumentTemplate.activateTemplate';
 import deleteTemplate from '@salesforce/apex/SaveDocumentTemplate.deleteTemplate';
 import deletetemplate from '@salesforce/apex/SaveDocumentTemplatesection.deletetemplate';
+import { calls as editorCalls, reset as resetEditorCalls } from '../../../../../../jest-mocks/designer/recorder';
 
 jest.mock('@salesforce/apex/DxcCanvasController.getTemplates', () => {
     const { createApexTestWireAdapter } = require('@salesforce/sfdx-lwc-jest');
@@ -32,7 +32,12 @@ jest.mock('@salesforce/apex/DxcCanvasLayoutController.saveBandPins', () => ({ __
 jest.mock('@salesforce/apex/SaveDocumentTemplatesection.saveDocumentTemplateSectionSequences', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('c/dxcCanvasPreview', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
 jest.mock('c/dxcTemplateDetails', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
-jest.mock('c/dxcSectionEditor', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
+jest.mock('c/templateHeader', () => require('../../../../../../jest-mocks/designer/templateHeaderStub'));
+jest.mock('c/templateFooter', () => require('../../../../../../jest-mocks/designer/templateFooterStub'));
+jest.mock('c/templateContentDetails', () => require('../../../../../../jest-mocks/designer/templateContentDetailsStub'));
+jest.mock('c/templateTableDetails', () => require('../../../../../../jest-mocks/designer/templateTableDetailsStub'));
+jest.mock('c/templateRelatedObjects', () => require('../../../../../../jest-mocks/designer/templateRelatedObjectsStub'));
+jest.mock('c/dxApexCache', () => ({ getPDFLinks: jest.fn(() => Promise.resolve([{ label: 'help' }])) }), { virtual: true });
 jest.mock('c/dxcTemplateProperties', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
 jest.mock('c/dxcTemplateClone', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
 jest.mock('c/dxcPageSettings', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
@@ -68,7 +73,11 @@ async function openTemplate(names = ['Intro', 'Prices']) {
 }
 const find = (element, selector) => element.shadowRoot.querySelector(selector);
 const findAll = (element, selector) => [...element.shadowRoot.querySelectorAll(selector)];
-const opened = () => DxcSectionEditor.open.mock.calls[0][0];
+const editorView = element => find(element, 'c-dxc-section-editor-view');
+const editorChild = (element, selector = '[data-editor]') => {
+    const view = editorView(element);
+    return view ? view.shadowRoot.querySelector(selector) : null;
+};
 const openPinPopover = async (element, name) => {
     find(element, `.pin-toolbar .pin-tb-${name}`).click();
     await flush();
@@ -165,7 +174,8 @@ describe('c-dxc-canvas: no right panel and Template details dialog (U2)', () => 
     });
 });
 
-describe('c-dxc-canvas: editing sections', () => {
+describe('c-dxc-canvas: editing sections in page (U3)', () => {
+    beforeEach(() => resetEditorCalls());
     afterEach(() => {
         while (document.body.firstChild) {
             document.body.removeChild(document.body.firstChild);
@@ -173,43 +183,67 @@ describe('c-dxc-canvas: editing sections', () => {
         jest.clearAllMocks();
     });
 
-    it('opens the editor of the selected section with the template and the section', async () => {
+    it('switches to the in-page editor view on Edit icon and Back returns with selection and scroll position', async () => {
         const element = await openTemplate();
+        const middle = find(element, '.middle');
+        middle.scrollTop = 140;
         findAll(element, '.item')[0].click();
         await flush();
         find(element, '.tb-edit').click();
-        expect(DxcSectionEditor.open).toHaveBeenCalledTimes(1);
-        expect(opened()).toMatchObject({ size: 'full', templateInfo: template, section: { id: 'S1', type: 'Context', name: 'Intro', sequence: 0 } });
+        await flush();
+
+        const view = editorView(element);
+        expect(view).not.toBeNull();
+        expect(find(element, '.paper')).toBeNull();
+        expect(view.templateInfo).toEqual(template);
+        expect(view.section).toEqual({ id: 'S1', type: 'Context', name: 'Intro', sequence: 0 });
+        expect(view.shadowRoot.querySelector('.breadcrumb').textContent).toBe('Grant > Intro (Context)');
+        const child = editorChild(element, 'c-template-content-details');
+        expect(child).not.toBeNull();
+        expect(child.sectionrecordid).toBe('S1');
+
+        view.shadowRoot.querySelector('lightning-button-icon.back-btn').click();
+        await flush();
+        expect(editorView(element)).toBeNull();
+        expect(find(element, '.paper')).not.toBeNull();
+        expect(find(element, '.block.selected').textContent).toContain('Intro');
+        expect(find(element, '.middle').scrollTop).toBe(140);
     });
 
-    it('also opens it when the section is double clicked on the page', async () => {
+    it('also opens the in-page editor when the section is double clicked on the page', async () => {
         const element = await openTemplate();
         findAll(element, '.block')[1].dispatchEvent(new CustomEvent('dblclick'));
         await flush();
-        expect(opened().section).toMatchObject({ id: 'S2', type: 'Table' });
+        expect(editorView(element).section).toMatchObject({ id: 'S2', type: 'Table' });
+        expect(editorChild(element, 'c-template-table-details')).not.toBeNull();
     });
 
-    it('opens the header editor from the header of the page', async () => {
+    it('opens the header editor in-page from the header of the page', async () => {
         const element = await openTemplate();
         find(element, '.band.header').click();
         await flush();
-        expect(opened().section).toMatchObject({ id: 'H', type: 'Header' });
+        expect(editorView(element).section).toMatchObject({ id: 'H', type: 'Header' });
+        expect(editorChild(element, 'c-template-header')).not.toBeNull();
     });
 
-    it('always shows a header strip and a footer strip beside the page, to add or edit them', async () => {
+    it('always shows a header strip and a footer strip beside the page, to add or edit them in-page', async () => {
         const element = await openTemplate();
         const headerStrip = find(element, '.strip.header-strip');
         const footer = find(element, '.strip.footer-strip');
         expect(headerStrip.textContent).toContain('Edit header');
         expect(footer.textContent).toContain('Add footer');
+
         headerStrip.click();
         await flush();
-        expect(DxcSectionEditor.open.mock.calls[0][0].section).toMatchObject({ id: 'H', type: 'Header' });
-        footer.click();
+        expect(editorView(element).section).toMatchObject({ id: 'H', type: 'Header' });
+        editorView(element).shadowRoot.querySelector('lightning-button-icon.back-btn').click();
         await flush();
-        const added = DxcSectionEditor.open.mock.calls[1][0];
-        expect(added).toMatchObject({ newType: 'Footer' });
-        expect(added.section).toBeUndefined();
+
+        find(element, '.strip.footer-strip').click();
+        await flush();
+        expect(editorView(element).newType).toBe('Footer');
+        expect(editorView(element).section).toBeUndefined();
+        expect(editorChild(element, 'c-template-footer')).not.toBeNull();
     });
 
     it('offers to add a header when the template has none', async () => {
@@ -226,15 +260,18 @@ describe('c-dxc-canvas: editing sections', () => {
         expect(headerStrip.textContent).toContain('Add header');
         headerStrip.click();
         await flush();
-        expect(DxcSectionEditor.open.mock.calls[0][0]).toMatchObject({ newType: 'Header' });
+        expect(editorView(element).newType).toBe('Header');
+        expect(editorChild(element, 'c-template-header')).not.toBeNull();
     });
 
-    it('adds a section: the editor opens empty at the next position', async () => {
+    it('adds a section: the in-page editor opens empty at the next position', async () => {
         const element = await openTemplate();
         find(element, 'lightning-button-menu.add').dispatchEvent(new CustomEvent('select', { detail: { value: 'Table' } }));
         await flush();
-        expect(opened()).toMatchObject({ size: 'full', newType: 'Table', position: 2 });
-        expect(opened().section).toBeUndefined();
+        expect(editorView(element).newType).toBe('Table');
+        expect(editorView(element).position).toBe(2);
+        expect(editorView(element).section).toBeUndefined();
+        expect(editorChild(element, 'c-template-table-details')).not.toBeNull();
     });
 
     it('offers a footer to add only when the template has none', async () => {
@@ -244,18 +281,179 @@ describe('c-dxc-canvas: editing sections', () => {
         expect(values).not.toContain('Header');
     });
 
-    it('reads the template again when the editor reports a change, and shows it', async () => {
+    it('reloads the canvas and returns to the page when the editor saves a change', async () => {
         const element = await openTemplate(['Intro', 'Prices']);
         findAll(element, '.item')[0].click();
         await flush();
         find(element, '.tb-edit').click();
-        getCanvas.mockResolvedValue(canvas(['Intro changed', 'Prices', 'Added']));
-        opened().whenChanged();
         await flush();
+
+        getCanvas.mockResolvedValue(canvas(['Intro changed', 'Prices', 'Added']));
+        editorChild(element, 'c-template-content-details').dispatchEvent(new CustomEvent('savesectiondata', { detail: { Id: 'S1', Name: 'Intro changed' } }));
+        await flush();
+
         expect(getCanvas).toHaveBeenCalledTimes(2);
+        expect(editorView(element)).toBeNull();
+        expect(find(element, '.paper')).not.toBeNull();
         const names = findAll(element, '.item').map(i => i.textContent);
         expect(names.join('|')).toContain('Intro changed');
         expect(names.join('|')).toContain('Added');
+    });
+
+    it('guards against unsaved changes when choosing another section from the left outline', async () => {
+        const element = await openTemplate(['Intro', 'Prices']);
+        findAll(element, '.item')[0].click();
+        await flush();
+        find(element, '.tb-edit').click();
+        await flush();
+
+        // Clean editor -> switches without prompting
+        findAll(element, '.item')[1].click();
+        await flush();
+        expect(LightningConfirm.open).not.toHaveBeenCalled();
+        expect(editorView(element).section).toMatchObject({ id: 'S2', type: 'Table' });
+
+        // Dirty editor -> prompts; cancel stays, confirm switches
+        editorChild(element, 'c-template-table-details').dispatchEvent(new CustomEvent('datasaved', { detail: false }));
+        await flush();
+        LightningConfirm.open.mockResolvedValue(false);
+        findAll(element, '.item')[0].click();
+        await flush();
+        expect(LightningConfirm.open).toHaveBeenCalledWith(expect.objectContaining({
+            message: 'Leave this section? Unsaved changes will be lost'
+        }));
+        expect(editorView(element).section).toMatchObject({ id: 'S2', type: 'Table' });
+
+        LightningConfirm.open.mockResolvedValue(true);
+        findAll(element, '.item')[0].click();
+        await flush();
+        expect(editorView(element).section).toMatchObject({ id: 'S1', type: 'Context' });
+    });
+
+    it('opens locked templates read-only in the in-page editor', async () => {
+        getCanvas.mockResolvedValue({ ...canvas(['Intro']), template: { ...template, active: true, previouslyActive: true } });
+        const element = createElement('c-dxc-canvas', { is: DxcCanvas });
+        document.body.appendChild(element);
+        getTemplates.emit([{ id: 'T1', name: 'Grant', relatedTo: 'Account', versionNumber: 1 }]);
+        await flush();
+        find(element, 'lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+        await flush();
+
+        findAll(element, '.block')[0].click();
+        await flush();
+        find(element, '.tb-edit').click();
+        await flush();
+
+        expect(editorCalls.filter(c => c.method === 'handleActivateTemplate')[0].args).toEqual([true, 'Account']);
+        expect(editorChild(element, 'c-template-content-details').documenttemplaterecord.DxCPQ__Previously_Active__c).toBe(false);
+    });
+
+    it('switches to full screen while editing and restores previous state on Back, save-and-return, and delete-and-return', async () => {
+        const element = await openTemplate(['Intro', 'Prices']);
+        expect(find(element, '.shell').classList.contains('full')).toBe(false);
+
+        // Open editor when not in full screen -> enters full screen; Back restores non-full-screen
+        findAll(element, '.item')[0].click();
+        await flush();
+        find(element, '.tb-edit').click();
+        await flush();
+        expect(find(element, '.shell').classList.contains('full')).toBe(true);
+
+        // User can toggle full screen manually while editing, and Back still restores pre-editor state (false)
+        find(element, 'lightning-button-icon.full-screen').click();
+        await flush();
+        expect(find(element, '.shell').classList.contains('full')).toBe(false);
+        editorView(element).shadowRoot.querySelector('lightning-button-icon.back-btn').click();
+        await flush();
+        expect(find(element, '.shell').classList.contains('full')).toBe(false);
+
+        // Save-and-return restores non-full-screen
+        find(element, '.tb-edit').click();
+        await flush();
+        expect(find(element, '.shell').classList.contains('full')).toBe(true);
+        getCanvas.mockResolvedValue(canvas(['Intro changed', 'Prices']));
+        editorView(element).dispatchEvent(new CustomEvent('sectionsaved'));
+        await flush();
+        expect(editorView(element)).toBeNull();
+        expect(find(element, '.shell').classList.contains('full')).toBe(false);
+
+        // Delete-and-return restores non-full-screen
+        findAll(element, '.item')[0].click();
+        await flush();
+        find(element, '.tb-edit').click();
+        await flush();
+        expect(find(element, '.shell').classList.contains('full')).toBe(true);
+        getCanvas.mockResolvedValue(canvas(['Prices']));
+        editorView(element).dispatchEvent(new CustomEvent('sectiondeleted'));
+        await flush();
+        expect(editorView(element)).toBeNull();
+        expect(find(element, '.shell').classList.contains('full')).toBe(false);
+
+        // When already in full screen before editing, Back and save-and-return keep full screen on
+        find(element, 'lightning-button-icon.full-screen').click();
+        await flush();
+        expect(find(element, '.shell').classList.contains('full')).toBe(true);
+        findAll(element, '.item')[0].click();
+        await flush();
+        find(element, '.tb-edit').click();
+        await flush();
+        expect(find(element, '.shell').classList.contains('full')).toBe(true);
+        editorView(element).shadowRoot.querySelector('lightning-button-icon.back-btn').click();
+        await flush();
+        expect(find(element, '.shell').classList.contains('full')).toBe(true);
+    });
+
+    it('refreshes the layout baseline after sectionsaved so Save layout is not shown unless unsaved items exist', async () => {
+        const element = await openTemplate(['Intro', 'Prices']);
+        findAll(element, '.item')[0].click();
+        await flush();
+        find(element, '.tb-edit').click();
+        await flush();
+
+        // Reload returns an updated/added section, with no unsaved layout items
+        getCanvas.mockResolvedValue(canvas(['Intro', 'Prices', 'Added']));
+        editorView(element).dispatchEvent(new CustomEvent('sectionsaved'));
+        await flush();
+        expect(find(element, 'lightning-button.save-layout')).toBeNull();
+
+        // With an unsaved text block present, Save layout remains visible after sectionsaved
+        find(element, 'lightning-button-icon.add-text').click();
+        await flush();
+        expect(find(element, 'lightning-button.save-layout')).not.toBeNull();
+        findAll(element, '.item')[0].click();
+        await flush();
+        find(element, '.tb-edit').click();
+        await flush();
+        getCanvas.mockResolvedValue(canvas(['Intro v2', 'Prices', 'Added']));
+        editorView(element).dispatchEvent(new CustomEvent('sectionsaved'));
+        await flush();
+        expect(find(element, 'lightning-button.save-layout')).not.toBeNull();
+    });
+
+    it('clears the outline highlight and page selection when editing the header or footer', async () => {
+        const element = await openTemplate(['Intro', 'Prices']);
+        findAll(element, '.item')[0].click();
+        await flush();
+        expect(find(element, '.item.selected')).not.toBeNull();
+        expect(find(element, '.block.selected')).not.toBeNull();
+
+        // Editing Header clears outline highlight and page selection
+        find(element, '.band.header').click();
+        await flush();
+        expect(editorView(element).section).toMatchObject({ id: 'H', type: 'Header' });
+        expect(find(element, '.item.selected')).toBeNull();
+        editorView(element).shadowRoot.querySelector('lightning-button-icon.back-btn').click();
+        await flush();
+        expect(find(element, '.block.selected')).toBeNull();
+
+        // Editing/adding Footer also clears outline highlight and page selection
+        findAll(element, '.item')[1].click();
+        await flush();
+        expect(find(element, '.item.selected')).not.toBeNull();
+        find(element, '.strip.footer-strip').click();
+        await flush();
+        expect(editorView(element).newType).toBe('Footer');
+        expect(find(element, '.item.selected')).toBeNull();
     });
 
     // ----- saving the layout: text blocks and pinned items become sections (DxcCanvasLayoutController), the order is saved with the designer's Apex -----
@@ -1030,7 +1228,7 @@ describe('c-dxc-canvas: follow moved section and outline filter indicator (G9b)'
         find(element, 'lightning-button-menu.add').dispatchEvent(new CustomEvent('select', { detail: { value: 'Table' } }));
         await flush();
         getCanvas.mockResolvedValue(canvas(['Intro', 'Prices', 'Added']));
-        DxcSectionEditor.open.mock.calls[0][0].whenChanged();
+        editorChild(element, 'c-template-table-details').dispatchEvent(new CustomEvent('savesectiondata', { detail: { Id: 'S3', Name: 'Added' } }));
         await flush();
         expect(find(element, '.block.selected').textContent).toContain('Added');
         expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'center', behavior: 'smooth' });
@@ -1239,11 +1437,17 @@ describe('c-dxc-canvas: Content / List view switch and toolbar headroom', () => 
 
         expect(rows[1].classList.contains('selected')).toBe(true);
 
-        // Double click opens section editor
+        // Double click opens in-page section editor
         rows[1].dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
         await flush();
-        expect(DxcSectionEditor.open).toHaveBeenCalledTimes(1);
-        expect(DxcSectionEditor.open.mock.calls[0][0].section.id).toBe('S2');
+        expect(editorView(element)).not.toBeNull();
+        expect(editorView(element).section.id).toBe('S2');
+
+        // Back returns to List view with selection kept
+        editorView(element).shadowRoot.querySelector('lightning-button-icon.back-btn').click();
+        await flush();
+        expect(editorView(element)).toBeNull();
+        expect(find(element, 'table.list-table')).not.toBeNull();
 
         // Switch back to Content -> keeps selection and scrolls to selected block
         HTMLElement.prototype.scrollIntoView.mockClear();
@@ -1286,10 +1490,14 @@ describe('c-dxc-canvas: Content / List view switch and toolbar headroom', () => 
         await flush();
         expect(DxcSectionFilter.open).toHaveBeenCalledTimes(1);
 
-        // Edit opens section editor
+        // Edit opens in-page section editor, Back returns to List view
         rows[0].querySelector('.list-edit').click();
         await flush();
-        expect(DxcSectionEditor.open).toHaveBeenCalledTimes(1);
+        expect(editorView(element)).not.toBeNull();
+        editorView(element).shadowRoot.querySelector('lightning-button-icon.back-btn').click();
+        await flush();
+        expect(editorView(element)).toBeNull();
+        rows = findAll(element, 'table.list-table tbody tr.list-row');
 
         // Delete asks to confirm and deletes
         getCanvas.mockResolvedValue(canvas(['Intro']));

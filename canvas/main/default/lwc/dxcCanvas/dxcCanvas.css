@@ -20,6 +20,8 @@
 .outline-filter { flex: none; margin-left: auto; line-height: 1; }
 .item.selected { border-color: #0176d3; background: #f5faff; }
 .middle { overflow: auto; min-width: 0; }
+.middle.editing { overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
+.editor-host { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .xy { display: flex; gap: 6px; }
 .xy lightning-input { flex: 1 1 0; min-width: 0; }
 

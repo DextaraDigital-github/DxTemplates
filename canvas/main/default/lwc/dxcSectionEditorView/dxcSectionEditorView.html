@@ -1,0 +1,40 @@
+<template>
+    <div class="editor-bar">
+        <lightning-button-icon class="back-btn" icon-name="utility:back" variant="border" alternative-text="Back to the page" title="Back to the page" onclick={handleBack}></lightning-button-icon>
+        <div class="breadcrumb" title={breadcrumb}>{breadcrumb}</div>
+    </div>
+    <template lwc:if={askDiscard}>
+        <div class="slds-notify slds-notify_alert slds-alert_warning" role="alert">
+            <span>Changes are not saved. Save them in the editor, or leave without saving.</span>
+            <lightning-button class="keep slds-m-left_small" label="Keep editing" onclick={handleKeep}></lightning-button>
+            <lightning-button class="discard slds-m-left_x-small" label="Leave without saving" variant="destructive" onclick={handleDiscard}></lightning-button>
+        </div>
+    </template>
+    <div class="editor-body">
+        <template lwc:if={isContent}>
+            <c-template-content-details data-editor showdetails selected-object-name={relatedTo} rowcount={rowCount} sectiontype={type} showclausescreen={isClause}
+                sectionrecordid={sectionId} documenttemplaterecord={record} pdf-links={pdfLinks}
+                ondatasaved={handleDataSaved} onsavesectiondata={handleSaved} ondeletesectiondata={handleDeleted}></c-template-content-details>
+        </template>
+        <template lwc:elseif={isTable}>
+            <c-template-table-details data-editor showtabledetails selected-object-name={relatedTo} rowcount={rowCount} sectiontype={type}
+                sectionrecordid={sectionId} documenttemplaterecordid={templateInfo.id} documenttemplaterecord={record}
+                ondatasaved={handleDataSaved} onsavesectiondata={handleSaved} ondeletesectiondata={handleDeleted}></c-template-table-details>
+        </template>
+        <template lwc:elseif={isRelated}>
+            <c-template-related-objects data-editor showrelatedobjectdetails selected-object-name={relatedTo} rowcount={rowCount} sectiontype={type}
+                sectionrecordid={sectionId} documenttemplaterecordid={templateInfo.id} documenttemplaterecord={record} pdf-links={pdfLinks}
+                ondatasaved={handleDataSaved} onsavesectiondata={handleSaved} ondeletesectiondata={handleDeleted}></c-template-related-objects>
+        </template>
+        <template lwc:elseif={isHeader}>
+            <c-template-header data-editor showheaderdetails selected-object-name={relatedTo} rowcount={rowCount} sectiontype={type}
+                sectionrecordid={sectionId} documenttemplaterecord={record} pdf-links={pdfLinks}
+                ondatasaved={handleDataSaved} onsavesectiondata={handleSaved} ondeletesectiondata={handleDeleted}></c-template-header>
+        </template>
+        <template lwc:elseif={isFooter}>
+            <c-template-footer data-editor showfooterdetails selected-object-name={relatedTo} rowcount={rowCount} sectiontype={type}
+                sectionrecordid={sectionId} documenttemplaterecord={record} pdf-links={pdfLinks}
+                ondatasaved={handleDataSaved} onsavesectiondata={handleSaved} ondeletesectiondata={handleDeleted}></c-template-footer>
+        </template>
+    </div>
+</template>

@@ -1,0 +1,45 @@
+:host {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    height: 100%;
+    background: #fff;
+    border: 1px solid #d8dde6;
+    border-radius: 4px;
+}
+
+.editor-bar {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-bottom: 1px solid #d8dde6;
+    background: #f7f9fc;
+}
+
+.breadcrumb {
+    font-weight: 600;
+    font-size: 13px;
+    color: #181818;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.editor-body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: auto;
+    padding: 10px;
+}
+
+.editor-body [data-editor] {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}

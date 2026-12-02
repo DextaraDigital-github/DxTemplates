@@ -174,3 +174,15 @@ Real PDF read from the saved file (images and header band per page), template "Z
 | RP8 | Deploy mistake: an `@api onProperties` name made the first deploy fail (LWC1108) while I read only "completed"; deploy output is now always read | Process note |
 | RP9 | Jest 420 of 420, lint clean | Pass |
 | RP10 | Not tried in the browser: the pin popovers for image upload, text and pinned to; hiding a section from the preview; list view and locked-template behaviour without the panel | Jest only |
+
+## Round 18 (2026-12-03): section editor in the page (U3)
+| ID | What | Result |
+|---|---|---|
+| ED1 | Edit icon / double click opens the editor in the builder area: Back arrow, breadcrumb "Template > Section (Type)", the existing text, table and header editors fill the area | Pass (text, table, header) |
+| ED2 | The builder area is about 260 px high in a normal window; the editor is cramped there; the editor now switches to Full screen when it opens and Back restores the previous state | Pass after fix |
+| ED3 | Save in the header editor: toast "Section Header was Saved", returns to the page; a stray "Save layout" button showed after it (baseline not refreshed) | Fixed, retested: no button |
+| ED4 | Back returns to the page with the same section selected and its toolbar | Pass |
+| ED5 | The outline kept the old selection highlighted while editing the header | Fixed (Jest), not re-seen |
+| ED6 | In the table editor the "Table" and "B. CLR" controls overlap the "Headers" label in a narrow area (old component layout) | Open, minor (check on a large screen) |
+| ED7 | At the bottom edge of the editor the Delete and Save buttons are partly cut off in a 540 px window (the area scrolls) | Open, minor |
+| ED8 | Not tried in the browser: related objects, clause, a new section, delete from the editor, a locked template, the unsaved-changes guard | Jest only |
