@@ -116,43 +116,77 @@ function relatedListHtml(section) {
     return headings.startsWith('<') ? `<table class="tableMainClass">${headings}<tr><td colspan="50">${note}</td></tr></table>` : `<p>${note}</p>`;
 }
 
+// A canvas item saved on a section: {"kind":"text","text":..} or {"kind":"pinned","attach":..,"xMm":..,"yMm":..,"widthMm":..,"text":..}; null for any other section.
+function layoutOf(section) {
+    if (!section.layoutDetails) {
+        return null;
+    }
+    const layout = parseJson(section.layoutDetails);
+    return layout.kind === 'text' || layout.kind === 'pinned' ? layout : null;
+}
+
 export function buildModel(sections, setupJson) {
     const ordered = [...sections].sort((a, b) => a.sequence - b.sequence);
     const of = type => ordered.find(s => s.type === type);
     const header = of('Header');
     const footer = of('Footer');
     const asSection = s => (s ? { id: s.id, type: s.type, name: s.name, sequence: s.sequence } : undefined);
+    const body = ordered.filter(s => s.type !== 'Header' && s.type !== 'Footer');
+    const items = new Map(body.map(s => [s.id, layoutOf(s)]));
+    const blocks = body
+        .filter(s => !items.get(s.id) || items.get(s.id).kind === 'text')
+        .map(s => {
+            const item = items.get(s.id);
+            return {
+                key: newKey('b'),
+                sectionId: s.id,
+                name: s.name,
+                type: item ? 'Text' : s.type,
+                sequence: s.sequence,
+                newPage: !!s.newPage,
+                text: item ? item.text || '' : null,
+                html: item ? '' : s.type === 'Related Objects' ? relatedListHtml(s) : s.content || ''
+            };
+        });
+    const keyOf = new Map(blocks.map(b => [b.sectionId, b.key]));
+    // a block pin belongs to the block that follows it
+    const pinned = body
+        .filter(s => items.get(s.id) && items.get(s.id).kind === 'pinned')
+        .map(s => {
+            const pin = items.get(s.id);
+            const next = body.slice(body.indexOf(s) + 1).find(n => keyOf.has(n.id));
+            const toBlock = pin.attach === 'section' && next;
+            return {
+                key: newKey('p'),
+                sectionId: s.id,
+                text: pin.text || '',
+                xMm: Number(pin.xMm) || 0,
+                yMm: Number(pin.yMm) || 0,
+                widthMm: Number(pin.widthMm) || 50,
+                attach: pin.attach === 'every' ? 'every' : toBlock ? 'section' : 'first',
+                blockKey: toBlock ? keyOf.get(next.id) : null
+            };
+        });
     return {
         page: {
             ...pageSetup(setupJson, header ? header.content || '' : null, footer ? footer.content : null),
             headerSection: asSection(header),
             footerSection: asSection(footer)
         },
-        blocks: ordered
-            .filter(s => s.type !== 'Header' && s.type !== 'Footer')
-            .map(s => ({
-                key: newKey('b'),
-                sectionId: s.id,
-                name: s.name,
-                type: s.type,
-                sequence: s.sequence,
-                newPage: !!s.newPage,
-                text: null,
-                html: s.type === 'Related Objects' ? relatedListHtml(s) : s.content || ''
-            })),
-        pinned: []
+        blocks,
+        pinned
     };
 }
 
 // The canvas after sections were saved, added or deleted in an editor: the sections come from the server again, but the arrangement made on the canvas
 // stays (order, new text blocks, pinned items, block keys). A section that is new goes before the next section that was already there, else to the end.
 export function refreshSections(model, sections, setupJson) {
-    const fresh = buildModel(sections, setupJson);
+    // saved canvas items are not read again: what is on the canvas (possibly changed, not saved yet) stays
+    const fresh = buildModel(sections.filter(s => !layoutOf(s)), setupJson);
     const bySection = new Map(fresh.blocks.map(b => [b.sectionId, b]));
-    const known = new Set(model.blocks.map(b => b.sectionId).filter(Boolean));
-    const kept = model.blocks
-        .filter(b => b.sectionId === null || bySection.has(b.sectionId))
-        .map(b => (b.sectionId === null ? b : { ...bySection.get(b.sectionId), key: b.key }));
+    const known = new Set(model.blocks.map(b => b.sectionId).filter(Boolean));    const kept = model.blocks
+        .filter(b => b.sectionId === null || b.type === 'Text' || bySection.has(b.sectionId))
+        .map(b => (b.sectionId === null || b.type === 'Text' ? b : { ...bySection.get(b.sectionId), key: b.key }));
     const blocks = [...kept];
     fresh.blocks.forEach((added, index) => {
         if (known.has(added.sectionId)) {
@@ -225,26 +259,48 @@ export function removePinned(model, key) {
     return { ...model, pinned: model.pinned.filter(p => p.key !== key) };
 }
 
-// The sections on the canvas in their order (new text blocks only exist on the canvas), compared with the order saved in the template.
-const sectionIds = model => model.blocks.filter(b => b.sectionId).map(b => b.sectionId);
-export function sectionOrderChanged(model, savedSections) {
-    const saved = savedSections
-        .filter(s => s.type !== 'Header' && s.type !== 'Footer')
-        .sort((a, b) => a.sequence - b.sequence)
-        .map(s => s.id);
-    const now = sectionIds(model);
-    return now.length === saved.length && now.some((id, i) => id !== saved[i]);
+// ----- saving the layout: text blocks and pinned items are saved as sections (see DxcCanvasLayoutController); the order with the designer's own Apex -----
+
+// Everything that is saved, as a string: the order of the blocks, the text blocks, the pinned items. The canvas compares it with the one taken when it was loaded or saved.
+export function layoutSignature(model) {
+    const blocks = model.blocks.map(b => [b.sectionId, b.type === 'Text' ? b.text : null, b.newPage]);
+    const pins = model.pinned.map(p => [p.sectionId, p.text, p.xMm, p.yMm, p.widthMm, p.attach, model.blocks.findIndex(b => b.key === p.blockKey)]);
+    return JSON.stringify({ blocks, pins });
 }
 
-// What saveDocumentTemplateSectionSequences takes: each section with its place among the sections (from 0, as the designer numbers them).
-export function sectionSequences(model) {
-    return sectionIds(model).map((id, index) => ({ Id: id, DxCPQ__Sequence__c: index }));
+const itemJson = (source, kind) => ({ ...(source.sectionId ? { sectionId: source.sectionId } : {}), kind });
+
+// What to do on the server: delete the saved items that are no longer on the canvas, and save the text blocks, then the pinned items (a pin that belongs to a block
+// needs that block saved first; targetKey is the key of the block it sits before).
+export function savePlan(model, savedItemIds) {
+    const present = new Set([...model.blocks, ...model.pinned].map(i => i.sectionId).filter(Boolean));
+    const texts = model.blocks
+        .filter(b => b.type === 'Text')
+        .map(b => ({ key: b.key, targetKey: null, json: { ...itemJson(b, 'text'), text: b.text, newPage: !!b.newPage } }));
+    const pins = model.pinned.map(p => ({
+        key: p.key,
+        targetKey: p.attach === 'section' ? p.blockKey : null,
+        json: { ...itemJson(p, 'pinned'), attach: p.attach, xMm: p.xMm, yMm: p.yMm, widthMm: p.widthMm, text: p.text }
+    }));
+    return { remove: savedItemIds.filter(id => !present.has(id)), saves: [...texts, ...pins] };
+}
+
+// All the sections in their final order: first page and every page pins, then each block with the pins that belong to it right before it. ids maps a block or pin key to its section id.
+export function orderedSectionIds(model, ids) {
+    const first = model.pinned.filter(p => p.attach !== 'section').map(p => ids[p.key]);
+    const flow = [];
+    model.blocks.forEach(b => {
+        model.pinned.filter(p => p.attach === 'section' && p.blockKey === b.key).forEach(p => flow.push(ids[p.key]));
+        flow.push(ids[b.key]);
+    });
+    return [...first, ...flow].filter(Boolean);
 }
 
 // What the server needs to print the canvas: section ids in canvas order, the text of new blocks, and the pinned items.
+// A text block is always sent as text (its edited text), never as the section saved for it.
 export function previewPayload(model) {
     return {
-        blocks: model.blocks.map(b => ({ key: b.key, sectionId: b.sectionId, text: b.text, newPage: b.newPage })),
+        blocks: model.blocks.map(b => ({ key: b.key, sectionId: b.type === 'Text' ? null : b.sectionId, text: b.text, newPage: b.newPage })),
         pinned: model.pinned
     };
 }

@@ -1,5 +1,5 @@
 // The layout logic of the canvas proof of concept (no DOM): flowing blocks that can be reordered, new text blocks, and items pinned freely on the page.
-import { buildModel, moveBlock, addTextBlock, removeBlock, updateBlock, addPinned, updatePinned, removePinned, previewPayload, refreshSections, sectionOrderChanged, sectionSequences, pageSetup, startsNewPage, zoomFor, stepZoom, pinStyle, draggedTo, PAGE, MM_PX } from '../canvasModel';
+import { buildModel, moveBlock, addTextBlock, removeBlock, updateBlock, addPinned, updatePinned, removePinned, previewPayload, refreshSections, layoutSignature, savePlan, orderedSectionIds, pageSetup, startsNewPage, zoomFor, stepZoom, pinStyle, draggedTo, PAGE, MM_PX } from '../canvasModel';
 
 const headerJson = JSON.stringify({ sectionsCount: '2', sectionsContent: [{ value: '<p>right</p>', indexvar: 1 }, { value: '<p>left</p>', indexvar: 0 }, { value: '<p>unused</p>', indexvar: 2 }] });
 // what the server sends: the template's page properties, with the header and footer rules already cleaned by the product
@@ -122,24 +122,97 @@ describe('refreshSections: the canvas after a section was saved in an editor', (
     });
 });
 
-describe('the order of the sections, saved with the existing Apex (saveDocumentTemplateSectionSequences)', () => {
-    it('is unchanged until a section is moved, and text blocks do not count', () => {
-        let m = buildModel(sections);
-        expect(sectionOrderChanged(m, sections)).toBe(false);
-        m = addTextBlock(m, m.blocks[0].key);
-        expect(sectionOrderChanged(m, sections)).toBe(false);
-        m = moveBlock(m, m.blocks[2].key, 0);
-        expect(sectionOrderChanged(m, sections)).toBe(true);
+// Canvas items are saved as ordinary Context sections with their layout as JSON (Layout_Details__c): a text block, and a pinned item that is
+// first page, every page, or attached to a block by sitting right before that block.
+const layout = json => JSON.stringify(json);
+const saved = [
+    { id: 'P1', name: 'Canvas Pin (first)', type: 'Context', sequence: 0, newPage: false, content: '<div>..</div>', layoutDetails: layout({ kind: 'pinned', attach: 'first', xMm: 120, yMm: 5, widthMm: 40, text: 'FIRST' }) },
+    { id: 'S1', name: 'Intro', type: 'Context', sequence: 1, newPage: false, content: '<p>Hello</p>' },
+    { id: 'P2', name: 'Canvas Pin (section)', type: 'Context', sequence: 2, newPage: false, content: '<div>..</div>', layoutDetails: layout({ kind: 'pinned', attach: 'section', xMm: 100, yMm: 2, widthMm: 40, text: 'BLOCK' }) },
+    { id: 'S2', name: 'Prices', type: 'Table', sequence: 3, newPage: false, content: '<table></table>' },
+    { id: 'T1', name: 'Canvas Text', type: 'Context', sequence: 4, newPage: true, content: '<div>..</div>', layoutDetails: layout({ kind: 'text', text: 'Typed text' }) }
+];
+
+describe('saved canvas items come back on the canvas', () => {
+    it('turns a saved text section into a text block and keeps its section id', () => {
+        const m = buildModel(saved);
+        expect(m.blocks.map(b => b.sectionId)).toEqual(['S1', 'S2', 'T1']);
+        expect(m.blocks[2]).toMatchObject({ type: 'Text', text: 'Typed text', newPage: true, sectionId: 'T1' });
     });
-    it('gives each section its place among the sections, starting at 0 as the designer does', () => {
-        let m = buildModel(sections); // S1, S2, S3
-        m = addTextBlock(m, m.blocks[0].key);
-        m = moveBlock(m, m.blocks.find(b => b.sectionId === 'S3').key, 0);
-        expect(sectionSequences(m)).toEqual([
-            { Id: 'S3', DxCPQ__Sequence__c: 0 },
-            { Id: 'S1', DxCPQ__Sequence__c: 1 },
-            { Id: 'S2', DxCPQ__Sequence__c: 2 }
-        ]);
+    it('turns saved pins into pinned items, a block pin belonging to the block right after it', () => {
+        const m = buildModel(saved);
+        expect(m.pinned).toHaveLength(2);
+        expect(m.pinned[0]).toMatchObject({ sectionId: 'P1', attach: 'first', xMm: 120, yMm: 5, widthMm: 40, text: 'FIRST', blockKey: null });
+        expect(m.pinned[1]).toMatchObject({ sectionId: 'P2', attach: 'section', text: 'BLOCK', blockKey: m.blocks[1].key });
+    });
+    it('treats a block pin with no block after it as a first page pin', () => {
+        const m = buildModel([saved[1], { ...saved[2], sequence: 9 }]);
+        expect(m.pinned[0].attach).toBe('first');
+    });
+    it('ignores a layout that cannot be read and shows the section as it is', () => {
+        const m = buildModel([{ ...saved[1], layoutDetails: '{not json' }]);
+        expect(m.blocks).toHaveLength(1);
+        expect(m.pinned).toHaveLength(0);
+    });
+    it('is not disturbed when the editors saved a section: items stay as they are on the canvas', () => {
+        let m = buildModel(saved);
+        m = updateBlock(m, m.blocks[2].key, { text: 'Edited, not saved' });
+        const next = refreshSections(m, saved, setupJson);
+        expect(next.blocks.find(b => b.sectionId === 'T1').text).toBe('Edited, not saved');
+        expect(next.pinned).toHaveLength(2);
+    });
+});
+
+describe('the layout is saved only when it changed', () => {
+    it('has the same signature until something is changed', () => {
+        const m = buildModel(saved);
+        expect(layoutSignature(m)).toBe(layoutSignature(buildModel(saved)));
+    });
+    it('changes when text, a pin or the order changes', () => {
+        const m = buildModel(saved);
+        const base = layoutSignature(m);
+        expect(layoutSignature(updateBlock(m, m.blocks[2].key, { text: 'x' }))).not.toBe(base);
+        expect(layoutSignature(updatePinned(m, m.pinned[0].key, { xMm: 50 }))).not.toBe(base);
+        expect(layoutSignature(moveBlock(m, m.blocks[1].key, 0))).not.toBe(base);
+        expect(layoutSignature(addTextBlock(m, null))).not.toBe(base);
+    });
+});
+
+describe('savePlan: what to delete and what to save', () => {
+    it('deletes saved items that are gone from the canvas', () => {
+        let m = buildModel(saved);
+        m = removeBlock(m, m.blocks[2].key); // the text block T1
+        m = removePinned(m, m.pinned[0].key); // P1
+        expect(savePlan(m, ['P1', 'P2', 'T1']).remove.sort()).toEqual(['P1', 'T1']);
+    });
+    it('saves text blocks first, then pins; new items have no section id', () => {
+        let m = buildModel(saved);
+        m = addTextBlock(m, null);
+        const plan = savePlan(m, ['P1', 'P2', 'T1']);
+        expect(plan.saves.map(s => s.json.kind)).toEqual(['text', 'text', 'pinned', 'pinned']);
+        expect(plan.saves[0].json).toMatchObject({ sectionId: 'T1', kind: 'text', text: 'Typed text', newPage: true });
+        expect(plan.saves[1].json.sectionId).toBeUndefined();
+        expect(plan.saves[3].json).toMatchObject({ sectionId: 'P2', kind: 'pinned', attach: 'section', xMm: 100, yMm: 2, widthMm: 40, text: 'BLOCK' });
+        expect(plan.saves[3].targetKey).toBe(m.blocks[1].key);
+        expect(plan.saves[2].targetKey).toBeNull();
+    });
+});
+
+describe('orderedSectionIds: the final order of all the sections', () => {
+    it('puts first page and every page pins first, a block pin right before its block, then the blocks in canvas order', () => {
+        let m = buildModel(saved);
+        m = moveBlock(m, m.blocks[2].key, 0); // T1 to the front
+        const ids = {};
+        m.blocks.forEach(b => (ids[b.key] = b.sectionId));
+        m.pinned.forEach(p => (ids[p.key] = p.sectionId));
+        expect(orderedSectionIds(m, ids)).toEqual(['P1', 'T1', 'S1', 'P2', 'S2']);
+    });
+    it('uses the ids the server gave to new items', () => {
+        let m = addTextBlock(buildModel(saved), null);
+        const ids = {};
+        m.blocks.forEach(b => (ids[b.key] = b.sectionId || 'NEW'));
+        m.pinned.forEach(p => (ids[p.key] = p.sectionId));
+        expect(orderedSectionIds(m, ids)).toEqual(['P1', 'S1', 'P2', 'S2', 'T1', 'NEW']);
     });
 });
 
@@ -233,6 +306,14 @@ describe('where a pinned item is drawn', () => {
         const moved = draggedTo({ xMm: 10, yMm: 20 }, MM_PX * 0.5 * 30, MM_PX * 0.5 * -5, 0.5);
         expect(moved.xMm).toBeCloseTo(40);
         expect(moved.yMm).toBeCloseTo(15);
+    });
+});
+
+describe('previewPayload with saved text blocks', () => {
+    it('sends a text block as text (its edited text), never as a saved section', () => {
+        const m = buildModel(saved);
+        const block = previewPayload(m).blocks.find(b => b.key === m.blocks[2].key);
+        expect(block).toMatchObject({ sectionId: null, text: 'Typed text', newPage: true });
     });
 });
 

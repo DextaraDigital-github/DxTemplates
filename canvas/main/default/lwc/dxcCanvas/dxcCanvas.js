@@ -13,9 +13,11 @@ import DxcPageSettings from 'c/dxcPageSettings';
 import DxcWatermark from 'c/dxcWatermark';
 import activateTemplate from '@salesforce/apex/SaveDocumentTemplate.activateTemplate';
 import deleteTemplate from '@salesforce/apex/SaveDocumentTemplate.deleteTemplate';
+import saveItem from '@salesforce/apex/DxcCanvasLayoutController.saveItem';
+import deleteItem from '@salesforce/apex/DxcCanvasLayoutController.deleteItem';
 import saveSequences from '@salesforce/apex/SaveDocumentTemplatesection.saveDocumentTemplateSectionSequences';
 import {
-    buildModel, refreshSections, sectionOrderChanged, sectionSequences, moveBlock, addTextBlock, removeBlock, updateBlock, addPinned, updatePinned, removePinned, previewPayload,
+    buildModel, refreshSections, layoutSignature, savePlan, orderedSectionIds, moveBlock, addTextBlock, removeBlock, updateBlock, addPinned, updatePinned, removePinned, previewPayload,
     startsNewPage, zoomFor, stepZoom, pinStyle, draggedTo
 } from './canvasModel';
 
@@ -80,6 +82,7 @@ export default class DxcCanvas extends LightningElement {
         try {
             this.data = await getCanvas({ templateId });
             this.model = buildModel(this.data.sections, this.data.pageSetup);
+            this.baseline = layoutSignature(this.model);
             this.listTemplate(this.data.template);
         } catch (e) {
             this.error = reason(e);
@@ -245,7 +248,11 @@ export default class DxcCanvas extends LightningElement {
         return this.model && this.model.pinned.find(p => p.key === this.selectedKey);
     }
     get selectedBlockIsSection() {
-        return !!this.selectedBlock && !!this.selectedBlock.sectionId;
+        return !!this.selectedBlock && !!this.selectedBlock.sectionId && this.selectedBlock.type !== 'Text';
+    }
+    // a text block is removed for good when the layout is saved; a section is only left out of the preview (it is not deleted)
+    get removeLabel() {
+        return this.selectedBlockIsText ? 'Remove text block' : 'Leave out of preview';
     }
     get selectedBlockIsText() {
         return this.selectedBlock && this.selectedBlock.type === 'Text';
@@ -336,6 +343,19 @@ export default class DxcCanvas extends LightningElement {
     handleEditFooter() {
         return this.model.page.footerSection ? this.openEditor({ section: this.model.page.footerSection }) : undefined;
     }
+    // the strips beside the page: edit the header or footer, or add it when the template has none
+    get headerStripLabel() {
+        return this.model.page.headerSection ? 'Edit header' : 'Add header';
+    }
+    get footerStripLabel() {
+        return this.model.page.footerSection ? 'Edit footer' : 'Add footer';
+    }
+    handleHeaderStrip() {
+        return this.model.page.headerSection ? this.handleEditHeader() : this.openEditor({ newType: 'Header', position: -1 });
+    }
+    handleFooterStrip() {
+        return this.model.page.footerSection ? this.handleEditFooter() : this.openEditor({ newType: 'Footer', position: Math.max(-1, ...this.data.sections.map(s => s.sequence)) + 1 });
+    }
     get addSectionOptions() {
         const options = [
             { value: 'Context', label: 'Text section' },
@@ -355,22 +375,36 @@ export default class DxcCanvas extends LightningElement {
         const position = Math.max(-1, ...this.data.sections.map(s => s.sequence)) + 1;
         return this.openEditor({ newType: event.detail.value, position });
     }
-    // ----- the order of the sections is saved with the designer's Apex; the placing of text blocks and pins is not saved yet -----
-    get orderChanged() {
-        return !!this.model && !!this.data && sectionOrderChanged(this.model, this.data.sections);
+    // ----- saving the layout: text blocks and pinned items are saved as sections (DxcCanvasLayoutController), the order of everything with the designer's Apex -----
+    get layoutChanged() {
+        return !!this.model && layoutSignature(this.model) !== this.baseline;
     }
-    get orderLocked() {
-        return !!this.data.template.active;
+    get layoutLocked() {
+        return !!this.data.template.active || !!this.data.template.previouslyActive;
     }
-    get orderTitle() {
-        return this.orderLocked ? 'An active template cannot be changed. Make a new version first.' : 'Save the order of the sections in the template';
+    get layoutTitle() {
+        return this.layoutLocked ? 'A template that is or was active cannot be changed. Make a new version first.' : 'Save the text blocks, the pinned items and the order of the sections in the template';
     }
-    async handleSaveOrder() {
+    async handleSaveLayout() {
         this.busy = true;
         this.error = undefined;
         try {
-            await saveSequences({ allSectionRecords: sectionSequences(this.model) });
-            await this.reload();
+            const templateId = this.templateId;
+            const saved = this.data.sections.filter(s => s.layoutDetails).map(s => s.id);
+            const plan = savePlan(this.model, saved);
+            for (const sectionId of plan.remove) {
+                await deleteItem({ sectionId }); // eslint-disable-line no-await-in-loop
+            }
+            const ids = {};
+            this.model.blocks.filter(b => b.sectionId).forEach(b => (ids[b.key] = b.sectionId));
+            this.model.pinned.filter(p => p.sectionId).forEach(p => (ids[p.key] = p.sectionId));
+            for (const item of plan.saves) {
+                const beforeSectionId = item.targetKey ? ids[item.targetKey] : null;
+                ids[item.key] = await saveItem({ templateId, itemJson: JSON.stringify(item.json), beforeSectionId }); // eslint-disable-line no-await-in-loop
+            }
+            const order = orderedSectionIds(this.model, ids);
+            await saveSequences({ allSectionRecords: order.map((id, index) => ({ Id: id, DxCPQ__Sequence__c: index })) });
+            await this.loadTemplate(templateId);
         } catch (e) {
             this.error = reason(e);
         } finally {

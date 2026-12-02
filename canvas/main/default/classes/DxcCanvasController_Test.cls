@@ -115,6 +115,21 @@ private class DxcCanvasController_Test {
     }
 
     @IsTest
+    static void aSectionTellsTheCanvasItsSavedLayoutDetails() {
+        Document_Template__c t = template();
+        String layout = '{"kind":"pinned","attach":"first","xMm":10,"yMm":5,"widthMm":40,"text":"PIN"}';
+        insert new Document_Template_Section__c(Name = 'Canvas Pin (first)', Document_Template__c = t.Id, Type__c = 'Context', Sequence__c = 5, Section_Content__c = '<div>PIN</div>', Layout_Details__c = layout);
+
+        DxcCanvasController.CanvasData data = DxcCanvasController.getCanvas(t.Id);
+
+        Integer withLayout = 0;
+        for (DxcCanvasController.SectionInfo s : data.sections) {
+            if (s.layoutDetails != null) { withLayout++; System.assertEquals(layout, s.layoutDetails); }
+        }
+        System.assertEquals(1, withLayout, 'only the canvas item has layout details');
+    }
+
+    @IsTest
     static void aPreviewNeedsARecordOfTheTemplatesObject() {
         Document_Template__c t = template();
         Contact c = new Contact(LastName = 'Wrong');

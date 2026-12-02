@@ -27,15 +27,15 @@
                 <div class="left">
                     <div class="heading">Add</div>
                     <lightning-button label="Text block" icon-name="utility:text" onclick={handleAddText} class="add add-text"></lightning-button>
-                    <lightning-button label="Pinned item" icon-name="utility:pin" onclick={handleAddPin} class="add"></lightning-button>
+                    <lightning-button label="Pinned item" icon-name="utility:pin" onclick={handleAddPin} class="add add-pin"></lightning-button>
                     <lightning-button-menu class="add" label="Add section" icon-name="utility:add" alternative-text="Add a section to the template" menu-alignment="auto" onselect={handleAddSection}>
                         <template for:each={addSectionOptions} for:item="o">
                             <lightning-menu-item key={o.value} class="add-item" value={o.value} label={o.label}></lightning-menu-item>
                         </template>
                     </lightning-button-menu>
-                    <template lwc:if={orderChanged}>
-                        <lightning-button class="save-order slds-m-bottom_x-small" label="Save section order" variant="brand" onclick={handleSaveOrder} disabled={orderLocked}
-                            title={orderTitle}></lightning-button>
+                    <template lwc:if={layoutChanged}>
+                        <lightning-button class="save-layout slds-m-bottom_x-small" label="Save layout" variant="brand" onclick={handleSaveLayout} disabled={layoutLocked}
+                            title={layoutTitle}></lightning-button>
                     </template>
                     <div class="heading">Outline</div>
                     <template for:each={blocks} for:item="b">
@@ -48,6 +48,10 @@
                 <!-- middle: page 1 at its true size, zoomed to fit -->
                 <div class="middle">
                     <div class="holder">
+                        <!-- beside the page, outside it: they do not change what the page looks like -->
+                        <div class="strip header-strip" style={paperStyle} onclick={handleHeaderStrip} title="Header of every page">
+                            <lightning-icon icon-name="utility:topic2" size="xx-small"></lightning-icon> {headerStripLabel}
+                        </div>
                         <div class="paper" style={paperStyle}>
                             <div class="band header" style={headerStyle} onclick={handleEditHeader} title="Edit the header">
                                 <template for:each={headerCells} for:item="cell">
@@ -98,6 +102,9 @@
                                 </template>
                             </div>
                         </div>
+                        <div class="strip footer-strip" style={paperStyle} onclick={handleFooterStrip} title="Footer of every page">
+                            <lightning-icon icon-name="utility:topic2" size="xx-small"></lightning-icon> {footerStripLabel}
+                        </div>
                     </div>
                 </div>
 
@@ -125,7 +132,7 @@
                                 </template>
                                 <lightning-button label="Move up" class="move-up" onclick={handleMoveUp}></lightning-button>
                                 <lightning-button label="Move down" onclick={handleMoveDown} class="move-down slds-m-left_xx-small"></lightning-button>
-                                <lightning-button label="Leave out of preview" variant="destructive-text" onclick={handleRemoveBlock}></lightning-button>
+                                <lightning-button class="remove-block" label={removeLabel} variant="destructive-text" onclick={handleRemoveBlock}></lightning-button>
                             </div>
                         </template>
                         <template lwc:if={selectedPin}>

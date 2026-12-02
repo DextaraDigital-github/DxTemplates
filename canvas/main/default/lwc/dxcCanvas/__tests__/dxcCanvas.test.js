@@ -4,6 +4,8 @@ import { createElement } from 'lwc';
 import DxcCanvas from 'c/dxcCanvas';
 import getTemplates from '@salesforce/apex/DxcCanvasController.getTemplates';
 import getCanvas from '@salesforce/apex/DxcCanvasController.getCanvas';
+import saveItem from '@salesforce/apex/DxcCanvasLayoutController.saveItem';
+import deleteItem from '@salesforce/apex/DxcCanvasLayoutController.deleteItem';
 import saveSequences from '@salesforce/apex/SaveDocumentTemplatesection.saveDocumentTemplateSectionSequences';
 import DxcSectionEditor from 'c/dxcSectionEditor';
 import DxcTemplateProperties from 'c/dxcTemplateProperties';
@@ -18,6 +20,8 @@ jest.mock('@salesforce/apex/DxcCanvasController.getTemplates', () => {
     return { __esModule: true, default: createApexTestWireAdapter(jest.fn()) };
 }, { virtual: true });
 jest.mock('@salesforce/apex/DxcCanvasController.getCanvas', () => ({ default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/DxcCanvasLayoutController.saveItem', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/DxcCanvasLayoutController.deleteItem', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/SaveDocumentTemplatesection.saveDocumentTemplateSectionSequences', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('c/dxcCanvasPreview', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
 jest.mock('c/dxcSectionEditor', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
@@ -213,6 +217,39 @@ describe('c-dxc-canvas: editing sections', () => {
         expect(opened().section).toMatchObject({ id: 'H', type: 'Header' });
     });
 
+    it('always shows a header strip and a footer strip beside the page, to add or edit them', async () => {
+        const element = await openTemplate();
+        const headerStrip = find(element, '.strip.header-strip');
+        const footer = find(element, '.strip.footer-strip');
+        expect(headerStrip.textContent).toContain('Edit header');
+        expect(footer.textContent).toContain('Add footer');
+        headerStrip.click();
+        await flush();
+        expect(DxcSectionEditor.open.mock.calls[0][0].section).toMatchObject({ id: 'H', type: 'Header' });
+        footer.click();
+        await flush();
+        const added = DxcSectionEditor.open.mock.calls[1][0];
+        expect(added).toMatchObject({ newType: 'Footer' });
+        expect(added.section).toBeUndefined();
+    });
+
+    it('offers to add a header when the template has none', async () => {
+        const data = canvas(['Intro']);
+        data.sections = data.sections.filter(s => s.type !== 'Header');
+        getCanvas.mockResolvedValue(data);
+        const element = createElement('c-dxc-canvas', { is: DxcCanvas });
+        document.body.appendChild(element);
+        getTemplates.emit([{ id: 'T1', name: 'Grant', relatedTo: 'Account', versionNumber: 1 }]);
+        await flush();
+        element.shadowRoot.querySelector('lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+        await flush();
+        const headerStrip = find(element, '.strip.header-strip');
+        expect(headerStrip.textContent).toContain('Add header');
+        headerStrip.click();
+        await flush();
+        expect(DxcSectionEditor.open.mock.calls[0][0]).toMatchObject({ newType: 'Header' });
+    });
+
     it('adds a section: the editor opens empty at the next position', async () => {
         const element = await openTemplate();
         find(element, 'lightning-button-menu.add').dispatchEvent(new CustomEvent('select', { detail: { value: 'Table' } }));
@@ -242,10 +279,11 @@ describe('c-dxc-canvas: editing sections', () => {
         expect(names.join('|')).toContain('Added');
     });
 
-    it('offers to save the order only after a section was moved, and saves it with the designer\'s Apex', async () => {
+    // ----- saving the layout: text blocks and pinned items become sections (DxcCanvasLayoutController), the order is saved with the designer's Apex -----
+    it('offers to save the layout only after a change, saves the order with the designer\'s Apex, and starts again from what was saved', async () => {
         saveSequences.mockResolvedValue('ok');
         const element = await openTemplate(['Intro', 'Prices']);
-        expect(find(element, 'lightning-button.save-order')).toBeNull();
+        expect(find(element, 'lightning-button.save-layout')).toBeNull();
         findAll(element, '.item')[0].click();
         await flush();
         find(element, 'lightning-button.move-down').click();
@@ -254,14 +292,71 @@ describe('c-dxc-canvas: editing sections', () => {
         saved.sections[1].sequence = 1; // Intro now second, Prices first
         saved.sections[2].sequence = 0;
         getCanvas.mockResolvedValue(saved);
-        find(element, 'lightning-button.save-order').click();
+        find(element, 'lightning-button.save-layout').click();
         await flush();
         expect(saveSequences).toHaveBeenCalledWith({ allSectionRecords: [{ Id: 'S2', DxCPQ__Sequence__c: 0 }, { Id: 'S1', DxCPQ__Sequence__c: 1 }] });
+        expect(saveItem).not.toHaveBeenCalled();
         expect(getCanvas).toHaveBeenCalledTimes(2);
-        expect(find(element, 'lightning-button.save-order')).toBeNull();
+        expect(find(element, 'lightning-button.save-layout')).toBeNull();
     });
 
-    it('does not save the order of a template that is active', async () => {
+    it('saves a new text block as a section and puts it in its place with the id the server gave', async () => {
+        saveSequences.mockResolvedValue('ok');
+        saveItem.mockResolvedValue('NEWTEXT');
+        const element = await openTemplate(['Intro', 'Prices']);
+        findAll(element, '.item')[0].click();
+        await flush();
+        find(element, 'lightning-button.add-text').click();
+        await flush();
+        find(element, 'lightning-button.save-layout').click();
+        await flush();
+        expect(saveItem).toHaveBeenCalledTimes(1);
+        const call = saveItem.mock.calls[0][0];
+        expect(call.templateId).toBe('T1');
+        expect(call.beforeSectionId).toBeNull();
+        expect(JSON.parse(call.itemJson)).toEqual({ kind: 'text', text: 'Type here', newPage: false });
+        expect(saveSequences).toHaveBeenCalledWith({ allSectionRecords: [{ Id: 'S1', DxCPQ__Sequence__c: 0 }, { Id: 'NEWTEXT', DxCPQ__Sequence__c: 1 }, { Id: 'S2', DxCPQ__Sequence__c: 2 }] });
+    });
+
+    it('saves a pinned item attached to a block before that block', async () => {
+        saveSequences.mockResolvedValue('ok');
+        saveItem.mockResolvedValue('NEWPIN');
+        const element = await openTemplate(['Intro', 'Prices']);
+        find(element, 'lightning-button.add-pin').click();
+        await flush();
+        find(element, 'lightning-combobox[data-field="attach"]').dispatchEvent(new CustomEvent('change', { detail: { value: 'section' } }));
+        await flush();
+        find(element, 'lightning-button.save-layout').click();
+        await flush();
+        const call = saveItem.mock.calls[0][0];
+        expect(call.beforeSectionId).toBe('S1');
+        expect(JSON.parse(call.itemJson)).toMatchObject({ kind: 'pinned', attach: 'section', text: 'Pinned text' });
+        expect(saveSequences).toHaveBeenCalledWith({ allSectionRecords: [{ Id: 'NEWPIN', DxCPQ__Sequence__c: 0 }, { Id: 'S1', DxCPQ__Sequence__c: 1 }, { Id: 'S2', DxCPQ__Sequence__c: 2 }] });
+    });
+
+    it('deletes a saved text block that was removed from the canvas', async () => {
+        saveSequences.mockResolvedValue('ok');
+        deleteItem.mockResolvedValue(undefined);
+        const data = canvas(['Intro']);
+        data.sections.push({ id: 'T1', name: 'Canvas Text', type: 'Context', sequence: 5, newPage: false, content: '<div></div>', layoutDetails: JSON.stringify({ kind: 'text', text: 'Saved text' }) });
+        getCanvas.mockResolvedValue(data);
+        const element = createElement('c-dxc-canvas', { is: DxcCanvas });
+        document.body.appendChild(element);
+        getTemplates.emit([{ id: 'T1', name: 'Grant', relatedTo: 'Account', versionNumber: 1 }]);
+        await flush();
+        element.shadowRoot.querySelector('lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+        await flush();
+        const text = findAll(element, '.item').find(i => i.textContent.includes('Canvas Text'));
+        text.click();
+        await flush();
+        find(element, 'lightning-button.remove-block').click();
+        await flush();
+        find(element, 'lightning-button.save-layout').click();
+        await flush();
+        expect(deleteItem).toHaveBeenCalledWith({ sectionId: 'T1' });
+    });
+
+    it('does not save the layout of a template that is active', async () => {
         getCanvas.mockResolvedValue({ ...canvas(['Intro', 'Prices']), template: { ...template, active: true } });
         const element = createElement('c-dxc-canvas', { is: DxcCanvas });
         document.body.appendChild(element);
@@ -273,7 +368,7 @@ describe('c-dxc-canvas: editing sections', () => {
         await flush();
         find(element, 'lightning-button.move-down').click();
         await flush();
-        expect(find(element, 'lightning-button.save-order').disabled).toBe(true);
+        expect(find(element, 'lightning-button.save-layout').disabled).toBe(true);
     });
 
     it('does not open an editor for a text block that exists only on the canvas', async () => {

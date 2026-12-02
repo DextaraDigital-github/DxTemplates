@@ -27,5 +27,5 @@ filters, headers, footers, conditions) comes along with its tests, and generatio
 | M3 | Template properties (name, description, class or Flow), versions, clone, activate, delete | done, verified in Edge (class or Flow save only by Jest) |
 | M4 | Watermark (text and image), translations | watermark done (cloned popup; saved from the canvas and found on all pages of the runtime PDF); translations todo |
 | M5 | Template list: new template, search, import / export | todo |
-| M6 | Data model for canvas items (pinned items, new text blocks, page arrangement), save, load | server side done (G2, on the existing section object plus Layout_Details__c); canvas screen wiring todo |
+| M6 | Data model for canvas items (pinned items, new text blocks, page arrangement), save, load | done: server (G2) and the canvas screen (Save layout: text blocks, pins, order; verified in Edge and in the runtime PDF) |
 | M7 | Runtime: generate the actual PDF from the saved template (screen, Flow, API, chained) and compare with the canvas preview | todo |
