@@ -2086,5 +2086,84 @@ private class DisplayPDFController_Test {
         System.assertEquals('20px', ctrlUniqueLandscape.marginFirstHeightValue);
         System.assertEquals('95px', ctrlUniqueLandscape.marginHeightValue);
     }
+
+    @IsTest
+    static void testResolvePageSetup() {
+        // Default when parameters and template JSON are blank
+        Map<String, String> def = DisplayPDFController.resolvePageSetup(null, null, null);
+        System.assertEquals('A4', def.get('size'));
+        System.assertEquals('Portrait', def.get('orientation'));
+
+        // Template value is used when parameters are blank
+        String templateJson = JSON.serialize(new Map<String, Object>{
+            'pageSetup' => new Map<String, Object>{ 'size' => 'A3', 'orientation' => 'Landscape' }
+        });
+        Map<String, String> fromTemplate = DisplayPDFController.resolvePageSetup('', '', templateJson);
+        System.assertEquals('A3', fromTemplate.get('size'));
+        System.assertEquals('Landscape', fromTemplate.get('orientation'));
+
+        // Explicit parameters win over template values
+        Map<String, String> paramWins = DisplayPDFController.resolvePageSetup('Letter', 'Portrait', templateJson);
+        System.assertEquals('Letter', paramWins.get('size'));
+        System.assertEquals('Portrait', paramWins.get('orientation'));
+
+        // Partial override: param size + template orientation, and template size + param orientation
+        Map<String, String> partialSize = DisplayPDFController.resolvePageSetup('Legal', '', templateJson);
+        System.assertEquals('Legal', partialSize.get('size'));
+        System.assertEquals('Landscape', partialSize.get('orientation'));
+
+        Map<String, String> partialOrientation = DisplayPDFController.resolvePageSetup(null, 'Portrait', templateJson);
+        System.assertEquals('A3', partialOrientation.get('size'));
+        System.assertEquals('Portrait', partialOrientation.get('orientation'));
+
+        // Invalid values fall back to A4 / Portrait
+        Map<String, String> invalidParams = DisplayPDFController.resolvePageSetup('Tabloid', 'Potrait', templateJson);
+        System.assertEquals('A4', invalidParams.get('size'));
+        System.assertEquals('Portrait', invalidParams.get('orientation'));
+
+        String badTemplateJson = JSON.serialize(new Map<String, Object>{
+            'pageSetup' => new Map<String, Object>{ 'size' => 'Custom99', 'orientation' => 'Sideways' }
+        });
+        Map<String, String> invalidTemplate = DisplayPDFController.resolvePageSetup(null, null, badTemplateJson);
+        System.assertEquals('A4', invalidTemplate.get('size'));
+        System.assertEquals('Portrait', invalidTemplate.get('orientation'));
+
+        Map<String, String> malformed = DisplayPDFController.resolvePageSetup(null, null, '{not json');
+        System.assertEquals('A4', malformed.get('size'));
+        System.assertEquals('Portrait', malformed.get('orientation'));
+    }
+
+    @IsTest
+    static void testConstructorUsesTemplatePageSetupWhenParamsBlank() {
+        Map<String, Object> props = (Map<String, Object>) JSON.deserializeUntyped(DefaultPageProperties.JSON_TEXT);
+        props.put('pageSetup', new Map<String, Object>{ 'size' => 'B4', 'orientation' => 'Landscape' });
+        Document_Template__c tmpl = new Document_Template__c(
+            Name = 'PageSetup Template',
+            PDF_Page_Properties__c = JSON.serialize(props)
+        );
+        insert tmpl;
+        Document__c doc = new Document__c(
+            Document_Template__c = tmpl.Id,
+            Document_Body__c = '<p>Body</p>',
+            Document_Content__c = '{}'
+        );
+        insert doc;
+
+        Test.setCurrentPage(Page.renderAsPdfLWC);
+        ApexPages.currentPage().getParameters().put('documentid', doc.Id);
+        new DisplayPDFController();
+        System.assertEquals('B4', DisplayPDFController.selectedPageSize);
+        System.assertEquals('Landscape', DisplayPDFController.selectedPageOrientation);
+        System.assertEquals('B4 Landscape', DisplayPDFController.selectedSize);
+        System.assertEquals(true, DisplayPDFController.isLandscape);
+
+        ApexPages.currentPage().getParameters().put('selectedPageSize', 'A5');
+        ApexPages.currentPage().getParameters().put('selectedPageOrientation', 'Portrait');
+        new DisplayPDFController();
+        System.assertEquals('A5', DisplayPDFController.selectedPageSize);
+        System.assertEquals('Portrait', DisplayPDFController.selectedPageOrientation);
+        System.assertEquals('A5 Portrait', DisplayPDFController.selectedSize);
+        System.assertEquals(false, DisplayPDFController.isLandscape);
+    }
     
 }

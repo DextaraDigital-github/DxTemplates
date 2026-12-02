@@ -683,4 +683,52 @@ private class DxcCanvasController_Test {
             }
         }
     }
+
+    @IsTest
+    static void getCanvasAndPreviewUseTemplatePageSizeAndOrientation() {
+        Document_Template__c defaultTmpl = template();
+        DxcCanvasController.CanvasData defaultData = DxcCanvasController.getCanvas(defaultTmpl.Id);
+        System.assertEquals('A4', defaultData.template.pageSize);
+        System.assertEquals('Portrait', defaultData.template.pageOrientation);
+        Map<String, Object> defaultSetup = (Map<String, Object>) JSON.deserializeUntyped(defaultData.pageSetup);
+        System.assertEquals('A4', defaultSetup.get('pageSize'));
+        System.assertEquals('Portrait', defaultSetup.get('pageOrientation'));
+
+        Map<String, Object> props = (Map<String, Object>) JSON.deserializeUntyped(DefaultPageProperties.JSON_TEXT);
+        props.put('pageSetup', new Map<String, Object>{ 'size' => 'A3', 'orientation' => 'Landscape' });
+        defaultTmpl.PDF_Page_Properties__c = JSON.serialize(props);
+        update defaultTmpl;
+
+        DxcCanvasController.CanvasData customData = DxcCanvasController.getCanvas(defaultTmpl.Id);
+        System.assertEquals('A3', customData.template.pageSize);
+        System.assertEquals('Landscape', customData.template.pageOrientation);
+        Map<String, Object> customSetup = (Map<String, Object>) JSON.deserializeUntyped(customData.pageSetup);
+        System.assertEquals('A3', customSetup.get('pageSize'));
+        System.assertEquals('Landscape', customSetup.get('pageOrientation'));
+
+        Account a = new Account(Name = 'A3 Landscape Co');
+        insert a;
+        Id firstId = [SELECT Id FROM Document_Template_Section__c WHERE Document_Template__c = :defaultTmpl.Id AND Name = 'First' LIMIT 1].Id;
+        String payload = JSON.serialize(new Map<String, Object>{
+            'blocks' => new List<Object>{
+                new Map<String, Object>{ 'key' => 'b1', 'sectionId' => firstId, 'text' => null, 'newPage' => false }
+            },
+            'pinned' => new List<Object>{
+                new Map<String, Object>{ 'key' => 'p1', 'text' => 'WIDE', 'xMm' => 380, 'yMm' => 250, 'widthMm' => 30, 'attach' => 'first', 'blockKey' => null }
+            }
+        });
+        Id docId = DxcCanvasController.createPreview(defaultTmpl.Id, a.Id, payload);
+        String pdfBase64 = DxcCanvasController.renderPreview(docId);
+        System.assert(String.isNotBlank(pdfBase64));
+    }
+
+    @IsTest
+    static void renderPreviewFallsBackToA4PortraitWhenDocumentOrTemplateMissing() {
+        String expected = EncodingUtil.base64Encode(Blob.valueOf('Test'));
+        System.assertEquals(expected, DxcCanvasController.renderPreview('a00000000000000'));
+
+        Document__c noTemplateDoc = new Document__c(Document_Body__c = '<p>No template</p>', Document_Content__c = '{}');
+        insert noTemplateDoc;
+        System.assertEquals(expected, DxcCanvasController.renderPreview(noTemplateDoc.Id));
+    }
 }

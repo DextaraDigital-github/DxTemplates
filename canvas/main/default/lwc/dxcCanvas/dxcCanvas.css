@@ -10,6 +10,7 @@
     .bar { flex-wrap: wrap; }
 }
 .percent { min-width: 3rem; text-align: center; }
+.page-setup-label { font-size: 12px; color: #5c6b7f; padding: 0 4px; white-space: nowrap; }
 .designer { flex: 1; min-height: 0; display: grid; grid-template-columns: 230px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 8px; margin-top: 8px; }
 .left { background: #fff; border: 1px solid #d8dde6; border-radius: 4px; padding: 6px; overflow: auto; }
 .heading { font-weight: 700; margin: 6px 0; }

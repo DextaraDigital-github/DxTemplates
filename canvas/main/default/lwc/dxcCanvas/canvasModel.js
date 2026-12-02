@@ -11,6 +11,42 @@ export const ATTACH = ['auto', 'first', 'every', 'section', 'header', 'footer'];
 // so text breaks into lines as it does in the PDF.
 export const MM_PX = 96 / 25.4;
 export const PAGE_PX = { width: 794, height: 1123 };
+
+// Preset sheet dimensions in millimetres (portrait orientation; Landscape swaps width and height).
+export const SHEET_SIZES_MM = {
+    A3: { widthMm: 297, heightMm: 420 },
+    A4: { widthMm: 210, heightMm: 297 },
+    A5: { widthMm: 148, heightMm: 210 },
+    B4: { widthMm: 250, heightMm: 353 },
+    B5: { widthMm: 176, heightMm: 250 },
+    Letter: { widthMm: 215.9, heightMm: 279.4 },
+    Legal: { widthMm: 215.9, heightMm: 355.6 },
+    Ledger: { widthMm: 279.4, heightMm: 431.8 }
+};
+
+/**
+ * Returns sheet dimensions in mm and CSS px for a preset paper size and orientation.
+ * Unknown or blank sizes fall back to A4; only 'Landscape' rotates, anything else is 'Portrait'.
+ */
+export function sheetGeometry(size, orientation) {
+    const resolvedSize = SHEET_SIZES_MM[size] ? size : 'A4';
+    const resolvedOrientation = orientation === 'Landscape' ? 'Landscape' : 'Portrait';
+    const dims = SHEET_SIZES_MM[resolvedSize];
+    const widthMm = resolvedOrientation === 'Landscape' ? dims.heightMm : dims.widthMm;
+    const heightMm = resolvedOrientation === 'Landscape' ? dims.widthMm : dims.heightMm;
+    return {
+        size: resolvedSize,
+        orientation: resolvedOrientation,
+        widthMm,
+        heightMm,
+        widthPx: Math.round(widthMm * MM_PX),
+        heightPx: Math.round(heightMm * MM_PX)
+    };
+}
+
+const sheetFromPage = page => (page && page.widthMm && page.heightMm
+    ? { widthMm: page.widthMm, heightMm: page.heightMm, widthPx: page.widthPx || Math.round(page.widthMm * MM_PX), heightPx: page.heightPx || Math.round(page.heightMm * MM_PX) }
+    : { widthMm: PAPER.widthMm, heightMm: PAPER.heightMm, widthPx: PAGE_PX.width, heightPx: PAGE_PX.height });
 // renderAsPdfLWC starts its text below and right of the page area: the body's default margin (8px) plus the content box padding (20px, 30px).
 export const INSET_PX = { top: 28, side: 38 };
 const ZOOM = { min: 0.3, max: 1.5, room: 24 };
@@ -44,17 +80,20 @@ const declarations = rule => {
 
 // Header and footer sections store {"sectionsCount": "3", "sectionsContent": [{ value, indexvar }]}. The cells are indexvar 0..count-1;
 // a header with its own first page also has "sectionsFirstCount", with those cells from indexvar 3.
-function bandCells(content, styles, band) {
+function bandCells(content, styles, band, orientation = 'Portrait') {
     const parsed = parseJson(content);
     const first = band === 'header' && Number(parsed.sectionsFirstCount) > 0;
     const count = Math.min(Number(first ? parsed.sectionsFirstCount : parsed.sectionsCount) || 0, CELL_NAMES.length);
     const values = Array.isArray(parsed.sectionsContent) ? parsed.sectionsContent : [];
+    const isLandscape = orientation === 'Landscape';
     return CELL_NAMES.slice(0, count).map((name, i) => {
         const cell = values.find(c => c.indexvar === (first ? 3 : 0) + i);
+        const baseKey = `${first ? 'first_' : ''}${band}_${name}`;
+        const rawStyle = (isLandscape && styles[`${baseKey}_landscape`]) || styles[baseKey];
         return {
             key: `${band}-${i}`,
             html: (cell && cell.value) || '',
-            style: declarations(styles[`${first ? 'first_' : ''}${band}_${name}`]),
+            style: declarations(rawStyle),
             pageNumber: band === 'footer' && !!parsed.displaypagesequence && i === count - 1
         };
     });
@@ -91,6 +130,7 @@ const headerDisplayMode = parsed => {
 // setupJson comes from the server (page margins, first page header height, header and footer style rules).
 export function pageSetup(setupJson, headerContent, footerContent) {
     const setup = parseJson(setupJson);
+    const sheet = sheetGeometry(setup.pageSize, setup.pageOrientation);
     const margins = setup.margins || {};
     const styles = setup.styles || {};
     const hasHeader = headerContent !== null && headerContent !== undefined;
@@ -102,6 +142,12 @@ export function pageSetup(setupJson, headerContent, footerContent) {
     const hasFirstHeader = firstPageHasHeader && Number(parsedHeader.sectionsFirstCount) > 0;
     const headerHeight = hasFirstHeader ? setup.firstHeaderHeight : setup.headerHeight;
     return {
+        pageSize: sheet.size,
+        pageOrientation: sheet.orientation,
+        widthMm: sheet.widthMm,
+        heightMm: sheet.heightMm,
+        widthPx: sheet.widthPx,
+        heightPx: sheet.heightPx,
         top: hasHeader ? (firstPageHasHeader ? headerHeight || '100px' : marginTop) : '0px',
         bottom: margins['margin-bottom'] || '80px',
         left: margins['margin-left'] || '0px',
@@ -109,8 +155,8 @@ export function pageSetup(setupJson, headerContent, footerContent) {
         hasFirstHeader,
         headerMode,
         laterPagesHaveHeader: hasHeader && headerMode !== 'first',
-        header: firstPageHasHeader ? bandCells(headerContent, styles, 'header') : [],
-        footer: footerContent ? bandCells(footerContent, styles, 'footer') : []
+        header: firstPageHasHeader ? bandCells(headerContent, styles, 'header', sheet.orientation) : [],
+        footer: footerContent ? bandCells(footerContent, styles, 'footer', sheet.orientation) : []
     };
 }
 
@@ -133,14 +179,15 @@ const parseHeight = value => {
     return Number.isFinite(num) && num > 0 ? clampSize(num) : null;
 };
 
-export function zoomFor(mode, availableWidth) {
+export function zoomFor(mode, availableWidth, pageWidthPx = PAGE_PX.width) {
     if (mode !== 'fit') {
         return mode;
     }
     if (!availableWidth) {
         return 1;
     }
-    return limit(Math.floor(((availableWidth - ZOOM.room) / PAGE_PX.width) * 100) / 100, ZOOM.min, ZOOM.max);
+    const widthPx = pageWidthPx || PAGE_PX.width;
+    return limit(Math.floor(((availableWidth - ZOOM.room) / widthPx) * 100) / 100, ZOOM.min, ZOOM.max);
 }
 
 export function stepZoom(current, by) {
@@ -149,14 +196,15 @@ export function stepZoom(current, by) {
 
 // Sheet coordinates (mm from paper top-left) of the page's header bottom, footer top, and text area origin.
 export function pageBodyBounds(page) {
+    const sheet = sheetFromPage(page);
     const topPx = parsePx(page && page.top);
     const bottomPx = parsePx(page && page.bottom);
     const leftPx = parsePx(page && page.left);
     return {
         leftMm: 0,
-        rightMm: PAPER.widthMm,
+        rightMm: sheet.widthMm,
         headerBottomMm: topPx / MM_PX,
-        footerTopMm: (PAGE_PX.height - bottomPx) / MM_PX,
+        footerTopMm: (sheet.heightPx - bottomPx) / MM_PX,
         textAreaLeftMm: (leftPx + INSET_PX.side) / MM_PX,
         textAreaTopMm: (topPx + INSET_PX.top) / MM_PX
     };
@@ -308,9 +356,10 @@ export function removeBlock(model, key) {
 }
 
 export function addPinned(model) {
+    const sheet = sheetFromPage(model && model.page);
     const bounds = pageBodyBounds(model && model.page);
     const widthMm = 50;
-    const sheetXMm = limit(bounds.textAreaLeftMm + 130, 0, PAPER.widthMm - widthMm);
+    const sheetXMm = limit(bounds.textAreaLeftMm + 130, 0, Math.max(0, sheet.widthMm - widthMm));
     const sheetYMm = limit(bounds.textAreaTopMm + 5, bounds.headerBottomMm, Math.max(bounds.headerBottomMm, bounds.footerTopMm - 5));
     const item = {
         key: newKey('p'),
@@ -332,14 +381,15 @@ export function addPinned(model) {
 
 // Moves a pin freely over the whole sheet (including header and footer bands) without changing its attachment or saved xMm/yMm fields.
 export function movePinOnSheet(model, key, sheetXMm, sheetYMm) {
+    const sheet = sheetFromPage(model && model.page);
     return {
         ...model,
         pinned: model.pinned.map(p => {
             if (p.key !== key) {
                 return p;
             }
-            const maxX = Math.max(0, PAPER.widthMm - p.widthMm);
-            const maxY = Math.max(0, PAPER.heightMm - (p.heightMm ?? 5));
+            const maxX = Math.max(0, sheet.widthMm - p.widthMm);
+            const maxY = Math.max(0, sheet.heightMm - (p.heightMm ?? 5));
             return {
                 ...p,
                 sheetXMm: limit(Number(sheetXMm) || 0, 0, maxX),
@@ -407,7 +457,10 @@ export function syncPinsToSheet(model, blockTopsByKey = {}, { onlySection = fals
 // Resolves pins to the header band, footer band, or body block under their top-left corner and applies the safety clamp before saving.
 export function resolvePinsForSave(model, blockRects = [], pinHeightsByKey = {}) {
     const page = model && model.page;
+    const sheet = sheetFromPage(page);
     const bounds = pageBodyBounds(page);
+    const maxPinX = Math.max(PIN_LIMIT.maxX, Math.ceil(sheet.widthMm));
+    const maxPageYLimit = Math.max(PIN_LIMIT.maxPageY, Math.ceil(sheet.heightMm));
     const hasHeader = !!(page && page.headerSection);
     const hasFooter = !!(page && page.footerSection);
     const rectByKey = new Map(blockRects.map(r => [r.key, r]));
@@ -425,7 +478,7 @@ export function resolvePinsForSave(model, blockRects = [], pinHeightsByKey = {})
         const inHeader = (bounds.headerBottomMm > 0 && sheetY < bounds.headerBottomMm - 0.01) || (p.attach === 'header' && sheetY < bounds.headerBottomMm);
         if (inHeader) {
             if (hasHeader && bounds.headerBottomMm > 0) {
-                const maxBandX = Math.max(0, PAPER.widthMm - p.widthMm);
+                const maxBandX = Math.max(0, sheet.widthMm - p.widthMm);
                 const maxBandY = Math.max(0, Math.floor(bounds.headerBottomMm));
                 const xMm = limit(Math.round(sheetX), 0, maxBandX);
                 const yMm = limit(Math.round(sheetY), 0, maxBandY);
@@ -441,8 +494,8 @@ export function resolvePinsForSave(model, blockRects = [], pinHeightsByKey = {})
 
         if (sheetY >= bounds.footerTopMm - 0.01) {
             if (hasFooter) {
-                const footerHeightMm = Math.max(0, PAPER.heightMm - bounds.footerTopMm);
-                const maxBandX = Math.max(0, PAPER.widthMm - p.widthMm);
+                const footerHeightMm = Math.max(0, sheet.heightMm - bounds.footerTopMm);
+                const maxBandX = Math.max(0, sheet.widthMm - p.widthMm);
                 const maxBandY = Math.max(0, Math.floor(footerHeightMm));
                 const xMm = limit(Math.round(sheetX), 0, maxBandX);
                 const yMm = limit(Math.round(sheetY - bounds.footerTopMm), 0, maxBandY);
@@ -457,7 +510,7 @@ export function resolvePinsForSave(model, blockRects = [], pinHeightsByKey = {})
         }
 
         const rawX = Math.round(sheetX - bounds.textAreaLeftMm);
-        const maxX = Math.min(PIN_LIMIT.maxX, Math.max(PIN_LIMIT.minX, Math.floor(PAPER.widthMm - bounds.textAreaLeftMm - p.widthMm)));
+        const maxX = Math.min(maxPinX, Math.max(PIN_LIMIT.minX, Math.floor(sheet.widthMm - bounds.textAreaLeftMm - p.widthMm)));
         const xMm = limit(rawX, PIN_LIMIT.minX, maxX);
         if (xMm !== rawX) {
             clamped = true;
@@ -495,7 +548,7 @@ export function resolvePinsForSave(model, blockRects = [], pinHeightsByKey = {})
                 attach = 'first';
                 blockKey = null;
                 const rawY = Math.round(sheetY - bounds.textAreaTopMm);
-                yMm = limit(rawY, PIN_LIMIT.minY, PIN_LIMIT.maxPageY);
+                yMm = limit(rawY, PIN_LIMIT.minY, maxPageYLimit);
                 if (yMm !== rawY) {
                     clamped = true;
                     sheetY = bounds.textAreaTopMm + yMm;
@@ -506,7 +559,7 @@ export function resolvePinsForSave(model, blockRects = [], pinHeightsByKey = {})
             const originY = attach === 'every' ? bounds.headerBottomMm : bounds.textAreaTopMm;
             const rawY = Math.round(sheetY - originY);
             const maxYInFooter = Math.max(PIN_LIMIT.minY, Math.floor(bounds.footerTopMm - pinH - originY));
-            const maxY = Math.min(PIN_LIMIT.maxPageY, maxYInFooter);
+            const maxY = Math.min(maxPageYLimit, maxYInFooter);
             yMm = limit(rawY, PIN_LIMIT.minY, maxY);
             if (yMm !== rawY) {
                 clamped = true;
@@ -519,6 +572,9 @@ export function resolvePinsForSave(model, blockRects = [], pinHeightsByKey = {})
 }
 
 export function updatePinned(model, key, changes) {
+    const sheet = sheetFromPage(model && model.page);
+    const maxPinX = Math.max(PIN_LIMIT.maxX, Math.ceil(sheet.widthMm));
+    const maxPageYLimit = Math.max(PIN_LIMIT.maxPageY, Math.ceil(sheet.heightMm));
     return {
         ...model,
         pinned: model.pinned.map(p => {
@@ -532,13 +588,13 @@ export function updatePinned(model, key, changes) {
             next.widthMm = clampSize(Number(next.widthMm) || p.widthMm);
             next.heightMm = 'heightMm' in changes ? parseHeight(changes.heightMm) : (p.heightMm ?? null);
             next.keepRatio = next.keepRatio !== false;
-            next.xMm = limit(Math.round(Number(next.xMm) || 0), PIN_LIMIT.minX, PIN_LIMIT.maxX);
-            next.yMm = limit(Math.round(Number(next.yMm) || 0), PIN_LIMIT.minY, next.attach === 'section' ? PIN_LIMIT.maxSectionY : PIN_LIMIT.maxPageY);
+            next.xMm = limit(Math.round(Number(next.xMm) || 0), PIN_LIMIT.minX, maxPinX);
+            next.yMm = limit(Math.round(Number(next.yMm) || 0), PIN_LIMIT.minY, next.attach === 'section' ? PIN_LIMIT.maxSectionY : maxPageYLimit);
             if (next.sheetXMm !== undefined && next.sheetXMm !== null) {
-                next.sheetXMm = limit(Number(next.sheetXMm) || 0, 0, Math.max(0, PAPER.widthMm - next.widthMm));
+                next.sheetXMm = limit(Number(next.sheetXMm) || 0, 0, Math.max(0, sheet.widthMm - next.widthMm));
             }
             if (next.sheetYMm !== undefined && next.sheetYMm !== null) {
-                next.sheetYMm = limit(Number(next.sheetYMm) || 0, 0, Math.max(0, PAPER.heightMm - (next.heightMm ?? 5)));
+                next.sheetYMm = limit(Number(next.sheetYMm) || 0, 0, Math.max(0, sheet.heightMm - (next.heightMm ?? 5)));
             }
             return next;
         })

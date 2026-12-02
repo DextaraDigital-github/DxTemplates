@@ -2166,3 +2166,42 @@ describe('c-dxc-canvas: selected pinned item floating toolbar and popovers (U2)'
         expect(top).toBeLessThan(bottomTop);
     });
 });
+
+describe('c-dxc-canvas: page size and orientation (U4)', () => {
+    afterEach(() => {
+        while (document.body.firstChild) {
+            document.body.removeChild(document.body.firstChild);
+        }
+        jest.clearAllMocks();
+    });
+
+    it('shows the paper size and orientation label next to the zoom with its tooltip', async () => {
+        const element = await openTemplate(['Intro']);
+        const label = find(element, '.page-setup-label');
+        expect(label).not.toBeNull();
+        expect(label.textContent).toBe('A4 · Portrait');
+        expect(label.title).toBe('Paper size and orientation: change it in Template > Page settings');
+    });
+
+    it('sizes the paper, watermark layer and strips to the template page size and orientation', async () => {
+        const landscapeCanvas = {
+            ...canvas(['Intro']),
+            template: { ...template, watermarkVersionId: '068000000000001AAA', watermarkPages: 'all', pageSize: 'A4', pageOrientation: 'Landscape' },
+            pageSetup: JSON.stringify({ pageSize: 'A4', pageOrientation: 'Landscape' })
+        };
+        getCanvas.mockResolvedValue(landscapeCanvas);
+        const element = createElement('c-dxc-canvas', { is: DxcCanvas });
+        document.body.appendChild(element);
+        getTemplates.emit([{ id: 'T1', name: 'Grant', relatedTo: 'Account', versionNumber: 1 }]);
+        await flush();
+        find(element, 'lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+        await flush();
+
+        expect(find(element, '.page-setup-label').textContent).toBe('A4 · Landscape');
+        const paper = find(element, '.paper');
+        expect(paper.style.width).toBe('1123px');
+        expect(paper.style.minHeight).toBe('794px');
+        expect(find(element, '.watermark-layer').style.height).toBe('794px');
+        expect(find(element, '.header-strip').style.width).toBe('1123px');
+    });
+});

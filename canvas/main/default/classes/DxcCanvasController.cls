@@ -30,6 +30,8 @@ public with sharing class DxcCanvasController {
         @AuraEnabled public String classId;            // the Apex class (id) or the Flow (durable id) that supplies values at generation, if any
         @AuraEnabled public String flowId;
         @AuraEnabled public String pageProperties;     // the saved page properties as they are (a clone gets a copy)
+        @AuraEnabled public String pageSize;
+        @AuraEnabled public String pageOrientation;
     }
     public class SectionInfo {
         @AuraEnabled public String id;
@@ -67,8 +69,11 @@ public with sharing class DxcCanvasController {
         Map<String, Object> properties = (Map<String, Object>) JSON.deserializeUntyped(
             String.isBlank(t.PDF_Page_Properties__c) ? DefaultPageProperties.JSON_TEXT : t.PDF_Page_Properties__c
         );
-        data.pageSetup = pageSetupFromProperties(properties);
+        Map<String, String> resolvedSetup = DisplayPDFController.resolvePageSetup(null, null, t.PDF_Page_Properties__c);
+        data.pageSetup = pageSetupFromProperties(properties, resolvedSetup);
         data.template = info(t);
+        data.template.pageSize = resolvedSetup.get('size');
+        data.template.pageOrientation = resolvedSetup.get('orientation');
         data.template.parentTemplateId = t.Parent_Template__c;
         data.template.previouslyActive = t.Previously_Active__c == true;
         data.template.classId = String.isBlank(t.ClassId__c) ? null : t.ClassId__c;
@@ -169,11 +174,12 @@ public with sharing class DxcCanvasController {
     // Step 1 of a preview: prints the canvas layout into a Document__c (a save, so step 2 runs in its own transaction).
     @AuraEnabled
     public static Id createPreview(Id templateId, Id recordId, String payloadJson) {
-        Document_Template__c t = [SELECT Id, Related_To_Type__c FROM Document_Template__c WHERE Id = :templateId WITH USER_MODE];
+        Document_Template__c t = [SELECT Id, Related_To_Type__c, PDF_Page_Properties__c FROM Document_Template__c WHERE Id = :templateId WITH USER_MODE];
         if (recordId == null || recordId.getSObjectType().getDescribe().getName() != t.Related_To_Type__c) {
             throw handled('Choose a ' + t.Related_To_Type__c + ' record for the preview.');
         }
         Map<String, Object> payload = (Map<String, Object>) JSON.deserializeUntyped(payloadJson);
+        Map<String, Integer> bounds = sheetBoundsMm(t.PDF_Page_Properties__c);
 
         // the template's sections exactly as generation prepares them for this record (class/flow values, translations, merge fields, rules)
         Map<Id, Document_Template_Section__c> merged = new Map<Id, Document_Template_Section__c>(DisplayPDFController.getTemplateSectionsForRecord(templateId, recordId));
@@ -184,9 +190,9 @@ public with sharing class DxcCanvasController {
         List<Object> pinned = (List<Object>) payload.get('pinned');
         Set<Id> validImages = validatePinImages(pinned);
         // First page pins are measured from the start of the text area (as drawn on the canvas), so they get a box of no height there as their origin.
-        String firstPage = pinnedHtml(pinned, 'first', null, anchor, recordId, processValues, validImages);
+        String firstPage = pinnedHtml(pinned, 'first', null, anchor, recordId, processValues, validImages, bounds);
         String body = (String.isBlank(firstPage) ? '' : '<div style="position:relative; height:0;">' + firstPage + '</div>')
-            + pinnedHtml(pinned, 'every', null, anchor, recordId, processValues, validImages);
+            + pinnedHtml(pinned, 'every', null, anchor, recordId, processValues, validImages, bounds);
         for (Object item : (List<Object>) payload.get('blocks')) {
             Map<String, Object> block = (Map<String, Object>) item;
             String content;
@@ -198,7 +204,7 @@ public with sharing class DxcCanvasController {
                 if (section == null) { continue; }   // hidden by its rule for this record
                 content = section.Type__c == 'Related Objects' ? relatedList(section, recordId) : section.Section_Content__c;
             }
-            String own = pinnedHtml(pinned, 'section', (String) block.get('key'), anchor, recordId, processValues, validImages);
+            String own = pinnedHtml(pinned, 'section', (String) block.get('key'), anchor, recordId, processValues, validImages, bounds);
             if (String.isNotBlank(own)) { content = '<div style="position:relative;">' + own + content + '</div>'; }
             if (block.get('newPage') == true && sectionId == null) { content = '<div style="page-break-before: always;">' + content + '</div>'; }
             body += content;
@@ -223,12 +229,23 @@ public with sharing class DxcCanvasController {
     // Step 2: the PDF of that document, made by the product's engine (Visualforce, or Blob.toPdf when the admin switched it on).
     @AuraEnabled
     public static String renderPreview(String documentId) {
-        return EncodingUtil.base64Encode(PdfEngine.render(documentId, 'A4', 'Portrait'));
+        List<Document__c> docs = [
+            SELECT Document_Template__c, Document_Template__r.PDF_Page_Properties__c
+            FROM Document__c
+            WHERE Id = :documentId
+            WITH USER_MODE
+            LIMIT 1
+        ];
+        String templatePropertiesJson = (docs.isEmpty() || docs[0].Document_Template__r == null)
+            ? null
+            : docs[0].Document_Template__r.PDF_Page_Properties__c;
+        Map<String, String> setup = DisplayPDFController.resolvePageSetup(null, null, templatePropertiesJson);
+        return EncodingUtil.base64Encode(PdfEngine.render(documentId, setup.get('size'), setup.get('orientation')));
     }
 
     // The page properties generation uses (the saved ones, else the designer's defaults), reduced to what page 1 of the canvas needs. The header
     // and footer rules go through the product's own clean-up, so the canvas shows the spacing the PDF gets.
-    private static String pageSetupFromProperties(Map<String, Object> properties) {
+    private static String pageSetupFromProperties(Map<String, Object> properties, Map<String, String> resolvedSetup) {
         Map<String, String> rules = new Map<String, String>();
         for (String part : new List<String>{ 'headerJSONVal', 'footerJSONVal' }) {
             Map<String, Object> byName = (Map<String, Object>) properties.get(part);
@@ -242,7 +259,9 @@ public with sharing class DxcCanvasController {
             'margins' => properties.get('pageMargins'),
             'headerHeight' => normal == null ? null : normal.get('height'),
             'firstHeaderHeight' => firstPage == null ? null : firstPage.get('height'),
-            'styles' => DisplayPDFController.getSanitizedHeaderJSON(rules)
+            'styles' => DisplayPDFController.getSanitizedHeaderJSON(rules),
+            'pageSize' => resolvedSetup.get('size'),
+            'pageOrientation' => resolvedSetup.get('orientation')
         });
     }
 
@@ -363,16 +382,42 @@ public with sharing class DxcCanvasController {
         return readableIds;
     }
 
-    private static String pinnedHtml(List<Object> pinned, String attach, String blockKey, Id anchor, Id recordId, Map<String, Object> processValues, Set<Id> validImages) {
+    private static final Map<String, List<Decimal>> SHEET_MM = new Map<String, List<Decimal>>{
+        'A3' => new List<Decimal>{ 297, 420 },
+        'A4' => new List<Decimal>{ 210, 297 },
+        'A5' => new List<Decimal>{ 148, 210 },
+        'B4' => new List<Decimal>{ 250, 353 },
+        'B5' => new List<Decimal>{ 176, 250 },
+        'Letter' => new List<Decimal>{ 215.9, 279.4 },
+        'Legal' => new List<Decimal>{ 215.9, 355.6 },
+        'Ledger' => new List<Decimal>{ 279.4, 431.8 }
+    };
+
+    // Pin coordinate upper bounds in mm for the template's sheet, preserving A4 defaults while allowing larger/landscape sheets.
+    public static Map<String, Integer> sheetBoundsMm(String templatePropertiesJson) {
+        Map<String, String> setup = DisplayPDFController.resolvePageSetup(null, null, templatePropertiesJson);
+        List<Decimal> dims = SHEET_MM.get(setup.get('size'));
+        Decimal widthMm = setup.get('orientation') == 'Landscape' ? dims[1] : dims[0];
+        Decimal heightMm = setup.get('orientation') == 'Landscape' ? dims[0] : dims[1];
+        return new Map<String, Integer>{
+            'maxX' => widthMm > 250 ? (Integer) Math.ceil(widthMm) : MAX_X_MM,
+            'maxPageY' => heightMm > 297 ? (Integer) Math.ceil(heightMm) : MAX_PAGE_Y_MM,
+            'maxBandX' => widthMm > 210 ? (Integer) Math.ceil(widthMm) : 210
+        };
+    }
+
+    private static String pinnedHtml(List<Object> pinned, String attach, String blockKey, Id anchor, Id recordId, Map<String, Object> processValues, Set<Id> validImages, Map<String, Integer> bounds) {
         String html = '';
         if (pinned == null) { return html; }
+        Integer maxX = bounds == null ? MAX_X_MM : bounds.get('maxX');
+        Integer maxPageY = bounds == null ? MAX_PAGE_Y_MM : bounds.get('maxPageY');
         for (Object item : pinned) {
             Map<String, Object> p = (Map<String, Object>) item;
             if (p.get('attach') != attach || (attach == 'section' && p.get('blockKey') != blockKey)) { continue; }
             String position = attach == 'every' ? 'fixed' : 'absolute';
             String inset = attach == 'every' ? ' margin-left:' + BODY_INSET_LEFT_PX + 'px;' : '';
-            Integer xMm = validateX(p.get('xMm'));
-            Integer yMm = validateY(p.get('yMm'), attach);
+            Integer xMm = validateX(p.get('xMm'), maxX);
+            Integer yMm = validateY(p.get('yMm'), attach, maxPageY);
             Integer widthMm = number(p.get('widthMm'));
             Integer heightMm = validateHeight(p.get('heightMm'));
             String imageIdStr = (String) p.get('imageId');
@@ -402,8 +447,8 @@ public with sharing class DxcCanvasController {
         return value == null ? 0 : Decimal.valueOf(String.valueOf(value)).intValue();
     }
 
-    // Validates pin xMm: null/blank defaults to 0, otherwise must be within -8..250 mm.
-    private static Integer validateX(Object value) {
+    // Validates pin xMm: null/blank defaults to 0, otherwise must be within -8..maxX mm.
+    private static Integer validateX(Object value, Integer maxX) {
         if (value == null || String.isBlank(String.valueOf(value))) {
             return 0;
         }
@@ -411,17 +456,17 @@ public with sharing class DxcCanvasController {
         try {
             xMm = Decimal.valueOf(String.valueOf(value)).intValue();
         } catch (TypeException e) {
-            throw handled('Horizontal offset must be between ' + MIN_X_MM + ' and ' + MAX_X_MM + ' mm.');
+            throw handled('Horizontal offset must be between ' + MIN_X_MM + ' and ' + maxX + ' mm.');
         }
-        if (xMm < MIN_X_MM || xMm > MAX_X_MM) {
-            throw handled('Horizontal offset must be between ' + MIN_X_MM + ' and ' + MAX_X_MM + ' mm.');
+        if (xMm < MIN_X_MM || xMm > maxX) {
+            throw handled('Horizontal offset must be between ' + MIN_X_MM + ' and ' + maxX + ' mm.');
         }
         return xMm;
     }
 
-    // Validates pin yMm: null/blank defaults to 0, otherwise 0..400 mm for section pins or 0..292 mm for first/every pins.
-    private static Integer validateY(Object value, String attach) {
-        Integer maxY = attach == 'section' ? MAX_SECTION_Y_MM : MAX_PAGE_Y_MM;
+    // Validates pin yMm: null/blank defaults to 0, otherwise 0..400 mm for section pins or 0..maxPageY mm for first/every pins.
+    private static Integer validateY(Object value, String attach, Integer maxPageY) {
+        Integer maxY = attach == 'section' ? MAX_SECTION_Y_MM : maxPageY;
         if (value == null || String.isBlank(String.valueOf(value))) {
             return 0;
         }

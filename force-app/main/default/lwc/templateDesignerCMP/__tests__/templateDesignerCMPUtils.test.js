@@ -140,4 +140,13 @@ describe('page properties: saving and loading', () => {
 
         expect(d.showToast).toHaveBeenCalledWith('Error', 'An error occurred - Error: no access', 'error');
     });
+
+    it('preserves an existing pageSetup key when saving page properties from the old builder', () => {
+        const d = designer();
+        d.jsonStr = JSON.stringify({ pageSetup: { size: 'A3', orientation: 'Landscape' } });
+
+        savingPageProperties(d);
+
+        expect(savedJson().pageSetup).toEqual({ size: 'A3', orientation: 'Landscape' });
+    });
 });

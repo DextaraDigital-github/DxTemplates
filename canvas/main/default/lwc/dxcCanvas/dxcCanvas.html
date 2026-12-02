@@ -15,6 +15,7 @@
                         <lightning-button-icon icon-name="utility:add" alternative-text="Zoom in" title="Zoom in" data-step="0.1" onclick={handleZoomStep}></lightning-button-icon>
                         <lightning-button-icon class="fit-width" icon-name="utility:full_width_view" alternative-text="Fit the page to the width" title="Fit the page to the width" onclick={handleZoomFit}></lightning-button-icon>
                     </template>
+                    <span class="page-setup-label" title="Paper size and orientation: change it in Template > Page settings">{pageSetupLabel}</span>
                     <lightning-button-icon class="full-screen" icon-name={fullScreenIcon} alternative-text={fullScreenLabel} title={fullScreenLabel} onclick={handleFullScreen}></lightning-button-icon>
                     <lightning-button-icon class="preview" icon-name="utility:preview" variant="brand" alternative-text="Preview the PDF with a record" title="Preview the PDF with a record" onclick={handlePreview}></lightning-button-icon>
                 </div>
@@ -74,18 +75,18 @@
                     <template lwc:elseif={isContentView}>
                         <div class="holder">
                         <!-- beside the page, outside it: they do not change what the page looks like -->
-                        <div class="strip header-strip" style={paperStyle} onclick={handleHeaderStrip} title="Header of every page">
+                        <div class="strip header-strip" style={stripStyle} onclick={handleHeaderStrip} title="Header of every page">
                             <lightning-icon icon-name="utility:topic2" size="xx-small" alternative-text="Header"></lightning-icon> {headerStripLabel}
                         </div>
                         <template lwc:if={headerModeNote}>
-                            <div class="strip-note header-mode-note" style={paperStyle}>{headerModeNote}</div>
+                            <div class="strip-note header-mode-note" style={stripStyle}>{headerModeNote}</div>
                         </template>
                         <template lwc:if={watermarkNote}>
-                            <div class="strip-note watermark-note" style={paperStyle} onclick={handleWatermark} title="Edit watermark">{watermarkNote}</div>
+                            <div class="strip-note watermark-note" style={stripStyle} onclick={handleWatermark} title="Edit watermark">{watermarkNote}</div>
                         </template>
                         <div class="paper" style={paperStyle}>
                             <template lwc:if={showWatermarkOnPage1}>
-                                <div class="watermark-layer" aria-hidden="true">
+                                <div class="watermark-layer" style={watermarkLayerStyle} aria-hidden="true">
                                     <img class="watermark-img" src={watermarkUrl} onerror={handleWatermarkError} alt="" draggable="false" />
                                 </div>
                             </template>
@@ -199,7 +200,7 @@
                                 </div>
                             </template>
                         </div>
-                        <div class="strip footer-strip" style={paperStyle} onclick={handleFooterStrip} title="Footer of every page">
+                        <div class="strip footer-strip" style={stripStyle} onclick={handleFooterStrip} title="Footer of every page">
                             <lightning-icon icon-name="utility:topic2" size="xx-small" alternative-text="Footer"></lightning-icon> {footerStripLabel}
                         </div>
                     </div>

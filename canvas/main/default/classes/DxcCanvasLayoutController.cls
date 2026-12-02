@@ -37,12 +37,13 @@ public with sharing class DxcCanvasLayoutController {
             throw handled('Template Id and item payload are required.');
         }
         Document_Template__c t = [
-            SELECT Id, IsActive__c, Previously_Active__c
+            SELECT Id, IsActive__c, Previously_Active__c, PDF_Page_Properties__c
             FROM Document_Template__c
             WHERE Id = :templateId
             WITH USER_MODE
         ];
         ensureUnlocked(t);
+        Map<String, Integer> bounds = DxcCanvasController.sheetBoundsMm(t.PDF_Page_Properties__c);
 
         Map<String, Object> item = (Map<String, Object>) JSON.deserializeUntyped(itemJson);
         String sectionIdStr = (String) item.get('sectionId');
@@ -66,8 +67,8 @@ public with sharing class DxcCanvasLayoutController {
             throw handled('Unsupported pin attachment: ' + attach);
         }
         if (kind == 'pinned') {
-            xMm = validateX(item.get('xMm'));
-            yMm = validateY(item.get('yMm'), attach);
+            xMm = validateX(item.get('xMm'), bounds.get('maxX'));
+            yMm = validateY(item.get('yMm'), attach, bounds.get('maxPageY'));
         }
         Id imageId = kind == 'pinned' ? validatePinImage(imageIdStr) : null;
 
@@ -233,6 +234,7 @@ public with sharing class DxcCanvasLayoutController {
         }
 
         Decimal bandHeightMm = bandHeightInMm(t.PDF_Page_Properties__c, band, contentMap);
+        Integer maxBandX = DxcCanvasController.sheetBoundsMm(t.PDF_Page_Properties__c).get('maxBandX');
         List<Object> rawPins = String.isBlank(pinsJson)
             ? new List<Object>()
             : (List<Object>) JSON.deserializeUntyped(pinsJson);
@@ -240,7 +242,7 @@ public with sharing class DxcCanvasLayoutController {
         if (rawPins != null) {
             for (Object obj : rawPins) {
                 Map<String, Object> p = (Map<String, Object>) obj;
-                Integer xMm = validateBandX(p.get('xMm'));
+                Integer xMm = validateBandX(p.get('xMm'), maxBandX);
                 Integer yMm = validateBandY(p.get('yMm'), bandHeightMm);
                 Integer widthMm = validateWidth(p.get('widthMm'));
                 Integer heightMm = validateHeight(p.get('heightMm'));
@@ -460,8 +462,8 @@ public with sharing class DxcCanvasLayoutController {
         return value == null || String.isBlank(String.valueOf(value)) ? null : Decimal.valueOf(String.valueOf(value)).intValue();
     }
 
-    // Validates pin xMm: null/blank defaults to 0, otherwise must be within -8..250 mm.
-    private static Integer validateX(Object value) {
+    // Validates pin xMm: null/blank defaults to 0, otherwise must be within -8..maxX mm.
+    private static Integer validateX(Object value, Integer maxX) {
         if (value == null || String.isBlank(String.valueOf(value))) {
             return 0;
         }
@@ -469,17 +471,17 @@ public with sharing class DxcCanvasLayoutController {
         try {
             xMm = Decimal.valueOf(String.valueOf(value)).intValue();
         } catch (TypeException e) {
-            throw handled('Horizontal offset must be between ' + MIN_X_MM + ' and ' + MAX_X_MM + ' mm.');
+            throw handled('Horizontal offset must be between ' + MIN_X_MM + ' and ' + maxX + ' mm.');
         }
-        if (xMm < MIN_X_MM || xMm > MAX_X_MM) {
-            throw handled('Horizontal offset must be between ' + MIN_X_MM + ' and ' + MAX_X_MM + ' mm.');
+        if (xMm < MIN_X_MM || xMm > maxX) {
+            throw handled('Horizontal offset must be between ' + MIN_X_MM + ' and ' + maxX + ' mm.');
         }
         return xMm;
     }
 
-    // Validates pin yMm: null/blank defaults to 0, otherwise 0..400 mm for section pins or 0..292 mm for first/every pins.
-    private static Integer validateY(Object value, String attach) {
-        Integer maxY = attach == 'section' ? MAX_SECTION_Y_MM : MAX_PAGE_Y_MM;
+    // Validates pin yMm: null/blank defaults to 0, otherwise 0..400 mm for section pins or 0..maxPageY mm for first/every pins.
+    private static Integer validateY(Object value, String attach, Integer maxPageY) {
+        Integer maxY = attach == 'section' ? MAX_SECTION_Y_MM : maxPageY;
         if (value == null || String.isBlank(String.valueOf(value))) {
             return 0;
         }
@@ -549,7 +551,7 @@ public with sharing class DxcCanvasLayoutController {
         return px * MM_PER_PX;
     }
 
-    private static Integer validateBandX(Object value) {
+    private static Integer validateBandX(Object value, Integer maxBandX) {
         if (value == null || String.isBlank(String.valueOf(value))) {
             return 0;
         }
@@ -557,10 +559,10 @@ public with sharing class DxcCanvasLayoutController {
         try {
             xVal = Decimal.valueOf(String.valueOf(value));
         } catch (TypeException e) {
-            throw handled('Horizontal offset must be between ' + MIN_BAND_X_MM + ' and ' + MAX_BAND_X_MM + ' mm.');
+            throw handled('Horizontal offset must be between ' + MIN_BAND_X_MM + ' and ' + maxBandX + ' mm.');
         }
-        if (xVal < MIN_BAND_X_MM || xVal > MAX_BAND_X_MM) {
-            throw handled('Horizontal offset must be between ' + MIN_BAND_X_MM + ' and ' + MAX_BAND_X_MM + ' mm.');
+        if (xVal < MIN_BAND_X_MM || xVal > maxBandX) {
+            throw handled('Horizontal offset must be between ' + MIN_BAND_X_MM + ' and ' + maxBandX + ' mm.');
         }
         return xVal.intValue();
     }

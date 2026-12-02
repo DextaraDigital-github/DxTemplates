@@ -415,6 +415,10 @@ global with sharing class DisplayPDFController
             headerFirstRelative = null;
             headerFirstAbsolute = null;
             isNoHeader = null;
+            selectedPageSize = null;
+            selectedPageOrientation = null;
+            selectedSize = null;
+            isLandscape = null;
             showAllPages =  'All Pages';
             displaypagesequence = false;
             Document__c docrec = new Document__c();
@@ -489,11 +493,13 @@ global with sharing class DisplayPDFController
             styleList.put('footer_left',  (String)footerMapJSON.get('footer_left'));
             
             sanitizedHeaderJSON = DisplayPDFController.getSanitizedHeaderJSON(styleList);
-            // The Flow action asks for "Potrait" in its help text and takes any text: only Landscape is landscape, any other word is Portrait;
-            // a size that is not a paper size of the page falls back to A4 (the value was put into the CSS as it came, so a wrong word dropped the page size).
-            String requestedSize = ApexPages.currentPage().getParameters().get('selectedPageSize');
-            selectedPageSize = (requestedSize != null && new Set<String>{ 'A3', 'A4', 'A5', 'B4', 'B5', 'Letter', 'Legal', 'Ledger' }.contains(requestedSize)) ? requestedSize : 'A4';
-            selectedPageOrientation = ApexPages.currentPage().getParameters().get('selectedPageOrientation') == 'Landscape' ? 'Landscape' : 'Portrait';
+            Map<String, String> pageSetup = resolvePageSetup(
+                ApexPages.currentPage().getParameters().get('selectedPageSize'),
+                ApexPages.currentPage().getParameters().get('selectedPageOrientation'),
+                savedProperties
+            );
+            selectedPageSize = pageSetup.get('size');
+            selectedPageOrientation = pageSetup.get('orientation');
             selectedSize = selectedPageSize + ' ' + selectedPageOrientation;
             isLandscape = selectedPageOrientation == 'Landscape';
 
@@ -1477,6 +1483,50 @@ global with sharing class DisplayPDFController
             String existing = cellTexts[cellIndex] == null ? '' : cellTexts[cellIndex];
             cellTexts[cellIndex] = existing + pinHtml;
         }
+    }
+
+    private static final Set<String> VALID_PAGE_SIZES = new Set<String>{
+        'A3', 'A4', 'A5', 'B4', 'B5', 'Letter', 'Legal', 'Ledger'
+    };
+
+    /**
+     * @description Resolves the effective PDF page size and orientation from explicit page parameters,
+     *              falling back to the template's saved pageSetup JSON, and then to A4 Portrait.
+     * @param paramSize Explicit page size parameter (blank means use template setting).
+     * @param paramOrientation Explicit orientation parameter (blank means use template setting).
+     * @param templatePropertiesJson Template PDF_Page_Properties__c JSON string.
+     * @return Map with keys 'size' and 'orientation', validated against the supported presets.
+     */
+    public static Map<String, String> resolvePageSetup(String paramSize, String paramOrientation, String templatePropertiesJson) {
+        String templateSize;
+        String templateOrientation;
+        if (String.isNotBlank(templatePropertiesJson)) {
+            try {
+                Object parsed = JSON.deserializeUntyped(templatePropertiesJson);
+                if (parsed instanceof Map<String, Object>) {
+                    Object rawSetup = ((Map<String, Object>) parsed).get('pageSetup');
+                    if (rawSetup instanceof Map<String, Object>) {
+                        Map<String, Object> setupMap = (Map<String, Object>) rawSetup;
+                        if (setupMap.get('size') != null) {
+                            templateSize = String.valueOf(setupMap.get('size'));
+                        }
+                        if (setupMap.get('orientation') != null) {
+                            templateOrientation = String.valueOf(setupMap.get('orientation'));
+                        }
+                    }
+                }
+            } catch (Exception ex) {
+                // Malformed JSON falls back to A4 Portrait.
+            }
+        }
+        String rawSize = String.isNotBlank(paramSize) ? paramSize : templateSize;
+        String resolvedSize = (rawSize != null && VALID_PAGE_SIZES.contains(rawSize)) ? rawSize : 'A4';
+        String rawOrientation = String.isNotBlank(paramOrientation) ? paramOrientation : templateOrientation;
+        String resolvedOrientation = rawOrientation == 'Landscape' ? 'Landscape' : 'Portrait';
+        return new Map<String, String>{
+            'size' => resolvedSize,
+            'orientation' => resolvedOrientation
+        };
     }
 
     private static String formatMm(Decimal val) {

@@ -1,5 +1,5 @@
 // The layout logic of the canvas proof of concept (no DOM): flowing blocks that can be reordered, new text blocks, and items pinned freely on the page.
-import { buildModel, moveBlock, addTextBlock, removeBlock, updateBlock, addPinned, updatePinned, movePinOnSheet, findTargetBlock, savedToSheetPosition, syncPinsToSheet, resolvePinsForSave, setPinImage, sizeAfterChange, resetPinSize, removePinned, previewPayload, refreshSections, layoutSignature, savePlan, orderedSectionIds, pageSetup, startsNewPage, zoomFor, stepZoom, pinStyle, draggedTo, watermarkView, PAPER, MM_PX } from '../canvasModel';
+import { buildModel, moveBlock, addTextBlock, removeBlock, updateBlock, addPinned, updatePinned, movePinOnSheet, findTargetBlock, savedToSheetPosition, syncPinsToSheet, resolvePinsForSave, setPinImage, sizeAfterChange, resetPinSize, removePinned, previewPayload, refreshSections, layoutSignature, savePlan, orderedSectionIds, pageSetup, pageBodyBounds, sheetGeometry, startsNewPage, zoomFor, stepZoom, pinStyle, draggedTo, watermarkView, PAPER, MM_PX } from '../canvasModel';
 
 const headerJson = JSON.stringify({ sectionsCount: '2', sectionsContent: [{ value: '<p>right</p>', indexvar: 1 }, { value: '<p>left</p>', indexvar: 0 }, { value: '<p>unused</p>', indexvar: 2 }] });
 // what the server sends: the template's page properties, with the header and footer rules already cleaned by the product
@@ -648,5 +648,68 @@ describe('header and footer band pins (G13)', () => {
         expect(res.missingFooter).toBe(true);
         expect(res.model.pinned[0].attach).toBe('section');
         expect(res.model.pinned[0].sheetYMm).toBeLessThan((1123 - 60) / MM_PX);
+    });
+});
+
+describe('page size and orientation geometry (U4)', () => {
+    it('computes sheet dimensions in mm and px for presets and swaps for Landscape', () => {
+        expect(sheetGeometry()).toEqual({ size: 'A4', orientation: 'Portrait', widthMm: 210, heightMm: 297, widthPx: 794, heightPx: 1123 });
+        expect(sheetGeometry('Unknown', 'Sideways')).toEqual({ size: 'A4', orientation: 'Portrait', widthMm: 210, heightMm: 297, widthPx: 794, heightPx: 1123 });
+        expect(sheetGeometry('A3', 'Portrait')).toEqual({ size: 'A3', orientation: 'Portrait', widthMm: 297, heightMm: 420, widthPx: 1123, heightPx: 1587 });
+        expect(sheetGeometry('A5', 'Portrait')).toEqual({ size: 'A5', orientation: 'Portrait', widthMm: 148, heightMm: 210, widthPx: 559, heightPx: 794 });
+        expect(sheetGeometry('Letter', 'Portrait')).toEqual({ size: 'Letter', orientation: 'Portrait', widthMm: 215.9, heightMm: 279.4, widthPx: 816, heightPx: 1056 });
+        expect(sheetGeometry('A4', 'Landscape')).toEqual({ size: 'A4', orientation: 'Landscape', widthMm: 297, heightMm: 210, widthPx: 1123, heightPx: 794 });
+        expect(sheetGeometry('Letter', 'Landscape')).toEqual({ size: 'Letter', orientation: 'Landscape', widthMm: 279.4, heightMm: 215.9, widthPx: 1056, heightPx: 816 });
+    });
+
+    it('uses landscape header styles and sheet dimensions in pageSetup and pageBodyBounds', () => {
+        const landscapeSetup = JSON.stringify({
+            pageSize: 'A3',
+            pageOrientation: 'Landscape',
+            margins: { 'margin-bottom': '60px', 'margin-left': '12px', 'margin-right': '0px' },
+            headerHeight: '70px',
+            styles: {
+                header_left: 'div.header_left { color: black; }',
+                header_left_landscape: 'div.header_left { color: blue; }'
+            }
+        });
+        const page = pageSetup(landscapeSetup, headerJson, null);
+        expect(page.pageSize).toBe('A3');
+        expect(page.pageOrientation).toBe('Landscape');
+        expect(page.widthMm).toBe(420);
+        expect(page.heightMm).toBe(297);
+        expect(page.header[0].style).toBe('color: blue;');
+
+        const bounds = pageBodyBounds(page);
+        expect(bounds.rightMm).toBe(420);
+        expect(bounds.footerTopMm).toBeCloseTo((1123 - 60) / MM_PX, 4);
+        // text area inset stays 10 mm left (38 px + margin-left) and 7.4 mm top (28 px + headerHeight)
+        expect(bounds.textAreaLeftMm).toBeCloseTo((12 + 38) / MM_PX, 4);
+        expect(bounds.textAreaTopMm).toBeCloseTo((70 + 28) / MM_PX, 4);
+    });
+
+    it('scales fit zoom to the sheet width and clamps pins to the active sheet', () => {
+        const a3Landscape = sheetGeometry('A3', 'Landscape');
+        expect(zoomFor('fit', 824, a3Landscape.widthPx)).toBe(Math.floor(((824 - 24) / a3Landscape.widthPx) * 100) / 100);
+
+        const landscapeSetup = JSON.stringify({
+            pageSize: 'A4',
+            pageOrientation: 'Landscape',
+            margins: { 'margin-bottom': '50px', 'margin-left': '0px', 'margin-right': '0px' },
+            headerHeight: '50px',
+            styles: {}
+        });
+        let m = buildModel([
+            { id: 'S1', name: 'Intro', type: 'Context', sequence: 0, content: '<p>Hi</p>' }
+        ], landscapeSetup);
+        m = addPinned(m);
+        const key = m.pinned[0].key;
+        // x=260 fits on 297mm wide A4 Landscape (widthMm=50 -> maxX=247), y=250 clamps to 210 - 5 = 205
+        m = movePinOnSheet(m, key, 240, 250);
+        expect(m.pinned[0].sheetXMm).toBe(240);
+        expect(m.pinned[0].sheetYMm).toBe(205);
+
+        const res = resolvePinsForSave(m, [{ key: m.blocks[0].key, topMm: 20, bottomMm: 80 }], { [key]: 10 });
+        expect(res.model.pinned[0].sheetXMm).toBe(240);
     });
 });

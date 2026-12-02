@@ -359,8 +359,27 @@ export function savingPageProperties(thisObj) {
       }`)
       }
 
+     // Preserve unknown top-level keys (such as pageSetup from the canvas designer) when rebuilding the JSON.
+     const extraKeys = {};
+     if (tempThisObj.jsonStr) {
+        try {
+            const existing = JSON.parse(tempThisObj.jsonStr);
+            if (existing && typeof existing === 'object' && !Array.isArray(existing)) {
+                const known = new Set(['pageMargins', 'headerProperties', 'footerProperties', 'pagePropCSS', 'headerJSONVal', 'footerJSONVal']);
+                Object.keys(existing).forEach(key => {
+                    if (!known.has(key)) {
+                        extraKeys[key] = existing[key];
+                    }
+                });
+            }
+        } catch (e) {
+            // Ignore unparseable prior JSON.
+        }
+     }
+
      // Save the properties as needed
      const templateData = {
+        ...extraKeys,
         pageMargins: transformedPageMargins,
         headerProperties: transformedHeaderProperties,
         footerProperties: transformedFooterProperties,

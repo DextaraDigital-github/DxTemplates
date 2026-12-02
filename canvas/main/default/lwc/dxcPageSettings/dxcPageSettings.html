@@ -6,6 +6,12 @@
 							<!-- Page Properties Tab -->
 							<lightning-tab label="Page Properties" id="page-properties">
 								<div class="slds-grid slds-wrap slds-gutters">
+									<div class="slds-col slds-size_1-of-2 slds-m-bottom_small">
+										<lightning-combobox class="page-size" label="Paper size" value={pageType} options={pageTypeOptions} onchange={handlePageTypeChange} disabled={disableEditing}></lightning-combobox>
+									</div>
+									<div class="slds-col slds-size_1-of-2 slds-m-bottom_small">
+										<lightning-combobox class="page-orientation" label="Orientation" value={pageOrientation} options={pageOrientationOptions} onchange={handlePageOrientationChange} disabled={disableEditing}></lightning-combobox>
+									</div>
 									<div class="slds-col slds-size_1-of-1 slds-text-align_center">
 										<label>Page Margins</label>
 									</div>

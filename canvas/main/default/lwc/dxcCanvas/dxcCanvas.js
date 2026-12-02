@@ -538,14 +538,37 @@ export default class DxcCanvas extends LightningElement {
     get shellStyle() {
         return this.model && !this.fullScreen && this.height ? `height:${this.height}px;` : '';
     }
+    get sheetWidthPx() {
+        return (this.model && this.model.page && this.model.page.widthPx) || 794;
+    }
+    get sheetHeightPx() {
+        return (this.model && this.model.page && this.model.page.heightPx) || 1123;
+    }
+    get sheetWidthMm() {
+        return (this.model && this.model.page && this.model.page.widthMm) || PAPER.widthMm;
+    }
+    get sheetHeightMm() {
+        return (this.model && this.model.page && this.model.page.heightMm) || PAPER.heightMm;
+    }
     get zoom() {
-        return zoomFor(this.zoomMode, this.middleWidth);
+        return zoomFor(this.zoomMode, this.middleWidth, this.sheetWidthPx);
     }
     get zoomLabel() {
         return `${Math.round(this.zoom * 100)}%`;
     }
+    get pageSetupLabel() {
+        const size = (this.model && this.model.page && this.model.page.pageSize) || 'A4';
+        const orient = (this.model && this.model.page && this.model.page.pageOrientation) || 'Portrait';
+        return `${size} · ${orient}`;
+    }
     get paperStyle() {
-        return `zoom:${this.zoom};`;
+        return `width:${this.sheetWidthPx}px; min-height:${this.sheetHeightPx}px; zoom:${this.zoom};`;
+    }
+    get stripStyle() {
+        return `width:${this.sheetWidthPx}px; zoom:${this.zoom};`;
+    }
+    get watermarkLayerStyle() {
+        return `height:${this.sheetHeightPx}px;`;
     }
     handleZoomStep(event) {
         this.zoomMode = stepZoom(this.zoom, Number(event.currentTarget.dataset.step));
@@ -1029,8 +1052,8 @@ export default class DxcCanvas extends LightningElement {
             const num = Number(raw);
             const min = 0;
             const max = field === 'xMm'
-                ? Math.max(0, PAPER.widthMm - this.selectedPin.widthMm)
-                : Math.max(0, PAPER.heightMm - (this.selectedPin.heightMm ?? 5));
+                ? Math.max(0, this.sheetWidthMm - this.selectedPin.widthMm)
+                : Math.max(0, this.sheetHeightMm - (this.selectedPin.heightMm ?? 5));
             if (!raw || !Number.isFinite(num) || num < min || num > max) {
                 return;
             }

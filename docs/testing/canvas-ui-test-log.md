@@ -186,3 +186,15 @@ Real PDF read from the saved file (images and header band per page), template "Z
 | ED6 | In the table editor the "Table" and "B. CLR" controls overlap the "Headers" label in a narrow area (old component layout) | Open, minor (check on a large screen) |
 | ED7 | At the bottom edge of the editor the Delete and Save buttons are partly cut off in a 540 px window (the area scrolls) | Open, minor |
 | ED8 | Not tried in the browser: related objects, clause, a new section, delete from the editor, a locked template, the unsaved-changes guard | Jest only |
+
+## Round 19 (2026-12-03): page size and orientation on the template (U4)
+Real PDF pages generated for the 8 sizes x 2 orientations of "ZZ Canvas Edit Test" and the /MediaBox read.
+| ID | What | Result |
+|---|---|---|
+| PS1 | PDF page sizes: A3 297x420, A4 210x297, A5 148x210, B4 250x353, Letter 215.9x279.4, Legal 215.9x355.6, Ledger 279.4x431.8 mm, each swapped for Landscape | Pass: equal to the table the canvas uses |
+| PS2 | **B5 prints as A4 portrait in both orientations** (210x297): the engine does not know the keyword B5 (a defect that already existed for Flows passing B5) | Defect: fix as U4b (explicit 176 x 250 mm) |
+| PS3 | Parity of the watermark: on Ledger landscape, Letter and A5 the watermark is centred on the page (centre equals the page centre); header pin (58 mm, 6 mm) and footer pin (20 mm from the left, near the bottom) keep their positions | Pass |
+| PS4 | Canvas: Ledger landscape shows a wide sheet (zoom fits the width), the top bar shows "Ledger · Landscape" | Pass |
+| PS5 | Page settings dialog: Paper size (8 sizes) and Orientation selects loaded from the template; changed to A4 / Portrait, saved ("Page Configurations are saved successfully!"), canvas redrawn, label "A4 · Portrait" | Pass |
+| PS6 | A "Save layout" button appeared after the page settings reload (baseline not refreshed again) | Open: fixed in U5 together with a general rule |
+| PS7 | Jest 449, Apex 95 of 95, lint clean; deploy result read | Pass |

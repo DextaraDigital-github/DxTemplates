@@ -364,6 +364,10 @@ export function savingPageProperties(thisObj) {
 
      // Save the properties as needed
      const templateData = {
+        pageSetup: {
+            size: tempThisObj.pageType || 'A4',
+            orientation: tempThisObj.pageOrientation || 'Portrait'
+        },
         pageMargins: transformedPageMargins,
         headerProperties: transformedHeaderProperties,
         footerProperties: transformedFooterProperties,
@@ -402,6 +406,10 @@ export function updatePropertiesFromJSON(thisObj, jsonString) {
         // Start from the defaults, so a template without (readable) saved properties does not show the values of the template opened before.
         Object.assign(tempThisObj, defaultPageProperties());
         const data = JSON.parse(jsonString);
+        if (data && data.pageSetup) {
+            tempThisObj.pageType = data.pageSetup.size || 'A4';
+            tempThisObj.pageOrientation = data.pageSetup.orientation || 'Portrait';
+        }
         const keyMap = {
             borderWeight: 'borderWeight',
             borderOpacity: 'borderOpacity',

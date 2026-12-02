@@ -2,6 +2,8 @@
 // the objects in place) and a template without saved properties can be reset to them.
 export function defaultPageProperties() {
     return {
+        pageType: 'A4',
+        pageOrientation: 'Portrait',
         pageMargins: {
             leftMargin: { value: 10, unit: 'px' },
             rightMargin: { value: 10, unit: 'px' },

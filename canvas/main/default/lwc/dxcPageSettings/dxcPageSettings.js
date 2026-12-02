@@ -79,9 +79,14 @@ export default class DxcPageSettings extends LightningModal {
     // Options
     get pageTypeOptions() {
       return [
+        { label: 'A3', value: 'A3' },
         { label: 'A4', value: 'A4' },
+        { label: 'A5', value: 'A5' },
+        { label: 'B4', value: 'B4' },
+        { label: 'B5', value: 'B5' },
         { label: 'Letter', value: 'Letter' },
-        { label: 'Legal', value: 'Legal' }
+        { label: 'Legal', value: 'Legal' },
+        { label: 'Ledger', value: 'Ledger' }
       ];
     }
 

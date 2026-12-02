@@ -75,4 +75,39 @@ describe('c-dxc-page-settings', () => {
         expect(numberFields.length).toBeGreaterThan(30);
         expect(numberFields.filter(tag => !/step=/.test(tag))).toEqual([]);
     });
+
+    it('loads, edits, and saves Paper size and Orientation into pageSetup and disables them when active', async () => {
+        const savedProps = JSON.stringify({
+            pageSetup: { size: 'A3', orientation: 'Landscape' },
+            pageMargins: { 'margin-left': '10px', 'margin-right': '10px', 'margin-top': '10px', 'margin-bottom': '10px', 'line-height': '1.2px' },
+            footerProperties: { height: '80px', marginleft: '10px', marginright: '10px', margintop: '10px', marginbottom: '10px', paddingleft: '10px', paddingright: '10px', paddingtop: '10px', paddingbottom: '10px', borderWeight: '1px', borderOpacity: 1, borderColor: { value: '#000000' } },
+            headerProperties: { firstPageHeaders: { height: '80px' }, normalHeaders: { height: '80px' } }
+        });
+        const element = open({ templateInfo: { ...template, pageProperties: savedProps } });
+        await flush();
+
+        const sizeCombo = find(element, 'lightning-combobox.page-size');
+        const orientCombo = find(element, 'lightning-combobox.page-orientation');
+        expect(sizeCombo).not.toBeNull();
+        expect(orientCombo).not.toBeNull();
+        expect(sizeCombo.value).toBe('A3');
+        expect(orientCombo.value).toBe('Landscape');
+        expect(sizeCombo.options.map(o => o.value)).toEqual(['A3', 'A4', 'A5', 'B4', 'B5', 'Letter', 'Legal', 'Ledger']);
+
+        sizeCombo.dispatchEvent(new CustomEvent('change', { detail: { value: 'Letter' } }));
+        orientCombo.dispatchEvent(new CustomEvent('change', { detail: { value: 'Portrait' } }));
+        await flush();
+
+        find(element, 'lightning-button.save').click();
+        await flush();
+
+        const saved = JSON.parse(saveTemplateData.mock.calls[0][0].jsonData);
+        expect(saved.pageSetup).toEqual({ size: 'Letter', orientation: 'Portrait' });
+        expect(Object.keys(saved)).toEqual(expect.arrayContaining(['pageMargins', 'headerProperties', 'footerProperties', 'pagePropCSS', 'headerJSONVal', 'footerJSONVal', 'pageSetup']));
+
+        const locked = open({ templateInfo: { ...template, previouslyActive: true } });
+        await flush();
+        expect(find(locked, 'lightning-combobox.page-size').disabled).toBe(true);
+        expect(find(locked, 'lightning-combobox.page-orientation').disabled).toBe(true);
+    });
 });
