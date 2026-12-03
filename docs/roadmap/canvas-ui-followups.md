@@ -18,3 +18,6 @@ Owner: "when we hover on the icon we expand the width of the button and show the
 - Accessibility: name always in `alternative-text`/aria, label shown on focus, no hover-only information, `prefers-reduced-motion` turns the animation off, touch keeps title.
 - Not for the old editors' rich-text toolbars.
 - Use only SLDS utility icons that exist in this org (see `docs/handover/tasks/U4-page-size-orientation.md` list); the "PDF parity" and "one place per function" rules apply.
+
+## F5 (owner 2026-12-03, parked for later): outline filter indicator
+The small eye-with-filter icon (`utility:visibility_rule_assigned`) at the right of a section in the left Outline (here "Project Introduction EDITED") has **no hover text**, so its meaning is unclear. Also decide whether it is the right icon. To do: add a hover title such as "This section has a visibility rule: it is printed only when the rule is true" (and `alternative-text`), consider a clearer icon or a small "Rule" label, and make it open the filter on click if that is not already so. Applies the rule "hover texts on all icons everywhere". Queue it with the polish pass (item 10) or sooner as a small task.
