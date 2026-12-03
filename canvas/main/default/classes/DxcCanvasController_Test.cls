@@ -731,4 +731,124 @@ private class DxcCanvasController_Test {
         insert noTemplateDoc;
         System.assertEquals(expected, DxcCanvasController.renderPreview(noTemplateDoc.Id));
     }
+
+    @IsTest
+    static void getLivePreviewRejectsRecordOfWrongObject() {
+        Document_Template__c t = template();
+        Contact c = new Contact(LastName = 'Wrong');
+        insert c;
+        try {
+            DxcCanvasController.getLivePreview(t.Id, c.Id, new List<String>{ 'Hello {!Account.Name}' });
+            System.assert(false, 'expected AuraHandledException for wrong object');
+        } catch (AuraHandledException e) {
+            System.assert(e.getMessage().contains('Account'), e.getMessage());
+        }
+    }
+
+    @IsTest
+    static void getLivePreviewMergesSectionsHeaderFooterRelatedListsTextsAndReportsHiddenSections() {
+        Document_Template__c t = template();
+        Account a = new Account(Name = 'Acme & Live', Type = 'Prospect', AnnualRevenue = 1234567);
+        insert a;
+        insert new Contact(LastName = 'Smith', Email = 'smith@acme.example', AccountId = a.Id);
+
+        List<Document_Template_Section__c> existing = [
+            SELECT Id, Name, Type__c, Section_Content__c
+            FROM Document_Template_Section__c
+            WHERE Document_Template__c = :t.Id
+        ];
+        Map<String, Document_Template_Section__c> byName = new Map<String, Document_Template_Section__c>();
+        for (Document_Template_Section__c s : existing) {
+            byName.put(s.Name, s);
+        }
+
+        // Update Header, Footer, and First to include merge fields and formatted currency
+        byName.get('Header').Section_Content__c = '{"sectionsCount":"1","sectionsContent":[{"value":"<p>HDR {!Account.Name}</p>","indexvar":0}]}';
+        byName.get('Footer').Section_Content__c = '{"sectionsCount":"1","sectionsContent":[{"value":"<p>FTR {!Account.Name}</p>","indexvar":0}]}';
+        byName.get('First').Section_Content__c = '<p>FIRST {!Account.Name} - {!Account.AnnualRevenue}</p>';
+
+        // Hide Second behind a visibility rule that does not match Prospect
+        Rule__c rule = new Rule__c(Rule_Expression__c = 'Condition1');
+        insert rule;
+        insert new Rule_Condition__c(Name = 'Condition1', Rule__c = rule.Id, Condition_Field__c = 'type', Operator__c = '==', Value__c = 'Customer - Direct');
+        byName.get('Second').Section_Visibility_Rule__c = rule.Id;
+        update byName.values();
+
+        Document_Template_Section__c related = new Document_Template_Section__c(
+            Name = 'Contacts',
+            Document_Template__c = t.Id,
+            Type__c = 'Related Objects',
+            Sequence__c = 2,
+            Section_Content__c = JSON.serialize(new Map<String, Object>{
+                'mainChildObject' => 'Contact',
+                'childObject' => 'Contact',
+                'childLookupfieldAPIname' => 'AccountId',
+                'tablelistValues' => new List<Object>{ 'Email' },
+                'tablelistLabels' => new List<Object>{ 'Email' },
+                'subTotal' => new List<Object>(),
+                'SerialNumber' => false,
+                'displayChart' => false,
+                'style' => new Map<String, Object>{
+                    'category' => new Map<String, Object>{
+                        'backgroundColor' => '#ffffff',
+                        'fontcolor' => '#000000',
+                        'fontsize' => '12px',
+                        'fontfamily' => 'Arial'
+                    }
+                }
+            }),
+            Header_Content__c = '<table><tr><th>Email</th></tr></table>'
+        );
+        insert related;
+
+        List<String> texts = new List<String>{
+            'Hello {!Account.Name}\nLine 2 & <tag>',
+            'Revenue: {!Account.AnnualRevenue}'
+        };
+
+        Test.startTest();
+        DxcCanvasController.LivePreview live = DxcCanvasController.getLivePreview(t.Id, a.Id, texts);
+        Test.stopTest();
+
+        System.assertEquals('Acme & Live', live.recordLabel);
+        System.assert(live.sections.containsKey(byName.get('First').Id), 'visible section should be in sections');
+        String firstHtml = live.sections.get(byName.get('First').Id);
+        System.assert(firstHtml.contains('Acme &amp; Live') || firstHtml.contains('Acme & Live'), firstHtml);
+        System.assert(firstHtml.contains('1,234,567'), 'formatted AnnualRevenue expected in: ' + firstHtml);
+
+        System.assertEquals(false, live.sections.containsKey(byName.get('Second').Id), 'hidden section should not be in sections');
+        System.assertEquals(new List<Id>{ byName.get('Second').Id }, live.hiddenSectionIds);
+
+        String relatedHtml = live.sections.get(related.Id);
+        System.assert(relatedHtml != null && relatedHtml.startsWith('<table class="tableMainClass">'), relatedHtml);
+        System.assert(relatedHtml.contains('smith@acme.example'), relatedHtml);
+
+        System.assert(live.header != null && (live.header.contains('HDR Acme &amp; Live') || live.header.contains('HDR Acme & Live')), live.header);
+        System.assert(live.footer != null && (live.footer.contains('FTR Acme &amp; Live') || live.footer.contains('FTR Acme & Live')), live.footer);
+
+        System.assertEquals(2, live.texts.size());
+        System.assert(live.texts[0].contains('Hello Acme') && live.texts[0].contains('<br/>Line 2 &amp; &lt;tag&gt;'), live.texts[0]);
+        System.assert(live.texts[1].contains('1,234,567'), live.texts[1]);
+    }
+
+    @IsTest
+    static void getLivePreviewHandlesBulkTextsWithinGovernorLimits() {
+        Document_Template__c t = template();
+        Account a = new Account(Name = 'Bulk Co');
+        insert a;
+        List<String> manyTexts = new List<String>();
+        for (Integer i = 0; i < 60; i++) {
+            manyTexts.add('Item ' + i + ': {!Account.Name}');
+        }
+
+        Test.startTest();
+        DxcCanvasController.LivePreview live = DxcCanvasController.getLivePreview(t.Id, a.Id, manyTexts);
+        Integer queriesUsed = Limits.getQueries();
+        Test.stopTest();
+
+        System.assertEquals(60, live.texts.size());
+        System.assert(live.texts[0].contains('Item 0: Bulk Co'), live.texts[0]);
+        System.assert(live.texts[59].contains('Item 59: Bulk Co'), live.texts[59]);
+        System.assert(queriesUsed < Limits.getLimitQueries(), 'expected well within SOQL limits, used: ' + queriesUsed);
+    }
 }

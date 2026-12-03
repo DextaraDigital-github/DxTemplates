@@ -99,6 +99,23 @@ function bandCells(content, styles, band, orientation = 'Portrait') {
     });
 }
 
+/**
+ * Parses a merged header or footer Section_Content__c JSON string into a map of cell key -> HTML.
+ */
+export function mergedBandCellMap(content, setupJson, band) {
+    if (!content) {
+        return {};
+    }
+    const setup = parseJson(setupJson);
+    const sheet = sheetGeometry(setup.pageSize, setup.pageOrientation);
+    const cells = bandCells(content, setup.styles || {}, band, sheet.orientation);
+    const map = {};
+    cells.forEach(c => {
+        map[c.key] = c.html;
+    });
+    return map;
+}
+
 const WATERMARK_NOTES = {
     all: 'Watermark: all pages',
     onlyFirst: 'Watermark: first page only',

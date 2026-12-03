@@ -4,6 +4,7 @@ import { createElement } from 'lwc';
 import DxcCanvas from 'c/dxcCanvas';
 import getTemplates from '@salesforce/apex/DxcCanvasController.getTemplates';
 import getCanvas from '@salesforce/apex/DxcCanvasController.getCanvas';
+import getLivePreview from '@salesforce/apex/DxcCanvasController.getLivePreview';
 import saveItem from '@salesforce/apex/DxcCanvasLayoutController.saveItem';
 import deleteItem from '@salesforce/apex/DxcCanvasLayoutController.deleteItem';
 import saveBandPins from '@salesforce/apex/DxcCanvasLayoutController.saveBandPins';
@@ -26,6 +27,7 @@ jest.mock('@salesforce/apex/DxcCanvasController.getTemplates', () => {
     return { __esModule: true, default: createApexTestWireAdapter(jest.fn()) };
 }, { virtual: true });
 jest.mock('@salesforce/apex/DxcCanvasController.getCanvas', () => ({ default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/DxcCanvasController.getLivePreview', () => ({ default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/DxcCanvasLayoutController.saveItem', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/DxcCanvasLayoutController.deleteItem', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/DxcCanvasLayoutController.saveBandPins', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
@@ -2529,5 +2531,208 @@ describe('c-dxc-canvas: icon buttons (U6)', () => {
             expect(btn.shadowRoot.querySelector('button').classList.contains('expand')).toBe(false);
             expect(btn.shadowRoot.querySelector('.chip')).not.toBeNull();
         });
+    });
+});
+
+describe('c-dxc-canvas: L1 live data preview', () => {
+    afterEach(() => {
+        while (document.body.firstChild) {
+            document.body.removeChild(document.body.firstChild);
+        }
+        if (window.sessionStorage && typeof window.sessionStorage.clear === 'function') {
+            window.sessionStorage.clear();
+        }
+        jest.clearAllMocks();
+    });
+
+    const liveResponse = () => ({
+        recordLabel: 'Acme Corp',
+        sections: {
+            S1: '<p>Hello Acme Corp</p>',
+            S2: '<p>Prices for Acme Corp</p>'
+        },
+        hiddenSectionIds: ['S2'],
+        header: JSON.stringify({ sectionsCount: '1', sectionsContent: [{ value: '<p>HDR Acme Corp</p>', indexvar: 0 }] }),
+        footer: JSON.stringify({ sectionsCount: '1', sectionsContent: [{ value: '<p>FTR Acme Corp</p>', indexvar: 0 }] }),
+        texts: ['Merged text for Acme Corp', 'Merged pin for Acme Corp']
+    });
+
+    it('opens the live data popover with record picker bound to template object and shows hover texts', async () => {
+        const element = await openTemplate(['Intro', 'Prices']);
+        const liveBtn = find(element, 'c-dxc-icon-button.live-data');
+        expect(liveBtn).not.toBeNull();
+        expect(liveBtn.icon).toBe('utility:record_lookup');
+        expect(liveBtn.label).toBe('Live data');
+        expect(liveBtn.tooltip).toBe('Show real values from a record instead of merge fields');
+
+        clickIcon(element, 'c-dxc-icon-button.live-data');
+        await flush();
+
+        const picker = find(element, '.live-popover lightning-record-picker.live-record-picker');
+        expect(picker).not.toBeNull();
+        expect(picker.objectApiName).toBe('Account');
+        expect(picker.label).toBe('Record');
+        expect(picker.placeholder).toBe('Search records');
+    });
+
+    it('calls getLivePreview with all text blocks and pin texts, renders merged values and hidden chip, and restores raw on Stop', async () => {
+        getLivePreview.mockResolvedValue(liveResponse());
+        const element = await openTemplate(['Intro', 'Prices']);
+
+        // Add a text block and a pin with merge fields (raw)
+        clickIcon(element, 'c-dxc-icon-button.add-text');
+        await flush();
+        clickIcon(element, 'c-dxc-icon-button.add-pin');
+        await flush();
+
+        // Open live data popover and choose a record
+        clickIcon(element, 'c-dxc-icon-button.live-data');
+        await flush();
+        const picker = find(element, '.live-popover lightning-record-picker.live-record-picker');
+        picker.dispatchEvent(new CustomEvent('change', { detail: { recordId: '001000000000001AAA' } }));
+        await flush();
+
+        expect(getLivePreview).toHaveBeenCalledWith({
+            templateId: 'T1',
+            recordId: '001000000000001AAA',
+            texts: ['Type here', 'Pinned text']
+        });
+
+        // Banner with record label and Stop button
+        const banner = find(element, '.live-banner');
+        expect(banner).not.toBeNull();
+        expect(banner.textContent).toContain('Showing real values from Acme Corp');
+        const stopBtn = find(element, '.live-banner c-dxc-icon-button.live-stop');
+        expect(stopBtn).not.toBeNull();
+        expect(stopBtn.tooltip).toBe('Back to merge fields');
+
+        // Sections, text block, pin, header/footer show merged values
+        const htmlEls = findAll(element, '.block .html');
+        expect(htmlEls.some(el => el.textContent.includes('Hello Acme Corp'))).toBe(true);
+        expect(find(element, '.block .text.html').textContent).toContain('Merged text for Acme Corp');
+        expect(find(element, '.pin .pin-text.html').textContent).toContain('Merged pin for Acme Corp');
+        expect(find(element, '.band.header .html').textContent).toContain('HDR Acme Corp');
+
+        // Hidden section shows reduced opacity class and chip
+        const hiddenBlock = findAll(element, '.block').find(b => b.classList.contains('hidden'));
+        expect(hiddenBlock).not.toBeUndefined();
+        const chip = hiddenBlock.querySelector('.live-hidden-chip');
+        expect(chip).not.toBeNull();
+        expect(chip.textContent).toContain('Hidden for this record');
+        expect(chip.title).toContain('PDF');
+
+        // Stop restores raw values
+        clickIcon(element, '.live-banner c-dxc-icon-button.live-stop');
+        await flush();
+        expect(find(element, '.live-banner')).toBeNull();
+        expect(findAll(element, '.block .html').some(el => el.textContent.includes('Intro'))).toBe(true);
+        expect(find(element, '.block .text p').textContent).toBe('Type here');
+        expect(find(element, '.pin').textContent).toContain('Pinned text');
+        expect(find(element, '.band.header .html').textContent).toContain('HDR');
+    });
+
+    it('never writes merged values on Save layout and does not show a stray Save layout button when toggling live data', async () => {
+        getLivePreview.mockResolvedValue(liveResponse());
+        const element = await openTemplate(['Intro', 'Prices']);
+        expect(find(element, '.save-layout')).toBeNull();
+
+        clickIcon(element, 'c-dxc-icon-button.live-data');
+        await flush();
+        find(element, '.live-popover lightning-record-picker.live-record-picker')
+            .dispatchEvent(new CustomEvent('change', { detail: { recordId: '001000000000001AAA' } }));
+        await flush();
+
+        // No stray Save layout button from turning live data on
+        expect(find(element, '.save-layout')).toBeNull();
+
+        clickIcon(element, '.live-banner c-dxc-icon-button.live-stop');
+        await flush();
+        // No stray Save layout button from turning live data off
+        expect(find(element, '.save-layout')).toBeNull();
+
+        // Add a text block, turn live data on, then Save layout: raw text must be saved
+        clickIcon(element, 'c-dxc-icon-button.add-text');
+        await flush();
+        clickIcon(element, 'c-dxc-icon-button.live-data');
+        await flush();
+        find(element, '.live-popover lightning-record-picker.live-record-picker')
+            .dispatchEvent(new CustomEvent('change', { detail: { recordId: '001000000000001AAA' } }));
+        await flush();
+
+        saveItem.mockResolvedValue('S_NEW');
+        saveSequences.mockResolvedValue();
+        find(element, '.save-layout').click();
+        await flush();
+
+        expect(saveItem).toHaveBeenCalled();
+        const savedJson = JSON.parse(saveItem.mock.calls[0][0].itemJson);
+        expect(savedJson.text).toBe('Type here');
+    });
+
+    it('shows raw text when double-clicking a text block while live data is active and restores merged on blur', async () => {
+        getLivePreview.mockResolvedValue({
+            ...liveResponse(),
+            texts: ['Merged text for Acme Corp']
+        });
+        const element = await openTemplate(['Intro', 'Prices']);
+        clickIcon(element, 'c-dxc-icon-button.add-text');
+        await flush();
+
+        clickIcon(element, 'c-dxc-icon-button.live-data');
+        await flush();
+        find(element, '.live-popover lightning-record-picker.live-record-picker')
+            .dispatchEvent(new CustomEvent('change', { detail: { recordId: '001000000000001AAA' } }));
+        await flush();
+
+        const textBlock = findAll(element, '.block')[2];
+        expect(textBlock.querySelector('.text.html').textContent).toContain('Merged text for Acme Corp');
+
+        textBlock.dispatchEvent(new CustomEvent('dblclick'));
+        await flush();
+
+        const editor = textBlock.querySelector('lightning-textarea.text-editor');
+        expect(editor).not.toBeNull();
+        expect(editor.value).toBe('Type here');
+
+        editor.dispatchEvent(new CustomEvent('blur'));
+        await flush();
+        expect(textBlock.querySelector('.text.html').textContent).toContain('Merged text for Acme Corp');
+    });
+
+    it('shows a spinner while loading and shows a toast leaving raw values on Apex error', async () => {
+        let resolveLive;
+        getLivePreview.mockImplementation(() => new Promise(resolve => {
+            resolveLive = resolve;
+        }));
+        const element = await openTemplate(['Intro', 'Prices']);
+        const toastHandler = jest.fn();
+        element.addEventListener('lightning__showtoast', toastHandler);
+
+        clickIcon(element, 'c-dxc-icon-button.live-data');
+        await flush();
+        find(element, '.live-popover lightning-record-picker.live-record-picker')
+            .dispatchEvent(new CustomEvent('change', { detail: { recordId: '001000000000001AAA' } }));
+        await Promise.resolve();
+        await Promise.resolve();
+
+        expect(find(element, '.live-data-wrap lightning-spinner.live-spinner')).not.toBeNull();
+
+        resolveLive(liveResponse());
+        await flush();
+        expect(find(element, '.live-data-wrap lightning-spinner.live-spinner')).toBeNull();
+
+        // Now test error path
+        getLivePreview.mockRejectedValue({ body: { message: 'Record access denied' } });
+        clickIcon(element, '.live-banner c-dxc-icon-button.live-stop');
+        await flush();
+        clickIcon(element, 'c-dxc-icon-button.live-data');
+        await flush();
+        find(element, '.live-popover lightning-record-picker.live-record-picker')
+            .dispatchEvent(new CustomEvent('change', { detail: { recordId: '001000000000001AAA' } }));
+        await flush();
+
+        expect(toastHandler).toHaveBeenCalledTimes(1);
+        expect(find(element, '.live-banner')).toBeNull();
+        expect(findAll(element, '.block .html').some(el => el.textContent.includes('Intro'))).toBe(true);
     });
 });

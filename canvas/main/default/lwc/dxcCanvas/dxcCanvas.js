@@ -6,6 +6,7 @@ import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import LightningConfirm from 'lightning/confirm';
 import getTemplates from '@salesforce/apex/DxcCanvasController.getTemplates';
 import getCanvas from '@salesforce/apex/DxcCanvasController.getCanvas';
+import getLivePreview from '@salesforce/apex/DxcCanvasController.getLivePreview';
 import DxcCanvasPreview from 'c/dxcCanvasPreview';
 import DxcTemplateDetails from 'c/dxcTemplateDetails';
 import DxcTemplateProperties from 'c/dxcTemplateProperties';
@@ -22,7 +23,7 @@ import saveBandPins from '@salesforce/apex/DxcCanvasLayoutController.saveBandPin
 import saveSequences from '@salesforce/apex/SaveDocumentTemplatesection.saveDocumentTemplateSectionSequences';
 import {
     PAPER, MM_PX, SIZE, sheetPinBounds, pageBodyBounds, buildModel, refreshSections, layoutSignature, savePlan, orderedSectionIds, moveBlock, addTextBlock, removeBlock, updateBlock, addPinned, updatePinned, movePinOnSheet, findTargetBlock, syncPinsToSheet, resolvePinsForSave, setPinImage, sizeAfterChange, resetPinSize, removePinned, previewPayload,
-    startsNewPage, zoomFor, stepZoom, pinStyle, draggedTo, watermarkView
+    startsNewPage, zoomFor, stepZoom, pinStyle, draggedTo, watermarkView, mergedBandCellMap
 } from './canvasModel';
 
 const ATTACH_LABELS = { auto: 'Section (automatic)', first: 'First page', every: 'Every page' };
@@ -31,6 +32,7 @@ const HEADER_MODE_NOTES = { all: 'Header: all pages', first: 'Header: first page
 const IMAGE_FORMATS = ['.png', '.jpg', '.jpeg', '.gif'];
 const BELOW_SCREEN_PX = 52; // room kept under the screen for the Lightning utility bar
 const VIEW_STORAGE_KEY = 'dxcCanvas.view';
+const LIVE_RECORD_STORAGE_PREFIX = 'dxcCanvas.liveRecord.';
 const TOOLBAR_HEADROOM_PX = 32; // unzoomed space above a selected block so its on-page toolbar is not clipped
 const POPOVER_MARGIN_PX = 8;
 const POPOVER_GAP_PX = 6;
@@ -108,6 +110,13 @@ export default class DxcCanvas extends LightningElement {
     pendingRestoreScroll = false;
     pinRatios = {}; // pin key -> naturalWidth / naturalHeight, kept out of saved model
     written = new WeakMap(); // element -> the HTML put into it
+    livePopoverOpen = false;
+    livePendingRecordId;
+    liveBusy = false;
+    liveRequestSeq = 0;
+    liveValues; // display-only merged values for the active live record; never included in model or layoutSignature
+    editingTextKey;
+    textEditedWhileLive = false;
 
     @wire(getTemplates)
     wiredTemplates({ data, error }) {
@@ -130,6 +139,9 @@ export default class DxcCanvas extends LightningElement {
                 if (this.addMenuOpen) {
                     this.addMenuOpen = false;
                 }
+                if (this.livePopoverOpen) {
+                    this.livePopoverOpen = false;
+                }
             }
         };
         this.onWindowClick = event => {
@@ -144,6 +156,12 @@ export default class DxcCanvas extends LightningElement {
                 const insideMenu = path.some(el => el && el.classList && el.classList.contains('add-menu-wrap'));
                 if (!insideMenu) {
                     this.addMenuOpen = false;
+                }
+            }
+            if (this.livePopoverOpen) {
+                const insideLive = path.some(el => el && el.classList && el.classList.contains('live-data-wrap'));
+                if (!insideLive) {
+                    this.livePopoverOpen = false;
                 }
             }
         };
@@ -206,6 +224,10 @@ export default class DxcCanvas extends LightningElement {
         this.watermarkFallback = false;
         this.activePinPopover = undefined;
         this.pinToolbarBelow = false;
+        this.editingTextKey = undefined;
+        this.textEditedWhileLive = false;
+        this.clearLivePreview();
+        this.livePendingRecordId = this.readSavedLiveRecord(templateId);
         try {
             this.data = await getCanvas({ templateId });
             this.model = buildModel(this.data.sections, this.data.pageSetup);
@@ -223,6 +245,9 @@ export default class DxcCanvas extends LightningElement {
             }
             // Refresh baseline after any successful server reload when there are no unsaved layout items.
             this.refreshBaseline();
+            if (this.isLiveActive) {
+                await this.fetchLivePreview(this.liveValues.recordId);
+            }
         } catch (e) {
             this.error = reason(e);
             this.data = undefined;
@@ -269,21 +294,28 @@ export default class DxcCanvas extends LightningElement {
         const last = this.model.blocks.length - 1;
         const draggedPin = this.draggingPinKey ? this.model.pinned.find(p => p.key === this.draggingPinKey) : null;
         const dragTargetKey = draggedPin ? this.pinTargetBlockKey(draggedPin) : null;
+        const live = this.liveValues;
         return this.model.blocks.map((b, index) => {
             const selectedCss = b.key === this.selectedKey ? (b.key === this.highlightKey ? 'block selected follow' : 'block selected') : 'block';
             const targetCss = b.key === dragTargetKey ? `${selectedCss} pin-target` : selectedCss;
+            const liveHidden = !!(live && b.sectionId && live.hiddenIds.has(b.sectionId));
+            const isHidden = !!(b.hidden || liveHidden);
+            const isEditingText = b.type === 'Text' && this.editingTextKey === b.key;
             return {
                 ...b,
                 index,
                 selected: b.key === this.selectedKey,
                 isText: b.type === 'Text',
+                isEditingText,
+                showLiveText: b.type === 'Text' && !!live && !isEditingText && live.texts[b.key] !== undefined,
+                liveHidden,
                 canEdit: !!b.sectionId && b.type !== 'Text',
                 canHide: !!b.sectionId,
                 hideLabel: b.hidden ? 'Show' : 'Hide',
                 hideTitle: b.hidden ? 'Show this section in the preview again' : 'Leave this section out of the preview',
                 hideVariant: b.hidden ? 'brand' : 'border',
                 breaks: startsNewPage(b),
-                css: b.hidden ? `${targetCss} hidden` : targetCss,
+                css: isHidden ? `${targetCss} hidden` : targetCss,
                 outlineCss: b.key === this.selectedKey ? 'item selected' : 'item',
                 outlineFilterTitle: b.filterExpression || 'Visibility filter applied',
                 moveUpDisabled: locked || index === 0,
@@ -399,6 +431,7 @@ export default class DxcCanvas extends LightningElement {
         return {
             ...p,
             selected: p.key === this.selectedKey,
+            showLiveText: !!(this.liveValues && p.text && this.liveValues.texts[p.key] !== undefined),
             label: PIN_LABELS[band || p.attach] || PIN_LABELS.auto,
             css: p.key === this.selectedKey ? (p.key === this.highlightKey ? 'pin selected follow' : 'pin selected') : 'pin',
             style,
@@ -465,7 +498,28 @@ export default class DxcCanvas extends LightningElement {
         if (!this.model) {
             return;
         }
-        const html = new Map([...this.headerCells, ...this.footerCells, ...this.model.blocks].map(c => [c.key, c.html]));
+        const live = this.liveValues;
+        const html = new Map();
+        this.headerCells.forEach(c => {
+            html.set(c.key, live && live.headerMap[c.key] !== undefined ? live.headerMap[c.key] : c.html);
+        });
+        this.footerCells.forEach(c => {
+            html.set(c.key, live && live.footerMap[c.key] !== undefined ? live.footerMap[c.key] : c.html);
+        });
+        this.model.blocks.forEach(b => {
+            if (b.type === 'Text') {
+                if (live && this.editingTextKey !== b.key && live.texts[b.key] !== undefined) {
+                    html.set(b.key, `<p>${live.texts[b.key]}</p>`);
+                }
+            } else {
+                html.set(b.key, live && b.sectionId && live.sections[b.sectionId] !== undefined ? live.sections[b.sectionId] : b.html);
+            }
+        });
+        this.model.pinned.forEach(p => {
+            if (live && p.text && live.texts[p.key] !== undefined) {
+                html.set(p.key, live.texts[p.key]);
+            }
+        });
         this.template.querySelectorAll('.html').forEach(element => {
             const content = html.get(element.dataset.key);
             if (content !== undefined && this.written.get(element) !== content) {
@@ -1274,11 +1328,37 @@ export default class DxcCanvas extends LightningElement {
     };
     handleBlockDouble(event) {
         const block = this.model.blocks.find(b => b.key === event.currentTarget.dataset.key);
+        if (block && block.type === 'Text') {
+            this.selectedKey = block.key;
+            if (!this.layoutLocked) {
+                this.editingTextKey = block.key;
+                this.textEditedWhileLive = false;
+            }
+            return undefined;
+        }
         if (block && block.sectionId) {
             this.selectedKey = block.key;
             return this.openEditor({ section: this.asSection(block) });
         }
         return undefined;
+    }
+    handleTextBlockChange(event) {
+        if (this.layoutLocked) {
+            return;
+        }
+        const key = event.currentTarget.dataset.key;
+        const text = event.detail && event.detail.value !== undefined ? event.detail.value : event.target.value;
+        this.model = updateBlock(this.model, key, { text });
+        if (this.isLiveActive) {
+            this.textEditedWhileLive = true;
+        }
+    }
+    handleTextBlockBlur() {
+        this.editingTextKey = undefined;
+        if (this.textEditedWhileLive && this.isLiveActive) {
+            this.textEditedWhileLive = false;
+            this.fetchLivePreview(this.liveValues.recordId);
+        }
     }
     handleEditHeader() {
         return this.model.page.headerSection ? this.openEditor({ section: this.model.page.headerSection }) : undefined;
@@ -1491,6 +1571,9 @@ export default class DxcCanvas extends LightningElement {
             }
             // Refresh baseline after any successful server reload when there are no unsaved layout items.
             this.refreshBaseline();
+            if (this.isLiveActive) {
+                await this.fetchLivePreview(this.liveValues.recordId);
+            }
         } catch (e) {
             this.error = reason(e);
         } finally {
@@ -1634,6 +1717,124 @@ export default class DxcCanvas extends LightningElement {
             this.error = reason(e);
         } finally {
             this.busy = false;
+        }
+    }
+
+    // ----- live data preview (display-only; never changes the saved model) -----
+    get isLiveActive() {
+        return !!(this.liveValues && this.liveValues.recordId);
+    }
+    get liveRecordLabel() {
+        return (this.liveValues && this.liveValues.recordLabel) || '';
+    }
+    get liveDataVariant() {
+        return this.isLiveActive ? 'brand' : 'border';
+    }
+    get templateObjectApiName() {
+        return this.data && this.data.template ? this.data.template.relatedTo : undefined;
+    }
+    get liveShowDisabled() {
+        return !this.livePendingRecordId || this.liveBusy;
+    }
+    readSavedLiveRecord(templateId) {
+        if (!templateId) {
+            return undefined;
+        }
+        try {
+            return window.sessionStorage.getItem(`${LIVE_RECORD_STORAGE_PREFIX}${templateId}`) || undefined;
+        } catch (e) {
+            return undefined;
+        }
+    }
+    saveLiveRecord(templateId, recordId) {
+        if (!templateId || !recordId) {
+            return;
+        }
+        try {
+            window.sessionStorage.setItem(`${LIVE_RECORD_STORAGE_PREFIX}${templateId}`, recordId);
+        } catch (e) {
+            // Ignore storage access errors in restricted browsers.
+        }
+    }
+    clearLivePreview() {
+        this.liveRequestSeq++;
+        this.liveValues = undefined;
+        this.livePopoverOpen = false;
+        this.liveBusy = false;
+    }
+    handleToggleLivePopover = event => {
+        if (event && event.stopPropagation) {
+            event.stopPropagation();
+        }
+        this.addMenuOpen = false;
+        this.activePinPopover = undefined;
+        if (!this.livePopoverOpen && !this.livePendingRecordId) {
+            this.livePendingRecordId = (this.liveValues && this.liveValues.recordId) || this.readSavedLiveRecord(this.templateId);
+        }
+        this.livePopoverOpen = !this.livePopoverOpen;
+    };
+    handleLiveRecordChange(event) {
+        const recordId = event.detail && event.detail.recordId ? event.detail.recordId : undefined;
+        this.livePendingRecordId = recordId;
+        if (recordId) {
+            this.fetchLivePreview(recordId);
+        }
+    }
+    handleLiveShow() {
+        if (this.livePendingRecordId) {
+            this.fetchLivePreview(this.livePendingRecordId);
+        }
+    }
+    handleStopLive = () => {
+        this.clearLivePreview();
+    };
+    async fetchLivePreview(recordId) {
+        if (!this.model || !this.templateId || !recordId) {
+            return;
+        }
+        const textEntries = [];
+        this.model.blocks.filter(b => b.type === 'Text').forEach(b => textEntries.push({ key: b.key, text: b.text || '' }));
+        this.model.pinned.filter(p => p.text).forEach(p => textEntries.push({ key: p.key, text: p.text }));
+
+        const seq = ++this.liveRequestSeq;
+        this.liveBusy = true;
+        try {
+            const res = await getLivePreview({
+                templateId: this.templateId,
+                recordId,
+                texts: textEntries.map(e => e.text)
+            });
+            if (seq !== this.liveRequestSeq) {
+                return;
+            }
+            const texts = {};
+            const mergedTexts = Array.isArray(res.texts) ? res.texts : [];
+            textEntries.forEach((entry, idx) => {
+                if (mergedTexts[idx] !== undefined) {
+                    texts[entry.key] = mergedTexts[idx];
+                }
+            });
+            const pageSetup = this.data && this.data.pageSetup;
+            this.liveValues = {
+                recordId,
+                recordLabel: res.recordLabel || recordId,
+                sections: res.sections || {},
+                hiddenIds: new Set(res.hiddenSectionIds || []),
+                headerMap: mergedBandCellMap(res.header, pageSetup, 'header'),
+                footerMap: mergedBandCellMap(res.footer, pageSetup, 'footer'),
+                texts
+            };
+            this.livePopoverOpen = false;
+            this.saveLiveRecord(this.templateId, recordId);
+        } catch (e) {
+            if (seq === this.liveRequestSeq) {
+                this.clearLivePreview();
+                this.toast('Live data failed', reason(e), 'error');
+            }
+        } finally {
+            if (seq === this.liveRequestSeq) {
+                this.liveBusy = false;
+            }
         }
     }
 

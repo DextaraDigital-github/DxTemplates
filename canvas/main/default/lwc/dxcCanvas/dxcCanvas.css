@@ -120,3 +120,13 @@
 .col-newpage, .col-filter { width: 5rem; text-align: center; }
 .col-actions { width: 11rem; }
 .list-actions { display: flex; align-items: center; gap: 2px; }
+
+/* live data preview */
+.live-data-wrap { position: relative; display: inline-flex; align-items: center; }
+.live-spinner { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+.live-popover { position: absolute; right: 0; top: calc(100% + 6px); z-index: 8000; width: 300px; }
+.live-popover-actions { display: flex; justify-content: flex-end; }
+.live-banner { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 12px; background: #eef4ff; border-bottom: 1px solid #c9d8f0; color: #0b5cab; font-size: 12px; }
+.live-banner-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.live-hidden-chip { display: inline-block; margin-bottom: 4px; padding: 1px 6px; border-radius: 10px; background: #f3f3f3; border: 1px solid #c9c9c9; color: #444; font: 11px sans-serif; }
+.text-editor { display: block; width: 100%; }

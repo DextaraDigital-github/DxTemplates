@@ -224,3 +224,13 @@ Real PDF pages generated for the 8 sizes x 2 orientations of "ZZ Canvas Edit Tes
 | F1-2 | Width and Height on one line, Keep proportions and Reset size on one line: needs an image pin | Jest only, check in browser next |
 | F1-3 | Hold to repeat, Shift x10, arrow keys | Jest only |
 | F1-4 | Jest 566/566, lint clean, deploy Succeeded. Gemini's first version used setInterval (lint) and a wrong timing test: fixed | Pass |
+
+## Round 23 (2026-12-03): live data preview (L1)
+| ID | What | Result |
+|---|---|---|
+| L1-1 | Live data button (top bar) opens a popover with a record picker bound to the template object (Account for "ZZ Canvas Edit Test"; Opportunity for Newsletter); the last record is remembered for the session | Pass |
+| L1-2 | After choosing Datamatics: banner "Showing real values from Datamatics"; header band `HDR Datamatics / User User / Technology`; 0 merge tokens left in the page text; no "Save layout" button appeared | Pass |
+| L1-3 | Stop: banner gone, raw `{!Account.Name}` tokens back (7 on the page), no "Save layout" button | Pass |
+| L1-4 | The Live data icon was blank (`utility:visibility` is not in this org's icon set; my icon list was wrong): changed to `utility:record_lookup`, icon white on blue when active | Pass after fix |
+| L1-5 | Jest 571/571, lint clean, Apex 85/85 (`DxcCanvasController_Test` incl. getLivePreview), canvas deploy Succeeded. Gemini's first round: related list test data, a toast test and innerHTML lint: fixed | Pass |
+| L1-6 | Not checked in the browser: dimmed "Hidden for this record" chip, editing a text block while live data is on (raw text), Save layout payload with live data on, formatted money/dates on the canvas, comparison of the canvas with the PDF preview of the same record | Open |

@@ -17,10 +17,35 @@
                     </template>
                     <span class="page-setup-label" title="Paper size and orientation: change it in Template > Page settings">{pageSetupLabel}</span>
                     <c-dxc-icon-button class="full-screen" icon={fullScreenIcon} label={fullScreenLabel} tooltip={fullScreenLabel} when-click={handleFullScreen}></c-dxc-icon-button>
+                    <div class="live-data-wrap">
+                        <c-dxc-icon-button class="live-data" icon="utility:record_lookup" label="Live data" tooltip="Show real values from a record instead of merge fields" variant={liveDataVariant} when-click={handleToggleLivePopover}></c-dxc-icon-button>
+                        <template lwc:if={liveBusy}>
+                            <lightning-spinner class="live-spinner" alternative-text="Loading live data" size="x-small"></lightning-spinner>
+                        </template>
+                        <template lwc:if={livePopoverOpen}>
+                            <section class="slds-popover slds-popover_medium live-popover" role="dialog" aria-label="Live data record" onclick={stopToolbarBubble}>
+                                <header class="slds-popover__header">
+                                    <h2 class="slds-text-heading_small">Live data</h2>
+                                </header>
+                                <div class="slds-popover__body">
+                                    <lightning-record-picker class="live-record-picker" label="Record" placeholder="Search records" object-api-name={templateObjectApiName} value={livePendingRecordId} onchange={handleLiveRecordChange}></lightning-record-picker>
+                                    <div class="live-popover-actions slds-m-top_x-small">
+                                        <lightning-button class="live-show-btn" label="Show" variant="brand" disabled={liveShowDisabled} onclick={handleLiveShow}></lightning-button>
+                                    </div>
+                                </div>
+                            </section>
+                        </template>
+                    </div>
                     <c-dxc-icon-button class="preview" icon="utility:preview" label="Preview PDF" tooltip="Preview the PDF with a record" variant="brand" mode="permanent" when-click={handlePreview}></c-dxc-icon-button>
                 </div>
             </template>
         </div>
+        <template lwc:if={isLiveActive}>
+            <div class="live-banner" role="status">
+                <span class="live-banner-text">Showing real values from <strong>{liveRecordLabel}</strong></span>
+                <c-dxc-icon-button class="live-stop" icon="utility:close" label="Stop" tooltip="Back to merge fields" size="small" variant="border" when-click={handleStopLive}></c-dxc-icon-button>
+            </div>
+        </template>
         <template lwc:if={error}>
             <div class="slds-notify slds-notify_alert slds-alert_error" role="alert">{error}</div>
         </template>
@@ -121,7 +146,10 @@
                                         <template lwc:if={p.imageUrl}>
                                             <img class="pin-img" src={p.imageUrl} style={p.imageStyle} data-key={p.key} onload={handlePinImageLoad} alt="" draggable="false" />
                                         </template>
-                                        <template lwc:if={p.text}>{p.text}</template>
+                                        <template lwc:if={p.showLiveText}>
+                                            <span class="pin-text html" data-key={p.key} lwc:dom="manual"></span>
+                                        </template>
+                                        <template lwc:elseif={p.text}>{p.text}</template>
                                     </div>
                                 </template>
                             </div>
@@ -152,8 +180,19 @@
                                                             </div>
                                                         </div>
                                                     </template>
+                                                    <template lwc:if={b.liveHidden}>
+                                                        <span class="live-hidden-chip" title="This section is hidden by its visibility rule for this record and will be omitted from the PDF">Hidden for this record</span>
+                                                    </template>
                                                     <template lwc:if={b.isText}>
-                                                        <div class="text"><p>{b.text}</p></div>
+                                                        <template lwc:if={b.isEditingText}>
+                                                            <lightning-textarea class="text-editor" label="Text" variant="label-hidden" value={b.text} data-key={b.key} onchange={handleTextBlockChange} onblur={handleTextBlockBlur} onclick={stopToolbarBubble}></lightning-textarea>
+                                                        </template>
+                                                        <template lwc:elseif={b.showLiveText}>
+                                                            <div class="text html" data-key={b.key} lwc:dom="manual"></div>
+                                                        </template>
+                                                        <template lwc:else>
+                                                            <div class="text"><p>{b.text}</p></div>
+                                                        </template>
                                                     </template>
                                                     <template lwc:else>
                                                         <div class="html" data-key={b.key} lwc:dom="manual"></div>
@@ -189,7 +228,10 @@
                                         <template lwc:if={p.imageUrl}>
                                             <img class="pin-img" src={p.imageUrl} style={p.imageStyle} data-key={p.key} onload={handlePinImageLoad} alt="" draggable="false" />
                                         </template>
-                                        <template lwc:if={p.text}>{p.text}</template>
+                                        <template lwc:if={p.showLiveText}>
+                                            <span class="pin-text html" data-key={p.key} lwc:dom="manual"></span>
+                                        </template>
+                                        <template lwc:elseif={p.text}>{p.text}</template>
                                     </div>
                                 </template>
                             </div>
@@ -207,7 +249,10 @@
                                     <template lwc:if={p.imageUrl}>
                                         <img class="pin-img" src={p.imageUrl} style={p.imageStyle} data-key={p.key} onload={handlePinImageLoad} alt="" draggable="false" />
                                     </template>
-                                    <template lwc:if={p.text}>{p.text}</template>
+                                    <template lwc:if={p.showLiveText}>
+                                        <span class="pin-text html" data-key={p.key} lwc:dom="manual"></span>
+                                    </template>
+                                    <template lwc:elseif={p.text}>{p.text}</template>
                                 </div>
                             </template>
                         </div>

@@ -51,6 +51,14 @@ public with sharing class DxcCanvasController {
         @AuraEnabled public List<TemplateInfo> versions;
         @AuraEnabled public String pageSetup;   // JSON: page margins, first page header height, header and footer style rules
     }
+    public class LivePreview {
+        @AuraEnabled public String recordLabel;
+        @AuraEnabled public Map<String, String> sections;
+        @AuraEnabled public List<Id> hiddenSectionIds;
+        @AuraEnabled public String header;
+        @AuraEnabled public String footer;
+        @AuraEnabled public List<String> texts;
+    }
 
     @AuraEnabled(cacheable=true)
     public static List<TemplateInfo> getTemplates() {
@@ -175,9 +183,7 @@ public with sharing class DxcCanvasController {
     @AuraEnabled
     public static Id createPreview(Id templateId, Id recordId, String payloadJson) {
         Document_Template__c t = [SELECT Id, Related_To_Type__c, PDF_Page_Properties__c FROM Document_Template__c WHERE Id = :templateId WITH USER_MODE];
-        if (recordId == null || recordId.getSObjectType().getDescribe().getName() != t.Related_To_Type__c) {
-            throw handled('Choose a ' + t.Related_To_Type__c + ' record for the preview.');
-        }
+        validateRecordForTemplate(t, recordId);
         Map<String, Object> payload = (Map<String, Object>) JSON.deserializeUntyped(payloadJson);
         Map<String, Integer> bounds = sheetBoundsMm(t.PDF_Page_Properties__c);
 
@@ -224,6 +230,112 @@ public with sharing class DxcCanvasController {
         Document__c document = new Document__c(Document_Template__c = templateId, Document_Body__c = String.isBlank(body) ? ' ' : body, Document_Content__c = '{' + String.join(parts, ',') + '}');
         insert as user document;
         return document.Id;
+    }
+
+    // Live data preview for the canvas: merges sections, header/footer, related lists, and canvas texts for a record without saving a Document__c.
+    @AuraEnabled(cacheable=false)
+    public static LivePreview getLivePreview(Id templateId, Id recordId, List<String> texts) {
+        Document_Template__c t = [SELECT Id, Related_To_Type__c, PDF_Page_Properties__c FROM Document_Template__c WHERE Id = :templateId WITH USER_MODE];
+        validateRecordForTemplate(t, recordId);
+
+        Map<String, Object> properties = (Map<String, Object>) JSON.deserializeUntyped(
+            String.isBlank(t.PDF_Page_Properties__c) ? DefaultPageProperties.JSON_TEXT : t.PDF_Page_Properties__c
+        );
+        List<Document_Template_Section__c> allSections = [
+            SELECT Id
+            FROM Document_Template_Section__c
+            WHERE Document_Template__c = :templateId
+            WITH USER_MODE
+            ORDER BY Sequence__c
+        ];
+        Map<Id, Document_Template_Section__c> merged = new Map<Id, Document_Template_Section__c>(
+            DisplayPDFController.getTemplateSectionsForRecord(templateId, recordId)
+        );
+        Map<String, Object> processValues = DisplayPDFController.runTemplateProcess(templateId, recordId);
+
+        LivePreview result = new LivePreview();
+        result.recordLabel = recordLabelFor(recordId);
+        result.sections = new Map<String, String>();
+        result.hiddenSectionIds = new List<Id>();
+        for (Document_Template_Section__c s : allSections) {
+            if (!merged.containsKey(s.Id)) {
+                result.hiddenSectionIds.add(s.Id);
+            }
+        }
+        for (Document_Template_Section__c section : merged.values()) {
+            if (section.Type__c == 'Header') {
+                result.header = fitBandSectionContent(section.Section_Content__c, 'Header', properties);
+            } else if (section.Type__c == 'Footer') {
+                result.footer = fitBandSectionContent(section.Section_Content__c, 'Footer', properties);
+            } else {
+                result.sections.put(
+                    section.Id,
+                    section.Type__c == 'Related Objects' ? relatedList(section, recordId) : section.Section_Content__c
+                );
+            }
+        }
+
+        Id anchor = allSections.isEmpty() ? null : allSections[0].Id;
+        result.texts = mergeTextsBatch(texts, anchor, recordId, processValues);
+        return result;
+    }
+
+    private static void validateRecordForTemplate(Document_Template__c t, Id recordId) {
+        if (recordId == null || recordId.getSObjectType().getDescribe().getName() != t.Related_To_Type__c) {
+            throw handled('Choose a ' + t.Related_To_Type__c + ' record for the preview.');
+        }
+    }
+
+    private static String recordLabelFor(Id recordId) {
+        Schema.DescribeSObjectResult dsr = recordId.getSObjectType().getDescribe();
+        String fallback = dsr.getLabel() + ' ' + String.valueOf(recordId);
+        String nameField = null;
+        for (Schema.SObjectField f : dsr.fields.getMap().values()) {
+            Schema.DescribeFieldResult dfr = f.getDescribe();
+            if (dfr.isNameField() && dfr.isAccessible()) {
+                nameField = dfr.getName();
+                break;
+            }
+        }
+        if (nameField == null) {
+            return fallback;
+        }
+        try {
+            List<SObject> rows = Database.query('SELECT ' + nameField + ' FROM ' + dsr.getName() + ' WHERE Id = :recordId WITH USER_MODE LIMIT 1');
+            if (!rows.isEmpty()) {
+                Object val = rows[0].get(nameField);
+                if (val != null && String.isNotBlank(String.valueOf(val))) {
+                    return String.valueOf(val);
+                }
+            }
+        } catch (Exception e) {
+            return fallback;
+        }
+        return fallback;
+    }
+
+    private static List<String> mergeTextsBatch(List<String> texts, Id anchor, Id recordId, Map<String, Object> processValues) {
+        List<String> out = new List<String>();
+        if (texts == null || texts.isEmpty()) {
+            return out;
+        }
+        if (anchor == null) {
+            for (String text : texts) {
+                out.add(toHtml(text));
+            }
+            return out;
+        }
+        List<Document_Template_Section__c> carriers = new List<Document_Template_Section__c>{
+            new Document_Template_Section__c(Id = anchor, Type__c = 'Context', Section_Content__c = '')
+        };
+        for (String text : texts) {
+            carriers.add(new Document_Template_Section__c(Type__c = 'Context', Section_Content__c = toHtml(text)));
+        }
+        List<Document_Template_Section__c> merged = MergeFieldsClass.mergefieldsMethod(carriers, recordId, processValues);
+        for (Integer i = 1; i < merged.size(); i++) {
+            out.add(merged[i].Section_Content__c);
+        }
+        return out;
     }
 
     // Step 2: the PDF of that document, made by the product's engine (Visualforce, or Blob.toPdf when the admin switched it on).
