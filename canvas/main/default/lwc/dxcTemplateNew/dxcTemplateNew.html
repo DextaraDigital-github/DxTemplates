@@ -1,0 +1,15 @@
+<template>
+    <lightning-modal-header label="New template"></lightning-modal-header>
+    <lightning-modal-body>
+        <template lwc:if={error}>
+            <div class="slds-text-color_error slds-m-bottom_small" role="alert">{error}</div>
+        </template>
+        <lightning-input class="name" label="Template name" required value={name} onchange={handleName} placeholder="For example: Customer proposal"></lightning-input>
+        <lightning-combobox class="related" label="Create it for (object)" required value={relatedTo} options={options} onchange={handleRelated} placeholder="Choose an object" field-level-help="The records this template is generated for. An administrator can add more objects to the Related To Type field."></lightning-combobox>
+        <lightning-textarea class="description" label="Description" value={description} onchange={handleDescription} placeholder="Optional"></lightning-textarea>
+    </lightning-modal-body>
+    <lightning-modal-footer>
+        <lightning-button class="cancel" label="Cancel" onclick={handleCancel} disabled={busy}></lightning-button>
+        <lightning-button class="create slds-m-left_x-small" label="Create template" variant="brand" onclick={handleCreate} disabled={busy}></lightning-button>
+    </lightning-modal-footer>
+</template>

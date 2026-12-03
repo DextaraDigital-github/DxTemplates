@@ -11,6 +11,7 @@ import DxcCanvasPreview from 'c/dxcCanvasPreview';
 import DxcTemplateDetails from 'c/dxcTemplateDetails';
 import DxcTemplateProperties from 'c/dxcTemplateProperties';
 import DxcTemplateClone from 'c/dxcTemplateClone';
+import DxcTemplateNew from 'c/dxcTemplateNew';
 import DxcPageSettings from 'c/dxcPageSettings';
 import DxcWatermark from 'c/dxcWatermark';
 import DxcSectionFilter from 'c/dxcSectionFilter';
@@ -1688,6 +1689,13 @@ export default class DxcCanvas extends LightningElement {
     handleWatermark() {
         return DxcWatermark.open({ size: 'large', templateInfo: this.data.template, whenSaved: () => this.reload(), notify: this.toast });
     }
+    // New template: an empty draft for the chosen object, then the canvas opens it (leaving an unsaved editor is confirmed first).
+    handleNewTemplate = async () => {
+        if (!(await this.confirmLeaveEditor())) {
+            return undefined;
+        }
+        return DxcTemplateNew.open({ size: 'small', whenCreated: id => this.loadTemplate(id) });
+    };
     handleClone() {
         return DxcTemplateClone.open({ size: 'medium', templateInfo: this.data.template, whenCreated: made => this.loadTemplate(made.id) });
     }

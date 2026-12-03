@@ -34,3 +34,8 @@ Task file in `docs/handover/tasks/` with measured facts, tests first, Gemini bui
 3. **PDF parity**: whatever the user sees or sets on the canvas is compared with the real PDF (position, size, colour, text, page size); a difference is a defect, or a documented product limit.
 4. **One place per function**: a function is not duplicated in two screens (the canvas toolbar has the filter, so the editor does not); anything the canvas already does is removed from the editors when they are hosted by the canvas.
 5. Test log round written, backlog status updated, committed and pushed.
+
+## Parked for Gemini when its quota is back (owner 2026-12-03: Claude only writes working code and checks the UI meanwhile)
+- Jest tests for `dxcTemplateNew` and the New button in `dxcCanvas` (the Apex tests for `createTemplate` and `getRelatedToChoices` already pass).
+- T3 browser checks still open: hover plus insert, grip menus, merge/split, right-click menu, Clear table, column drag and widths, paste from Excel, PDF comparison.
+- Test log rounds for B1, New template; T4 (table design), T5 (insert, merge field, image, help); template home (list, search, duplicate, import/export, delete); F5 (outline filter icon hover text).

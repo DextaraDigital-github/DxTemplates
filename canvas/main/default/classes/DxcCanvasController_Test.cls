@@ -851,4 +851,51 @@ private class DxcCanvasController_Test {
         System.assert(live.texts[59].contains('Item 59: Bulk Co'), live.texts[59]);
         System.assert(queriesUsed < Limits.getLimitQueries(), 'expected well within SOQL limits, used: ' + queriesUsed);
     }
+
+    // ----- N1: New template from the canvas -----
+    @IsTest
+    static void aNewTemplateIsMadeLikeTheClassicDesignerMakesIt() {
+        Id newId = DxcCanvasController.createTemplate('  Brand New  ', 'Account', 'a description');
+        Document_Template__c t = [SELECT Name, Related_To_Type__c, Description__c, Version_Number__c, Parent_Template__c, External_ID__c, IsActive__c FROM Document_Template__c WHERE Id = :newId];
+        System.assertEquals('Brand New', t.Name, 'the name is trimmed');
+        System.assertEquals('Account', t.Related_To_Type__c);
+        System.assertEquals('a description', t.Description__c);
+        System.assertEquals(1, t.Version_Number__c);
+        System.assertEquals(newId, t.Parent_Template__c, 'the family of a first version is itself');
+        System.assertEquals(newId, t.External_ID__c);
+        System.assertEquals(false, t.IsActive__c, 'a new template is a draft until it is activated');
+        DxcCanvasController.CanvasData data = DxcCanvasController.getCanvas(newId);
+        System.assertEquals(0, data.sections.size(), 'an empty page: sections are added on the canvas');
+    }
+
+    @IsTest
+    static void aNewTemplateNeedsANameAndAKnownObject() {
+        try {
+            DxcCanvasController.createTemplate('   ', 'Account', null);
+            System.assert(false, 'a blank name must be refused');
+        } catch (AuraHandledException e) {
+            System.assert(e.getMessage().contains('name'), e.getMessage());
+        }
+        try {
+            DxcCanvasController.createTemplate('Nameless Type', '', null);
+            System.assert(false, 'a missing object must be refused');
+        } catch (AuraHandledException e) {
+            System.assert(e.getMessage().toLowerCase().contains('object'), e.getMessage());
+        }
+        try {
+            DxcCanvasController.createTemplate('Bad Type', 'NoSuchObject__c', null);
+            System.assert(false, 'a value that is not allowed by the field must be refused');
+        } catch (AuraHandledException e) {
+            System.assert(String.isNotBlank(e.getMessage()));
+        }
+    }
+
+    @IsTest
+    static void theNewTemplateDialogOffersTheObjectsTheFieldAllows() {
+        List<DxcCanvasController.Choice> options = DxcCanvasController.getRelatedToChoices();
+        Set<String> values = new Set<String>();
+        for (DxcCanvasController.Choice c : options) { values.add(c.value); }
+        System.assert(values.contains('Account'), 'Account is one of the standard choices: ' + values);
+        System.assert(options.size() >= 1);
+    }
 }

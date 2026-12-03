@@ -611,6 +611,51 @@ public with sharing class DxcCanvasController {
         return heightMm;
     }
 
+    public class Choice {
+        @AuraEnabled public String value;
+        @AuraEnabled public String label;
+    }
+
+    // The values the "Related To Type" field of a template allows (an admin adds the API name of any object there), for the New template dialog.
+    @AuraEnabled(cacheable=true)
+    public static List<Choice> getRelatedToChoices() {
+        List<Choice> choices = new List<Choice>();
+        for (Schema.PicklistEntry entry : Document_Template__c.Related_To_Type__c.getDescribe().getPicklistValues()) {
+            if (!entry.isActive()) { continue; }
+            Choice choice = new Choice();
+            choice.value = entry.getValue();
+            choice.label = entry.getLabel();
+            choices.add(choice);
+        }
+        return choices;
+    }
+
+    // A new empty template (first version, a draft), made like the classic designer makes it (SaveDocumentTemplate.createDocumentTemplate):
+    // the family (Parent_Template__c) and External_ID__c of a first version are the template itself. Sections are added on the canvas.
+    @AuraEnabled
+    public static Id createTemplate(String name, String relatedTo, String description) {
+        String cleanName = name == null ? '' : name.trim();
+        if (String.isBlank(cleanName)) {
+            throw handled('Enter a template name.');
+        }
+        if (String.isBlank(relatedTo)) {
+            throw handled('Choose the object the template is for.');
+        }
+        Savepoint sp = Database.setSavepoint();
+        try {
+            Document_Template__c template = new Document_Template__c(Name = cleanName, Related_To_Type__c = relatedTo, Description__c = description, IsActive__c = false);
+            insert as user template;
+            template.Parent_Template__c = template.Id;
+            template.Version_Number__c = 1;
+            template.External_ID__c = template.Id;
+            update as user template;
+            return template.Id;
+        } catch (Exception e) {
+            Database.rollback(sp);
+            throw handled('The template could not be created: ' + e.getMessage());
+        }
+    }
+
     private static AuraHandledException handled(String message) {
         AuraHandledException e = new AuraHandledException(message);
         e.setMessage(message);

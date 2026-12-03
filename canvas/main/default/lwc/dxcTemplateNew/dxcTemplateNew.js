@@ -1,0 +1,61 @@
+// "New template" dialog opened from the canvas top bar: name, the object the template is for and an optional description. It creates an empty first
+// version (a draft) and tells the canvas which template was made through a function property (a popup cannot send events to its opener).
+import { api, wire } from 'lwc';
+import LightningModal from 'lightning/modal';
+import getRelatedToChoices from '@salesforce/apex/DxcCanvasController.getRelatedToChoices';
+import createTemplate from '@salesforce/apex/DxcCanvasController.createTemplate';
+
+export default class DxcTemplateNew extends LightningModal {
+    @api whenCreated; // function: (templateId) after the template was created
+
+    name = '';
+    relatedTo = '';
+    description = '';
+    options = [];
+    error;
+    busy = false;
+
+    @wire(getRelatedToChoices)
+    wiredChoices({ data }) {
+        if (data) {
+            this.options = data.map(c => ({ value: c.value, label: c.label }));
+        }
+    }
+
+    handleName(event) {
+        this.name = event.detail.value;
+    }
+    handleRelated(event) {
+        this.relatedTo = event.detail.value;
+    }
+    handleDescription(event) {
+        this.description = event.detail.value;
+    }
+    handleCancel() {
+        this.close();
+    }
+
+    async handleCreate() {
+        this.error = undefined;
+        if (!String(this.name || '').trim()) {
+            this.error = 'Enter a template name.';
+            return;
+        }
+        if (!this.relatedTo) {
+            this.error = 'Choose the object the template is for.';
+            return;
+        }
+        this.busy = true;
+        try {
+            const id = await createTemplate({ name: this.name, relatedTo: this.relatedTo, description: this.description });
+            this.close();
+            if (typeof this.whenCreated === 'function') {
+                this.whenCreated(id);
+            }
+        } catch (e) {
+            this.error = (e && e.body && e.body.message) || (e && e.message) || 'The template could not be created.';
+        } finally {
+            this.busy = false;
+        }
+    }
+}
