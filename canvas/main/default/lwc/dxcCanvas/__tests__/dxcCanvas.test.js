@@ -38,6 +38,7 @@ jest.mock('c/templateHeader', () => require('../../../../../../jest-mocks/design
 jest.mock('c/templateFooter', () => require('../../../../../../jest-mocks/designer/templateFooterStub'));
 jest.mock('c/templateContentDetails', () => require('../../../../../../jest-mocks/designer/templateContentDetailsStub'));
 jest.mock('c/templateTableDetails', () => require('../../../../../../jest-mocks/designer/templateTableDetailsStub'));
+jest.mock('c/dxcTableEditor', () => require('../../../../../../jest-mocks/designer/dxcTableEditorStub'));
 jest.mock('c/templateRelatedObjects', () => require('../../../../../../jest-mocks/designer/templateRelatedObjectsStub'));
 jest.mock('c/dxApexCache', () => ({ getPDFLinks: jest.fn(() => Promise.resolve([{ label: 'help' }])) }), { virtual: true });
 jest.mock('c/dxcTemplateProperties', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
@@ -234,7 +235,17 @@ describe('c-dxc-canvas: editing sections in page (U3)', () => {
         findAll(element, '.block')[1].dispatchEvent(new CustomEvent('dblclick'));
         await flush();
         expect(editorView(element).section).toMatchObject({ id: 'S2', type: 'Table' });
+        expect(editorChild(element, 'c-dxc-table-editor')).not.toBeNull();
+    });
+
+    it('opens the classic table editor when useClassicTable is true on the editor view', async () => {
+        const element = await openTemplate();
+        findAll(element, '.block')[1].dispatchEvent(new CustomEvent('dblclick'));
+        await flush();
+        editorView(element).useClassicTable = true;
+        await flush();
         expect(editorChild(element, 'c-template-table-details')).not.toBeNull();
+        expect(editorChild(element, 'c-dxc-table-editor')).toBeNull();
     });
 
     it('opens the header editor in-page from the header of the page', async () => {
@@ -292,7 +303,7 @@ describe('c-dxc-canvas: editing sections in page (U3)', () => {
         expect(editorView(element).newType).toBe('Table');
         expect(editorView(element).position).toBe(2);
         expect(editorView(element).section).toBeUndefined();
-        expect(editorChild(element, 'c-template-table-details')).not.toBeNull();
+        expect(editorChild(element, 'c-dxc-table-editor')).not.toBeNull();
     });
 
     it('offers a footer to add only when the template has none', async () => {
@@ -337,7 +348,7 @@ describe('c-dxc-canvas: editing sections in page (U3)', () => {
         expect(editorView(element).section).toMatchObject({ id: 'S2', type: 'Table' });
 
         // Dirty editor -> prompts; cancel stays, confirm switches
-        editorChild(element, 'c-template-table-details').dispatchEvent(new CustomEvent('datasaved', { detail: false }));
+        editorChild(element, 'c-dxc-table-editor').dispatchEvent(new CustomEvent('datasaved', { detail: false }));
         await flush();
         LightningConfirm.open.mockResolvedValue(false);
         findAll(element, '.item')[0].click();
@@ -1286,8 +1297,8 @@ describe('c-dxc-canvas: follow moved section and outline filter indicator (G9b)'
         await flush();
         find(element, '.add-item[data-value="Table"]').click();
         await flush();
-        getCanvas.mockResolvedValue(canvas(['Intro', 'Prices', 'Added']));
-        editorChild(element, 'c-template-table-details').dispatchEvent(new CustomEvent('savesectiondata', { detail: { Id: 'S3', Name: 'Added' } }));
+                getCanvas.mockResolvedValue(canvas(['Intro', 'Prices', 'Added']));
+        editorChild(element, 'c-dxc-table-editor').dispatchEvent(new CustomEvent('savesectiondata', { detail: { Id: 'S3', Name: 'Added' } }));
         await flush();
         expect(find(element, '.block.selected').textContent).toContain('Added');
         expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'center', behavior: 'smooth' });

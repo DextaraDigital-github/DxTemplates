@@ -2,6 +2,9 @@
     <div class="editor-bar">
         <lightning-button-icon class="back-btn" icon-name="utility:back" variant="border" alternative-text="Back to the page" title="Back to the page" onclick={handleBack}></lightning-button-icon>
         <div class="breadcrumb" title={breadcrumb}>{breadcrumb}</div>
+        <template lwc:if={showClassicTableSwitch}>
+            <lightning-button class="classic-table-btn" label="Use the classic table editor" variant="base" onclick={handleUseClassicTable}></lightning-button>
+        </template>
         <lightning-button class="save-btn" label="Save" variant="brand" disabled={saveDisabled} onclick={handleSave}></lightning-button>
     </div>
     <template lwc:if={askDiscard}>
@@ -16,6 +19,11 @@
             <c-template-content-details data-editor showdetails hide-visibility-filter hide-action-buttons selected-object-name={relatedTo} rowcount={rowCount} sectiontype={type} showclausescreen={isClause}
                 sectionrecordid={sectionId} documenttemplaterecord={record} pdf-links={pdfLinks}
                 ondatasaved={handleDataSaved} onsavesectiondata={handleSaved} ondeletesectiondata={handleDeleted}></c-template-content-details>
+        </template>
+        <template lwc:elseif={showNewTable}>
+            <c-dxc-table-editor data-editor hide-visibility-filter hide-action-buttons selected-object-name={relatedTo} rowcount={rowCount} sectiontype={type}
+                sectionrecordid={sectionId} documenttemplaterecordid={templateInfo.id} documenttemplaterecord={record}
+                ondatasaved={handleDataSaved} onsavesectiondata={handleSaved}></c-dxc-table-editor>
         </template>
         <template lwc:elseif={isTable}>
             <c-template-table-details data-editor showtabledetails hide-visibility-filter hide-action-buttons selected-object-name={relatedTo} rowcount={rowCount} sectiontype={type}

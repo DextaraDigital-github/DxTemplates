@@ -234,3 +234,16 @@ Real PDF pages generated for the 8 sizes x 2 orientations of "ZZ Canvas Edit Tes
 | L1-4 | The Live data icon was blank (`utility:visibility` is not in this org's icon set; my icon list was wrong): changed to `utility:record_lookup`, icon white on blue when active | Pass after fix |
 | L1-5 | Jest 571/571, lint clean, Apex 85/85 (`DxcCanvasController_Test` incl. getLivePreview), canvas deploy Succeeded. Gemini's first round: related list test data, a toast test and innerHTML lint: fixed | Pass |
 | L1-6 | Not checked in the browser: dimmed "Hidden for this record" chip, editing a text block while live data is on (raw text), Save layout payload with live data on, formatted money/dates on the canvas, comparison of the canvas with the PDF preview of the same record | Open |
+
+## Round 24 (2026-12-03): table editing surface (T2)
+New `dxcTableEditor` replaces the table editor in the in-page editor ("Use the classic table editor" link keeps the old one). Tested on "Submitted By" of "ZZ Canvas Edit Test".
+| ID | What | Result |
+|---|---|---|
+| T2-1 | **First deploy froze the browser tab** when any table opened (endless loop). Cause: two `lightning-input type="color"` in the bar fire `change` on programmatic value updates and the handlers committed the model. Fixed: native colour inputs, no-op guards in every handler, a commit-rate guard, and Jest stubs that fire change on set | Fixed, no freeze |
+| T2-2 | The table is drawn as it prints, one shared bar (undo/redo, font, size, B/I/U/S, text colour, fill, align, vertical align, insert/delete row and column, Header row, Serial numbers), Name and New Page, one Save | Pass |
+| T2-3 | Typing, Ctrl+A, Bold (document.execCommand works under Lightning Web Security), Insert row below, Undo, Redo | Pass after fix |
+| T2-4 | **Data loss**: after typing, Bold and Insert row, the typed text vanished (the DOM text was not synced into the model before a structural change). Fixed: sync active cells before every commit, anchor cell follows focus | Fixed, retested |
+| T2-5 | **Stored HTML pollution**: cell HTML read from the DOM carried `lwc-xxxx=""` scope attributes and lost the closing slash of `<img />` / `<br />` (the PDF engine needs XHTML). Fixed with one choke point (`normalizeCellHtml`: strips `lwc-`/`x-` attributes, re-closes void tags in the classic spelling) | Fixed; stored content checked in the org: no scope attributes, test text present, 7 rows |
+| T2-6 | Save toast "Section "Submitted By" was Saved", returns to the page | Pass |
+| T2-7 | Jest 596/596, lint clean, canvas deploy Succeeded | Pass |
+| T2-8 | Not yet: PDF comparison of a table saved by the new editor against the classic one; tables with merged cells and images; new section from Add section > Table; classic fallback link click; hover texts of every bar icon | Open (T3 round) |

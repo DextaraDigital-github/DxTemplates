@@ -24,7 +24,9 @@ import {
     applyPreset,
     clearCell,
     clearTable,
-    fromClipboard
+    fromClipboard,
+    stripScopeAttributes,
+    normalizeCellHtml
 } from '../tableModel';
 
 const FIXTURES = [mergedHeaderBody, serialResizedSwapped, noHeadersAuto];
@@ -387,5 +389,71 @@ describe('History', () => {
             undoCount++;
         }
         expect(undoCount).toBe(100);
+    });
+});
+
+describe('stripScopeAttributes', () => {
+    it('removes x-* and lwc-* attributes with double quotes, single quotes, or no value', () => {
+        expect(stripScopeAttributes('<b x-test_dxctableeditor="">: Test value 99</b>')).toBe('<b>: Test value 99</b>');
+        expect(stripScopeAttributes("<i lwc-1oo5b13cep1=''>Italic</i>")).toBe('<i>Italic</i>');
+        expect(stripScopeAttributes('<u lwc-1oo5b13cep1 x-scope>Under</u>')).toBe('<u>Under</u>');
+    });
+
+    it('preserves merge fields, img src, nested tags, and style attributes', () => {
+        const input =
+            '<span lwc-1oo5b13cep1="" style="color: #1b365d; font-weight: bold;">' +
+            '<b x-test_dxctableeditor="">{!Account.Name}</b>' +
+            '<img lwc-1oo5b13cep1="" src="https://example.com/logo.png" alt="x-logo lwc-img" x-foo="bar"/>' +
+            '</span>';
+        const expected =
+            '<span style="color: #1b365d; font-weight: bold;">' +
+            '<b>{!Account.Name}</b>' +
+            '<img src="https://example.com/logo.png" alt="x-logo lwc-img"/>' +
+            '</span>';
+        expect(stripScopeAttributes(input)).toBe(expected);
+    });
+
+    it('does not touch text content or attribute values containing lwc- or x-', () => {
+        const input = '<p lwc-1oo5b13cep1="" data-tag="lwc-keep x-keep">Hello lwc-x="" and x-y=\'1\' world</p>';
+        expect(stripScopeAttributes(input)).toBe('<p data-tag="lwc-keep x-keep">Hello lwc-x="" and x-y=\'1\' world</p>');
+    });
+
+    it('is enforced by setCellHtml as a safety net', () => {
+        const m0 = newTable(1, 1);
+        const m1 = setCellHtml(m0, 1, 0, '<b lwc-1oo5b13cep1="" x-test_dxctableeditor="">Bold</b>');
+        expect(m1.rows[1].cells[0].html).toBe('<b>Bold</b>');
+    });
+});
+
+describe('normalizeCellHtml', () => {
+    it('self-closes HTML5 void elements with " />" while preserving existing self-closing spacing', () => {
+        expect(normalizeCellHtml('<br>')).toBe('<br />');
+        expect(normalizeCellHtml('<img src="a">')).toBe('<img src="a" />');
+        expect(normalizeCellHtml('<img src="a"  >')).toBe('<img src="a" />');
+        expect(normalizeCellHtml('<img src="a"/>')).toBe('<img src="a"/>');
+        expect(normalizeCellHtml('<img src="a" />')).toBe('<img src="a" />');
+        expect(normalizeCellHtml('<br/>')).toBe('<br/>');
+        expect(normalizeCellHtml('<br />')).toBe('<br />');
+        expect(normalizeCellHtml('<hr><input type="text">')).toBe('<hr /><input type="text" />');
+    });
+
+    it('preserves attribute values containing > and leaves merge fields and text untouched', () => {
+        expect(normalizeCellHtml('<img src="a" alt="a > b">')).toBe('<img src="a" alt="a > b" />');
+        expect(normalizeCellHtml('<span title="1 > 0"><br></span> {!Account.Name}')).toBe(
+            '<span title="1 > 0"><br /></span> {!Account.Name}'
+        );
+    });
+
+    it('handles nested tags while stripping scope attributes and leaves normal tags unchanged', () => {
+        const nested =
+            '<div x-test_dxctableeditor=""><p lwc-1oo5b13cep1=""><b>Hi</b><br><img lwc-1oo5b13cep1="" src="a"></p><hr></div>';
+        expect(normalizeCellHtml(nested)).toBe('<div><p><b>Hi</b><br /><img src="a" /></p><hr /></div>');
+        expect(normalizeCellHtml('<p><b>Hello</b> <i>World</i></p>')).toBe('<p><b>Hello</b> <i>World</i></p>');
+    });
+
+    it('is enforced by setCellHtml for void elements and scope attributes', () => {
+        const m0 = newTable(1, 1);
+        const m1 = setCellHtml(m0, 1, 0, '<p x-test_dxctableeditor=""><img src="a"><br></p>');
+        expect(m1.rows[1].cells[0].html).toBe('<p><img src="a" /><br /></p>');
     });
 });

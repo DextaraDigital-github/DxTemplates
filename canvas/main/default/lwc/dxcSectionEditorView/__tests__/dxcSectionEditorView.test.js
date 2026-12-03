@@ -8,6 +8,7 @@ jest.mock('c/templateHeader', () => require('../../../../../../jest-mocks/design
 jest.mock('c/templateFooter', () => require('../../../../../../jest-mocks/designer/templateFooterStub'));
 jest.mock('c/templateContentDetails', () => require('../../../../../../jest-mocks/designer/templateContentDetailsStub'));
 jest.mock('c/templateTableDetails', () => require('../../../../../../jest-mocks/designer/templateTableDetailsStub'));
+jest.mock('c/dxcTableEditor', () => require('../../../../../../jest-mocks/designer/dxcTableEditorStub'));
 jest.mock('c/templateRelatedObjects', () => require('../../../../../../jest-mocks/designer/templateRelatedObjectsStub'));
 jest.mock('c/dxApexCache', () => ({ getPDFLinks: jest.fn(() => Promise.resolve([{ label: 'help' }])) }), { virtual: true });
 
@@ -34,7 +35,7 @@ describe('c-dxc-section-editor-view', () => {
     it.each([
         ['Context', 'c-template-content-details', 'content'],
         ['Clause', 'c-template-content-details', 'content'],
-        ['Table', 'c-template-table-details', 'table'],
+        ['Table', 'c-dxc-table-editor', 'dxcTable'],
         ['Related Objects', 'c-template-related-objects', 'related'],
         ['Header', 'c-template-header', 'header'],
         ['Footer', 'c-template-footer', 'footer']
@@ -87,7 +88,7 @@ describe('c-dxc-section-editor-view', () => {
     it('gives a new table or related list the template id as the designer does', async () => {
         open({ newType: 'Table', position: 2 });
         await flush();
-        expect(callsOf('assignDocTempId')).toEqual([{ child: 'table', method: 'assignDocTempId', args: ['T1'] }]);
+        expect(callsOf('assignDocTempId')).toEqual([{ child: 'dxcTable', method: 'assignDocTempId', args: ['T1'] }]);
     });
 
     it('creates a new header with the creation call', async () => {
@@ -168,7 +169,7 @@ describe('c-dxc-section-editor-view', () => {
     it.each([
         ['Context', 'c-template-content-details', true],
         ['Clause', 'c-template-content-details', true],
-        ['Table', 'c-template-table-details', true],
+        ['Table', 'c-dxc-table-editor', true],
         ['Related Objects', 'c-template-related-objects', true],
         ['Header', 'c-template-header', undefined],
         ['Footer', 'c-template-footer', undefined]
@@ -192,7 +193,32 @@ describe('c-dxc-section-editor-view', () => {
         saveBtn.click();
         await flush();
 
-        expect(callsOf('save')).toEqual([{ child: 'table', method: 'save', args: [] }]);
+        expect(callsOf('save')).toEqual([{ child: 'dxcTable', method: 'save', args: [] }]);
+    });
+
+    it('falls back to the classic table editor when useClassicTable is true', async () => {
+        const element = open({ section: { id: 'S1', type: 'Table', name: 'Pricing', sequence: 1 }, useClassicTable: true });
+        await flush();
+        expect(find(element, 'c-template-table-details')).not.toBeNull();
+        expect(find(element, 'c-dxc-table-editor')).toBeNull();
+        expect(find(element, 'lightning-button.classic-table-btn')).toBeNull();
+    });
+
+    it('swaps to the classic table editor when clicking "Use the classic table editor"', async () => {
+        const element = open({ section: { id: 'S1', type: 'Table', name: 'Pricing', sequence: 1 } });
+        await flush();
+        expect(find(element, 'c-dxc-table-editor')).not.toBeNull();
+        const switchBtn = find(element, 'lightning-button.classic-table-btn');
+        expect(switchBtn).not.toBeNull();
+
+        switchBtn.click();
+        await flush();
+
+        expect(find(element, 'c-dxc-table-editor')).toBeNull();
+        const classic = find(element, 'c-template-table-details');
+        expect(classic).not.toBeNull();
+        expect(classic.hideVisibilityFilter).toBe(true);
+        expect(classic.hideActionButtons).toBe(true);
     });
 
     it('disables the top bar Save button when the template is active or previously active', async () => {

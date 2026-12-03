@@ -1,1 +1,204 @@
-<template></template>
+<template>
+    <div class="table-editor-shell">
+        <div class="meta-bar">
+            <lightning-input
+                class="section-name"
+                type="text"
+                label="Name"
+                value={sectionName}
+                placeholder="Type Section Name Here..."
+                required
+                disabled={isDisabled}
+                onchange={handleNameChange}>
+            </lightning-input>
+            <lightning-input
+                class="new-page-toggle"
+                type="checkbox"
+                label="New Page"
+                checked={newPageChecked}
+                disabled={isDisabled}
+                onchange={handleNewPageChange}>
+            </lightning-input>
+        </div>
+
+        <div class="formatting-bar" role="toolbar" aria-label="Table formatting">
+            <div class="bar-group">
+                <c-dxc-icon-button data-action="undo" mode="chip" icon="utility:undo" label="Undo" tooltip="Undo (Ctrl+Z)" disabled={undoDisabled} when-click={handleUndoClick}></c-dxc-icon-button>
+                <c-dxc-icon-button data-action="redo" mode="chip" icon="utility:redo" label="Redo" tooltip="Redo (Ctrl+Y)" disabled={redoDisabled} when-click={handleRedoClick}></c-dxc-icon-button>
+            </div>
+
+            <div class="bar-group">
+                <lightning-combobox
+                    class="font-family-select"
+                    label="Font"
+                    variant="label-hidden"
+                    value={currentFontFamily}
+                    options={fontFamilyOptions}
+                    disabled={isDisabled}
+                    onchange={handleFontFamilyChange}>
+                </lightning-combobox>
+                <lightning-combobox
+                    class="font-size-select"
+                    label="Size"
+                    variant="label-hidden"
+                    value={currentFontSize}
+                    options={fontSizeOptions}
+                    disabled={isDisabled}
+                    onchange={handleFontSizeChange}>
+                </lightning-combobox>
+            </div>
+
+            <div class="bar-group">
+                <c-dxc-icon-button data-action="bold" mode="chip" icon="utility:bold" label="Bold" tooltip="Bold" disabled={isDisabled} when-click={handleBoldClick}></c-dxc-icon-button>
+                <c-dxc-icon-button data-action="italic" mode="chip" icon="utility:italic" label="Italic" tooltip="Italic" disabled={isDisabled} when-click={handleItalicClick}></c-dxc-icon-button>
+                <c-dxc-icon-button data-action="underline" mode="chip" icon="utility:underline" label="Underline" tooltip="Underline" disabled={isDisabled} when-click={handleUnderlineClick}></c-dxc-icon-button>
+                <c-dxc-icon-button data-action="strike" mode="chip" icon="utility:strikethrough" label="Strikethrough" tooltip="Strikethrough" disabled={isDisabled} when-click={handleStrikeClick}></c-dxc-icon-button>
+            </div>
+
+            <div class="bar-group color-group">
+                <input
+                    class="text-color-input"
+                    type="color"
+                    aria-label="Text color"
+                    title="Text color"
+                    value={currentTextColor}
+                    disabled={isDisabled}
+                    onchange={handleTextColorChange} />
+                <input
+                    class="cell-fill-input"
+                    type="color"
+                    aria-label="Cell fill color"
+                    title="Cell fill color"
+                    value={currentFillColor}
+                    disabled={isDisabled}
+                    onchange={handleCellFillChange} />
+            </div>
+
+            <div class="bar-group">
+                <c-dxc-icon-button data-action="align-left" mode="chip" icon="utility:left_align_text" label="Align left" tooltip="Align left" disabled={isDisabled} when-click={handleAlignLeft}></c-dxc-icon-button>
+                <c-dxc-icon-button data-action="align-center" mode="chip" icon="utility:center_align_text" label="Align center" tooltip="Align center" disabled={isDisabled} when-click={handleAlignCenter}></c-dxc-icon-button>
+                <c-dxc-icon-button data-action="align-right" mode="chip" icon="utility:right_align_text" label="Align right" tooltip="Align right" disabled={isDisabled} when-click={handleAlignRight}></c-dxc-icon-button>
+                <c-dxc-icon-button data-action="valign-top" mode="chip" icon="utility:arrowup" label="Align top" tooltip="Vertical align top" disabled={isDisabled} when-click={handleValignTop}></c-dxc-icon-button>
+                <c-dxc-icon-button data-action="valign-middle" mode="chip" icon="utility:dash" label="Align middle" tooltip="Vertical align middle" disabled={isDisabled} when-click={handleValignMiddle}></c-dxc-icon-button>
+                <c-dxc-icon-button data-action="valign-bottom" mode="chip" icon="utility:arrowdown" label="Align bottom" tooltip="Vertical align bottom" disabled={isDisabled} when-click={handleValignBottom}></c-dxc-icon-button>
+            </div>
+
+            <div class="bar-group">
+                <c-dxc-icon-button data-action="insert-row-above" mode="chip" icon="utility:arrowup" label="Insert row above" tooltip="Insert row above" disabled={isDisabled} when-click={handleInsertRowAbove}></c-dxc-icon-button>
+                <c-dxc-icon-button data-action="insert-row-below" mode="chip" icon="utility:arrowdown" label="Insert row below" tooltip="Insert row below" disabled={isDisabled} when-click={handleInsertRowBelow}></c-dxc-icon-button>
+                <c-dxc-icon-button data-action="insert-col-left" mode="chip" icon="utility:back" label="Insert column left" tooltip="Insert column left" disabled={isDisabled} when-click={handleInsertColLeft}></c-dxc-icon-button>
+                <c-dxc-icon-button data-action="insert-col-right" mode="chip" icon="utility:forward" label="Insert column right" tooltip="Insert column right" disabled={isDisabled} when-click={handleInsertColRight}></c-dxc-icon-button>
+                <c-dxc-icon-button data-action="delete-row" mode="chip" icon="utility:delete" label="Delete row" tooltip="Delete row" disabled={isDisabled} when-click={handleDeleteRow}></c-dxc-icon-button>
+                <c-dxc-icon-button data-action="delete-col" mode="chip" icon="utility:close" label="Delete column" tooltip="Delete column" disabled={isDisabled} when-click={handleDeleteCol}></c-dxc-icon-button>
+            </div>
+
+            <div class="bar-group">
+                <lightning-input
+                    class="header-row-toggle"
+                    type="checkbox"
+                    label="Header row"
+                    checked={headerRowChecked}
+                    disabled={isDisabled}
+                    onchange={handleHeaderRowToggle}>
+                </lightning-input>
+                <lightning-input
+                    class="serial-numbers-toggle"
+                    type="checkbox"
+                    label="Serial numbers"
+                    checked={serialNumbersChecked}
+                    disabled={isDisabled}
+                    onchange={handleSerialNumbersToggle}>
+                </lightning-input>
+            </div>
+        </div>
+
+        <template lwc:if={loading}>
+            <div class="loading-wrap">
+                <lightning-spinner alternative-text="Loading table..." size="small"></lightning-spinner>
+            </div>
+        </template>
+
+        <div class="table-surface">
+            <table class="mytable editor-table" data-id="mytab" style={tableStyle}>
+                <template lwc:if={headerRowChecked}>
+                    <thead>
+                        <template for:each={headerRows} for:item="row">
+                            <tr key={row.key} class="myclass1">
+                                <template lwc:if={row.hasSerial}>
+                                    <th scope="col" class="serialNumber" style={serialNumberHeaderStyle}>
+                                        <div class="slds-align_absolute-center">{row.serialLabel}</div>
+                                    </th>
+                                </template>
+                                <template for:each={row.cells} for:item="cell">
+                                    <th
+                                        key={cell.key}
+                                        scope="col"
+                                        colspan={cell.colspanAttr}
+                                        rowspan={cell.rowspanAttr}
+                                        style={cell.inlineStyle}
+                                        class={cell.cellClass}
+                                        data-row={cell.rowIndex}
+                                        data-col={cell.colIndex}
+                                        data-cell-key={cell.key}>
+                                        <div
+                                            class="cell-editor"
+                                            lwc:dom="manual"
+                                            contenteditable={isEditable}
+                                            data-row={cell.rowIndex}
+                                            data-col={cell.colIndex}
+                                            data-cell-key={cell.key}
+                                            onmousedown={handleCellMouseDown}
+                                            onmouseenter={handleCellMouseEnter}
+                                            onfocusin={handleCellFocusIn}
+                                            oninput={handleCellInput}
+                                            onblur={handleCellBlur}
+                                            onkeydown={handleCellKeyDown}>
+                                        </div>
+                                    </th>
+                                </template>
+                            </tr>
+                        </template>
+                    </thead>
+                </template>
+                <tbody>
+                    <template for:each={bodyRows} for:item="row">
+                        <tr key={row.key}>
+                            <template lwc:if={row.hasSerial}>
+                                <td scope="col" class="serialNumber" style={serialNumberBodyStyle}>
+                                    <div class="slds-align_absolute-center">{row.serialLabel}</div>
+                                </td>
+                            </template>
+                            <template for:each={row.cells} for:item="cell">
+                                <td
+                                    key={cell.key}
+                                    scope="col"
+                                    colspan={cell.colspanAttr}
+                                    rowspan={cell.rowspanAttr}
+                                    style={cell.inlineStyle}
+                                    class={cell.cellClass}
+                                    data-row={cell.rowIndex}
+                                    data-col={cell.colIndex}
+                                    data-cell-key={cell.key}>
+                                    <div
+                                        class="cell-editor"
+                                        lwc:dom="manual"
+                                        contenteditable={isEditable}
+                                        data-row={cell.rowIndex}
+                                        data-col={cell.colIndex}
+                                        data-cell-key={cell.key}
+                                        onmousedown={handleCellMouseDown}
+                                        onmouseenter={handleCellMouseEnter}
+                                        onfocusin={handleCellFocusIn}
+                                        oninput={handleCellInput}
+                                        onblur={handleCellBlur}
+                                        onkeydown={handleCellKeyDown}>
+                                    </div>
+                                </td>
+                            </template>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</template>

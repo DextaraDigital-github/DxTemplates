@@ -1021,6 +1021,148 @@ export function setCellStyle(model, range, changes) {
     return next;
 }
 
+const VOID_ELEMENTS = new Set([
+    'img', 'br', 'hr', 'input', 'meta', 'link', 'col',
+    'wbr', 'area', 'base', 'embed', 'source', 'track', 'param'
+]);
+
+function transformCellHtml(html, { stripScope = false, selfCloseVoid = false } = {}) {
+    const str = String(html || '');
+    if (!str || str.indexOf('<') === -1) {
+        return str;
+    }
+
+    let out = '';
+    let i = 0;
+    const len = str.length;
+
+    while (i < len) {
+        const lt = str.indexOf('<', i);
+        if (lt === -1) {
+            out += str.slice(i);
+            break;
+        }
+        if (lt > i) {
+            out += str.slice(i, lt);
+        }
+
+        if (str.startsWith('<!--', lt)) {
+            const endComment = str.indexOf('-->', lt + 4);
+            if (endComment === -1) {
+                out += str.slice(lt);
+                break;
+            }
+            out += str.slice(lt, endComment + 3);
+            i = endComment + 3;
+            continue;
+        }
+
+        const nextChar = str[lt + 1];
+        if (!nextChar || !/[a-zA-Z]/.test(nextChar)) {
+            out += '<';
+            i = lt + 1;
+            continue;
+        }
+
+        let pos = lt + 1;
+        while (pos < len && !/[\s/>]/.test(str[pos])) {
+            pos++;
+        }
+        const tagName = str.slice(lt + 1, pos).toLowerCase();
+        const isVoid = selfCloseVoid && VOID_ELEMENTS.has(tagName);
+        let tagOut = str.slice(lt, pos);
+
+        while (pos < len) {
+            const wsStart = pos;
+            while (pos < len && /\s/.test(str[pos])) {
+                pos++;
+            }
+            const ws = str.slice(wsStart, pos);
+
+            if (pos >= len) {
+                tagOut += ws;
+                break;
+            }
+            if (str[pos] === '>') {
+                tagOut += isVoid ? ' />' : `${ws}>`;
+                pos++;
+                break;
+            }
+            if (str[pos] === '/' && str[pos + 1] === '>') {
+                tagOut += `${ws}/>`;
+                pos += 2;
+                break;
+            }
+
+            const nameStart = pos;
+            while (pos < len && !/[\s=/>]/.test(str[pos])) {
+                pos++;
+            }
+            const attrName = str.slice(nameStart, pos);
+            if (!attrName) {
+                tagOut += ws + str[pos];
+                pos++;
+                continue;
+            }
+
+            let afterNamePos = pos;
+            while (afterNamePos < len && /\s/.test(str[afterNamePos])) {
+                afterNamePos++;
+            }
+
+            let attrEnd = pos;
+            if (str[afterNamePos] === '=') {
+                let valPos = afterNamePos + 1;
+                while (valPos < len && /\s/.test(str[valPos])) {
+                    valPos++;
+                }
+                const quote = str[valPos];
+                if (quote === '"' || quote === "'") {
+                    const closeQuote = str.indexOf(quote, valPos + 1);
+                    attrEnd = closeQuote === -1 ? len : closeQuote + 1;
+                } else {
+                    while (
+                        valPos < len &&
+                        !/[\s>]/.test(str[valPos]) &&
+                        !(str[valPos] === '/' && str[valPos + 1] === '>')
+                    ) {
+                        valPos++;
+                    }
+                    attrEnd = valPos;
+                }
+            }
+
+            const lowerName = attrName.toLowerCase();
+            if (!stripScope || !(lowerName.startsWith('x-') || lowerName.startsWith('lwc-'))) {
+                tagOut += ws + str.slice(nameStart, attrEnd);
+            }
+            pos = attrEnd;
+        }
+
+        out += tagOut;
+        i = pos;
+    }
+
+    return out;
+}
+
+/**
+ * Strips LWC synthetic-shadow scope attributes (`x-*` and `lwc-*`) from HTML tags
+ * while leaving tag structure, other attributes, attribute values, and text content intact.
+ */
+export function stripScopeAttributes(html) {
+    return transformCellHtml(html, { stripScope: true, selfCloseVoid: false });
+}
+
+/**
+ * Normalizes cell HTML read from the DOM by stripping LWC scope attributes and
+ * converting HTML5 void element start tags (`<br>`, `<img ...>`) to XHTML self-closing
+ * form (`<br />`, `<img ... />`) matching the classic editor's output.
+ */
+export function normalizeCellHtml(html) {
+    return transformCellHtml(html, { stripScope: true, selfCloseVoid: true });
+}
+
 /**
  * Sets the inner HTML of a single cell.
  */
@@ -1029,7 +1171,7 @@ export function setCellHtml(model, row, col, html) {
         return model;
     }
     const next = cloneModel(model);
-    next.rows[row].cells[col].html = html;
+    next.rows[row].cells[col].html = normalizeCellHtml(html);
     return next;
 }
 
