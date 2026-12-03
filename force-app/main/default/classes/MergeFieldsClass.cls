@@ -86,73 +86,15 @@ public with sharing class MergeFieldsClass {
             }
             if (mainstr == null) { mainstr = ''; }
             
-                        String mainfields;
-            Set<String> mainfieldsList = new Set<String>();
-            for (String mergeField : mergeFieldsIn(mainstr)) {
-                String strReplace = '{!'+mainObject+'.';
-                String str = mergeField.replace(strReplace,'').replace('}',', ');
-                String str1 = str.replace(',','');
-                mainfieldsList.add(str1);           
-            }
+            Map<String, String> tokenToFieldPath = collectMergeTokens(mainstr, mainObject);
+            String mainfields = buildSoqlFields(mainObject, tokenToFieldPath);
 
-            for(String str : mainfieldsList){
-                if(mainfields==null){
-                    mainfields=str;
-                }else{
-                    mainfields = mainfields+', '+str;  
-                }
-            }
-
-            if(mainfields!=null) {
-                mainfields = mainfields.removeEnd(', ');
-                string mainSOQL='Select '+String.escapeSingleQuotes(mainfields)+' from '+String.escapeSingleQuotes(mainObject)+' where Id= \'' + recordId + '\' WITH SECURITY_ENFORCED';
-                sObject qrec=Database.query(mainSOQL);
-                Map<String, Object> mainMap = (Map<String, Object>) JSON.deserializeUntyped(JSON.serialize(qrec));           
-                for(Document_Template_Section__c sec: selectedTemplateContents) {
-                    for(String str:mainfieldsList)  {
-                        str = str.replaceAll('(\\s+)', '');
-                        if (mainMap.containsKey(str)) {
-                            String mergefieldsyntaxWithBrackets = '&lt;&lt;{!' + mainObject + '.' + str + '}&gt;&gt;';
-                            String mergefieldsyntax = '{!' + mainObject + '.' + str + '}';
-                            String nameTransValue = String.valueOf(mainMap.get(str));
-                            if (sec.Section_Content__c.contains(mergefieldsyntaxWithBrackets)) {
-                                sec.Section_Content__c = nameTransValueMap.get(nameTransValue) != null ? 
-                                    sec.Section_Content__c.replace(mergefieldsyntaxWithBrackets, String.valueOf(nameTransValueMap.get(nameTransValue))) : 
-                                    sec.Section_Content__c.replace(mergefieldsyntaxWithBrackets, nameTransValue);
-                            } else if (sec.Section_Content__c.contains(mergefieldsyntax)) {
-                                sec.Section_Content__c = nameTransValueMap.get(nameTransValue) != null ? 
-                                    sec.Section_Content__c.replace(mergefieldsyntax, String.valueOf(nameTransValueMap.get(nameTransValue))) : 
-                                    sec.Section_Content__c.replace(mergefieldsyntax, nameTransValue);
-                            }
-                        }
-                        else {
-                            String finalvalue;
-                            if(str.contains('.')){
-                                List<String> strList = new List<string>();
-                                strList=str.split('\\.');
-                                Map<String, Object> tempObj=new Map<String, Object>();
-                                tempObj=mainMap;
-                                String resVal; 
-                                for(Integer j=0; j<strList.size(); j++) {
-                                    if(tempObj.containskey(strList[j]))  {
-                                        if(j==strList.size()-1)   {
-                                            finalvalue=String.valueOf(tempObj.get(strList[j]));
-                                        }else  {
-                                            tempObj=(Map<String, Object>)tempObj.get(strList[j]);                                            
-                                        }
-                                    }
-                                }
-                            }
-                            if(finalvalue!=null)  {
-                                string mergefieldsyntax='{!'+mainObject+'.'+str+'}';
-                                sec.Section_Content__c= nameTransValueMap.get(finalvalue) != null ? sec.Section_Content__c.replace(mergefieldsyntax, nameTransValueMap.get(finalvalue)): sec.Section_Content__c.replace(mergefieldsyntax, finalvalue); 
-                            }
-                            else{
-                                string mergefieldsyntax='{!'+mainObject+'.'+str+'}';
-                                sec.Section_Content__c=sec.Section_Content__c.replace(mergefieldsyntax, ''); 
-                            }
-                        }
-                    }
+            if (mainfields != null) {
+                String mainSOQL = 'Select ' + String.escapeSingleQuotes(mainfields) + ' from ' + String.escapeSingleQuotes(mainObject) + ' where Id= \'' + recordId + '\' WITH SECURITY_ENFORCED';
+                SObject qrec = Database.query(mainSOQL);
+                Map<String, Object> mainMap = (Map<String, Object>) JSON.deserializeUntyped(JSON.serialize(qrec));
+                for (Document_Template_Section__c sec : selectedTemplateContents) {
+                    sec.Section_Content__c = replaceMergeTokens(sec.Section_Content__c, qrec, mainMap, mainObject, tokenToFieldPath, nameTransValueMap);
                 }
             }
             
@@ -295,30 +237,17 @@ public with sharing class MergeFieldsClass {
 						mainstr=mainstr+sec.Section_Content__c;
 					}
 				}
-				String mainObject=objectName;
-				
-								String mainfields;
-				Set<String> mainfieldsList = new Set<String>();
-				for (String mergeField : mergeFieldsIn(mainstr)) {
-					String strReplace = '{!'+mainObject+'.';
-					String str = mergeField.replace(strReplace,'').replace('}',', ');
-					String str1 = str.replace(',','');
-					mainfieldsList.add(str1);
-				}
-				for(String str : mainfieldsList){
-					if(mainfields==null){
-						mainfields=str;
-					}else{
-						mainfields = mainfields+', '+str;  
-					}
+				String mainObject = objectName;
+				Map<String, String> tokenToFieldPath = collectMergeTokens(mainstr == null ? '' : mainstr, mainObject);
+				String mainfields = buildSoqlFields(mainObject, tokenToFieldPath);
+				if (mainfields == null) {
+					return selectedTemplateContents;
 				}
             Integer executeHeadFoot = 0;
             	string mainSOQL='Select '+String.escapeSingleQuotes(mainfields)+' from '+String.escapeSingleQuotes(mainObject)+' where Id IN :recordIds WITH SECURITY_ENFORCED';
             for(Sobject qrec : Database.query(mainSOQL)){
                     
                     Boolean executeVar = false;
-                    if(mainfields!=null) {
-                        mainfields = mainfields.removeEnd(', ');
                         Map<String, Object> mainMap = (Map<String, Object>) JSON.deserializeUntyped(JSON.serialize(qrec));
                         for(Document_Template_Section__c sec: selectedTemplateContents) {
                             Document_Template_Section__c tempSec = (Document_Template_Section__c) JSON.deserialize(JSON.serialize(sec), Document_Template_Section__c.class);
@@ -332,45 +261,13 @@ public with sharing class MergeFieldsClass {
                                 }
                             }
                             if(executeVar){
-                                for(String str:mainfieldsList)  {
-                                    str = str.replaceAll('(\\s+)', '');
-                                    if(mainMap.containskey(str)) {
-                                        string mergefieldsyntax='{!'+mainObject+'.'+str+'}';
-                                        tempSec.Section_Content__c=tempSec.Section_Content__c.replace(mergefieldsyntax, String.valueOf(mainMap.get(str)));
-                                    } else {
-                                        String finalvalue;
-                                        if(str.contains('.')){
-                                            List<String> strList = new List<string>();
-                                            strList=str.split('\\.');
-                                            Map<String, Object> tempObj=new Map<String, Object>();
-                                            tempObj=mainMap;
-                                            String resVal; 
-                                            for(Integer j=0; j<strList.size(); j++) {
-                                                if(tempObj.containskey(strList[j]))  {
-                                                    if(j==strList.size()-1)   {
-                                                        finalvalue=String.valueOf(tempObj.get(strList[j]));
-                                                    }else  {
-                                                        tempObj=(Map<String, Object>)tempObj.get(strList[j]);                                            
-                                                    }
-                                                }
-                                            }
-                                        }
-                                        if(finalvalue!=null)  {
-                                            string mergefieldsyntax='{!'+mainObject+'.'+str+'}';
-                                            tempSec.Section_Content__c=tempSec.Section_Content__c.replace(mergefieldsyntax, finalvalue); 
-                                        } else{
-                                            string mergefieldsyntax='{!'+mainObject+'.'+str+'}';
-                                            tempSec.Section_Content__c=tempSec.Section_Content__c.replace(mergefieldsyntax, ''); 
-                                        }
-                                    }
-                                }
+                                tempSec.Section_Content__c = replaceMergeTokens(tempSec.Section_Content__c, qrec, mainMap, mainObject, tokenToFieldPath, null);
                                 docsTempLst.add(tempSec);
                             }
                             executeVar = false;
                             
                         }   
                         
-                    } 
                    executeHeadFoot = executeHeadFoot + 1; 
                 } 
                 mainstr = '';
@@ -397,29 +294,16 @@ public with sharing class MergeFieldsClass {
                     mainstr=mainstr+sec.Section_Content__c;
                 }
             }
-            String mainObject=objectName;
-                        String mainfields;
-            Set<String> mainfieldsList = new Set<String>();
-            for (String mergeField : mergeFieldsIn(mainstr)) {
-                String strReplace = '{!'+mainObject+'.';
-                String str = mergeField.replace(strReplace,'').replace('}',', ');
-                String str1 = str.replace(',','');
-                mainfieldsList.add(str1);
-            }
-            for(String str : mainfieldsList){
-                if(mainfields==null){
-                    mainfields=str;
-                }else{
-                    mainfields = mainfields+', '+str;  
-                }
+            String mainObject = objectName;
+            Map<String, String> tokenToFieldPath = collectMergeTokens(mainstr == null ? '' : mainstr, mainObject);
+            String mainfields = buildSoqlFields(mainObject, tokenToFieldPath);
+            if (mainfields == null) {
+                return docsTempLstMap;
             }
             Integer executeHeadFoot = 0;
             string mainSOQL='Select '+String.escapeSingleQuotes(mainfields)+' from '+String.escapeSingleQuotes(mainObject)+' where Id IN :recordIds WITH SECURITY_ENFORCED';
             for(Sobject qrec : Database.query(mainSOQL)){
-                System.debug('qrec--+ '+qrec);
                 Boolean executeVar = false;
-                if(mainfields!=null) {
-                    mainfields = mainfields.removeEnd(', ');
                     Map<String, Object> mainMap = (Map<String, Object>) JSON.deserializeUntyped(JSON.serialize(qrec));
                     for(Document_Template_Section__c sec: selectedTemplateContents) {
                         Document_Template_Section__c tempSec = (Document_Template_Section__c) JSON.deserialize(JSON.serialize(sec), Document_Template_Section__c.class);
@@ -433,45 +317,13 @@ public with sharing class MergeFieldsClass {
                             }
                         }
                         if(executeVar){
-                            for(String str:mainfieldsList)  {
-                                str = str.replaceAll('(\\s+)', '');
-                                if(mainMap.containskey(str)) {
-                                    string mergefieldsyntax='{!'+mainObject+'.'+str+'}';
-                                    tempSec.Section_Content__c=tempSec.Section_Content__c.replace(mergefieldsyntax, String.valueOf(mainMap.get(str)));
-                                } else {
-                                    String finalvalue;
-                                    if(str.contains('.')){
-                                        List<String> strList = new List<string>();
-                                        strList=str.split('\\.');
-                                        Map<String, Object> tempObj=new Map<String, Object>();
-                                        tempObj=mainMap;
-                                        String resVal; 
-                                        for(Integer j=0; j<strList.size(); j++) {
-                                            if(tempObj.containskey(strList[j]))  {
-                                                if(j==strList.size()-1)   {
-                                                    finalvalue=String.valueOf(tempObj.get(strList[j]));
-                                                }else  {
-                                                    tempObj=(Map<String, Object>)tempObj.get(strList[j]);                                            
-                                                }
-                                            }
-                                        }
-                                    }
-                                    if(finalvalue!=null)  {
-                                        string mergefieldsyntax='{!'+mainObject+'.'+str+'}';
-                                        tempSec.Section_Content__c=tempSec.Section_Content__c.replace(mergefieldsyntax, finalvalue); 
-                                    } else{
-                                        string mergefieldsyntax='{!'+mainObject+'.'+str+'}';
-                                        tempSec.Section_Content__c=tempSec.Section_Content__c.replace(mergefieldsyntax, ''); 
-                                    }
-                                }
-                            }
+                            tempSec.Section_Content__c = replaceMergeTokens(tempSec.Section_Content__c, qrec, mainMap, mainObject, tokenToFieldPath, null);
                             docsTempLst.add(tempSec);
                         }
                         executeVar = false;
                         
                     }   
                     
-                } 
                 //executeHeadFoot = executeHeadFoot + 1;
                 docsTempLstMap.put(qrec.Id,docsTempLst);
                 docsTempLst =  new List<Document_Template_Section__c>();
@@ -561,6 +413,145 @@ public with sharing class MergeFieldsClass {
             }
         }
         return fields;
+    }
+
+    /**
+     * @description Parses {!Object.Field} tokens from text, matching mainObject case-insensitively
+     *              and trimming spaces inside braces. Unknown fields are skipped so they remain literal.
+     * @param text Combined template HTML text
+     * @param mainObject Canonical API name of the target SObject
+     * @return Map from exact token string to normalized field/relationship path
+     */
+    private static Map<String, String> collectMergeTokens(String text, String mainObject) {
+        Map<String, String> tokenToFieldPath = new Map<String, String>();
+        if (String.isBlank(text) || String.isBlank(mainObject)) {
+            return tokenToFieldPath;
+        }
+        for (String mergeField : mergeFieldsIn(text)) {
+            if (tokenToFieldPath.containsKey(mergeField)) {
+                continue;
+            }
+            String inside = mergeField.substring(2, mergeField.length() - 1).trim();
+            Integer dotIdx = inside.indexOf('.');
+            if (dotIdx <= 0) {
+                continue;
+            }
+            String tokenObj = inside.substring(0, dotIdx).trim();
+            String fieldPath = inside.substring(dotIdx + 1).replaceAll('(\\s+)', '');
+            if (!tokenObj.equalsIgnoreCase(mainObject) || String.isBlank(fieldPath)) {
+                continue;
+            }
+            if (MergeValueFormatter.describePath(mainObject, fieldPath) != null) {
+                tokenToFieldPath.put(mergeField, fieldPath);
+            }
+        }
+        return tokenToFieldPath;
+    }
+
+    /**
+     * @description Builds a deduplicated comma-separated SOQL field list from resolved paths,
+     *              including CurrencyIsoCode in multi-currency orgs when present on the object.
+     * @param mainObject Canonical API name of the queried SObject
+     * @param tokenToFieldPath Map of token to resolved field path
+     * @return Comma-separated SOQL field list, or null when no valid tokens exist
+     */
+    private static String buildSoqlFields(String mainObject, Map<String, String> tokenToFieldPath) {
+        if (tokenToFieldPath == null || tokenToFieldPath.isEmpty()) {
+            return null;
+        }
+        Map<String, String> lowerToPath = new Map<String, String>();
+        for (String fieldPath : tokenToFieldPath.values()) {
+            String key = fieldPath.toLowerCase();
+            if (!lowerToPath.containsKey(key)) {
+                lowerToPath.put(key, fieldPath);
+            }
+        }
+        if (UserInfo.isMultiCurrencyOrganization()) {
+            Schema.SObjectType sObjType = Schema.getGlobalDescribe().get(mainObject.toLowerCase());
+            if (sObjType != null && sObjType.getDescribe().fields.getMap().containsKey('currencyisocode')
+                && !lowerToPath.containsKey('currencyisocode')) {
+                lowerToPath.put('currencyisocode', 'CurrencyIsoCode');
+            }
+        }
+        return String.join(lowerToPath.values(), ', ');
+    }
+
+    /**
+     * @description Replaces all resolved merge tokens in section content, preferring raw-value
+     *              translations before formatting via MergeValueFormatter.
+     * @param content Section HTML content
+     * @param record Queried SObject record (used as currencyHolder)
+     * @param recordMap Untyped JSON map of the queried SObject
+     * @param mainObject Canonical API name of the SObject
+     * @param tokenToFieldPath Map of token to resolved field path
+     * @param nameTransValueMap Optional raw-value translation map
+     * @return Updated section HTML content
+     */
+    private static String replaceMergeTokens(
+        String content,
+        SObject record,
+        Map<String, Object> recordMap,
+        String mainObject,
+        Map<String, String> tokenToFieldPath,
+        Map<String, String> nameTransValueMap
+    ) {
+        if (String.isBlank(content) || tokenToFieldPath == null || tokenToFieldPath.isEmpty()) {
+            return content;
+        }
+        for (String token : tokenToFieldPath.keySet()) {
+            if (!content.contains(token)) {
+                continue;
+            }
+            String fieldPath = tokenToFieldPath.get(token);
+            Object rawValue = resolveRawValue(recordMap, fieldPath);
+            String replacement = '';
+            if (rawValue != null) {
+                String rawText = String.valueOf(rawValue);
+                if (nameTransValueMap != null && nameTransValueMap.get(rawText) != null) {
+                    replacement = String.valueOf(nameTransValueMap.get(rawText));
+                } else {
+                    Schema.DescribeFieldResult fieldDescribe = MergeValueFormatter.describePath(mainObject, fieldPath);
+                    replacement = MergeValueFormatter.format(fieldDescribe, rawValue, record);
+                }
+            }
+            String bracketToken = '&lt;&lt;' + token + '&gt;&gt;';
+            if (content.contains(bracketToken)) {
+                content = content.replace(bracketToken, replacement);
+            }
+            content = content.replace(token, replacement);
+        }
+        return content;
+    }
+
+    private static Object resolveRawValue(Map<String, Object> recordMap, String fieldPath) {
+        if (recordMap == null || String.isBlank(fieldPath)) {
+            return null;
+        }
+        List<String> parts = fieldPath.split('\\.');
+        Map<String, Object> current = recordMap;
+        for (Integer i = 0; i < parts.size(); i++) {
+            Object val = getIgnoreCase(current, parts[i]);
+            if (i == parts.size() - 1) {
+                return val;
+            }
+            if (!(val instanceof Map<String, Object>)) {
+                return null;
+            }
+            current = (Map<String, Object>) val;
+        }
+        return null;
+    }
+
+    private static Object getIgnoreCase(Map<String, Object> source, String key) {
+        if (source.containsKey(key)) {
+            return source.get(key);
+        }
+        for (String existingKey : source.keySet()) {
+            if (existingKey.equalsIgnoreCase(key)) {
+                return source.get(existingKey);
+            }
+        }
+        return null;
     }
 
     // The next %%token%% at or after fromIndex on one line: {start of the opening %%, end after the closing %%}, or null.

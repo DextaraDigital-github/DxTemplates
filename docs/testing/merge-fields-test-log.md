@@ -53,3 +53,14 @@ A throwaway object `ZZ_Merge_Node__c` (deployed from `docs/tools/org-seed/zzmerg
 - Merge fields in Related Objects section headings, in clauses, in pinned items and text blocks in the real PDF (pins and text blocks are covered by Apex tests of the canvas).
 - A null value (empty field), a value with `&`, `<` or quotes, a very long value, multi-line text area, checkbox (true/false text), picklist label vs API value, percent, formulas, lookup to a deleted record, a merge field on a parent of a parent (`{!Opportunity.Account.Owner.Name}`).
 - Translations of merge text (RL-3, RL-4 open).
+
+## Round 5 (2026-12-03): formatting of values (M8)
+New `MergeValueFormatter` used by all three merge methods (`mergefieldsMethod`, `...Multiple`, `...MultiplePdf`, now sharing one replace helper). Checked with `6_merge_fields_check.apex` on the Datamatics account in the dev org.
+| ID | What | Result |
+|---|---|---|
+| MF7 | Currency `{!Account.AnnualRevenue}` | **Fixed**: `$125,000,000` (field scale 0) |
+| MF8 | Date-time `{!Account.CreatedDate}` | **Fixed**: `12/1/2026, 10:25 AM` (user's locale and time zone; stored 18:25 UTC) |
+| MF12 | Number `{!Account.NumberOfEmployees}` | `4,200` |
+| MF9b | `{!account.name}` and `{! Account.Name }` | Fixed: resolve like `{!Account.Name}`; unknown fields and other objects stay literal as before |
+| MF13 | Apex: 112 tests (formatter, merge, language, PDF controller, canvas controller) | All pass. First run: two tests expected scale-2 decimals on scale-0 fields (test wrong, corrected) |
+| MF14 | Not checked in a real PDF yet: percent, boolean, picklist labels, multi-currency symbol | Apex tests only |

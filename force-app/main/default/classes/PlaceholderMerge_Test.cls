@@ -216,4 +216,105 @@ private class PlaceholderMerge_Test {
 
         System.assertEquals('<p>No tokens here.</p>', merged.get('Plain'));
     }
+
+    // ---------------------------------------------------------------- formatted {!Object.Field} merge fields (M8)
+
+    @IsTest
+    static void mergeFieldsFormatValuesHandleCaseSpacesAndRelationships() {
+        Account acc = new Account(Name = 'Smith & Jones', AnnualRevenue = 125000000, NumberOfEmployees = 2500, Industry = 'Technology');
+        insert acc;
+        Opportunity opp = new Opportunity(Name = 'Big Deal', AccountId = acc.Id, StageName = 'Prospecting', CloseDate = Date.newInstance(2027, 1, 1), Amount = 50000, Probability = 40);
+        insert opp;
+
+        Document_Template__c template = makeTemplate('Formatted');
+        Document_Template_Section__c sec = makeSection(
+            template,
+            'Body',
+            'Context',
+            0,
+            '<p>{!opportunity.name} | {! Opportunity.Account.Name } | {!Opportunity.Account.AnnualRevenue} | {!Opportunity.CloseDate} | {!Opportunity.Probability} | {!Opportunity.IsClosed} | {!Opportunity.UnknownField__c}</p>'
+        );
+
+        List<Document_Template_Section__c> merged = MergeFieldsClass.mergefieldsMethod(
+            new List<Document_Template_Section__c>{ sec },
+            opp.Id,
+            new Map<String, Object>()
+        );
+        String content = merged[0].Section_Content__c;
+        System.assert(content.contains('Big Deal'), content);
+        System.assert(content.contains('Smith &amp; Jones'), 'ampersand should be escaped: ' + content);
+        System.assert(content.contains('125,000,000') && !content.contains('125,000,000.00'), 'currency should be formatted: ' + content);
+        System.assert(content.contains(Date.newInstance(2027, 1, 1).format()), 'date should be formatted: ' + content);
+        System.assert(content.contains('40%'), 'percent should be formatted: ' + content);
+        System.assert(content.contains('No'), 'boolean should be Yes/No: ' + content);
+        System.assert(content.contains('{!Opportunity.UnknownField__c}'), 'unknown field stays literal: ' + content);
+    }
+
+    @IsTest
+    static void translationMatchWinsOverFormatting() {
+        Account acc = new Account(Name = 'Trans Co', Industry = 'Technology');
+        insert acc;
+        Document_Template__c template = makeTemplate('Translated');
+        Document_Template_Section__c sec = makeSection(template, 'Body', 'Context', 0, '<p>{!Account.Industry}</p>');
+        insert new Translator__c(
+            Name = 'Technology',
+            DxCPQ__FieldValue__c = 'Technology',
+            Translated_Value__c = 'Technologie',
+            Language__c = 'en_US',
+            DocumentTemplate__c = template.Id
+        );
+
+        List<Document_Template_Section__c> merged = MergeFieldsClass.mergefieldsMethod(
+            new List<Document_Template_Section__c>{ sec },
+            acc.Id,
+            new Map<String, Object>()
+        );
+        System.assertEquals('<p>Technologie</p>', merged[0].Section_Content__c);
+    }
+
+    @IsTest
+    static void multipleAndMultiplePdfPathsFormatMergeFieldsConsistently() {
+        Account acc = new Account(Name = 'Multi & Co', AnnualRevenue = 1000, NumberOfEmployees = 1200);
+        insert acc;
+        Document_Template__c template = makeTemplate('Multi');
+        Document_Template_Section__c sec = makeSection(template, 'Body', 'Context', 0, '<p>{! account.name }|{!Account.AnnualRevenue}|{!Account.NumberOfEmployees}</p>');
+
+        List<Document_Template_Section__c> multi = MergeFieldsClass.mergefieldsMethodMultiple(
+            new List<Document_Template_Section__c>{ sec.clone(true, true, true, true) },
+            new List<String>{ acc.Id }
+        );
+        System.assertEquals(1, multi.size());
+        System.assert(multi[0].Section_Content__c.contains('Multi &amp; Co|'), multi[0].Section_Content__c);
+        System.assert(multi[0].Section_Content__c.contains('1,000|1,200'), multi[0].Section_Content__c);
+
+        Map<Id, List<Document_Template_Section__c>> multiPdf = MergeFieldsClass.mergefieldsMethodMultiplePdf(
+            new List<Document_Template_Section__c>{ sec.clone(true, true, true, true) },
+            new List<String>{ acc.Id }
+        );
+        System.assert(multiPdf.containsKey(acc.Id));
+        System.assert(multiPdf.get(acc.Id)[0].Section_Content__c.contains('1,000|1,200'), multiPdf.get(acc.Id)[0].Section_Content__c);
+    }
+
+    @IsTest
+    static void scaleTwoCurrencyFormatsTrailingZerosAndNegatives() {
+        Schema.DescribeFieldResult amountField = MergeValueFormatter.describePath('Opportunity', 'Amount');
+        System.assertEquals(2, amountField.getScale(), 'Opportunity.Amount should have scale 2');
+
+        String formattedPos = MergeValueFormatter.format(amountField, 1234.5, null);
+        String formattedNeg = MergeValueFormatter.format(amountField, -1234.5, null);
+        String formattedZero = MergeValueFormatter.format(amountField, 0, null);
+        String formattedThousand = MergeValueFormatter.format(amountField, 1000, null);
+
+        System.assert(formattedPos.endsWith('1,234.50'), formattedPos);
+        System.assert(!formattedPos.startsWith('-'), formattedPos);
+        System.assert(formattedNeg.startsWith('-') && formattedNeg.endsWith('1,234.50'), formattedNeg);
+        System.assert(formattedZero.endsWith('0.00'), formattedZero);
+        System.assert(formattedThousand.endsWith('1,000.00'), formattedThousand);
+        if (UserInfo.getDefaultCurrency() == 'USD') {
+            System.assertEquals('$1,234.50', formattedPos);
+            System.assertEquals('-$1,234.50', formattedNeg);
+            System.assertEquals('$0.00', formattedZero);
+            System.assertEquals('$1,000.00', formattedThousand);
+        }
+    }
 }
