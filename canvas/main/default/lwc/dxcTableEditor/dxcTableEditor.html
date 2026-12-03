@@ -93,6 +93,70 @@
             </div>
 
             <div class="bar-group">
+                <c-dxc-icon-button data-action="merge-cells" mode="chip" icon="utility:contract_alt" label="Merge cells" tooltip={mergeTooltip} disabled={mergeDisabled} when-click={handleMergeCells}></c-dxc-icon-button>
+                <template lwc:if={canSplitCell}>
+                    <c-dxc-icon-button data-action="split-cell" mode="chip" icon="utility:expand_alt" label="Split cell" tooltip="Split merged cell" disabled={isDisabled} when-click={handleSplitCell}></c-dxc-icon-button>
+                </template>
+                <c-dxc-icon-button data-action="clear-cell" mode="chip" icon="utility:delete" label="Clear cell" tooltip="Clear selected cells" disabled={isDisabled} when-click={handleClearCell}></c-dxc-icon-button>
+            </div>
+
+            <div class="bar-group">
+                <div class="popover-anchor">
+                    <c-dxc-icon-button data-action="col-widths" mode="chip" icon="utility:settings" label="Column widths" tooltip="Column widths" disabled={isDisabled} when-click={handleToggleColWidthsPopover}></c-dxc-icon-button>
+                    <template lwc:if={showColWidthsPopover}>
+                        <div class="popover-panel col-widths-popover" role="dialog" aria-label="Column widths">
+                            <div class="popover-header">
+                                <span class="popover-title">Column widths</span>
+                                <lightning-combobox
+                                    class="width-unit-select"
+                                    label="Unit"
+                                    variant="label-hidden"
+                                    value={colWidthUnit}
+                                    options={colWidthUnitOptions}
+                                    disabled={isDisabled}
+                                    onchange={handleColWidthUnitChange}>
+                                </lightning-combobox>
+                            </div>
+                            <div class="col-widths-list">
+                                <template for:each={colWidthItems} for:item="col">
+                                    <c-dxc-number-stepper
+                                        key={col.key}
+                                        data-col-index={col.index}
+                                        label={col.label}
+                                        value={col.numericValue}
+                                        min="1"
+                                        max={colWidthMax}
+                                        step={colWidthStep}
+                                        placeholder="Auto"
+                                        disabled={isDisabled}
+                                        when-change={col.onChange}>
+                                    </c-dxc-number-stepper>
+                                </template>
+                            </div>
+                            <div class="popover-footer">
+                                <lightning-button
+                                    data-action="equal-widths"
+                                    label="Equal widths"
+                                    title="Reset all columns to equal auto widths"
+                                    disabled={isDisabled}
+                                    onclick={handleEqualWidths}>
+                                </lightning-button>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+
+                <div class="popover-anchor">
+                    <c-dxc-icon-button data-action="table-menu" mode="chip" icon="utility:table" label="Table" tooltip="Table actions" disabled={isDisabled} when-click={handleToggleTableMenu}></c-dxc-icon-button>
+                    <template lwc:if={showTableMenu}>
+                        <div class="popover-panel table-menu-popover" role="menu" aria-label="Table actions">
+                            <button type="button" class="menu-item" role="menuitem" data-table-action="clear-table" onclick={handleClearTable}>Clear table</button>
+                        </div>
+                    </template>
+                </div>
+            </div>
+
+            <div class="bar-group">
                 <lightning-input
                     class="header-row-toggle"
                     type="checkbox"
@@ -119,11 +183,121 @@
         </template>
 
         <div class="table-surface">
-            <table class="mytable editor-table" data-id="mytab" style={tableStyle}>
+            <div class="col-grips-bar" aria-label="Column handles">
+                <div class="col-grip-corner"></div>
+                <template for:each={colGripItems} for:item="col">
+                    <div key={col.key} class="col-grip-slot">
+                        <button
+                            type="button"
+                            class="plus-handle col-plus-handle"
+                            data-col-index={col.index}
+                            data-position="before"
+                            title="Insert column left"
+                            disabled={isDisabled}
+                            onclick={handlePlusColClick}>
+                            <lightning-icon icon-name="utility:add" size="xx-small" alternative-text="Insert column left"></lightning-icon>
+                        </button>
+                        <button
+                            type="button"
+                            class={col.gripClass}
+                            data-col-index={col.index}
+                            title={col.title}
+                            disabled={isDisabled}
+                            onclick={handleColGripClick}>
+                            <span class="grip-dots" aria-hidden="true">•••</span>
+                        </button>
+                        <template lwc:if={col.isLast}>
+                            <button
+                                type="button"
+                                class="plus-handle col-plus-handle col-plus-end"
+                                data-col-index={col.index}
+                                data-position="after"
+                                title="Insert column right"
+                                disabled={isDisabled}
+                                onclick={handlePlusColClick}>
+                                <lightning-icon icon-name="utility:add" size="xx-small" alternative-text="Insert column right"></lightning-icon>
+                            </button>
+                        </template>
+                        <template lwc:if={col.menuOpen}>
+                            <div class="grip-menu col-grip-menu" role="menu" aria-label="Column actions">
+                                <button type="button" class="menu-item" role="menuitem" data-grip-action="insert-before" onclick={handleColGripAction}>Insert left</button>
+                                <button type="button" class="menu-item" role="menuitem" data-grip-action="insert-after" onclick={handleColGripAction}>Insert right</button>
+                                <button type="button" class="menu-item" role="menuitem" data-grip-action="delete" onclick={handleColGripAction}>Delete column</button>
+                                <button type="button" class="menu-item" role="menuitem" data-grip-action="move-left" disabled={col.moveLeftDisabled} onclick={handleColGripAction}>Move left</button>
+                                <button type="button" class="menu-item" role="menuitem" data-grip-action="move-right" disabled={col.moveRightDisabled} onclick={handleColGripAction}>Move right</button>
+                                <label class="menu-color-item">
+                                    <span>Fill colour</span>
+                                    <input type="color" class="grip-fill-input" aria-label="Fill colour" title="Fill colour" value={currentFillColor} onchange={handleGripFillChange} />
+                                </label>
+                                <div class="menu-align-row">
+                                    <button type="button" class="menu-align-btn" data-grip-action="align-left" title="Align left" onclick={handleColGripAction}>
+                                        <lightning-icon icon-name="utility:left_align_text" size="xx-small" alternative-text="Align left"></lightning-icon>
+                                    </button>
+                                    <button type="button" class="menu-align-btn" data-grip-action="align-center" title="Align center" onclick={handleColGripAction}>
+                                        <lightning-icon icon-name="utility:center_align_text" size="xx-small" alternative-text="Align center"></lightning-icon>
+                                    </button>
+                                    <button type="button" class="menu-align-btn" data-grip-action="align-right" title="Align right" onclick={handleColGripAction}>
+                                        <lightning-icon icon-name="utility:right_align_text" size="xx-small" alternative-text="Align right"></lightning-icon>
+                                    </button>
+                                </div>
+                                <button type="button" class="menu-item" role="menuitem" data-grip-action="clear-contents" onclick={handleColGripAction}>Clear contents</button>
+                            </div>
+                        </template>
+                    </div>
+                </template>
+            </div>
+
+            <table class="mytable editor-table" data-id="mytab" style={tableStyle} oncontextmenu={handleTableContextMenu} onpaste={handleTablePaste}>
                 <template lwc:if={headerRowChecked}>
                     <thead>
                         <template for:each={headerRows} for:item="row">
                             <tr key={row.key} class="myclass1">
+                                <th scope="row" class="row-grip-cell">
+                                    <div class="row-grip-wrap">
+                                        <button
+                                            type="button"
+                                            class={row.gripClass}
+                                            data-row-index={row.rowIndex}
+                                            title={row.gripTitle}
+                                            disabled={isDisabled}
+                                            onclick={handleRowGripClick}>
+                                            <span class="grip-dots" aria-hidden="true">⋮</span>
+                                        </button>
+                                        <template lwc:if={row.isLast}>
+                                            <button
+                                                type="button"
+                                                class="plus-handle row-plus-handle row-plus-end"
+                                                data-row-index={row.rowIndex}
+                                                data-position="after"
+                                                title="Insert row below"
+                                                disabled={isDisabled}
+                                                onclick={handlePlusRowClick}>
+                                                <lightning-icon icon-name="utility:add" size="xx-small" alternative-text="Insert row below"></lightning-icon>
+                                            </button>
+                                        </template>
+                                        <template lwc:if={row.menuOpen}>
+                                            <div class="grip-menu row-grip-menu" role="menu" aria-label="Row actions">
+                                                <button type="button" class="menu-item" role="menuitem" data-grip-action="insert-after" onclick={handleRowGripAction}>Insert below</button>
+                                                <label class="menu-color-item">
+                                                    <span>Fill colour</span>
+                                                    <input type="color" class="grip-fill-input" aria-label="Fill colour" title="Fill colour" value={currentFillColor} onchange={handleGripFillChange} />
+                                                </label>
+                                                <div class="menu-align-row">
+                                                    <button type="button" class="menu-align-btn" data-grip-action="align-left" title="Align left" onclick={handleRowGripAction}>
+                                                        <lightning-icon icon-name="utility:left_align_text" size="xx-small" alternative-text="Align left"></lightning-icon>
+                                                    </button>
+                                                    <button type="button" class="menu-align-btn" data-grip-action="align-center" title="Align center" onclick={handleRowGripAction}>
+                                                        <lightning-icon icon-name="utility:center_align_text" size="xx-small" alternative-text="Align center"></lightning-icon>
+                                                    </button>
+                                                    <button type="button" class="menu-align-btn" data-grip-action="align-right" title="Align right" onclick={handleRowGripAction}>
+                                                        <lightning-icon icon-name="utility:right_align_text" size="xx-small" alternative-text="Align right"></lightning-icon>
+                                                    </button>
+                                                </div>
+                                                <button type="button" class="menu-item" role="menuitem" data-grip-action="clear-contents" onclick={handleRowGripAction}>Clear contents</button>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </th>
                                 <template lwc:if={row.hasSerial}>
                                     <th scope="col" class="serialNumber" style={serialNumberHeaderStyle}>
                                         <div class="slds-align_absolute-center">{row.serialLabel}</div>
@@ -154,6 +328,12 @@
                                             onblur={handleCellBlur}
                                             onkeydown={handleCellKeyDown}>
                                         </div>
+                                        <div
+                                            class="col-resize-handle"
+                                            data-col-index={cell.colIndex}
+                                            title="Drag to resize column"
+                                            onmousedown={handleColResizeMouseDown}>
+                                        </div>
                                     </th>
                                 </template>
                             </tr>
@@ -163,6 +343,66 @@
                 <tbody>
                     <template for:each={bodyRows} for:item="row">
                         <tr key={row.key}>
+                            <td scope="row" class="row-grip-cell">
+                                <div class="row-grip-wrap">
+                                    <button
+                                        type="button"
+                                        class="plus-handle row-plus-handle"
+                                        data-row-index={row.rowIndex}
+                                        data-position="before"
+                                        title="Insert row above"
+                                        disabled={isDisabled}
+                                        onclick={handlePlusRowClick}>
+                                        <lightning-icon icon-name="utility:add" size="xx-small" alternative-text="Insert row above"></lightning-icon>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class={row.gripClass}
+                                        data-row-index={row.rowIndex}
+                                        title={row.gripTitle}
+                                        disabled={isDisabled}
+                                        onclick={handleRowGripClick}>
+                                        <span class="grip-dots" aria-hidden="true">⋮</span>
+                                    </button>
+                                    <template lwc:if={row.isLast}>
+                                        <button
+                                            type="button"
+                                            class="plus-handle row-plus-handle row-plus-end"
+                                            data-row-index={row.rowIndex}
+                                            data-position="after"
+                                            title="Insert row below"
+                                            disabled={isDisabled}
+                                            onclick={handlePlusRowClick}>
+                                            <lightning-icon icon-name="utility:add" size="xx-small" alternative-text="Insert row below"></lightning-icon>
+                                        </button>
+                                    </template>
+                                    <template lwc:if={row.menuOpen}>
+                                        <div class="grip-menu row-grip-menu" role="menu" aria-label="Row actions">
+                                            <button type="button" class="menu-item" role="menuitem" data-grip-action="insert-before" onclick={handleRowGripAction}>Insert above</button>
+                                            <button type="button" class="menu-item" role="menuitem" data-grip-action="insert-after" onclick={handleRowGripAction}>Insert below</button>
+                                            <button type="button" class="menu-item" role="menuitem" data-grip-action="delete" onclick={handleRowGripAction}>Delete row</button>
+                                            <button type="button" class="menu-item" role="menuitem" data-grip-action="move-up" disabled={row.moveUpDisabled} onclick={handleRowGripAction}>Move up</button>
+                                            <button type="button" class="menu-item" role="menuitem" data-grip-action="move-down" disabled={row.moveDownDisabled} onclick={handleRowGripAction}>Move down</button>
+                                            <label class="menu-color-item">
+                                                <span>Fill colour</span>
+                                                <input type="color" class="grip-fill-input" aria-label="Fill colour" title="Fill colour" value={currentFillColor} onchange={handleGripFillChange} />
+                                            </label>
+                                            <div class="menu-align-row">
+                                                <button type="button" class="menu-align-btn" data-grip-action="align-left" title="Align left" onclick={handleRowGripAction}>
+                                                    <lightning-icon icon-name="utility:left_align_text" size="xx-small" alternative-text="Align left"></lightning-icon>
+                                                </button>
+                                                <button type="button" class="menu-align-btn" data-grip-action="align-center" title="Align center" onclick={handleRowGripAction}>
+                                                    <lightning-icon icon-name="utility:center_align_text" size="xx-small" alternative-text="Align center"></lightning-icon>
+                                                </button>
+                                                <button type="button" class="menu-align-btn" data-grip-action="align-right" title="Align right" onclick={handleRowGripAction}>
+                                                    <lightning-icon icon-name="utility:right_align_text" size="xx-small" alternative-text="Align right"></lightning-icon>
+                                                </button>
+                                            </div>
+                                            <button type="button" class="menu-item" role="menuitem" data-grip-action="clear-contents" onclick={handleRowGripAction}>Clear contents</button>
+                                        </div>
+                                    </template>
+                                </div>
+                            </td>
                             <template lwc:if={row.hasSerial}>
                                 <td scope="col" class="serialNumber" style={serialNumberBodyStyle}>
                                     <div class="slds-align_absolute-center">{row.serialLabel}</div>
@@ -193,12 +433,32 @@
                                         onblur={handleCellBlur}
                                         onkeydown={handleCellKeyDown}>
                                     </div>
+                                    <div
+                                        class="col-resize-handle"
+                                        data-col-index={cell.colIndex}
+                                        title="Drag to resize column"
+                                        onmousedown={handleColResizeMouseDown}>
+                                    </div>
                                 </td>
                             </template>
                         </tr>
                     </template>
                 </tbody>
             </table>
+
+            <template lwc:if={contextMenuOpen}>
+                <div class="context-menu" role="menu" aria-label="Cell actions" style={contextMenuStyle}>
+                    <button type="button" class="menu-item" role="menuitem" data-context-action="merge" disabled={mergeDisabled} onclick={handleContextMenuAction}>Merge cells</button>
+                    <button type="button" class="menu-item" role="menuitem" data-context-action="split" disabled={splitDisabled} onclick={handleContextMenuAction}>Split cell</button>
+                    <button type="button" class="menu-item" role="menuitem" data-context-action="insert-row-above" onclick={handleContextMenuAction}>Insert row above</button>
+                    <button type="button" class="menu-item" role="menuitem" data-context-action="insert-row-below" onclick={handleContextMenuAction}>Insert row below</button>
+                    <button type="button" class="menu-item" role="menuitem" data-context-action="insert-col-left" onclick={handleContextMenuAction}>Insert column left</button>
+                    <button type="button" class="menu-item" role="menuitem" data-context-action="insert-col-right" onclick={handleContextMenuAction}>Insert column right</button>
+                    <button type="button" class="menu-item" role="menuitem" data-context-action="delete-row" onclick={handleContextMenuAction}>Delete row</button>
+                    <button type="button" class="menu-item" role="menuitem" data-context-action="delete-col" onclick={handleContextMenuAction}>Delete column</button>
+                    <button type="button" class="menu-item" role="menuitem" data-context-action="clear-cell" onclick={handleContextMenuAction}>Clear cell</button>
+                </div>
+            </template>
         </div>
     </div>
 </template>

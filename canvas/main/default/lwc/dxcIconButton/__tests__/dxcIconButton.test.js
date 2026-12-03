@@ -81,6 +81,27 @@ describe('c-dxc-icon-button', () => {
         expect(btn.classList.contains('expanded')).toBe(false);
     });
 
+    it('B1: a mouse click does not leave the button expanded after the pointer leaves (it would cover its neighbour)', async () => {
+        const element = mount({ icon: 'utility:page', label: 'Page' });
+        await flush();
+        const wrap = element.shadowRoot.querySelector('.wrap');
+        const btn = element.shadowRoot.querySelector('button');
+
+        // a real mouse click: mouseenter, mousedown, focus (given by the click), click, then the pointer leaves
+        wrap.dispatchEvent(new CustomEvent('mouseenter'));
+        btn.dispatchEvent(new CustomEvent('mousedown'));
+        btn.dispatchEvent(new CustomEvent('focus'));
+        btn.click();
+        wrap.dispatchEvent(new CustomEvent('mouseleave'));
+        await flush();
+        expect(btn.classList.contains('expanded')).toBe(false);
+
+        // keyboard focus (no mousedown before it) still expands
+        btn.dispatchEvent(new CustomEvent('focus'));
+        await flush();
+        expect(btn.classList.contains('expanded')).toBe(true);
+    });
+
     it('calls whenClick on click when enabled and blocks click when disabled', async () => {
         const whenClick = jest.fn();
         const element = mount({

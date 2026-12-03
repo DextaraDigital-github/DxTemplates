@@ -247,3 +247,14 @@ New `dxcTableEditor` replaces the table editor in the in-page editor ("Use the c
 | T2-6 | Save toast "Section "Submitted By" was Saved", returns to the page | Pass |
 | T2-7 | Jest 596/596, lint clean, canvas deploy Succeeded | Pass |
 | T2-8 | Not yet: PDF comparison of a table saved by the new editor against the classic one; tables with merged cells and images; new section from Add section > Table; classic fallback link click; hover texts of every bar icon | Open (T3 round) |
+
+## Round 25 (2026-12-03): table structure (T3) and the List button bug (B1)
+| ID | What | Result |
+|---|---|---|
+| B1-1 | Owner report: after List then Page, the List button is gone. Reproduced: the Page button kept focus after a mouse click, stayed expanded (CSS `:focus-within`) and covered List. Fixed: expansion only on hover and keyboard focus (`:has(.btn:focus-visible)`), mouse focus ignored, Page and List use chip mode | Pass: both buttons visible after List, Page |
+| T3-1 | Table editor opens without freezing; column grips, row grips, hover plus handles, Merge, Split, Clear cell, Table menu, Column widths icons are visible | Pass (visual) |
+| T3-2 | Jest: one failing test (merge, split, undo) was a real defect: the DOM to model sync compared `<br/>` with `<br />` and rewrote the model on every undo. Fixed by comparing without the self-closing spelling | Pass |
+| T3-3 | Jest 609/609, lint clean, deploy Succeeded | Pass |
+| T3-4 | Not yet in the browser: hover plus insert, grip menus, merge/split on a range, right-click menu, Clear table confirm, column drag resize, Column widths popover, paste from Excel, PDF comparison of merged cells | Open |
+
+Note: Gemini's quota ran out during T3 (resets in about 122 hours); from here Claude writes the code (owner decision 2026-12-03) until Gemini returns.

@@ -1,5 +1,6 @@
 import { LightningElement, api } from 'lwc';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
+import LightningConfirm from 'lightning/confirm';
 import gettemplatesectiondata from '@salesforce/apex/SaveDocumentTemplatesection.gettemplatesectiondata';
 import saveDocumentTemplateSectionDetails from '@salesforce/apex/SaveDocumentTemplatesection.saveDocumentTemplateSectionDetails';
 import {
@@ -13,8 +14,19 @@ import {
     insertColumn,
     deleteRow,
     deleteColumn,
+    moveRow,
+    moveColumn,
+    mergeCells,
+    splitCell,
+    canMergeRange,
+    resizeColumn,
+    equalWidths,
     setHeaderRow,
     setSerialNumbers,
+    clearCell,
+    clearTable,
+    fromClipboard,
+    pasteCellsAt,
     normalizeCellHtml
 } from './tableModel';
 
@@ -59,6 +71,13 @@ const FONT_SIZE_OPTIONS = [
     { label: '20px', value: '20px' },
     { label: '24px', value: '24px' }
 ];
+
+const COL_WIDTH_UNIT_OPTIONS = [
+    { label: 'px', value: 'px' },
+    { label: '%', value: '%' }
+];
+
+const MIN_COL_WIDTH_PX = 40;
 
 function computeSerialNumberWidth(fontSize) {
     return `${Math.ceil((parseFloat(fontSize) || 12) * 0.62 * 4) + 12}px`;
@@ -133,7 +152,21 @@ export default class DxcTableEditor extends LightningElement {
 
     anchorCell = { row: 0, col: 0 };
     selectedRange = { startRow: 0, startCol: 0, endRow: 0, endCol: 0 };
+    selectionMode = 'cell';
+    selectedColIndex = null;
+    selectedRowIndex = null;
+    openColMenuIndex = null;
+    openRowMenuIndex = null;
+    showColWidthsPopover = false;
+    colWidthUnit = 'px';
+    showTableMenu = false;
+    contextMenuOpen = false;
+    contextMenuX = 0;
+    contextMenuY = 0;
+
     _isDragging = false;
+    _resizingCol = null;
+    _ignoreNextWindowClick = false;
     _suppressNextFocusIn = false;
     _writtenHtml = new WeakMap();
     _forceSyncCellHtml = false;
@@ -145,18 +178,53 @@ export default class DxcTableEditor extends LightningElement {
 
     fontFamilyOptions = FONT_FAMILY_OPTIONS;
     fontSizeOptions = FONT_SIZE_OPTIONS;
+    colWidthUnitOptions = COL_WIDTH_UNIT_OPTIONS;
 
     connectedCallback() {
-        this._onWindowMouseUp = () => {
+        this._onWindowMouseMove = event => {
+            if (this._resizingCol) {
+                const delta = (event.clientX || 0) - this._resizingCol.startX;
+                this._resizingCol.lastWidth = Math.max(MIN_COL_WIDTH_PX, Math.round(this._resizingCol.startWidth + delta));
+            }
+        };
+        this._onWindowMouseUp = event => {
             this._isDragging = false;
             this._suppressNextFocusIn = false;
+            if (this._resizingCol) {
+                this.finishColResize(event);
+            }
         };
+        this._onWindowClick = event => {
+            if (this._ignoreNextWindowClick) {
+                this._ignoreNextWindowClick = false;
+                return;
+            }
+            const path = typeof event.composedPath === 'function' ? event.composedPath() : [];
+            const insidePopover = path.some(node => node && node.classList && (
+                node.classList.contains('popover-anchor') ||
+                node.classList.contains('grip-menu') ||
+                node.classList.contains('col-grip') ||
+                node.classList.contains('row-grip') ||
+                node.classList.contains('context-menu')
+            ));
+            if (!insidePopover) {
+                this.closeAllMenus();
+            }
+        };
+        window.addEventListener('mousemove', this._onWindowMouseMove);
         window.addEventListener('mouseup', this._onWindowMouseUp);
+        window.addEventListener('click', this._onWindowClick);
     }
 
     disconnectedCallback() {
+        if (this._onWindowMouseMove) {
+            window.removeEventListener('mousemove', this._onWindowMouseMove);
+        }
         if (this._onWindowMouseUp) {
             window.removeEventListener('mouseup', this._onWindowMouseUp);
+        }
+        if (this._onWindowClick) {
+            window.removeEventListener('click', this._onWindowClick);
         }
         this.clearTypingTimer();
     }
@@ -404,9 +472,79 @@ export default class DxcTableEditor extends LightningElement {
         return this.buildDisplayRows().filter(r => !r.header);
     }
 
+    get mergeStatus() {
+        return canMergeRange(this.model, this.selectedRange);
+    }
+
+    get mergeDisabled() {
+        return this.isDisabled || !this.mergeStatus.canMerge;
+    }
+
+    get mergeTooltip() {
+        return this.mergeStatus.reason;
+    }
+
+    get canSplitCell() {
+        const cell = this.anchorModelCell;
+        return Boolean(cell && ((cell.colspan || 1) > 1 || (cell.rowspan || 1) > 1));
+    }
+
+    get splitDisabled() {
+        return this.isDisabled || !this.canSplitCell;
+    }
+
+    get colWidthMax() {
+        return this.colWidthUnit === '%' ? 100 : 1200;
+    }
+
+    get colWidthStep() {
+        return this.colWidthUnit === '%' ? 5 : 10;
+    }
+
+    get colWidthItems() {
+        const headerRow = this.model.rows[0] && this.model.rows[0].header ? this.model.rows[0] : null;
+        return this.model.cols.map((col, idx) => {
+            const rawWidth = String(col.width || '').trim();
+            const parsed = parseFloat(rawWidth);
+            const numericValue = Number.isFinite(parsed) && parsed > 0 ? parsed : '';
+            const rawHeader = headerRow && headerRow.cells[idx] ? headerRow.cells[idx].html : '';
+            const plainHeader = String(rawHeader || '').replace(/<[^>]*>/g, '').trim();
+            return {
+                key: col.id || `col-${idx}`,
+                index: idx,
+                label: plainHeader || `Column ${idx + 1}`,
+                numericValue,
+                onChange: ({ value }) => this.applyColWidthFromStepper(idx, value)
+            };
+        });
+    }
+
+    get colGripItems() {
+        const lastIdx = this.model.cols.length - 1;
+        return this.model.cols.map((col, idx) => {
+            const isSelected = this.selectionMode === 'col' && this.selectedColIndex === idx;
+            return {
+                key: col.id || `col-grip-${idx}`,
+                index: idx,
+                isLast: idx === lastIdx,
+                title: `Select column ${idx + 1}`,
+                gripClass: isSelected ? 'col-grip is-selected' : 'col-grip',
+                menuOpen: this.openColMenuIndex === idx,
+                moveLeftDisabled: this.isDisabled || idx === 0,
+                moveRightDisabled: this.isDisabled || idx === lastIdx
+            };
+        });
+    }
+
+    get contextMenuStyle() {
+        return `left: ${this.contextMenuX}px; top: ${this.contextMenuY}px;`;
+    }
+
     buildDisplayRows() {
         const hasSerial = Boolean(this.model.table.serialNumbers);
         const { startRow, endRow, startCol, endCol } = this.selectedRange;
+        const lastRowIdx = this.model.rows.length - 1;
+        const firstBodyIdx = this.model.rows.findIndex(r => !r.header);
         let bodyIndex = 0;
         return this.model.rows.map((row, rIdx) => {
             if (!row.header) {
@@ -437,11 +575,19 @@ export default class DxcTableEditor extends LightningElement {
                     cellClass: classes.join(' ')
                 });
             });
+            const isRowSelected = this.selectionMode === 'row' && this.selectedRowIndex === rIdx;
             return {
                 key: row.id || `row-${rIdx}`,
+                rowIndex: rIdx,
+                isLast: rIdx === lastRowIdx,
                 header: row.header,
                 hasSerial,
                 serialLabel: row.header ? 'S.No' : String(bodyIndex),
+                gripClass: isRowSelected ? 'row-grip is-selected' : 'row-grip',
+                gripTitle: row.header ? 'Select header row' : `Select row ${bodyIndex}`,
+                menuOpen: this.openRowMenuIndex === rIdx,
+                moveUpDisabled: this.isDisabled || row.header || rIdx <= firstBodyIdx,
+                moveDownDisabled: this.isDisabled || row.header || rIdx >= lastRowIdx,
                 cells: visibleCells
             };
         });
@@ -505,7 +651,9 @@ export default class DxcTableEditor extends LightningElement {
             }
             // eslint-disable-next-line @lwc/lwc/no-inner-html
             const domHtml = normalizeCellHtml(el.innerHTML);
-            if (domHtml !== normalizeCellHtml(cell.html || '')) {
+            // Compare without the spelling of self-closing tags: the model may hold <br/> (merge) while the DOM gives <br />.
+            const sameSpelling = html => html.replace(/\s*\/>/g, ' />');
+            if (sameSpelling(domHtml) !== sameSpelling(normalizeCellHtml(cell.html || ''))) {
                 this._writtenHtml.set(el, domHtml);
                 nextModel = setCellHtml(nextModel, row, col, domHtml);
                 updated = true;
@@ -547,9 +695,21 @@ export default class DxcTableEditor extends LightningElement {
         this.markDirty();
     }
 
+    closeAllMenus() {
+        this.openColMenuIndex = null;
+        this.openRowMenuIndex = null;
+        this.showColWidthsPopover = false;
+        this.showTableMenu = false;
+        this.contextMenuOpen = false;
+    }
+
     resetSelection() {
         this.anchorCell = { row: 0, col: 0 };
         this.selectedRange = { startRow: 0, startCol: 0, endRow: 0, endCol: 0 };
+        this.selectionMode = 'cell';
+        this.selectedColIndex = null;
+        this.selectedRowIndex = null;
+        this.closeAllMenus();
         this.clampSelection();
     }
 
@@ -625,6 +785,10 @@ export default class DxcTableEditor extends LightningElement {
     // ----- Cell interaction & keyboard -----
 
     handleCellMouseDown(event) {
+        this.closeAllMenus();
+        this.selectionMode = 'cell';
+        this.selectedColIndex = null;
+        this.selectedRowIndex = null;
         const row = Number(event.currentTarget.dataset.row);
         const col = Number(event.currentTarget.dataset.col);
         if (event.shiftKey) {
@@ -653,9 +817,12 @@ export default class DxcTableEditor extends LightningElement {
         if (Number.isNaN(row) || Number.isNaN(col)) {
             return;
         }
-        if (this.anchorCell.row === row && this.anchorCell.col === col) {
+        if (this.anchorCell.row === row && this.anchorCell.col === col && this.selectionMode === 'cell') {
             return;
         }
+        this.selectionMode = 'cell';
+        this.selectedColIndex = null;
+        this.selectedRowIndex = null;
         this.anchorCell = { row, col };
         this.selectedRange = { startRow: row, startCol: col, endRow: row, endCol: col };
     }
@@ -698,6 +865,10 @@ export default class DxcTableEditor extends LightningElement {
     handleCellKeyDown(event) {
         const key = event.key;
         if (key === 'Escape') {
+            this.closeAllMenus();
+            this.selectionMode = 'cell';
+            this.selectedColIndex = null;
+            this.selectedRowIndex = null;
             const { row, col } = this.anchorCell;
             this.selectedRange = { startRow: row, startCol: col, endRow: row, endCol: col };
             return;
@@ -893,56 +1064,27 @@ export default class DxcTableEditor extends LightningElement {
     };
 
     handleInsertRowAbove = () => {
-        const prevRows = this.model.rows.length;
-        const next = this.commitTransform(m => insertRow(m, this.anchorCell.row, 'before'), { syncDom: true });
-        if (next.rows.length === prevRows) {
-            this.showToast('Row limit reached', 'Maximum of 20 body rows reached.', 'warning');
-        }
+        this.insertRowAt(this.anchorCell.row, 'before');
     };
 
     handleInsertRowBelow = () => {
-        const prevRows = this.model.rows.length;
-        const next = this.commitTransform(m => insertRow(m, this.anchorCell.row, 'after'), { syncDom: true });
-        if (next.rows.length === prevRows) {
-            this.showToast('Row limit reached', 'Maximum of 20 body rows reached.', 'warning');
-        }
+        this.insertRowAt(this.anchorCell.row, 'after');
     };
 
     handleDeleteRow = () => {
-        const row = this.model.rows[this.anchorCell.row];
-        if (row && row.header) {
-            this.showToast('Cannot delete row', 'Cannot delete the header row. Uncheck Header row instead.', 'warning');
-            return;
-        }
-        const prevRows = this.model.rows.length;
-        const next = this.commitTransform(m => deleteRow(m, this.anchorCell.row), { syncDom: true });
-        if (next.rows.length === prevRows) {
-            this.showToast('Cannot delete row', 'Table must have at least 1 body row.', 'warning');
-        }
+        this.deleteRowAt(this.anchorCell.row);
     };
 
     handleInsertColLeft = () => {
-        const prevCols = this.model.cols.length;
-        const next = this.commitTransform(m => insertColumn(m, this.anchorCell.col, 'before'), { syncDom: true });
-        if (next.cols.length === prevCols) {
-            this.showToast('Column limit reached', 'Maximum of 10 columns reached.', 'warning');
-        }
+        this.insertColAt(this.anchorCell.col, 'before');
     };
 
     handleInsertColRight = () => {
-        const prevCols = this.model.cols.length;
-        const next = this.commitTransform(m => insertColumn(m, this.anchorCell.col, 'after'), { syncDom: true });
-        if (next.cols.length === prevCols) {
-            this.showToast('Column limit reached', 'Maximum of 10 columns reached.', 'warning');
-        }
+        this.insertColAt(this.anchorCell.col, 'after');
     };
 
     handleDeleteCol = () => {
-        const prevCols = this.model.cols.length;
-        const next = this.commitTransform(m => deleteColumn(m, this.anchorCell.col), { syncDom: true });
-        if (next.cols.length === prevCols) {
-            this.showToast('Cannot delete column', 'Table must have at least 1 column.', 'warning');
-        }
+        this.deleteColAt(this.anchorCell.col);
     };
 
     handleHeaderRowToggle(event) {
@@ -967,5 +1109,436 @@ export default class DxcTableEditor extends LightningElement {
             return;
         }
         this.commitTransform(m => setSerialNumbers(m, on));
+    }
+
+    // ----- Shared structure helpers -----
+
+    insertRowAt(rowIndex, position) {
+        const prevRows = this.model.rows.length;
+        const next = this.commitTransform(m => insertRow(m, rowIndex, position), { syncDom: true });
+        if (next.rows.length === prevRows) {
+            this.showToast('Row limit reached', 'Maximum of 20 body rows reached.', 'warning');
+        }
+    }
+
+    insertColAt(colIndex, position) {
+        const prevCols = this.model.cols.length;
+        const next = this.commitTransform(m => insertColumn(m, colIndex, position), { syncDom: true });
+        if (next.cols.length === prevCols) {
+            this.showToast('Column limit reached', 'Maximum of 10 columns reached.', 'warning');
+        }
+    }
+
+    deleteRowAt(rowIndex) {
+        const row = this.model.rows[rowIndex];
+        if (row && row.header) {
+            this.showToast('Cannot delete row', 'Cannot delete the header row. Uncheck Header row instead.', 'warning');
+            return;
+        }
+        const prevRows = this.model.rows.length;
+        const next = this.commitTransform(m => deleteRow(m, rowIndex), { syncDom: true });
+        if (next.rows.length === prevRows) {
+            this.showToast('Cannot delete row', 'Table must have at least 1 body row.', 'warning');
+        }
+    }
+
+    deleteColAt(colIndex) {
+        const prevCols = this.model.cols.length;
+        const next = this.commitTransform(m => deleteColumn(m, colIndex), { syncDom: true });
+        if (next.cols.length === prevCols) {
+            this.showToast('Cannot delete column', 'Table must have at least 1 column.', 'warning');
+        }
+    }
+
+    clearRangeCells(range) {
+        const r1 = Math.max(0, Math.min(range.startRow, range.endRow));
+        const r2 = Math.min(this.model.rows.length - 1, Math.max(range.startRow, range.endRow));
+        const c1 = Math.max(0, Math.min(range.startCol, range.endCol));
+        const c2 = Math.min(this.model.cols.length - 1, Math.max(range.startCol, range.endCol));
+        this.commitTransform(m => {
+            let next = m;
+            for (let r = r1; r <= r2; r++) {
+                for (let c = c1; c <= c2; c++) {
+                    if (!next.rows[r].cells[c].hidden) {
+                        next = clearCell(next, r, c);
+                    }
+                }
+            }
+            return next;
+        }, { syncDom: true });
+    }
+
+    // ----- T3: Merge, Split, Clear, Column Widths, Grips, Resize, Context Menu, Paste -----
+
+    handleMergeCells = () => {
+        if (this.mergeDisabled) {
+            return;
+        }
+        const r1 = Math.min(this.selectedRange.startRow, this.selectedRange.endRow);
+        const c1 = Math.min(this.selectedRange.startCol, this.selectedRange.endCol);
+        this.commitTransform(m => mergeCells(m, this.selectedRange), { syncDom: true });
+        this.anchorCell = { row: r1, col: c1 };
+        this.selectedRange = { startRow: r1, endRow: r1, startCol: c1, endCol: c1 };
+        this.selectionMode = 'cell';
+    };
+
+    handleSplitCell = () => {
+        if (this.splitDisabled) {
+            return;
+        }
+        this.commitTransform(m => splitCell(m, this.anchorCell.row, this.anchorCell.col), { syncDom: true });
+    };
+
+    handleClearCell = () => {
+        if (this.isDisabled) {
+            return;
+        }
+        this.clearRangeCells(this.selectedRange);
+    };
+
+    handleToggleTableMenu = () => {
+        if (this.isDisabled) {
+            return;
+        }
+        const nextOpen = !this.showTableMenu;
+        this.closeAllMenus();
+        this.showTableMenu = nextOpen;
+        this._ignoreNextWindowClick = nextOpen;
+    };
+
+    handleClearTable = async () => {
+        this.showTableMenu = false;
+        if (this.isDisabled) {
+            return;
+        }
+        const confirmed = await LightningConfirm.open({
+            message: 'Clear all cell contents of this table? The structure stays; you can undo.',
+            label: 'Clear table',
+            theme: 'warning'
+        });
+        if (!confirmed) {
+            return;
+        }
+        this.commitTransform(m => clearTable(m), { syncDom: true });
+    };
+
+    handleToggleColWidthsPopover = () => {
+        if (this.isDisabled) {
+            return;
+        }
+        const nextOpen = !this.showColWidthsPopover;
+        this.closeAllMenus();
+        if (nextOpen) {
+            const firstWithUnit = this.model.cols.find(c => /%$/.test(String(c.width || '').trim()));
+            this.colWidthUnit = firstWithUnit ? '%' : 'px';
+        }
+        this.showColWidthsPopover = nextOpen;
+        this._ignoreNextWindowClick = nextOpen;
+    };
+
+    handleColWidthUnitChange(event) {
+        const value = event.detail && event.detail.value !== undefined
+            ? event.detail.value
+            : (event.target ? event.target.value : '');
+        if (!value || value === this.colWidthUnit) {
+            return;
+        }
+        this.colWidthUnit = value;
+    }
+
+    applyColWidthFromStepper(colIndex, rawValue) {
+        if (this.isDisabled || colIndex < 0 || colIndex >= this.model.cols.length) {
+            return;
+        }
+        if (rawValue === '' || rawValue === null || rawValue === undefined) {
+            return;
+        }
+        const num = Number(rawValue);
+        if (!Number.isFinite(num) || num <= 0) {
+            return;
+        }
+        const unit = this.colWidthUnit === '%' ? '%' : 'px';
+        const formatted = `${Math.round(num)}${unit}`;
+        if (formatted === (this.model.cols[colIndex].width || '')) {
+            return;
+        }
+        this.commitTransform(m => resizeColumn(m, colIndex, formatted));
+    }
+
+    handleEqualWidths = () => {
+        if (this.isDisabled) {
+            return;
+        }
+        this.commitTransform(m => equalWidths(m));
+    };
+
+    handlePlusColClick(event) {
+        event.stopPropagation();
+        if (this.isDisabled) {
+            return;
+        }
+        const colIndex = Number(event.currentTarget.dataset.colIndex);
+        const position = event.currentTarget.dataset.position === 'after' ? 'after' : 'before';
+        this.closeAllMenus();
+        this.insertColAt(colIndex, position);
+    }
+
+    handlePlusRowClick(event) {
+        event.stopPropagation();
+        if (this.isDisabled) {
+            return;
+        }
+        const rowIndex = Number(event.currentTarget.dataset.rowIndex);
+        const position = event.currentTarget.dataset.position === 'after' ? 'after' : 'before';
+        this.closeAllMenus();
+        this.insertRowAt(rowIndex, position);
+    }
+
+    handleColGripClick(event) {
+        event.stopPropagation();
+        if (this.isDisabled) {
+            return;
+        }
+        const colIndex = Number(event.currentTarget.dataset.colIndex);
+        const alreadyOpen = this.openColMenuIndex === colIndex;
+        this.closeAllMenus();
+        this.selectionMode = 'col';
+        this.selectedColIndex = colIndex;
+        this.selectedRowIndex = null;
+        this.anchorCell = { row: 0, col: colIndex };
+        this.selectedRange = {
+            startRow: 0,
+            endRow: Math.max(0, this.model.rows.length - 1),
+            startCol: colIndex,
+            endCol: colIndex
+        };
+        this.openColMenuIndex = alreadyOpen ? null : colIndex;
+    }
+
+    handleRowGripClick(event) {
+        event.stopPropagation();
+        if (this.isDisabled) {
+            return;
+        }
+        const rowIndex = Number(event.currentTarget.dataset.rowIndex);
+        const alreadyOpen = this.openRowMenuIndex === rowIndex;
+        this.closeAllMenus();
+        this.selectionMode = 'row';
+        this.selectedRowIndex = rowIndex;
+        this.selectedColIndex = null;
+        this.anchorCell = { row: rowIndex, col: 0 };
+        this.selectedRange = {
+            startRow: rowIndex,
+            endRow: rowIndex,
+            startCol: 0,
+            endCol: Math.max(0, this.model.cols.length - 1)
+        };
+        this.openRowMenuIndex = alreadyOpen ? null : rowIndex;
+    }
+
+    handleColGripAction(event) {
+        event.stopPropagation();
+        const action = event.currentTarget.dataset.gripAction;
+        const colIndex = this.selectedColIndex !== null ? this.selectedColIndex : this.anchorCell.col;
+        this.openColMenuIndex = null;
+
+        if (action === 'insert-before') {
+            this.insertColAt(colIndex, 'before');
+        } else if (action === 'insert-after') {
+            this.insertColAt(colIndex, 'after');
+        } else if (action === 'delete') {
+            this.deleteColAt(colIndex);
+        } else if (action === 'move-left') {
+            this.commitTransform(m => moveColumn(m, colIndex, colIndex - 1), { syncDom: true });
+            this.selectedColIndex = Math.max(0, colIndex - 1);
+        } else if (action === 'move-right') {
+            this.commitTransform(m => moveColumn(m, colIndex, colIndex + 1), { syncDom: true });
+            this.selectedColIndex = Math.min(this.model.cols.length - 1, colIndex + 1);
+        } else if (action === 'align-left') {
+            this.commitTransform(m => setCellStyle(m, this.selectedRange, { align: 'left' }));
+        } else if (action === 'align-center') {
+            this.commitTransform(m => setCellStyle(m, this.selectedRange, { align: 'center' }));
+        } else if (action === 'align-right') {
+            this.commitTransform(m => setCellStyle(m, this.selectedRange, { align: 'right' }));
+        } else if (action === 'clear-contents') {
+            this.clearRangeCells(this.selectedRange);
+        }
+    }
+
+    handleRowGripAction(event) {
+        event.stopPropagation();
+        const action = event.currentTarget.dataset.gripAction;
+        const rowIndex = this.selectedRowIndex !== null ? this.selectedRowIndex : this.anchorCell.row;
+        this.openRowMenuIndex = null;
+
+        if (action === 'insert-before') {
+            this.insertRowAt(rowIndex, 'before');
+        } else if (action === 'insert-after') {
+            this.insertRowAt(rowIndex, 'after');
+        } else if (action === 'delete') {
+            this.deleteRowAt(rowIndex);
+        } else if (action === 'move-up' || action === 'move-down') {
+            const target = action === 'move-up' ? rowIndex - 1 : rowIndex + 1;
+            const next = this.commitTransform(m => moveRow(m, rowIndex, target), { syncDom: true });
+            if (next === this.model) {
+                this.showToast('Cannot move row', 'Rows with vertically merged cells or header rows cannot be moved.', 'warning');
+            } else {
+                this.selectedRowIndex = target;
+            }
+        } else if (action === 'align-left') {
+            this.commitTransform(m => setCellStyle(m, this.selectedRange, { align: 'left' }));
+        } else if (action === 'align-center') {
+            this.commitTransform(m => setCellStyle(m, this.selectedRange, { align: 'center' }));
+        } else if (action === 'align-right') {
+            this.commitTransform(m => setCellStyle(m, this.selectedRange, { align: 'right' }));
+        } else if (action === 'clear-contents') {
+            this.clearRangeCells(this.selectedRange);
+        }
+    }
+
+    handleGripFillChange(event) {
+        const raw = event.target && event.target.value !== undefined ? event.target.value : '';
+        const value = normalizeHexColor(raw);
+        if (!value || value === this.currentFillColor) {
+            return;
+        }
+        this.commitTransform(m => setCellStyle(m, this.selectedRange, { fill: value }));
+    }
+
+    handleColResizeMouseDown(event) {
+        event.stopPropagation();
+        event.preventDefault();
+        if (this.isDisabled) {
+            return;
+        }
+        const colIndex = Number(event.currentTarget.dataset.colIndex);
+        const cellEl = event.currentTarget.parentElement;
+        const measured = cellEl ? (cellEl.offsetWidth || (cellEl.getBoundingClientRect && cellEl.getBoundingClientRect().width) || 120) : 120;
+        const startWidth = Math.max(MIN_COL_WIDTH_PX, Math.round(measured));
+        this._resizingCol = {
+            colIndex,
+            startX: event.clientX || 0,
+            startWidth,
+            lastWidth: startWidth
+        };
+    }
+
+    finishColResize(event) {
+        const drag = this._resizingCol;
+        this._resizingCol = null;
+        if (!drag) {
+            return;
+        }
+        const finalWidth = event && event.clientX !== undefined
+            ? Math.max(MIN_COL_WIDTH_PX, Math.round(drag.startWidth + (event.clientX - drag.startX)))
+            : drag.lastWidth;
+        const formatted = `${finalWidth}px`;
+        if (formatted !== (this.model.cols[drag.colIndex] && this.model.cols[drag.colIndex].width)) {
+            this.commitTransform(m => resizeColumn(m, drag.colIndex, formatted));
+        }
+    }
+
+    handleTableContextMenu(event) {
+        const cellEl = event.target && typeof event.target.closest === 'function'
+            ? event.target.closest('th[data-cell-key], td[data-cell-key]')
+            : null;
+        if (!cellEl) {
+            return;
+        }
+        event.preventDefault();
+        if (this.isDisabled) {
+            return;
+        }
+        const row = Number(cellEl.dataset.row);
+        const col = Number(cellEl.dataset.col);
+        const { startRow, endRow, startCol, endCol } = this.selectedRange;
+        const insideSelection = row >= startRow && row <= endRow && col >= startCol && col <= endCol;
+        if (!insideSelection) {
+            this.anchorCell = { row, col };
+            this.selectedRange = { startRow: row, startCol: col, endRow: row, endCol: col };
+            this.selectionMode = 'cell';
+            this.selectedColIndex = null;
+            this.selectedRowIndex = null;
+        }
+        this.closeAllMenus();
+        this.contextMenuX = event.clientX || 0;
+        this.contextMenuY = event.clientY || 0;
+        this.contextMenuOpen = true;
+    }
+
+    handleContextMenuAction(event) {
+        event.stopPropagation();
+        const action = event.currentTarget.dataset.contextAction;
+        this.contextMenuOpen = false;
+        if (action === 'merge') {
+            this.handleMergeCells();
+        } else if (action === 'split') {
+            this.handleSplitCell();
+        } else if (action === 'insert-row-above') {
+            this.insertRowAt(this.anchorCell.row, 'before');
+        } else if (action === 'insert-row-below') {
+            this.insertRowAt(this.anchorCell.row, 'after');
+        } else if (action === 'insert-col-left') {
+            this.insertColAt(this.anchorCell.col, 'before');
+        } else if (action === 'insert-col-right') {
+            this.insertColAt(this.anchorCell.col, 'after');
+        } else if (action === 'delete-row') {
+            this.deleteRowAt(this.anchorCell.row);
+        } else if (action === 'delete-col') {
+            this.deleteColAt(this.anchorCell.col);
+        } else if (action === 'clear-cell') {
+            this.handleClearCell();
+        }
+    }
+
+    handleTablePaste(event) {
+        if (this.isDisabled || !event.clipboardData) {
+            return;
+        }
+        const text = event.clipboardData.getData('text/plain') || '';
+        const html = event.clipboardData.getData('text/html') || '';
+        const hasHtmlTable = /<table[\s>]/i.test(html);
+        const trimmedText = text.replace(/\r?\n$/, '');
+        const hasMultiText = trimmedText.includes('\t') || trimmedText.includes('\n');
+
+        if (hasHtmlTable || hasMultiText) {
+            const pasted = fromClipboard(text, html);
+            if (pasted.rows.length > 1 || pasted.cols.length > 1) {
+                event.preventDefault();
+                this.syncActiveCellsToModel();
+                const { row, col } = this.anchorCell;
+                const { model: next, truncated } = pasteCellsAt(this.model, row, col, pasted);
+                this.commitModel(next, { syncDom: true });
+                if (truncated) {
+                    this.showToast(
+                        'Paste truncated',
+                        'Some pasted cells exceeded the maximum table size (20 body rows, 10 columns).',
+                        'warning'
+                    );
+                }
+                return;
+            }
+        }
+
+        // Single-cell paste: plain text only (strip formatting)
+        event.preventDefault();
+        const plain = (text || html.replace(/<[^>]*>/g, '')).replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+        const { row, col } = this.anchorCell;
+        const editor = this.template.querySelector(`.cell-editor[data-row="${row}"][data-col="${col}"]`);
+        if (editor) {
+            // eslint-disable-next-line @lwc/lwc/no-inner-html
+            const before = editor.innerHTML;
+            if (typeof document.execCommand === 'function') {
+                document.execCommand('insertText', false, plain);
+            }
+            // eslint-disable-next-line @lwc/lwc/no-inner-html
+            if (editor.innerHTML === before && plain) {
+                editor.textContent = (editor.textContent || '') + plain;
+            }
+            // eslint-disable-next-line @lwc/lwc/no-inner-html
+            const normalized = normalizeCellHtml(editor.innerHTML);
+            this._writtenHtml.set(editor, normalized);
+            this.commitModel(setCellHtml(this.model, row, col, normalized));
+        }
     }
 }

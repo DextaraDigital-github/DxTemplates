@@ -975,6 +975,40 @@ export function mergeCells(model, range) {
 }
 
 /**
+ * Checks whether `range` can be merged without crossing header/body or cutting an existing merged cell.
+ */
+export function canMergeRange(model, range) {
+    const r1 = Math.max(0, Math.min(range.startRow, range.endRow));
+    const r2 = Math.min(model.rows.length - 1, Math.max(range.startRow, range.endRow));
+    const c1 = Math.max(0, Math.min(range.startCol, range.endCol));
+    const c2 = Math.min(model.cols.length - 1, Math.max(range.startCol, range.endCol));
+
+    if (model.rows[r1].header !== model.rows[r2].header) {
+        return { canMerge: false, reason: 'Cannot merge header and body cells.' };
+    }
+
+    const anchors = new Set();
+    for (let r = r1; r <= r2; r++) {
+        for (let c = c1; c <= c2; c++) {
+            const anchor = findAnchor(model, r, c);
+            if (anchor) {
+                const ar2 = anchor.row + (anchor.cell.rowspan || 1) - 1;
+                const ac2 = anchor.col + (anchor.cell.colspan || 1) - 1;
+                if (anchor.row < r1 || ar2 > r2 || anchor.col < c1 || ac2 > c2) {
+                    return { canMerge: false, reason: 'Selection cannot partially cut a merged cell.' };
+                }
+                anchors.add(`${anchor.row}:${anchor.col}`);
+            }
+        }
+    }
+
+    if (anchors.size <= 1) {
+        return { canMerge: false, reason: 'Select at least two cells to merge.' };
+    }
+    return { canMerge: true, reason: 'Merge selected cells' };
+}
+
+/**
  * Splits a merged cell (given the anchor or any covered coordinate) back into individual 1x1 cells.
  */
 export function splitCell(model, row, col) {
@@ -1383,6 +1417,62 @@ export function fromClipboard(text, html) {
         }
     });
     return model;
+}
+
+/**
+ * Places cells from `pastedModel` into `model` starting at `(startRow, startCol)`, growing within limits.
+ */
+export function pasteCellsAt(model, startRow, startCol, pastedModel) {
+    const pRows = pastedModel.rows.length;
+    const pCols = pastedModel.cols.length;
+    let next = model;
+    let truncated = false;
+
+    while (next.cols.length < startCol + pCols) {
+        const added = insertColumn(next, next.cols.length - 1, 'after');
+        if (added === next) {
+            truncated = true;
+            break;
+        }
+        next = added;
+    }
+
+    while (next.rows.length < startRow + pRows) {
+        const added = insertRow(next, next.rows.length - 1, 'after');
+        if (added === next) {
+            truncated = true;
+            break;
+        }
+        next = added;
+    }
+
+    next = cloneModel(next);
+    for (let r = 0; r < pRows; r++) {
+        const tr = startRow + r;
+        if (tr >= next.rows.length) {
+            truncated = true;
+            continue;
+        }
+        for (let c = 0; c < pCols; c++) {
+            const tc = startCol + c;
+            if (tc >= next.cols.length) {
+                truncated = true;
+                continue;
+            }
+            const src = pastedModel.rows[r].cells[c];
+            const dst = next.rows[tr].cells[tc];
+            if (!dst.hidden) {
+                dst.html = normalizeCellHtml(src.html || '');
+                if (src.style && src.style.fill) {
+                    dst.style.fill = src.style.fill;
+                }
+                if (src.style && src.style.color) {
+                    dst.style.color = src.style.color;
+                }
+            }
+        }
+    }
+    return { model: next, truncated };
 }
 
 /**

@@ -25,6 +25,8 @@ import {
     clearCell,
     clearTable,
     fromClipboard,
+    canMergeRange,
+    pasteCellsAt,
     stripScopeAttributes,
     normalizeCellHtml
 } from '../tableModel';
@@ -455,5 +457,52 @@ describe('normalizeCellHtml', () => {
         const m0 = newTable(1, 1);
         const m1 = setCellHtml(m0, 1, 0, '<p x-test_dxctableeditor=""><img src="a"><br></p>');
         expect(m1.rows[1].cells[0].html).toBe('<p><img src="a" /><br /></p>');
+    });
+});
+
+describe('canMergeRange', () => {
+    it('disallows merging a single cell or crossing header/body boundary', () => {
+        const m = newTable(2, 2);
+        expect(canMergeRange(m, { startRow: 1, startCol: 0, endRow: 1, endCol: 0 }).canMerge).toBe(false);
+        expect(canMergeRange(m, { startRow: 0, startCol: 0, endRow: 1, endCol: 0 }).canMerge).toBe(false);
+    });
+
+    it('disallows a range that partially cuts an existing merged cell', () => {
+        const m0 = newTable(3, 3);
+        const m1 = mergeCells(m0, { startRow: 1, startCol: 0, endRow: 1, endCol: 1 });
+        // Range (1,1)..(2,1) cuts the horizontal merge (1,0)..(1,1)
+        const check = canMergeRange(m1, { startRow: 1, startCol: 1, endRow: 2, endCol: 1 });
+        expect(check.canMerge).toBe(false);
+        expect(check.reason).toBeTruthy();
+    });
+
+    it('allows a valid multi-cell range within body or header', () => {
+        const m = newTable(2, 2);
+        expect(canMergeRange(m, { startRow: 1, startCol: 0, endRow: 2, endCol: 1 }).canMerge).toBe(true);
+    });
+});
+
+describe('pasteCellsAt', () => {
+    it('places pasted cells at the target coordinate and grows rows/cols within limits', () => {
+        const base = newTable(2, 2);
+        const pasted = fromClipboard('A\tB\tC\n1\t2\t3', '');
+        const { model: next, truncated } = pasteCellsAt(base, 1, 1, pasted);
+        expect(truncated).toBe(false);
+        expect(next.cols.length).toBe(4);
+        expect(next.rows.length).toBe(3); // 1 header + 2 body
+        expect(next.rows[1].cells[1].html).toBe('A');
+        expect(next.rows[1].cells[3].html).toBe('C');
+        expect(next.rows[2].cells[1].html).toBe('1');
+        expect(next.rows[2].cells[3].html).toBe('3');
+    });
+
+    it('truncates and flags when paste exceeds MAX_COLS (10)', () => {
+        const base = newTable(1, 2);
+        const pasted = fromClipboard('1\t2\t3\t4', '');
+        const { model: next, truncated } = pasteCellsAt(base, 1, 8, pasted);
+        expect(truncated).toBe(true);
+        expect(next.cols.length).toBe(10);
+        expect(next.rows[1].cells[8].html).toBe('1');
+        expect(next.rows[1].cells[9].html).toBe('2');
     });
 });

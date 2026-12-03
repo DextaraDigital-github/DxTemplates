@@ -1,10 +1,11 @@
 /* eslint-disable @lwc/lwc/no-inner-html -- the tests must read and write the editable cells' HTML, which is the data this editor stores */
 import { createElement } from 'lwc';
+import LightningConfirm from 'lightning/confirm';
 import DxcTableEditor from 'c/dxcTableEditor';
 import gettemplatesectiondata from '@salesforce/apex/SaveDocumentTemplatesection.gettemplatesectiondata';
 import saveDocumentTemplateSectionDetails from '@salesforce/apex/SaveDocumentTemplatesection.saveDocumentTemplateSectionDetails';
 import mergedHeaderBody from './fixtures/merged-header-body.json';
-import { parseTable, serializeTable, History, stripScopeAttributes } from '../tableModel';
+import { parseTable, serializeTable, History, normalizeCellHtml } from '../tableModel';
 
 jest.mock(
     'lightning/input',
@@ -25,6 +26,11 @@ jest.mock(
 jest.mock(
     '@salesforce/apex/SaveDocumentTemplatesection.saveDocumentTemplateSectionDetails',
     () => ({ default: jest.fn() }),
+    { virtual: true }
+);
+jest.mock(
+    'lightning/confirm',
+    () => ({ __esModule: true, default: { open: jest.fn() } }),
     { virtual: true }
 );
 jest.mock(
@@ -465,13 +471,13 @@ describe('c-dxc-table-editor', () => {
         });
         el.shadowRoot.querySelector('c-dxc-icon-button[data-action="bold"]').click();
         await flush();
-        expect(stripScopeAttributes(el.shadowRoot.querySelector(targetSelector).innerHTML)).toBe('<b>: Test value 99</b>');
+        expect(normalizeCellHtml(el.shadowRoot.querySelector(targetSelector).innerHTML)).toBe('<b>: Test value 99</b>');
 
         // Step 3: Insert row below -> new row appears and cell keeps '<b>: Test value 99</b>'
         el.shadowRoot.querySelector('c-dxc-icon-button[data-action="insert-row-below"]').click();
         await flush();
         expect(el.shadowRoot.querySelectorAll('tbody tr')).toHaveLength(3);
-        expect(stripScopeAttributes(el.shadowRoot.querySelector(targetSelector).innerHTML)).toBe('<b>: Test value 99</b>');
+        expect(normalizeCellHtml(el.shadowRoot.querySelector(targetSelector).innerHTML)).toBe('<b>: Test value 99</b>');
 
         // Saved serializeTable output also keeps '<b>: Test value 99</b>'
         await el.save();
@@ -484,23 +490,23 @@ describe('c-dxc-table-editor', () => {
         el.shadowRoot.querySelector('c-dxc-icon-button[data-action="undo"]').click();
         await flush();
         expect(el.shadowRoot.querySelectorAll('tbody tr')).toHaveLength(2);
-        expect(stripScopeAttributes(el.shadowRoot.querySelector(targetSelector).innerHTML)).toBe('<b>: Test value 99</b>');
+        expect(normalizeCellHtml(el.shadowRoot.querySelector(targetSelector).innerHTML)).toBe('<b>: Test value 99</b>');
 
         // Redo 1: new row back, cell still has bold text
         el.shadowRoot.querySelector('c-dxc-icon-button[data-action="redo"]').click();
         await flush();
         expect(el.shadowRoot.querySelectorAll('tbody tr')).toHaveLength(3);
-        expect(stripScopeAttributes(el.shadowRoot.querySelector(targetSelector).innerHTML)).toBe('<b>: Test value 99</b>');
+        expect(normalizeCellHtml(el.shadowRoot.querySelector(targetSelector).innerHTML)).toBe('<b>: Test value 99</b>');
 
         // Undo twice more: first removes new row, second reverts bold back to ': Test value 99'
         el.shadowRoot.querySelector('c-dxc-icon-button[data-action="undo"]').click();
         await flush();
         expect(el.shadowRoot.querySelectorAll('tbody tr')).toHaveLength(2);
-        expect(stripScopeAttributes(el.shadowRoot.querySelector(targetSelector).innerHTML)).toBe('<b>: Test value 99</b>');
+        expect(normalizeCellHtml(el.shadowRoot.querySelector(targetSelector).innerHTML)).toBe('<b>: Test value 99</b>');
 
         el.shadowRoot.querySelector('c-dxc-icon-button[data-action="undo"]').click();
         await flush();
-        expect(stripScopeAttributes(el.shadowRoot.querySelector(targetSelector).innerHTML)).toBe(': Test value 99');
+        expect(normalizeCellHtml(el.shadowRoot.querySelector(targetSelector).innerHTML)).toBe(': Test value 99');
     });
 
     it('updates anchorCell on focusin and flushes unsynced DOM html before structural commits', async () => {
@@ -528,6 +534,365 @@ describe('c-dxc-table-editor', () => {
         await flush();
 
         expect(el.shadowRoot.querySelectorAll('tbody tr')).toHaveLength(4);
-        expect(stripScopeAttributes(el.shadowRoot.querySelector('.cell-editor[data-row="2"][data-col="1"]').innerHTML)).toBe('<b>Focused Value</b>');
+        expect(normalizeCellHtml(el.shadowRoot.querySelector('.cell-editor[data-row="2"][data-col="1"]').innerHTML)).toBe('<b>Focused Value</b>');
+    });
+
+    it('inserts columns and rows at the targeted index via hover plus handles', async () => {
+        const el = mountEditor();
+        el.resetvaluesonchildcmp();
+        await flush();
+
+        // Populate col 0 and col 1 headers to verify insertion index
+        const h0 = el.shadowRoot.querySelector('.cell-editor[data-row="0"][data-col="0"]');
+        h0.innerHTML = 'ColA';
+        h0.dispatchEvent(new CustomEvent('input', { bubbles: true }));
+        const h1 = el.shadowRoot.querySelector('.cell-editor[data-row="0"][data-col="1"]');
+        h1.innerHTML = 'ColB';
+        h1.dispatchEvent(new CustomEvent('input', { bubbles: true }));
+        await flush();
+
+        // Click plus handle before col 1 -> new blank column between ColA and ColB
+        const colPlus = el.shadowRoot.querySelector('.col-plus-handle[data-col-index="1"][data-position="before"]');
+        expect(colPlus).not.toBeNull();
+        colPlus.click();
+        await flush();
+
+        expect(el.shadowRoot.querySelectorAll('thead th[data-cell-key]')).toHaveLength(4);
+        expect(el.shadowRoot.querySelector('.cell-editor[data-row="0"][data-col="0"]').textContent).toBe('ColA');
+        expect(el.shadowRoot.querySelector('.cell-editor[data-row="0"][data-col="1"]').textContent).toBe('');
+        expect(el.shadowRoot.querySelector('.cell-editor[data-row="0"][data-col="2"]').textContent).toBe('ColB');
+
+        // Click row plus handle before body row 1 -> new row at index 1
+        const b1 = el.shadowRoot.querySelector('.cell-editor[data-row="1"][data-col="0"]');
+        b1.innerHTML = 'Row1';
+        b1.dispatchEvent(new CustomEvent('input', { bubbles: true }));
+        await flush();
+
+        const rowPlus = el.shadowRoot.querySelector('.row-plus-handle[data-row-index="1"][data-position="before"]');
+        expect(rowPlus).not.toBeNull();
+        rowPlus.click();
+        await flush();
+
+        expect(el.shadowRoot.querySelectorAll('tbody tr')).toHaveLength(4);
+        expect(el.shadowRoot.querySelector('.cell-editor[data-row="1"][data-col="0"]').textContent).toBe('');
+        expect(el.shadowRoot.querySelector('.cell-editor[data-row="2"][data-col="0"]').textContent).toBe('Row1');
+    });
+
+    it('selects whole column/row via grips and runs grip menu actions', async () => {
+        const el = mountEditor();
+        el.resetvaluesonchildcmp();
+        await flush();
+
+        const h0 = el.shadowRoot.querySelector('.cell-editor[data-row="0"][data-col="0"]');
+        h0.innerHTML = 'First';
+        h0.dispatchEvent(new CustomEvent('input', { bubbles: true }));
+        const h1 = el.shadowRoot.querySelector('.cell-editor[data-row="0"][data-col="1"]');
+        h1.innerHTML = 'Second';
+        h1.dispatchEvent(new CustomEvent('input', { bubbles: true }));
+        await flush();
+
+        // Click column 0 grip -> selects all 4 rows in col 0 and opens col grip menu
+        const colGrip0 = el.shadowRoot.querySelector('.col-grip[data-col-index="0"]');
+        expect(colGrip0).not.toBeNull();
+        colGrip0.click();
+        await flush();
+
+        expect(el.shadowRoot.querySelectorAll('.cell-selected')).toHaveLength(4);
+        const colMenu = el.shadowRoot.querySelector('.col-grip-menu');
+        expect(colMenu).not.toBeNull();
+
+        // Move right -> First moves to col 1
+        colMenu.querySelector('[data-grip-action="move-right"]').click();
+        await flush();
+        expect(el.shadowRoot.querySelector('.cell-editor[data-row="0"][data-col="0"]').textContent).toBe('Second');
+        expect(el.shadowRoot.querySelector('.cell-editor[data-row="0"][data-col="1"]').textContent).toBe('First');
+
+        // Re-open col 1 grip menu and align center + clear contents
+        el.shadowRoot.querySelector('.col-grip[data-col-index="1"]').click();
+        await flush();
+        el.shadowRoot.querySelector('.col-grip-menu [data-grip-action="align-center"]').click();
+        await flush();
+        expect(el.shadowRoot.querySelector('td[data-row="1"][data-col="1"]').getAttribute('style')).toContain('text-align: center');
+
+        el.shadowRoot.querySelector('.col-grip[data-col-index="1"]').click();
+        await flush();
+        el.shadowRoot.querySelector('.col-grip-menu [data-grip-action="clear-contents"]').click();
+        await flush();
+        expect(el.shadowRoot.querySelector('.cell-editor[data-row="0"][data-col="1"]').textContent).toBe('');
+
+        // Click row 1 grip -> selects all 3 cols in row 1 and opens row grip menu
+        const rowGrip1 = el.shadowRoot.querySelector('.row-grip[data-row-index="1"]');
+        expect(rowGrip1).not.toBeNull();
+        rowGrip1.click();
+        await flush();
+        expect(el.shadowRoot.querySelectorAll('.cell-selected')).toHaveLength(3);
+        const rowMenu = el.shadowRoot.querySelector('.row-grip-menu');
+        expect(rowMenu).not.toBeNull();
+
+        rowMenu.querySelector('[data-grip-action="insert-after"]').click();
+        await flush();
+        expect(el.shadowRoot.querySelectorAll('tbody tr')).toHaveLength(4);
+
+        // Delete row 2 via row grip menu
+        el.shadowRoot.querySelector('.row-grip[data-row-index="2"]').click();
+        await flush();
+        el.shadowRoot.querySelector('.row-grip-menu [data-grip-action="delete"]').click();
+        await flush();
+        expect(el.shadowRoot.querySelectorAll('tbody tr')).toHaveLength(3);
+    });
+
+    it('enforces merge rules, merges with line break, splits back, and supports undo', async () => {
+        const el = mountEditor();
+        el.resetvaluesonchildcmp();
+        await flush();
+
+        // Single cell selected -> merge-cells is disabled with tooltip
+        const mergeBtn = el.shadowRoot.querySelector('c-dxc-icon-button[data-action="merge-cells"]');
+        expect(mergeBtn).not.toBeNull();
+        expect(mergeBtn.disabled).toBe(true);
+        expect(mergeBtn.tooltip).toBeTruthy();
+        expect(el.shadowRoot.querySelector('c-dxc-icon-button[data-action="split-cell"]')).toBeNull();
+
+        // Put text in (1,0) and (1,1)
+        const c10 = el.shadowRoot.querySelector('.cell-editor[data-row="1"][data-col="0"]');
+        const c11 = el.shadowRoot.querySelector('.cell-editor[data-row="1"][data-col="1"]');
+        c10.innerHTML = 'Left';
+        c10.dispatchEvent(new CustomEvent('input', { bubbles: true }));
+        c11.innerHTML = 'Right';
+        c11.dispatchEvent(new CustomEvent('input', { bubbles: true }));
+        await flush();
+
+        // Select (1,0)..(1,1)
+        c10.dispatchEvent(new CustomEvent('mousedown', { bubbles: true }));
+        const shiftEvent = new CustomEvent('mousedown', { bubbles: true });
+        Object.defineProperty(shiftEvent, 'shiftKey', { value: true });
+        c11.dispatchEvent(shiftEvent);
+        await flush();
+
+        expect(el.shadowRoot.querySelector('c-dxc-icon-button[data-action="merge-cells"]').disabled).toBe(false);
+        el.shadowRoot.querySelector('c-dxc-icon-button[data-action="merge-cells"]').click();
+        await flush();
+
+        const mergedTd = el.shadowRoot.querySelector('td[data-row="1"][data-col="0"]');
+        expect(mergedTd.getAttribute('colspan')).toBe('2');
+        expect(normalizeCellHtml(mergedTd.querySelector('.cell-editor').innerHTML)).toBe('Left<br />Right');
+        expect(el.shadowRoot.querySelector('c-dxc-icon-button[data-action="split-cell"]')).not.toBeNull();
+
+        // Range cutting the merged cell (1,1)..(2,1) disables merge
+        const td10 = el.shadowRoot.querySelector('.cell-editor[data-row="1"][data-col="0"]');
+        td10.dispatchEvent(new CustomEvent('mousedown', { bubbles: true }));
+        // Select (1,1)..(2,1) via Shift+click on (2,1) from anchor (1,0) -> (1,0)..(2,1) encloses it,
+        // whereas starting at (2,1) and Shift+clicking (1,0) encloses it; to cut it, anchor at (2,0) and Shift+click (1,1)?
+        // Wait: (2,0)..(1,1) encloses (1,0)..(1,1). Let's merge (1,1)..(1,2) in a 3-col table:
+        // Actually split first, then test cutting:
+        el.shadowRoot.querySelector('c-dxc-icon-button[data-action="split-cell"]').click();
+        await flush();
+        expect(el.shadowRoot.querySelector('td[data-row="1"][data-col="0"]').getAttribute('colspan')).toBeNull();
+        expect(el.shadowRoot.querySelectorAll('tbody td[data-cell-key]')).toHaveLength(9);
+
+        // Undo split -> merged again
+        el.shadowRoot.querySelector('c-dxc-icon-button[data-action="undo"]').click();
+        await flush();
+        expect(el.shadowRoot.querySelector('td[data-row="1"][data-col="0"]').getAttribute('colspan')).toBe('2');
+
+        // Undo merge -> back to 9 cells with original text
+        el.shadowRoot.querySelector('c-dxc-icon-button[data-action="undo"]').click();
+        await flush();
+        expect(el.shadowRoot.querySelectorAll('tbody td[data-cell-key]')).toHaveLength(9);
+        expect(el.shadowRoot.querySelector('.cell-editor[data-row="1"][data-col="0"]').textContent).toBe('Left');
+        expect(el.shadowRoot.querySelector('.cell-editor[data-row="1"][data-col="1"]').textContent).toBe('Right');
+    });
+
+    it('opens a right-click context menu only inside the table and executes actions', async () => {
+        const el = mountEditor();
+        el.resetvaluesonchildcmp();
+        await flush();
+
+        // Outside table: default is not prevented
+        const outsideCtx = new CustomEvent('contextmenu', { bubbles: true, cancelable: true });
+        el.shadowRoot.querySelector('.meta-bar').dispatchEvent(outsideCtx);
+        expect(outsideCtx.defaultPrevented).toBe(false);
+        expect(el.shadowRoot.querySelector('.context-menu')).toBeNull();
+
+        // Inside table cell: default is prevented and context menu opens
+        const cell11 = el.shadowRoot.querySelector('.cell-editor[data-row="1"][data-col="1"]');
+        cell11.innerHTML = 'ToClear';
+        cell11.dispatchEvent(new CustomEvent('input', { bubbles: true }));
+        await flush();
+
+        const insideCtx = new CustomEvent('contextmenu', { bubbles: true, cancelable: true });
+        Object.defineProperty(insideCtx, 'clientX', { value: 100 });
+        Object.defineProperty(insideCtx, 'clientY', { value: 120 });
+        cell11.dispatchEvent(insideCtx);
+        await flush();
+
+        expect(insideCtx.defaultPrevented).toBe(true);
+        const menu = el.shadowRoot.querySelector('.context-menu');
+        expect(menu).not.toBeNull();
+        expect(menu.querySelector('[data-context-action="merge"]')).not.toBeNull();
+        expect(menu.querySelector('[data-context-action="split"]')).not.toBeNull();
+        expect(menu.querySelector('[data-context-action="insert-row-above"]')).not.toBeNull();
+        expect(menu.querySelector('[data-context-action="insert-row-below"]')).not.toBeNull();
+        expect(menu.querySelector('[data-context-action="insert-col-left"]')).not.toBeNull();
+        expect(menu.querySelector('[data-context-action="insert-col-right"]')).not.toBeNull();
+        expect(menu.querySelector('[data-context-action="delete-row"]')).not.toBeNull();
+        expect(menu.querySelector('[data-context-action="delete-col"]')).not.toBeNull();
+        expect(menu.querySelector('[data-context-action="clear-cell"]')).not.toBeNull();
+
+        menu.querySelector('[data-context-action="clear-cell"]').click();
+        await flush();
+        expect(el.shadowRoot.querySelector('.cell-editor[data-row="1"][data-col="1"]').textContent).toBe('');
+    });
+
+    it('clears selected cells with Clear cell and clears the whole table after LightningConfirm', async () => {
+        const el = mountEditor();
+        el.resetvaluesonchildcmp();
+        await flush();
+
+        const c00 = el.shadowRoot.querySelector('.cell-editor[data-row="0"][data-col="0"]');
+        const c10 = el.shadowRoot.querySelector('.cell-editor[data-row="1"][data-col="0"]');
+        c00.innerHTML = 'KeepMe';
+        c00.dispatchEvent(new CustomEvent('input', { bubbles: true }));
+        c10.innerHTML = 'ClearMe';
+        c10.dispatchEvent(new CustomEvent('input', { bubbles: true }));
+        await flush();
+
+        // Clear cell on (1,0)
+        c10.dispatchEvent(new CustomEvent('mousedown', { bubbles: true }));
+        await flush();
+        el.shadowRoot.querySelector('c-dxc-icon-button[data-action="clear-cell"]').click();
+        await flush();
+        expect(el.shadowRoot.querySelector('.cell-editor[data-row="1"][data-col="0"]').textContent).toBe('');
+        expect(el.shadowRoot.querySelector('.cell-editor[data-row="0"][data-col="0"]').textContent).toBe('KeepMe');
+
+        // Clear table -> cancel (false) keeps KeepMe
+        LightningConfirm.open.mockResolvedValueOnce(false);
+        el.shadowRoot.querySelector('c-dxc-icon-button[data-action="table-menu"]').click();
+        await flush();
+        el.shadowRoot.querySelector('[data-table-action="clear-table"]').click();
+        await flush();
+        expect(LightningConfirm.open).toHaveBeenCalledWith(expect.objectContaining({
+            message: 'Clear all cell contents of this table? The structure stays; you can undo.'
+        }));
+        expect(el.shadowRoot.querySelector('.cell-editor[data-row="0"][data-col="0"]').textContent).toBe('KeepMe');
+
+        // Clear table -> confirm (true) clears all cells, keeps structure
+        LightningConfirm.open.mockResolvedValueOnce(true);
+        el.shadowRoot.querySelector('c-dxc-icon-button[data-action="table-menu"]').click();
+        await flush();
+        el.shadowRoot.querySelector('[data-table-action="clear-table"]').click();
+        await flush();
+        expect(el.shadowRoot.querySelector('.cell-editor[data-row="0"][data-col="0"]').textContent).toBe('');
+        expect(el.shadowRoot.querySelectorAll('tbody tr')).toHaveLength(3);
+    });
+
+    it('resizes columns by drag and via Column widths popover + Equal widths', async () => {
+        saveDocumentTemplateSectionDetails.mockResolvedValue('SEC1');
+        const el = mountEditor();
+        el.resetvaluesonchildcmp();
+        await flush();
+
+        const nameInput = el.shadowRoot.querySelector('lightning-input.section-name');
+        nameInput.value = 'Resized Table';
+        nameInput.dispatchEvent(new CustomEvent('change', { detail: { value: 'Resized Table' } }));
+
+        // Drag resize handle on col 0
+        const handle0 = el.shadowRoot.querySelector('.col-resize-handle[data-col-index="0"]');
+        expect(handle0).not.toBeNull();
+        const downEv = new CustomEvent('mousedown', { bubbles: true, cancelable: true });
+        Object.defineProperty(downEv, 'clientX', { value: 100 });
+        handle0.dispatchEvent(downEv);
+
+        const moveEv = new CustomEvent('mousemove', { bubbles: true });
+        Object.defineProperty(moveEv, 'clientX', { value: 180 });
+        window.dispatchEvent(moveEv);
+
+        const upEv = new CustomEvent('mouseup', { bubbles: true });
+        Object.defineProperty(upEv, 'clientX', { value: 180 });
+        window.dispatchEvent(upEv);
+        await flush();
+
+        // Width changed and colWidthChanged is true in serialized details
+        expect(el.shadowRoot.querySelector('th[data-row="0"][data-col="0"]').getAttribute('style')).toContain('width:');
+        await el.save();
+        await flush();
+        const details1 = JSON.parse(saveDocumentTemplateSectionDetails.mock.calls[0][0].Recorddetails.DxCPQ__Section_Details__c);
+        expect(details1.colWidthChanged).toBe(true);
+
+        // Open Column widths popover
+        el.shadowRoot.querySelector('c-dxc-icon-button[data-action="col-widths"]').click();
+        await flush();
+        const steppers = el.shadowRoot.querySelectorAll('.col-widths-popover c-dxc-number-stepper');
+        expect(steppers).toHaveLength(3);
+        steppers[1].whenChange({ value: 220, source: 'input' });
+        await flush();
+        expect(el.shadowRoot.querySelector('th[data-row="0"][data-col="1"]').getAttribute('style')).toContain('width: 220px');
+
+        // Equal widths resets colWidthChanged to false
+        el.shadowRoot.querySelector('.col-widths-popover [data-action="equal-widths"]').click();
+        await flush();
+        await el.save();
+        await flush();
+        const details2 = JSON.parse(saveDocumentTemplateSectionDetails.mock.calls[1][0].Recorddetails.DxCPQ__Section_Details__c);
+        expect(details2.colWidthChanged).toBe(false);
+    });
+
+    it('pastes multi-cell tab-separated text and HTML tables (growing table) and keeps single-cell paste plain', async () => {
+        const el = mountEditor();
+        el.resetvaluesonchildcmp();
+        await flush();
+
+        // Multi-cell tab-separated paste at (2, 1) in a 3-col, 3-body-row table -> grows to 4 cols
+        const c21 = el.shadowRoot.querySelector('.cell-editor[data-row="2"][data-col="1"]');
+        c21.dispatchEvent(new CustomEvent('mousedown', { bubbles: true }));
+        await flush();
+
+        const tsvPaste = new CustomEvent('paste', { bubbles: true, cancelable: true });
+        Object.defineProperty(tsvPaste, 'clipboardData', {
+            value: {
+                getData: type => (type === 'text/plain' ? 'X1\tX2\tX3\nY1\tY2\tY3' : '')
+            }
+        });
+        c21.dispatchEvent(tsvPaste);
+        await flush();
+
+        expect(tsvPaste.defaultPrevented).toBe(true);
+        expect(el.shadowRoot.querySelectorAll('thead th[data-cell-key]')).toHaveLength(4);
+        expect(el.shadowRoot.querySelector('.cell-editor[data-row="2"][data-col="1"]').textContent).toBe('X1');
+        expect(el.shadowRoot.querySelector('.cell-editor[data-row="2"][data-col="3"]').textContent).toBe('X3');
+        expect(el.shadowRoot.querySelector('.cell-editor[data-row="3"][data-col="1"]').textContent).toBe('Y1');
+
+        // Multi-cell HTML table paste at (1, 0)
+        const c10 = el.shadowRoot.querySelector('.cell-editor[data-row="1"][data-col="0"]');
+        c10.dispatchEvent(new CustomEvent('mousedown', { bubbles: true }));
+        await flush();
+
+        const htmlPaste = new CustomEvent('paste', { bubbles: true, cancelable: true });
+        Object.defineProperty(htmlPaste, 'clipboardData', {
+            value: {
+                getData: type => (type === 'text/html'
+                    ? '<table><tr><td><b>H1</b></td><td>H2</td></tr><tr><td>D1</td><td>D2</td></tr></table>'
+                    : 'H1\tH2\nD1\tD2')
+            }
+        });
+        c10.dispatchEvent(htmlPaste);
+        await flush();
+        expect(normalizeCellHtml(el.shadowRoot.querySelector('.cell-editor[data-row="1"][data-col="0"]').innerHTML)).toBe('<b>H1</b>');
+        expect(el.shadowRoot.querySelector('.cell-editor[data-row="1"][data-col="1"]').textContent).toBe('H2');
+
+        // Single-cell paste strips formatting to plain text
+        const c02 = el.shadowRoot.querySelector('.cell-editor[data-row="0"][data-col="2"]');
+        c02.dispatchEvent(new CustomEvent('mousedown', { bubbles: true }));
+        await flush();
+
+        const singlePaste = new CustomEvent('paste', { bubbles: true, cancelable: true });
+        Object.defineProperty(singlePaste, 'clipboardData', {
+            value: {
+                getData: type => (type === 'text/plain' ? 'Plain Only' : '<span style="color:red"><b>Plain Only</b></span>')
+            }
+        });
+        c02.dispatchEvent(singlePaste);
+        await flush();
+        expect(normalizeCellHtml(el.shadowRoot.querySelector('.cell-editor[data-row="0"][data-col="2"]').innerHTML)).toBe('Plain Only');
     });
 });

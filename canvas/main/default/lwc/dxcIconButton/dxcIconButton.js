@@ -105,6 +105,19 @@ export default class DxcIconButton extends LightningElement {
         this.active = true;
     }
 
+    // A mouse press gives the button focus too; that focus must not keep the label open (it would cover the neighbouring button).
+    handleMouseDown() {
+        this._pointerPress = true;
+    }
+
+    handleFocus() {
+        if (this._pointerPress) {
+            this._pointerPress = false;
+            return;
+        }
+        this.active = true;
+    }
+
     handleLeave() {
         this.active = false;
     }

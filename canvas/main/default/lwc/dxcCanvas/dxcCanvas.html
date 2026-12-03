@@ -6,8 +6,8 @@
                 <c-dxc-icon-button class="template-details" icon="utility:settings" label="Settings" tooltip="Template details and settings" variant="border" when-click={handleTemplateDetails}></c-dxc-icon-button>
                 <div class="zoom">
                     <div class="view-switch">
-                        <c-dxc-icon-button icon="utility:page" label="Page" tooltip="Content view: see the page" variant={contentViewVariant} data-view="content" when-click={handleViewContent}></c-dxc-icon-button>
-                        <c-dxc-icon-button icon="utility:list" label="List" tooltip="List view: see the sections and their properties" variant={listViewVariant} data-view="list" when-click={handleViewList}></c-dxc-icon-button>
+                        <c-dxc-icon-button icon="utility:page" label="Page" mode="chip" tooltip="Content view: see the page" variant={contentViewVariant} data-view="content" when-click={handleViewContent}></c-dxc-icon-button>
+                        <c-dxc-icon-button icon="utility:list" label="List" mode="chip" tooltip="List view: see the sections and their properties" variant={listViewVariant} data-view="list" when-click={handleViewList}></c-dxc-icon-button>
                     </div>
                     <template lwc:if={showZoomControls}>
                         <c-dxc-icon-button icon="utility:dash" label="Zoom out" tooltip="Zoom out" data-step="-0.1" when-click={handleZoomOut}></c-dxc-icon-button>
