@@ -349,6 +349,44 @@ describe('styling, widths, headers, serial numbers, presets, clear', () => {
         expect(designOff.contentHtml).not.toContain('background-color: #f4f6f9');
     });
 
+    it.each([
+        ['OutsideBorders', 'outside', '1px'],
+        ['ThickOutsideBorders', 'outside', '3px'],
+        ['bordered-outside', 'preset', '1px']
+    ])('serializes visible outside edges for %s while preserving the classic borderstyle', (design, kind, width) => {
+        let model = newTable(3, 3);
+        if (kind === 'preset') {
+            model = applyPreset(model, design);
+        } else {
+            model = setTableDesign(model, { borders: design, borderColor: '#7040a0' });
+        }
+
+        const { contentHtml, detailsJson } = serializeTable(model);
+        const getStyle = (tag, attribute, id) => {
+            const match = contentHtml.match(new RegExp(`<${tag}\\b[^>]*\\b${attribute}="${id}"[^>]*\\bstyle="([^"]*)"`, 'i'));
+            return match ? match[1] : '';
+        };
+        const table = contentHtml.match(/<table\b[^>]*\bstyle="([^"]*)"/i);
+        const headerLeft = getStyle('th', 'data-headercell', 'Header 1');
+        const headerRight = getStyle('th', 'data-headercell', 'Header 3');
+        const bottomLeft = getStyle('td', 'data-bodycell', 'row3col1');
+        const bottomRight = getStyle('td', 'data-bodycell', 'row3col3');
+        const interior = getStyle('td', 'data-bodycell', 'row2col2');
+        const details = JSON.parse(detailsJson);
+
+        expect(table ? table[1] : '').toContain(`border: ${width} solid #${kind === 'preset' ? '000000' : '7040a0'}`);
+        expect(details.borderstyle).toBe(kind === 'preset' ? 'OutsideBorders' : design);
+        expect(headerLeft).toContain(`border-top: ${width} solid`);
+        expect(headerLeft).toContain(`border-left: ${width} solid`);
+        expect(headerRight).toContain(`border-top: ${width} solid`);
+        expect(headerRight).toContain(`border-right: ${width} solid`);
+        expect(bottomLeft).toContain(`border-bottom: ${width} solid`);
+        expect(bottomRight).toContain(`border-bottom: ${width} solid`);
+        expect(bottomRight).toContain(`border-right: ${width} solid`);
+        expect(interior).toContain('border: none');
+        expect(interior).not.toMatch(/border-(?:top|right|bottom|left):/);
+    });
+
     it('returns the original model for unchanged table design toggles and values', () => {
         const model = newTable(2, 2);
         expect(setFirstColumn(model, false)).toBe(model);

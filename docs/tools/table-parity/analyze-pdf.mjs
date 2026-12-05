@@ -109,7 +109,7 @@ const results = cases.map((test, index) => {
     const borderPaths = test.expected.borderColor ? outlines.filter(p => p.color === rgb(test.expected.borderColor)) : [];
     const borderThicknessPt = borderPaths.map(p => Math.min(p.width, p.height)).filter(n => n > 0 && n < 4);
     const noBorders = test.expected.borders === 'NoBorders';
-    const expectedBorderWidthPt = test.expected.tableBorderWidth === '2.5px' || test.expected.borders?.startsWith('Thick') ? 1.875 : 0.75;
+    const expectedBorderWidthPt = Number.parseFloat(test.expected.tableBorderWidth || '1px') * 0.75;
     const expectedBorderWidthFound = noBorders ? outlines.length === 0 :
         borderThicknessPt.some(width => Math.abs(width - expectedBorderWidthPt) < 0.02);
     const normalFont = byText(`${test.id} R1C2`)?.font || null;

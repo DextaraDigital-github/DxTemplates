@@ -55,7 +55,8 @@ add('BANDED_ROWS', 'Banded rows enabled', {
 for (const style of ['NoBorders', 'AllBorders', 'OutsideBorders', 'ThickOutsideBorders', 'ThickOutsideAllBorders']) {
     add(`BORDER_${style.toUpperCase()}`, `${style} with custom border color`, {
         borders: style, borderColor: '#7040a0',
-        tableBorderWidth: style.startsWith('Thick') ? '2.5px' : '1px'
+        tableBorderWidth: style === 'ThickOutsideBorders' ? '3px' :
+            style === 'ThickOutsideAllBorders' ? '2.5px' : '1px'
     }, m => setTableDesign(m, { borders: style, borderColor: '#7040a0' }));
 }
 

@@ -901,12 +901,51 @@ describe('c-dxc-table-editor', () => {
             expect(el.shadowRoot.querySelector('table.editor-table').getAttribute('style')).toContain(
                 style === 'OutsideBorders'
                     ? 'border: 1px solid #abcdef'
-                    : style === 'ThickOutsideBorders' || style === 'ThickOutsideAllBorders'
-                        ? 'border: 2.5px solid #abcdef'
+                    : style === 'ThickOutsideBorders'
+                        ? 'border: 3px solid #abcdef'
+                        : style === 'ThickOutsideAllBorders'
+                            ? 'border: 2.5px solid #abcdef'
                         : 'border: none'
             );
             expect(el.shadowRoot.querySelector('tbody td[data-row="1"][data-col="1"]').getAttribute('style')).toContain(cellBorder);
         }), Promise.resolve());
+    });
+
+    it.each([
+        ['OutsideBorders', 'border-style', '1px'],
+        ['ThickOutsideBorders', 'border-style', '3px'],
+        ['bordered-outside', 'preset', '1px']
+    ])('renders matching outer-edge borders for %s', async (design, kind, width) => {
+        const el = mountEditor();
+        await flush();
+        el.shadowRoot.querySelector('c-dxc-icon-button[data-action="table-design"]').click();
+        await flush();
+
+        if (kind === 'preset') {
+            el.shadowRoot.querySelector(`.preset-tile[data-preset-id="${design}"]`).click();
+        } else {
+            el.shadowRoot.querySelector(`.border-choice[data-border-style="${design}"]`).click();
+        }
+        await flush();
+
+        const headerLeft = el.shadowRoot.querySelector('thead th[data-row="0"][data-col="0"]');
+        const headerCells = el.shadowRoot.querySelectorAll('thead th[data-row="0"][data-col]');
+        const headerRight = headerCells[headerCells.length - 1];
+        const lastRow = el.shadowRoot.querySelector('tbody tr:last-child');
+        const bodyCells = lastRow.querySelectorAll('td[data-col]');
+        const bottomLeft = bodyCells[0];
+        const bottomRight = bodyCells[bodyCells.length - 1];
+        const expectedColor = '#000000';
+
+        expect(el.shadowRoot.querySelector('table.editor-table').getAttribute('style')).toContain(
+            `border: ${width} solid ${expectedColor}`
+        );
+        expect(headerLeft.getAttribute('style')).toContain(`border-top: ${width} solid ${expectedColor}`);
+        expect(headerLeft.getAttribute('style')).toContain(`border-left: ${width} solid ${expectedColor}`);
+        expect(headerRight.getAttribute('style')).toContain(`border-right: ${width} solid ${expectedColor}`);
+        expect(bottomLeft.getAttribute('style')).toContain(`border-bottom: ${width} solid ${expectedColor}`);
+        expect(bottomRight.getAttribute('style')).toContain(`border-bottom: ${width} solid ${expectedColor}`);
+        expect(bottomRight.getAttribute('style')).toContain(`border-right: ${width} solid ${expectedColor}`);
     });
 
     it('does not dirty or add history when a design control keeps its current value', async () => {

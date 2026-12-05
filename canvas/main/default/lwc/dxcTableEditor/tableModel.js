@@ -495,7 +495,7 @@ function borderRules(borders, borderColor) {
         case 'OutsideBorders':
             return { tableBorder: `1px solid ${color}`, cellBorder: 'none' };
         case 'ThickOutsideBorders':
-            return { tableBorder: `2.5px solid ${color}`, cellBorder: 'none' };
+            return { tableBorder: `3px solid ${color}`, cellBorder: 'none' };
         case 'ThickOutsideAllBorders':
             return { tableBorder: `2.5px solid ${color}`, cellBorder: `1px solid ${color}` };
         default:
@@ -503,12 +503,44 @@ function borderRules(borders, borderColor) {
     }
 }
 
+function outsideCellBorders(table, rowIndex, rowCount, colIndex, colCount, rowspan = 1, colspan = 1) {
+    if (!['OutsideBorders', 'ThickOutsideBorders'].includes(table.borders)) {
+        return [];
+    }
+    const width = table.borders === 'OutsideBorders' ? '1px' : '3px';
+    const color = table.borderColor || '#000000';
+    const border = `${width} solid ${color}`;
+    const edges = [];
+    if (rowIndex === 0) {
+        edges.push(`border-top: ${border}`);
+    }
+    if (rowIndex + rowspan >= rowCount) {
+        edges.push(`border-bottom: ${border}`);
+    }
+    if (colIndex === 0) {
+        edges.push(`border-left: ${border}`);
+    }
+    if (colIndex + colspan >= colCount) {
+        edges.push(`border-right: ${border}`);
+    }
+    return edges;
+}
+
+function buildSerialNumberStyle(table, border, width, rowIndex, rowCount, colCount) {
+    const parts = [`width: ${width}`];
+    if (border) {
+        parts.push(`border: ${border}`);
+    }
+    parts.push(...outsideCellBorders(table, rowIndex, rowCount, 0, colCount + 1));
+    return parts.join('; ') + ';';
+}
+
 function serialNumberWidth(fontSize) {
     const size = parseFloat(fontSize) || 12;
     return `${Math.ceil(size * 0.62 * 4) + 12}px`;
 }
 
-function buildCellStyle(cell, col, table, defaultCellBorder, bodyRowIdx, colIdx) {
+function buildCellStyle(cell, col, table, defaultCellBorder, bodyRowIdx, colIdx, rowIdx, rowCount, colCount) {
     const parts = [];
     if (cell.header && col && col.width) {
         parts.push(`width: ${col.width}`);
@@ -540,6 +572,15 @@ function buildCellStyle(cell, col, table, defaultCellBorder, bodyRowIdx, colIdx)
     if (border) {
         parts.push(`border: ${border}`);
     }
+    parts.push(...outsideCellBorders(
+        table,
+        rowIdx,
+        rowCount,
+        colIdx + (table.serialNumbers ? 1 : 0),
+        colCount + (table.serialNumbers ? 1 : 0),
+        cell.rowspan || 1,
+        cell.colspan || 1
+    ));
     if (cell.style.bold || (!cell.header && table.firstColumn && colIdx === 0)) {
         parts.push('font-weight: bold');
     }
@@ -594,12 +635,12 @@ export function serializeTable(model) {
     if (headerRow) {
         let ths = '';
         if (table.serialNumbers) {
-            const snoBorder = cellBorder ? ` border: ${cellBorder};` : '';
-            ths += `<th scope="col" class="serialNumber" style="width: ${snoWidth};${snoBorder}"><div class="slds-align_absolute-center">S.No</div></th>`;
+            const style = buildSerialNumberStyle(table, cellBorder, snoWidth, rows.indexOf(headerRow), rows.length, cols.length);
+            ths += `<th scope="col" class="serialNumber" style="${style}"><div class="slds-align_absolute-center">S.No</div></th>`;
         }
         headerRow.cells.forEach((cell, c) => {
             const colspanAttr = cell.colspan > 1 ? ` colspan="${cell.colspan}"` : '';
-            const style = buildCellStyle(cell, cols[c], table, cellBorder, 0, c);
+            const style = buildCellStyle(cell, cols[c], table, cellBorder, 0, c, rows.indexOf(headerRow), rows.length, cols.length);
             ths += `<th scope="col" data-headercell="${cell.id}"${colspanAttr} style="${style}"><div data-id="${cell.divId}" class="hiddencells">${cell.html}</div></th>`;
         });
         theadHtml = `<thead><tr class="myclass1" style="font-size:14px;">${ths}</tr></thead>`;
@@ -607,20 +648,20 @@ export function serializeTable(model) {
 
     let tbodyRowsHtml = '';
     let bodyRowCount = 0;
-    rows.forEach(row => {
+    rows.forEach((row, rowIdx) => {
         if (row.header) {
             return;
         }
         bodyRowCount++;
         let tds = '';
         if (table.serialNumbers) {
-            const snoBorder = cellBorder ? ` border: ${cellBorder};` : '';
-            tds += `<td scope="col" class="serialNumber" style="width: ${snoWidth};${snoBorder} vertical-align: top;"><div class="slds-align_absolute-center">${bodyRowCount}</div></td>`;
+            const style = `${buildSerialNumberStyle(table, cellBorder, snoWidth, rowIdx, rows.length, cols.length)} vertical-align: top;`;
+            tds += `<td scope="col" class="serialNumber" style="${style}"><div class="slds-align_absolute-center">${bodyRowCount}</div></td>`;
         }
         row.cells.forEach((cell, c) => {
             const colspanAttr = cell.colspan > 1 ? ` colspan="${cell.colspan}"` : '';
             const rowspanAttr = cell.rowspan > 1 ? ` rowspan="${cell.rowspan}"` : '';
-            const style = buildCellStyle(cell, cols[c], table, cellBorder, bodyRowCount, c);
+            const style = buildCellStyle(cell, cols[c], table, cellBorder, bodyRowCount, c, rowIdx, rows.length, cols.length);
             tds += `<td scope="col" data-bodycell="${cell.id}"${colspanAttr}${rowspanAttr} style="${style}"><div data-id="${cell.divId}" class="hiddencells">${cell.html}</div></td>`;
         });
         tbodyRowsHtml += `<tr data-rowvalue="${bodyRowCount}">${tds}</tr>`;

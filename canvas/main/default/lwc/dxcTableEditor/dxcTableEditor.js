@@ -98,6 +98,42 @@ function getCellEditorForNode(node) {
     return element;
 }
 
+function getOutsideCellBorders(table, rowIndex, rowCount, colIndex, colCount, rowspan = 1, colspan = 1) {
+    if (!['OutsideBorders', 'ThickOutsideBorders'].includes(table.borders)) {
+        return [];
+    }
+    const width = table.borders === 'OutsideBorders' ? '1px' : '3px';
+    const border = `${width} solid ${table.borderColor || '#000000'}`;
+    const edges = [];
+    if (rowIndex === 0) {
+        edges.push(`border-top: ${border}`);
+    }
+    if (rowIndex + rowspan >= rowCount) {
+        edges.push(`border-bottom: ${border}`);
+    }
+    if (colIndex === 0) {
+        edges.push(`border-left: ${border}`);
+    }
+    if (colIndex + colspan >= colCount) {
+        edges.push(`border-right: ${border}`);
+    }
+    return edges;
+}
+
+function buildSerialNumberStyle(table, isHeader, rowIndex, rowCount, colCount) {
+    const parts = [`width: ${computeSerialNumberWidth(table.fontSize)}`];
+    if (table.borders === 'AllBorders' || table.borders === 'ThickOutsideAllBorders') {
+        parts.push(`border: 1px solid ${table.borderColor || '#000000'}`);
+    } else if (table.borders === 'NoBorders' || table.borders === 'OutsideBorders' || table.borders === 'ThickOutsideBorders') {
+        parts.push('border: none');
+    }
+    parts.push(...getOutsideCellBorders(table, rowIndex, rowCount, 0, colCount + 1));
+    if (!isHeader) {
+        parts.push('vertical-align: top');
+    }
+    return parts.join('; ') + ';';
+}
+
 function buildCellStyle(cell, row, model, colWidth, rowIndex, colIndex) {
     const t = model.table;
     const s = cell.style || {};
@@ -132,6 +168,15 @@ function buildCellStyle(cell, row, model, colWidth, rowIndex, colIndex) {
     } else if (t.borders === 'NoBorders' || t.borders === 'OutsideBorders' || t.borders === 'ThickOutsideBorders') {
         parts.push('border: none');
     }
+    parts.push(...getOutsideCellBorders(
+        t,
+        rowIndex,
+        model.rows.length,
+        colIndex + (t.serialNumbers ? 1 : 0),
+        model.cols.length + (t.serialNumbers ? 1 : 0),
+        cell.rowspan || 1,
+        cell.colspan || 1
+    ));
 
     if (s.align) {
         parts.push(`text-align: ${s.align}`);
@@ -616,25 +661,14 @@ export default class DxcTableEditor extends LightningElement {
         const borderColor = t.borderColor || '#000000';
         if (t.borders === 'OutsideBorders') {
             parts.push(`border: 1px solid ${borderColor}`);
-        } else if (t.borders === 'ThickOutsideBorders' || t.borders === 'ThickOutsideAllBorders') {
+        } else if (t.borders === 'ThickOutsideBorders') {
+            parts.push(`border: 3px solid ${borderColor}`);
+        } else if (t.borders === 'ThickOutsideAllBorders') {
             parts.push(`border: 2.5px solid ${borderColor}`);
         } else {
             parts.push('border: none');
         }
         return `${parts.join('; ')};`;
-    }
-
-    get serialNumberHeaderStyle() {
-        const t = this.model.table;
-        const width = computeSerialNumberWidth(t.fontSize);
-        const border = (t.borders === 'AllBorders' || t.borders === 'ThickOutsideAllBorders')
-            ? `border: 1px solid ${t.borderColor || '#000000'};`
-            : '';
-        return `width: ${width}; ${border}`;
-    }
-
-    get serialNumberBodyStyle() {
-        return `${this.serialNumberHeaderStyle} vertical-align: top;`;
     }
 
     get headerRows() {
@@ -756,6 +790,13 @@ export default class DxcTableEditor extends LightningElement {
                 header: row.header,
                 hasSerial,
                 serialLabel: row.header ? 'S.No' : String(bodyIndex),
+                serialNumberStyle: buildSerialNumberStyle(
+                    this.model.table,
+                    row.header,
+                    rIdx,
+                    this.model.rows.length,
+                    this.model.cols.length
+                ),
                 gripClass: isRowSelected ? 'row-grip is-selected' : 'row-grip',
                 gripTitle: row.header ? 'Select header row' : `Select row ${bodyIndex}`,
                 menuOpen: this.openRowMenuIndex === rIdx,

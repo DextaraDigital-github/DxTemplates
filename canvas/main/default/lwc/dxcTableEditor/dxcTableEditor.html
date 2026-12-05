@@ -512,7 +512,7 @@
                                     </div>
                                 </th>
                                 <template lwc:if={row.hasSerial}>
-                                    <th scope="col" class="serialNumber" style={serialNumberHeaderStyle}>
+                                    <th scope="col" class="serialNumber" style={row.serialNumberStyle}>
                                         <div class="slds-align_absolute-center">{row.serialLabel}</div>
                                     </th>
                                 </template>
@@ -617,7 +617,7 @@
                                 </div>
                             </td>
                             <template lwc:if={row.hasSerial}>
-                                <td scope="col" class="serialNumber" style={serialNumberBodyStyle}>
+                                <td scope="col" class="serialNumber" style={row.serialNumberStyle}>
                                     <div class="slds-align_absolute-center">{row.serialLabel}</div>
                                 </td>
                             </template>
