@@ -23,6 +23,11 @@ import {
     equalWidths,
     setHeaderRow,
     setSerialNumbers,
+    setFirstColumn,
+    setBanded,
+    setTableDesign,
+    applyPreset,
+    TABLE_PRESETS,
     clearCell,
     clearTable,
     fromClipboard,
@@ -83,7 +88,7 @@ function computeSerialNumberWidth(fontSize) {
     return `${Math.ceil((parseFloat(fontSize) || 12) * 0.62 * 4) + 12}px`;
 }
 
-function buildCellStyle(cell, row, model, colWidth) {
+function buildCellStyle(cell, row, model, colWidth, rowIndex, colIndex) {
     const t = model.table;
     const s = cell.style || {};
     const parts = [];
@@ -95,7 +100,20 @@ function buildCellStyle(cell, row, model, colWidth) {
     parts.push(`font-size: ${fontSize}`);
     const color = s.color || (row.header ? t.headerFont : t.bodyFont) || '#000000';
     parts.push(`color: ${color}`);
-    const bg = s.fill || (row.header ? t.headBackground : t.bodyBackground) || '#ffffff';
+    const bodyRowIndex = row.header ? 0 : rowIndex - (t.headerRow ? 1 : 0) + 1;
+    let bg = s.fill;
+    if (!bg) {
+        if (!row.header && t.firstColumn && colIndex === 0) {
+            bg = t.headBackground;
+        } else if (row.header) {
+            bg = t.headBackground;
+        } else if (t.banded && bodyRowIndex % 2 === 0) {
+            bg = '#f4f6f9';
+        } else {
+            bg = t.bodyBackground;
+        }
+    }
+    bg = bg || '#ffffff';
     parts.push(`background-color: ${bg}`);
 
     const borderColor = t.borderColor || '#000000';
@@ -110,7 +128,7 @@ function buildCellStyle(cell, row, model, colWidth) {
     }
     const valign = s.valign || (row.header ? 'middle' : 'top');
     parts.push(`vertical-align: ${valign}`);
-    if (s.bold) {
+    if (s.bold || (!row.header && t.firstColumn && colIndex === 0)) {
         parts.push('font-weight: bold');
     }
     if (s.italic) {
@@ -158,6 +176,7 @@ export default class DxcTableEditor extends LightningElement {
     openColMenuIndex = null;
     openRowMenuIndex = null;
     showColWidthsPopover = false;
+    showTableDesignPopover = false;
     colWidthUnit = 'px';
     showTableMenu = false;
     contextMenuOpen = false;
@@ -211,9 +230,15 @@ export default class DxcTableEditor extends LightningElement {
                 this.closeAllMenus();
             }
         };
+        this._onWindowKeyDown = event => {
+            if (event.key === 'Escape' && this.showTableDesignPopover) {
+                this.closeAllMenus();
+            }
+        };
         window.addEventListener('mousemove', this._onWindowMouseMove);
         window.addEventListener('mouseup', this._onWindowMouseUp);
         window.addEventListener('click', this._onWindowClick);
+        window.addEventListener('keydown', this._onWindowKeyDown);
     }
 
     disconnectedCallback() {
@@ -225,6 +250,9 @@ export default class DxcTableEditor extends LightningElement {
         }
         if (this._onWindowClick) {
             window.removeEventListener('click', this._onWindowClick);
+        }
+        if (this._onWindowKeyDown) {
+            window.removeEventListener('keydown', this._onWindowKeyDown);
         }
         this.clearTypingTimer();
     }
@@ -395,6 +423,94 @@ export default class DxcTableEditor extends LightningElement {
 
     get serialNumbersChecked() {
         return Boolean(this.model.table.serialNumbers);
+    }
+
+    get firstColumnChecked() {
+        return Boolean(this.model.table.firstColumn);
+    }
+
+    get bandedRowsChecked() {
+        return Boolean(this.model.table.banded);
+    }
+
+    get tableFontFamily() {
+        return this.model.table.fontFamily || 'Verdana, sans-serif';
+    }
+
+    get tableFontSize() {
+        return this.model.table.fontSize || '12px';
+    }
+
+    get headerFontColor() {
+        return normalizeHexColor(this.model.table.headerFont, '#000000');
+    }
+
+    get headerBackgroundColor() {
+        return normalizeHexColor(this.model.table.headBackground, '#ffffff');
+    }
+
+    get bodyFontColor() {
+        return normalizeHexColor(this.model.table.bodyFont, '#000000');
+    }
+
+    get bodyBackgroundColor() {
+        return normalizeHexColor(this.model.table.bodyBackground, '#ffffff');
+    }
+
+    get borderColorValue() {
+        return normalizeHexColor(this.model.table.borderColor, '#000000');
+    }
+
+    get tableDesignPresets() {
+        return Object.values(TABLE_PRESETS).map(preset => ({
+            ...preset,
+            selected: this.model.table.presetId === preset.id,
+            selectedClass: this.model.table.presetId === preset.id ? 'preset-tile is-selected' : 'preset-tile',
+            previewCells: Array.from({ length: 9 }, (_, index) => {
+                const row = Math.floor(index / 3);
+                const col = index % 3;
+                let background = row === 0 ? preset.headBackground : preset.bodyBackground;
+                if (row > 0 && preset.banded && row === 2) {
+                    background = preset.bandColor || '#f4f6f9';
+                }
+                if (row > 0 && preset.firstColumn && col === 0) {
+                    background = preset.headBackground;
+                }
+                const color = row === 0 ? preset.headerFont : preset.bodyFont;
+                const border = preset.borders === 'NoBorders'
+                    ? 'border: none;'
+                    : preset.borders === 'OutsideBorders'
+                        ? [
+                            row === 0 ? `border-top: 1px solid ${preset.borderColor};` : '',
+                            row === 2 ? `border-bottom: 1px solid ${preset.borderColor};` : '',
+                            col === 0 ? `border-left: 1px solid ${preset.borderColor};` : '',
+                            col === 2 ? `border-right: 1px solid ${preset.borderColor};` : ''
+                        ].join(' ')
+                        : `border: 1px solid ${preset.borderColor};`;
+                return {
+                    key: `${preset.id}-${index}`,
+                    style: `background-color: ${background}; color: ${color}; ${border}`
+                };
+            })
+        }));
+    }
+
+    get tableDesignPreviewCells() {
+        return Array.from({ length: 9 }, (_, index) => ({ key: `border-preview-${index}` }));
+    }
+
+    get borderStyleChoices() {
+        return [
+            { value: 'NoBorders', label: 'No Borders', previewClass: 'border-preview no-borders' },
+            { value: 'AllBorders', label: 'All Borders', previewClass: 'border-preview all-borders' },
+            { value: 'OutsideBorders', label: 'Outside Borders', previewClass: 'border-preview outside-borders' },
+            { value: 'ThickOutsideBorders', label: 'Thick Outside Borders', previewClass: 'border-preview thick-outside-borders' },
+            { value: 'ThickOutsideAllBorders', label: 'Thick Outside All Borders', previewClass: 'border-preview thick-outside-all-borders' }
+        ].map(choice => ({
+            ...choice,
+            selected: this.model.table.borders === choice.value,
+            selectedClass: this.model.table.borders === choice.value ? 'border-choice is-selected' : 'border-choice'
+        }));
     }
 
     get newPageChecked() {
@@ -571,7 +687,7 @@ export default class DxcTableEditor extends LightningElement {
                     colIndex: cIdx,
                     colspanAttr: (cell.colspan || 1) > 1 ? cell.colspan : undefined,
                     rowspanAttr: (cell.rowspan || 1) > 1 ? cell.rowspan : undefined,
-                    inlineStyle: buildCellStyle(cell, row, this.model, colWidth),
+                    inlineStyle: buildCellStyle(cell, row, this.model, colWidth, rIdx, cIdx),
                     cellClass: classes.join(' ')
                 });
             });
@@ -699,6 +815,7 @@ export default class DxcTableEditor extends LightningElement {
         this.openColMenuIndex = null;
         this.openRowMenuIndex = null;
         this.showColWidthsPopover = false;
+        this.showTableDesignPopover = false;
         this.showTableMenu = false;
         this.contextMenuOpen = false;
     }
@@ -1110,6 +1227,88 @@ export default class DxcTableEditor extends LightningElement {
         }
         this.commitTransform(m => setSerialNumbers(m, on));
     }
+
+    handleFirstColumnToggle(event) {
+        const on = Boolean(event.detail && event.detail.checked !== undefined
+            ? event.detail.checked
+            : (event.target && event.target.checked));
+        if (on === this.firstColumnChecked) {
+            return;
+        }
+        this.commitTransform(m => setFirstColumn(m, on));
+    }
+
+    handleBandedRowsToggle(event) {
+        const on = Boolean(event.detail && event.detail.checked !== undefined
+            ? event.detail.checked
+            : (event.target && event.target.checked));
+        if (on === this.bandedRowsChecked) {
+            return;
+        }
+        this.commitTransform(m => setBanded(m, on));
+    }
+
+    handleToggleTableDesign = () => {
+        if (this.isDisabled) {
+            return;
+        }
+        const nextOpen = !this.showTableDesignPopover;
+        this.closeAllMenus();
+        this.showTableDesignPopover = nextOpen;
+        this._ignoreNextWindowClick = nextOpen;
+    };
+
+    handleApplyTablePreset = event => {
+        const presetId = event.currentTarget.dataset.presetId;
+        if (!presetId || this.isDisabled) {
+            return;
+        }
+        this.commitTransform(m => applyPreset(m, presetId));
+    };
+
+    handleTableFontFamilyChange(event) {
+        const value = event.detail && event.detail.value !== undefined
+            ? event.detail.value
+            : (event.target ? event.target.value : '');
+        if (!value || value === this.tableFontFamily) {
+            return;
+        }
+        this.commitTransform(m => setTableDesign(m, { fontFamily: value }));
+    }
+
+    handleTableFontSizeChange(event) {
+        const value = event.detail && event.detail.value !== undefined
+            ? event.detail.value
+            : (event.target ? event.target.value : '');
+        if (!value || value === this.tableFontSize) {
+            return;
+        }
+        this.commitTransform(m => setTableDesign(m, { fontSize: value }));
+    }
+
+    handleTableColorChange(event) {
+        const key = event.currentTarget.dataset.designKey;
+        const value = normalizeHexColor(event.target && event.target.value);
+        const currentValues = {
+            headerFont: this.headerFontColor,
+            headBackground: this.headerBackgroundColor,
+            bodyFont: this.bodyFontColor,
+            bodyBackground: this.bodyBackgroundColor,
+            borderColor: this.borderColorValue
+        };
+        if (!key || !value || currentValues[key] === value) {
+            return;
+        }
+        this.commitTransform(m => setTableDesign(m, { [key]: value }));
+    }
+
+    handleBorderChoice = event => {
+        const value = event.currentTarget.dataset.borderStyle;
+        if (!value || value === this.model.table.borders || this.isDisabled) {
+            return;
+        }
+        this.commitTransform(m => setTableDesign(m, { borders: value }));
+    };
 
     // ----- Shared structure helpers -----
 

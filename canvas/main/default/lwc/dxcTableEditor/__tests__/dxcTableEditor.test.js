@@ -5,7 +5,7 @@ import DxcTableEditor from 'c/dxcTableEditor';
 import gettemplatesectiondata from '@salesforce/apex/SaveDocumentTemplatesection.gettemplatesectiondata';
 import saveDocumentTemplateSectionDetails from '@salesforce/apex/SaveDocumentTemplatesection.saveDocumentTemplateSectionDetails';
 import mergedHeaderBody from './fixtures/merged-header-body.json';
-import { parseTable, serializeTable, History, normalizeCellHtml } from '../tableModel';
+import { parseTable, serializeTable, History, normalizeCellHtml, TABLE_PRESETS } from '../tableModel';
 
 jest.mock(
     'lightning/input',
@@ -576,6 +576,164 @@ describe('c-dxc-table-editor', () => {
         expect(el.shadowRoot.querySelectorAll('tbody tr')).toHaveLength(4);
         expect(el.shadowRoot.querySelector('.cell-editor[data-row="1"][data-col="0"]').textContent).toBe('');
         expect(el.shadowRoot.querySelector('.cell-editor[data-row="2"][data-col="0"]').textContent).toBe('Row1');
+    });
+
+    it('opens and closes Table design with its button, Escape, and an outside click', async () => {
+        const el = mountEditor();
+        await flush();
+        const button = el.shadowRoot.querySelector('c-dxc-icon-button[data-action="table-design"]');
+        expect(button).not.toBeNull();
+        button.click();
+        await flush();
+        expect(el.shadowRoot.querySelector('[role="dialog"][aria-label="Table design"]')).not.toBeNull();
+
+        const escape = new CustomEvent('keydown');
+        Object.defineProperty(escape, 'key', { value: 'Escape' });
+        window.dispatchEvent(escape);
+        await flush();
+        expect(el.shadowRoot.querySelector('[role="dialog"][aria-label="Table design"]')).toBeNull();
+
+        button.click();
+        await flush();
+        document.body.dispatchEvent(new CustomEvent('click', { bubbles: true }));
+        await flush();
+        expect(el.shadowRoot.querySelector('[role="dialog"][aria-label="Table design"]')).toBeNull();
+    });
+
+    it('applies each table preset and updates the rendered table', async () => {
+        const el = mountEditor();
+        await flush();
+        el.shadowRoot.querySelector('c-dxc-icon-button[data-action="table-design"]').click();
+        await flush();
+
+        const presets = Object.values(TABLE_PRESETS);
+        expect(el.shadowRoot.querySelectorAll('.preset-tile')).toHaveLength(8);
+        await presets.reduce((chain, preset) => chain.then(async () => {
+            el.shadowRoot.querySelector(`.preset-tile[data-preset-id="${preset.id}"]`).click();
+            await flush();
+            const header = el.shadowRoot.querySelector('thead th[data-row="0"][data-col="0"]');
+            const body = el.shadowRoot.querySelector('tbody td[data-row="1"][data-col="1"]');
+            expect(header.getAttribute('style')).toContain(`background-color: ${preset.headBackground}`);
+            expect(header.getAttribute('style')).toContain(`color: ${preset.headerFont}`);
+            expect(body.getAttribute('style')).toContain(`color: ${preset.bodyFont}`);
+            expect(el.shadowRoot.querySelector(`.preset-tile[data-preset-id="${preset.id}"]`).getAttribute('aria-pressed')).toBe('true');
+        }), Promise.resolve());
+    });
+
+    it('applies First column and Banded rows to the rendered table', async () => {
+        const el = mountEditor();
+        await flush();
+        el.shadowRoot.querySelector('c-dxc-icon-button[data-action="table-design"]').click();
+        await flush();
+        el.shadowRoot.querySelector('.preset-tile[data-preset-id="header-band"]').click();
+        await flush();
+
+        const firstColumn = el.shadowRoot.querySelector('lightning-input.first-column-toggle');
+        firstColumn.checked = true;
+        firstColumn.dispatchEvent(new CustomEvent('change', { detail: { checked: true } }));
+        await flush();
+        const firstBodyCell = el.shadowRoot.querySelector('tbody td[data-row="1"][data-col="0"]');
+        expect(firstBodyCell.getAttribute('style')).toContain('background-color: #1b365d');
+        expect(firstBodyCell.getAttribute('style')).toContain('font-weight: bold');
+
+        const banded = el.shadowRoot.querySelector('lightning-input.banded-rows-toggle');
+        banded.checked = true;
+        banded.dispatchEvent(new CustomEvent('change', { detail: { checked: true } }));
+        await flush();
+        expect(el.shadowRoot.querySelector('tbody td[data-row="2"][data-col="1"]').getAttribute('style')).toContain('background-color: #f4f6f9');
+    });
+
+    it('updates table fonts, all table colors, border color, and the five border styles', async () => {
+        const el = mountEditor();
+        await flush();
+        el.shadowRoot.querySelector('c-dxc-icon-button[data-action="table-design"]').click();
+        await flush();
+
+        const fontFamily = el.shadowRoot.querySelector('lightning-combobox.design-font-family');
+        fontFamily.value = 'Arial, sans-serif';
+        fontFamily.dispatchEvent(new CustomEvent('change', { detail: { value: 'Arial, sans-serif' } }));
+        const fontSize = el.shadowRoot.querySelector('lightning-combobox.design-font-size');
+        fontSize.value = '16px';
+        fontSize.dispatchEvent(new CustomEvent('change', { detail: { value: '16px' } }));
+
+        const colors = {
+            headerFont: '#111111',
+            headBackground: '#123456',
+            bodyFont: '#222222',
+            bodyBackground: '#eeeeee',
+            borderColor: '#abcdef'
+        };
+        Object.entries(colors).forEach(([key, value]) => {
+            const input = el.shadowRoot.querySelector(`input[data-design-key="${key}"]`);
+            input.value = value;
+            input.dispatchEvent(new CustomEvent('change'));
+        });
+        await flush();
+
+        const header = el.shadowRoot.querySelector('thead th[data-row="0"][data-col="0"]');
+        const body = el.shadowRoot.querySelector('tbody td[data-row="1"][data-col="1"]');
+        expect(header.getAttribute('style')).toContain('font-family: Arial, sans-serif');
+        expect(header.getAttribute('style')).toContain('font-size: 16px');
+        expect(header.getAttribute('style')).toContain('color: #111111');
+        expect(header.getAttribute('style')).toContain('background-color: #123456');
+        expect(body.getAttribute('style')).toContain('color: #222222');
+        expect(body.getAttribute('style')).toContain('background-color: #eeeeee');
+
+        const choices = [
+            ['NoBorders', 'border: none'],
+            ['AllBorders', 'border: 1px solid #abcdef'],
+            ['OutsideBorders', 'border: none'],
+            ['ThickOutsideBorders', 'border: none'],
+            ['ThickOutsideAllBorders', 'border: 1px solid #abcdef']
+        ];
+        await choices.reduce((chain, [style, cellBorder]) => chain.then(async () => {
+            el.shadowRoot.querySelector(`.border-choice[data-border-style="${style}"]`).click();
+            await flush();
+            expect(el.shadowRoot.querySelector(`.border-choice[data-border-style="${style}"]`).getAttribute('aria-pressed')).toBe('true');
+            expect(el.shadowRoot.querySelector('table.editor-table').getAttribute('style')).toContain(
+                style === 'OutsideBorders'
+                    ? 'border: 1px solid #abcdef'
+                    : style === 'ThickOutsideBorders' || style === 'ThickOutsideAllBorders'
+                        ? 'border: 2.5px solid #abcdef'
+                        : 'border: none'
+            );
+            expect(el.shadowRoot.querySelector('tbody td[data-row="1"][data-col="1"]').getAttribute('style')).toContain(cellBorder);
+        }), Promise.resolve());
+    });
+
+    it('does not dirty or add history when a design control keeps its current value', async () => {
+        const el = mountEditor();
+        await flush();
+        el.shadowRoot.querySelector('c-dxc-icon-button[data-action="table-design"]').click();
+        await flush();
+
+        const fontFamily = el.shadowRoot.querySelector('lightning-combobox.design-font-family');
+        fontFamily.dispatchEvent(new CustomEvent('change', { detail: { value: 'Verdana, sans-serif' } }));
+        const color = el.shadowRoot.querySelector('input[data-design-key="headerFont"]');
+        color.value = '#000000';
+        color.dispatchEvent(new CustomEvent('change'));
+        el.shadowRoot.querySelector('.border-choice[data-border-style="AllBorders"]').click();
+        const firstColumn = el.shadowRoot.querySelector('lightning-input.first-column-toggle');
+        firstColumn.checked = false;
+        firstColumn.dispatchEvent(new CustomEvent('change', { detail: { checked: false } }));
+        await flush();
+
+        expect(el.dirty).toBe(false);
+        expect(el.shadowRoot.querySelector('c-dxc-icon-button[data-action="undo"]').disabled).toBe(true);
+    });
+
+    it('undoes a table preset', async () => {
+        const el = mountEditor();
+        await flush();
+        el.shadowRoot.querySelector('c-dxc-icon-button[data-action="table-design"]').click();
+        await flush();
+        el.shadowRoot.querySelector('.preset-tile[data-preset-id="dark-header"]').click();
+        await flush();
+        expect(el.shadowRoot.querySelector('thead th[data-row="0"][data-col="0"]').getAttribute('style')).toContain('background-color: #222222');
+
+        el.shadowRoot.querySelector('c-dxc-icon-button[data-action="undo"]').click();
+        await flush();
+        expect(el.shadowRoot.querySelector('thead th[data-row="0"][data-col="0"]').getAttribute('style')).toContain('background-color: #ffffff');
     });
 
     it('selects whole column/row via grips and runs grip menu actions', async () => {

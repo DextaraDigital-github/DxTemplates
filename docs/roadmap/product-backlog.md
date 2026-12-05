@@ -39,3 +39,4 @@ Task file in `docs/handover/tasks/` with measured facts, tests first, Gemini bui
 - (done by GitHub Copilot CLI, 2026-12-05) Jest tests for `dxcTemplateNew` and the New button.
 - T3 browser checks still open: hover plus insert, grip menus, merge/split, right-click menu, Clear table, column drag and widths, paste from Excel, PDF comparison.
 - Test log rounds for B1, New template; T4 (table design), T5 (insert, merge field, image, help); template home (list, search, duplicate, import/export, delete); F5 (outline filter icon hover text).
+- T4 (table design, built by GitHub Copilot CLI 2026-12-05, Jest 625 green, lint clean, deployed, preset gallery and Header Band checked in the browser and saved clean). Still open: PDF comparison per preset and border style, the First column / Banded rows / colour / border controls in the browser, an old classic table opening with correct colours in the popover.

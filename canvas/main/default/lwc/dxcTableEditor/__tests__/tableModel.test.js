@@ -21,6 +21,9 @@ import {
     equalWidths,
     setHeaderRow,
     setSerialNumbers,
+    setFirstColumn,
+    setBanded,
+    setTableDesign,
     applyPreset,
     clearCell,
     clearTable,
@@ -304,6 +307,57 @@ describe('styling, widths, headers, serial numbers, presets, clear', () => {
             expect(contentHtml).not.toMatch(/rgba\s*\(/i);
             expect(contentHtml).not.toMatch(/gradient\s*\(/i);
         });
+    });
+
+    it('sets table-wide design options, first column and banding, and serializes them for print', () => {
+        let model = newTable(3, 2);
+        model = setFirstColumn(model, true);
+        model = setBanded(model, true);
+        model = setTableDesign(model, {
+            fontFamily: 'Arial, sans-serif',
+            fontSize: '16px',
+            headerFont: '#ffffff',
+            headBackground: '#123456',
+            bodyFont: '#222222',
+            bodyBackground: '#eeeeee',
+            borderColor: '#abcdef',
+            borders: 'ThickOutsideAllBorders'
+        });
+
+        const serialized = serializeTable(model);
+        const details = JSON.parse(serialized.detailsJson);
+        expect(details.firstColumn).toBe(true);
+        expect(details.banded).toBe(true);
+        expect(serialized.contentHtml).toContain('font-family: Arial, sans-serif');
+        expect(serialized.contentHtml).toContain('font-size: 16px');
+        expect(serialized.contentHtml).toContain('background-color: #123456');
+        expect(serialized.contentHtml).toContain('background-color: #f4f6f9');
+        expect(serialized.contentHtml).toContain('font-weight: bold');
+        expect(serialized.contentHtml).toContain('border: 2.5px solid #abcdef');
+        expect(serialized.contentHtml).toContain('border: 1px solid #abcdef');
+
+        const reparsed = parseTable(serialized.contentHtml, serialized.detailsJson);
+        expect(reparsed.table.firstColumn).toBe(true);
+        expect(reparsed.table.banded).toBe(true);
+        expect(reparsed.table.fontFamily).toBe('Arial, sans-serif');
+        expect(reparsed.table.fontSize).toBe('16px');
+        expect(reparsed.rows[1].cells[0].style.fill).toBe('');
+        expect(reparsed.rows[2].cells[1].style.fill).toBe('');
+
+        const designOff = serializeTable(setBanded(setFirstColumn(reparsed, false), false));
+        expect(designOff.contentHtml).toContain('background-color: #eeeeee');
+        expect(designOff.contentHtml).not.toContain('background-color: #f4f6f9');
+    });
+
+    it('returns the original model for unchanged table design toggles and values', () => {
+        const model = newTable(2, 2);
+        expect(setFirstColumn(model, false)).toBe(model);
+        expect(setBanded(model, false)).toBe(model);
+        expect(setSerialNumbers(model, false)).toBe(model);
+        expect(setTableDesign(model, {
+            fontFamily: model.table.fontFamily,
+            borders: model.table.borders
+        })).toBe(model);
     });
 
     it('clears a single cell and clears the entire table', () => {

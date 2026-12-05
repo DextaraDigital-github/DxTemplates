@@ -381,7 +381,7 @@ export function parseTable(contentHtml, detailsJson) {
     const rows = [];
     const cols = [];
 
-    const parseCellEl = (cellEl, isHeader) => {
+    const parseCellEl = (cellEl, isHeader, bodyRowIdx = 0, colIdx = 0) => {
         const cellStyleMap = parseStyleMap(cellEl.attrs.style);
         const innerDivs = extractElements(cellEl.innerHtml, 'div');
         const contentDiv = innerDivs.find(d => (d.attrs.class || '').includes('hiddencells'))
@@ -395,7 +395,11 @@ export function parseTable(contentHtml, detailsJson) {
 
         const sectionBg = isHeader ? table.headBackground : table.bodyBackground;
         const rawBg = cellStyleMap['background-color'] || (info && info.backgroundColor) || '';
-        const fill = rawBg && !sameColor(rawBg, sectionBg) ? rawBg : '';
+        const designFill = !isHeader && (
+            (table.firstColumn && colIdx === 0 && sameColor(rawBg, table.headBackground)) ||
+            (table.banded && bodyRowIdx % 2 === 1 && sameColor(rawBg, '#f4f6f9'))
+        );
+        const fill = rawBg && !sameColor(rawBg, sectionBg) && !designFill ? rawBg : '';
 
         const sectionFontColor = isHeader ? table.headerFont : table.bodyFont;
         const rawColor = cellStyleMap.color || '';
@@ -453,7 +457,7 @@ export function parseTable(contentHtml, detailsJson) {
     bodyTrs.forEach((tr, rIdx) => {
         const tdEls = extractElements(tr.innerHtml, 'td').filter(td => !(td.attrs.class || '').includes('serialNumber'));
         const cells = tdEls.map((td, cIdx) => {
-            const parsed = parseCellEl(td, false);
+            const parsed = parseCellEl(td, false, rIdx, cIdx);
             delete parsed.width;
             if (!cols[cIdx]) {
                 const orderId = Array.isArray(details.columnOrder) && details.columnOrder[cIdx];
@@ -504,7 +508,7 @@ function serialNumberWidth(fontSize) {
     return `${Math.ceil(size * 0.62 * 4) + 12}px`;
 }
 
-function buildCellStyle(cell, col, table, defaultCellBorder, bodyRowIdx) {
+function buildCellStyle(cell, col, table, defaultCellBorder, bodyRowIdx, colIdx) {
     const parts = [];
     if (cell.header && col && col.width) {
         parts.push(`width: ${col.width}`);
@@ -519,7 +523,9 @@ function buildCellStyle(cell, col, table, defaultCellBorder, bodyRowIdx) {
     }
     let bg = cell.style.fill;
     if (!bg) {
-        if (cell.header) {
+        if (!cell.header && table.firstColumn && colIdx === 0) {
+            bg = table.headBackground;
+        } else if (cell.header) {
             bg = table.headBackground;
         } else if (table.banded && bodyRowIdx % 2 === 0) {
             bg = '#f4f6f9';
@@ -534,7 +540,7 @@ function buildCellStyle(cell, col, table, defaultCellBorder, bodyRowIdx) {
     if (border) {
         parts.push(`border: ${border}`);
     }
-    if (cell.style.bold) {
+    if (cell.style.bold || (!cell.header && table.firstColumn && colIdx === 0)) {
         parts.push('font-weight: bold');
     }
     if (cell.style.italic) {
@@ -593,7 +599,7 @@ export function serializeTable(model) {
         }
         headerRow.cells.forEach((cell, c) => {
             const colspanAttr = cell.colspan > 1 ? ` colspan="${cell.colspan}"` : '';
-            const style = buildCellStyle(cell, cols[c], table, cellBorder, 0);
+            const style = buildCellStyle(cell, cols[c], table, cellBorder, 0, c);
             ths += `<th scope="col" data-headercell="${cell.id}"${colspanAttr} style="${style}"><div data-id="${cell.divId}" class="hiddencells">${cell.html}</div></th>`;
         });
         theadHtml = `<thead><tr class="myclass1" style="font-size:14px;">${ths}</tr></thead>`;
@@ -614,7 +620,7 @@ export function serializeTable(model) {
         row.cells.forEach((cell, c) => {
             const colspanAttr = cell.colspan > 1 ? ` colspan="${cell.colspan}"` : '';
             const rowspanAttr = cell.rowspan > 1 ? ` rowspan="${cell.rowspan}"` : '';
-            const style = buildCellStyle(cell, cols[c], table, cellBorder, bodyRowCount);
+            const style = buildCellStyle(cell, cols[c], table, cellBorder, bodyRowCount, c);
             tds += `<td scope="col" data-bodycell="${cell.id}"${colspanAttr}${rowspanAttr} style="${style}"><div data-id="${cell.divId}" class="hiddencells">${cell.html}</div></td>`;
         });
         tbodyRowsHtml += `<tr data-rowvalue="${bodyRowCount}">${tds}</tr>`;
@@ -1261,8 +1267,58 @@ export function setHeaderRow(model, on) {
  * Turns the S.No column on or off.
  */
 export function setSerialNumbers(model, on) {
+    const want = Boolean(on);
+    if (model.table.serialNumbers === want) {
+        return model;
+    }
     const next = cloneModel(model);
-    next.table.serialNumbers = Boolean(on);
+    next.table.serialNumbers = want;
+    return next;
+}
+
+export function setFirstColumn(model, on) {
+    const want = Boolean(on);
+    if (model.table.firstColumn === want) {
+        return model;
+    }
+    const next = cloneModel(model);
+    next.table.firstColumn = want;
+    return next;
+}
+
+export function setBanded(model, on) {
+    const want = Boolean(on);
+    if (model.table.banded === want) {
+        return model;
+    }
+    const next = cloneModel(model);
+    next.table.banded = want;
+    return next;
+}
+
+const TABLE_DESIGN_KEYS = new Set([
+    'fontFamily',
+    'fontSize',
+    'headerFont',
+    'headBackground',
+    'bodyFont',
+    'bodyBackground',
+    'borderColor',
+    'borders'
+]);
+
+export function setTableDesign(model, changes) {
+    const entries = Object.entries(changes || {}).filter(([key, value]) => (
+        TABLE_DESIGN_KEYS.has(key) && model.table[key] !== value
+    ));
+    if (entries.length === 0) {
+        return model;
+    }
+    const next = cloneModel(model);
+    entries.forEach(([key, value]) => {
+        next.table[key] = value;
+    });
+    next.table.presetId = '';
     return next;
 }
 
@@ -1290,7 +1346,7 @@ export function applyPreset(model, presetId) {
             cell.style.color = '';
         });
     });
-    return next;
+    return JSON.stringify(next) === JSON.stringify(model) ? model : next;
 }
 
 /**

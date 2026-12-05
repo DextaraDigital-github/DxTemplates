@@ -147,6 +147,126 @@
                 </div>
 
                 <div class="popover-anchor">
+                    <c-dxc-icon-button data-action="table-design" mode="chip" icon="utility:table" label="Table design" tooltip="Table design options" disabled={isDisabled} when-click={handleToggleTableDesign}></c-dxc-icon-button>
+                    <template lwc:if={showTableDesignPopover}>
+                        <div class="popover-panel table-design-popover" role="dialog" aria-label="Table design">
+                            <div class="popover-header">
+                                <span class="popover-title">Table design</span>
+                            </div>
+                            <div class="preset-gallery" aria-label="Table style presets">
+                                <template for:each={tableDesignPresets} for:item="preset">
+                                    <button
+                                        key={preset.id}
+                                        type="button"
+                                        class={preset.selectedClass}
+                                        data-preset-id={preset.id}
+                                        title={preset.label}
+                                        aria-pressed={preset.selected}
+                                        disabled={isDisabled}
+                                        onclick={handleApplyTablePreset}>
+                                        <span class="preset-preview" aria-hidden="true">
+                                            <template for:each={preset.previewCells} for:item="previewCell">
+                                                <span key={previewCell.key} class="preset-preview-cell" style={previewCell.style}></span>
+                                            </template>
+                                        </span>
+                                        <span class="preset-label">{preset.label}</span>
+                                        <template lwc:if={preset.selected}>
+                                            <lightning-icon icon-name="utility:check" size="xx-small" alternative-text="Selected"></lightning-icon>
+                                        </template>
+                                    </button>
+                                </template>
+                            </div>
+
+                            <div class="design-toggles">
+                                <lightning-input
+                                    class="first-column-toggle"
+                                    type="checkbox"
+                                    label="First column"
+                                    checked={firstColumnChecked}
+                                    disabled={isDisabled}
+                                    onchange={handleFirstColumnToggle}>
+                                </lightning-input>
+                                <lightning-input
+                                    class="banded-rows-toggle"
+                                    type="checkbox"
+                                    label="Banded rows"
+                                    checked={bandedRowsChecked}
+                                    disabled={isDisabled}
+                                    onchange={handleBandedRowsToggle}>
+                                </lightning-input>
+                            </div>
+
+                            <div class="table-design-fields">
+                                <lightning-combobox
+                                    class="design-font-family"
+                                    label="Table font"
+                                    value={tableFontFamily}
+                                    options={fontFamilyOptions}
+                                    disabled={isDisabled}
+                                    onchange={handleTableFontFamilyChange}>
+                                </lightning-combobox>
+                                <lightning-combobox
+                                    class="design-font-size"
+                                    label="Table size"
+                                    value={tableFontSize}
+                                    options={fontSizeOptions}
+                                    disabled={isDisabled}
+                                    onchange={handleTableFontSizeChange}>
+                                </lightning-combobox>
+                            </div>
+
+                            <div class="table-design-colors">
+                                <label class="design-color-control">
+                                    <span>Header text</span>
+                                    <input type="color" aria-label="Header text color" title="Header text color" data-design-key="headerFont" value={headerFontColor} disabled={isDisabled} onchange={handleTableColorChange} />
+                                </label>
+                                <label class="design-color-control">
+                                    <span>Header fill</span>
+                                    <input type="color" aria-label="Header fill color" title="Header fill color" data-design-key="headBackground" value={headerBackgroundColor} disabled={isDisabled} onchange={handleTableColorChange} />
+                                </label>
+                                <label class="design-color-control">
+                                    <span>Body text</span>
+                                    <input type="color" aria-label="Body text color" title="Body text color" data-design-key="bodyFont" value={bodyFontColor} disabled={isDisabled} onchange={handleTableColorChange} />
+                                </label>
+                                <label class="design-color-control">
+                                    <span>Body fill</span>
+                                    <input type="color" aria-label="Body fill color" title="Body fill color" data-design-key="bodyBackground" value={bodyBackgroundColor} disabled={isDisabled} onchange={handleTableColorChange} />
+                                </label>
+                                <label class="design-color-control">
+                                    <span>Border color</span>
+                                    <input type="color" aria-label="Border color" title="Border color" data-design-key="borderColor" value={borderColorValue} disabled={isDisabled} onchange={handleTableColorChange} />
+                                </label>
+                            </div>
+
+                            <div class="border-choices" role="group" aria-label="Borders">
+                                <span class="design-section-label">Borders</span>
+                                <template for:each={borderStyleChoices} for:item="choice">
+                                    <button
+                                        key={choice.value}
+                                        type="button"
+                                        class={choice.selectedClass}
+                                        data-border-style={choice.value}
+                                        title={choice.label}
+                                        aria-pressed={choice.selected}
+                                        disabled={isDisabled}
+                                        onclick={handleBorderChoice}>
+                                        <span class="border-preview" data-border-style={choice.value} aria-hidden="true">
+                                            <template for:each={tableDesignPreviewCells} for:item="previewCell">
+                                                <span key={previewCell.key}></span>
+                                            </template>
+                                        </span>
+                                        <span>{choice.label}</span>
+                                        <template lwc:if={choice.selected}>
+                                            <lightning-icon icon-name="utility:check" size="xx-small" alternative-text="Selected"></lightning-icon>
+                                        </template>
+                                    </button>
+                                </template>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+
+                <div class="popover-anchor">
                     <c-dxc-icon-button data-action="table-menu" mode="chip" icon="utility:table" label="Table" tooltip="Table actions" disabled={isDisabled} when-click={handleToggleTableMenu}></c-dxc-icon-button>
                     <template lwc:if={showTableMenu}>
                         <div class="popover-panel table-menu-popover" role="menu" aria-label="Table actions">
