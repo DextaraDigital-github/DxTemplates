@@ -74,6 +74,7 @@ public with sharing class MergeFieldsClass {
             // A table placed inside another section with ##Section name## is embedded first (tables of this template only), then the
             // values of a Flow or Apex class (%%token%%) are placed; the merge fields of the record come last so that fields inside
             // an embedded table are found too.
+            expandDynamicTables(selectedTemplateContents, recordId);
             Set<String> embeddedNames = embedTables(selectedTemplateContents);
             for (Document_Template_Section__c sec : selectedTemplateContents) {
                 sec.Section_Content__c = customLogic(replaceData == null ? new Map<String, Object>() : replaceData, sec.Section_Content__c);
@@ -225,6 +226,9 @@ public with sharing class MergeFieldsClass {
      */
     public static List<Document_Template_Section__c> mergefieldsMethodMultiple(List<Document_Template_Section__c> selectedTemplateContents, List<String> recordIds) {   
         try{
+            if (hasDynamicTables(selectedTemplateContents)) {
+                return mergeDynamicTablesMultiple(selectedTemplateContents, recordIds);
+            }
             selectedTemplateContents = withoutEmbeddedTables(selectedTemplateContents, embedTables(selectedTemplateContents));   // ##Section## tables, as in the single record path
             for (Document_Template_Section__c section : selectedTemplateContents) { section.Section_Content__c = customLogic(new Map<String, Object>(), section.Section_Content__c); }   // values of a Flow or class belong to one record: no placeholder text is left over
             List<Document_Template_Section__c> docsTempLst = new List<Document_Template_Section__c>();
@@ -281,6 +285,9 @@ public with sharing class MergeFieldsClass {
     public static Map<Id,List<Document_Template_Section__c>> mergefieldsMethodMultiplePdf(List<Document_Template_Section__c> selectedTemplateContents, List<String> recordIds) {
         Map<Id,List<Document_Template_Section__c>> docsTempLstMap = new Map<Id,List<Document_Template_Section__c>>();
         try{
+            if (hasDynamicTables(selectedTemplateContents)) {
+                return mergeDynamicTablesMultiplePdf(selectedTemplateContents, recordIds);
+            }
             selectedTemplateContents = withoutEmbeddedTables(selectedTemplateContents, embedTables(selectedTemplateContents));   // ##Section## tables, as in the single record path
             for (Document_Template_Section__c section : selectedTemplateContents) { section.Section_Content__c = customLogic(new Map<String, Object>(), section.Section_Content__c); }   // values of a Flow or class belong to one record: no placeholder text is left over
             List<Document_Template_Section__c> docsTempLst = new List<Document_Template_Section__c>();
@@ -620,16 +627,32 @@ public with sharing class MergeFieldsClass {
                 tables.put(section.Name, section.Section_Content__c);
             }
         }
+        for (String tableName : tables.keySet()) {
+            if (hasTableCycle(tableName, tables, new Set<String>(), new Set<String>())) {
+                System.debug(LoggingLevel.WARN, 'MergeFieldsClass.embedTables: cyclic Table embedding detected from ##' + tableName + '##; the existing five-pass expansion limit is unchanged.');
+                break;
+            }
+        }
         Set<String> used = new Set<String>();
+        Set<String> warnedMissing = new Set<String>();
         for (Integer pass = 0; pass < 5; pass++) {
             Boolean changed = false;
             for (Document_Template_Section__c section : sections) {
                 String content = section.Section_Content__c;
                 if (!section.isSet('Name') || String.isBlank(content) || !content.contains('##')) { continue; }
+                Boolean jsonContent = isJsonObjectOrArray(content);
+                for (String referencedName : tablePlaceholders(content)) {
+                    if (!tables.containsKey(referencedName) && !warnedMissing.contains(referencedName)) {
+                        System.debug(LoggingLevel.WARN, 'MergeFieldsClass.embedTables: no Table section named "' + referencedName + '" for placeholder ##' + referencedName + '## in section "' + section.Name + '".');
+                        warnedMissing.add(referencedName);
+                    }
+                }
                 for (String name : tables.keySet()) {
                     String token = '##' + name + '##';
                     if (name == section.Name || !content.contains(token)) { continue; }
-                    content = replaceToken(content, token, tables.get(name));
+                    content = jsonContent
+                        ? content.replace(token, jsonStringContents(tables.get(name)))
+                        : replaceToken(content, token, tables.get(name));
                     used.add(name);
                     changed = true;
                 }
@@ -639,6 +662,49 @@ public with sharing class MergeFieldsClass {
             if (!changed) { break; }
         }
         return used;
+    }
+
+    private static List<String> tablePlaceholders(String content) {
+        List<String> names = new List<String>();
+        Integer start = content.indexOf('##');
+        while (start >= 0) {
+            Integer finish = content.indexOf('##', start + 2);
+            if (finish < 0) { break; }
+            String name = content.substring(start + 2, finish);
+            if (!String.isBlank(name) && !name.contains('\n') && !name.contains('\r') && !names.contains(name)) {
+                names.add(name);
+            }
+            start = content.indexOf('##', finish + 2);
+        }
+        return names;
+    }
+
+    private static Boolean hasTableCycle(String name, Map<String, String> tables, Set<String> visiting, Set<String> visited) {
+        if (visiting.contains(name)) { return true; }
+        if (visited.contains(name)) { return false; }
+        visiting.add(name);
+        for (String dependency : tablePlaceholders(tables.get(name))) {
+            if (tables.containsKey(dependency) && hasTableCycle(dependency, tables, visiting, visited)) { return true; }
+        }
+        visiting.remove(name);
+        visited.add(name);
+        return false;
+    }
+
+    private static Boolean isJsonObjectOrArray(String content) {
+        String value = content == null ? '' : content.trim();
+        if (!(value.startsWith('{') || value.startsWith('['))) { return false; }
+        try {
+            Object parsed = JSON.deserializeUntyped(value);
+            return parsed instanceof Map<String, Object> || parsed instanceof List<Object>;
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    private static String jsonStringContents(String value) {
+        String quoted = JSON.serialize(value == null ? '' : value);
+        return quoted.substring(1, quoted.length() - 1);
     }
 
     private static List<Document_Template_Section__c> withoutEmbeddedTables(List<Document_Template_Section__c> sections, Set<String> embeddedNames) {
@@ -675,6 +741,313 @@ public with sharing class MergeFieldsClass {
 
     private static Boolean blankText(String text) {
         return String.isBlank(text.replace('<br>', '').replace('<br/>', '').replace('<br />', '').replace('&nbsp;', ''));
+    }
+
+    private static Boolean hasDynamicTables(List<Document_Template_Section__c> sections) {
+        for (Document_Template_Section__c section : sections) {
+            if (section.Type__c != 'Table' || String.isBlank(section.Section_Details__c)) { continue; }
+            Map<String, Object> details = (Map<String, Object>) JSON.deserializeUntyped(section.Section_Details__c);
+            Object extensionValue = details.get('dxTableV1');
+            if (extensionValue instanceof Map<String, Object>) {
+                Map<String, Object> extension = (Map<String, Object>) extensionValue;
+                Object repeatValue = extension.get('repeat');
+                if (repeatValue instanceof Map<String, Object> && Boolean.valueOf(String.valueOf(((Map<String, Object>) repeatValue).get('enabled')))) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static List<Document_Template_Section__c> copySections(List<Document_Template_Section__c> sections) {
+        List<Document_Template_Section__c> copies = new List<Document_Template_Section__c>();
+        for (Document_Template_Section__c section : sections) {
+            copies.add(section.clone(true, true, true, true));
+        }
+        return copies;
+    }
+
+    private static void expandDynamicTables(List<Document_Template_Section__c> sections, Id parentId) {
+        if (parentId == null) { return; }
+        for (Document_Template_Section__c section : sections) {
+            if (section.Type__c != 'Table' || String.isBlank(section.Section_Details__c) || String.isBlank(section.Section_Content__c)) { continue; }
+            Map<String, Object> details = (Map<String, Object>) JSON.deserializeUntyped(section.Section_Details__c);
+            Object extensionValue = details.get('dxTableV1');
+            if (!(extensionValue instanceof Map<String, Object>)) { continue; }
+            Map<String, Object> extension = (Map<String, Object>) extensionValue;
+            Object repeatValue = extension.get('repeat');
+            if (!(repeatValue instanceof Map<String, Object>)) { continue; }
+            Map<String, Object> repeat = (Map<String, Object>) repeatValue;
+            if (!Boolean.valueOf(String.valueOf(repeat.get('enabled')))) { continue; }
+            section.Section_Content__c = expandDynamicTable(section.Section_Content__c, repeat, parentId);
+        }
+    }
+
+    private static List<Document_Template_Section__c> mergeDynamicTablesMultiple(
+        List<Document_Template_Section__c> sourceSections,
+        List<String> recordIds
+    ) {
+        List<Document_Template_Section__c> output = new List<Document_Template_Section__c>();
+        if (recordIds == null || recordIds.isEmpty()) { return output; }
+        String mainObject = ((Id) recordIds[0]).getSObjectType().getDescribe().getName();
+        String combined = '';
+        for (Document_Template_Section__c section : sourceSections) { combined += section.Section_Content__c; }
+        Map<String, String> parentTokens = collectMergeTokens(combined, mainObject);
+        String fields = buildSoqlFields(mainObject, parentTokens);
+        String query = 'SELECT ' + (String.isBlank(fields) ? 'Id' : fields) + ' FROM ' + mainObject
+            + ' WHERE Id IN :recordIds WITH SECURITY_ENFORCED';
+        Integer recordIndex = 0;
+        for (SObject parentRecord : Database.query(query)) {
+            List<Document_Template_Section__c> rendered = renderDynamicSectionsForRecord(sourceSections, parentRecord, mainObject, parentTokens);
+            for (Document_Template_Section__c section : rendered) {
+                if (recordIndex == 0 || (section.Type__c != 'Header' && section.Type__c != 'Footer')) {
+                    output.add(section);
+                }
+            }
+            recordIndex++;
+        }
+        return output;
+    }
+
+    private static Map<Id, List<Document_Template_Section__c>> mergeDynamicTablesMultiplePdf(
+        List<Document_Template_Section__c> sourceSections,
+        List<String> recordIds
+    ) {
+        Map<Id, List<Document_Template_Section__c>> output = new Map<Id, List<Document_Template_Section__c>>();
+        if (recordIds == null || recordIds.isEmpty()) { return output; }
+        String mainObject = ((Id) recordIds[0]).getSObjectType().getDescribe().getName();
+        String combined = '';
+        for (Document_Template_Section__c section : sourceSections) { combined += section.Section_Content__c; }
+        Map<String, String> parentTokens = collectMergeTokens(combined, mainObject);
+        String fields = buildSoqlFields(mainObject, parentTokens);
+        String query = 'SELECT ' + (String.isBlank(fields) ? 'Id' : fields) + ' FROM ' + mainObject
+            + ' WHERE Id IN :recordIds WITH SECURITY_ENFORCED';
+        for (SObject parentRecord : Database.query(query)) {
+            output.put(parentRecord.Id, renderDynamicSectionsForRecord(sourceSections, parentRecord, mainObject, parentTokens));
+        }
+        return output;
+    }
+
+    private static List<Document_Template_Section__c> renderDynamicSectionsForRecord(
+        List<Document_Template_Section__c> sourceSections,
+        SObject parentRecord,
+        String mainObject,
+        Map<String, String> parentTokens
+    ) {
+        List<Document_Template_Section__c> sections = copySections(sourceSections);
+        expandDynamicTables(sections, parentRecord.Id);
+        sections = withoutEmbeddedTables(sections, embedTables(sections));
+        for (Document_Template_Section__c section : sections) {
+            section.Section_Content__c = customLogic(new Map<String, Object>(), section.Section_Content__c);
+        }
+        Map<String, Object> parentMap = (Map<String, Object>) JSON.deserializeUntyped(JSON.serialize(parentRecord));
+        for (Document_Template_Section__c section : sections) {
+            section.Section_Content__c = replaceMergeTokens(
+                section.Section_Content__c,
+                parentRecord,
+                parentMap,
+                mainObject,
+                parentTokens,
+                null
+            );
+        }
+        return sections;
+    }
+
+    private static String expandDynamicTable(String content, Map<String, Object> config, Id parentId) {
+        String relationshipName = config.get('relationship') == null ? '' : String.valueOf(config.get('relationship')).trim();
+        String templateRowId = config.get('templateRowId') == null ? '' : String.valueOf(config.get('templateRowId')).trim();
+        String sortFieldName = config.get('sortField') == null ? '' : String.valueOf(config.get('sortField')).trim();
+        String sortDirection = config.get('sortDirection') == null ? 'ASC' : String.valueOf(config.get('sortDirection')).trim().toUpperCase();
+        Integer rowLimit = 100;
+        if (config.get('limit') != null) {
+            try { rowLimit = Integer.valueOf(String.valueOf(config.get('limit'))); } catch (Exception ignored) { rowLimit = 0; }
+        }
+        if (String.isBlank(relationshipName) || !Pattern.matches('(?i)row[1-9][0-9]*', templateRowId)
+            || (sortDirection != 'ASC' && sortDirection != 'DESC') || rowLimit < 1 || rowLimit > 200) {
+            System.debug(LoggingLevel.WARN, 'MergeFieldsClass.expandDynamicTable: invalid dxTableV1 repeat configuration; section left unchanged.');
+            return content;
+        }
+
+        Schema.DescribeSObjectResult parentDescribe = parentId.getSObjectType().getDescribe();
+        Schema.ChildRelationship configuredRelationship;
+        for (Schema.ChildRelationship candidate : parentDescribe.getChildRelationships()) {
+            if (candidate.getRelationshipName() != null && candidate.getRelationshipName().equalsIgnoreCase(relationshipName)) {
+                configuredRelationship = candidate;
+                break;
+            }
+        }
+        if (configuredRelationship == null || configuredRelationship.getField() == null) {
+            System.debug(LoggingLevel.WARN, 'MergeFieldsClass.expandDynamicTable: child relationship "' + relationshipName + '" is not available from ' + parentDescribe.getName() + '.');
+            return content;
+        }
+
+        Schema.DescribeSObjectResult childDescribe = configuredRelationship.getChildSObject().getDescribe();
+        Schema.SObjectField lookupField = configuredRelationship.getField();
+        Schema.DescribeFieldResult lookupDescribe = lookupField.getDescribe();
+        if (!childDescribe.isAccessible() || !lookupDescribe.isAccessible() || !lookupDescribe.isFilterable()) {
+            System.debug(LoggingLevel.WARN, 'MergeFieldsClass.expandDynamicTable: child relationship "' + relationshipName + '" is not readable for this user.');
+            return content;
+        }
+        String childObject = childDescribe.getName();
+        Map<String, Schema.SObjectField> childFields = childDescribe.fields.getMap();
+        String canonicalSortField = '';
+        if (String.isNotBlank(sortFieldName)) {
+            Schema.SObjectField sortField = childFields.get(sortFieldName.toLowerCase());
+            if (sortField == null || !sortField.getDescribe().isAccessible() || !sortField.getDescribe().isSortable()) {
+                System.debug(LoggingLevel.WARN, 'MergeFieldsClass.expandDynamicTable: sort field "' + sortFieldName + '" is not available on ' + childObject + '.');
+                return content;
+            }
+            canonicalSortField = sortField.getDescribe().getName();
+        }
+
+        Integer templateRowNumber = Integer.valueOf(templateRowId.substring(3));
+        List<String> originalRows = topLevelTableRows(content);
+        if (templateRowNumber < 1 || templateRowNumber > originalRows.size()) {
+            System.debug(LoggingLevel.WARN, 'MergeFieldsClass.expandDynamicTable: template row "' + templateRowId + '" was not found.');
+            return content;
+        }
+        String templateRow = originalRows[templateRowNumber - 1];
+        Map<String, String> tokenToFieldPath = collectMergeTokens(templateRow, childObject);
+        Map<String, String> pathByLowercase = new Map<String, String>();
+        for (String path : tokenToFieldPath.values()) { pathByLowercase.put(path.toLowerCase(), path); }
+
+        Map<String, Schema.DescribeFieldResult> totalFields = new Map<String, Schema.DescribeFieldResult>();
+        Matcher totalsMatcher = Pattern.compile('(?i)\\{\\{total:([a-zA-Z0-9_]+)\\}\\}').matcher(content);
+        while (totalsMatcher.find()) {
+            String requestedField = totalsMatcher.group(1);
+            Schema.SObjectField totalField = childFields.get(requestedField.toLowerCase());
+            if (totalField == null || !totalField.getDescribe().isAccessible()
+                || !new Set<Schema.DisplayType>{ Schema.DisplayType.CURRENCY, Schema.DisplayType.DOUBLE, Schema.DisplayType.INTEGER, Schema.DisplayType.LONG, Schema.DisplayType.PERCENT }.contains(totalField.getDescribe().getType())) {
+                System.debug(LoggingLevel.WARN, 'MergeFieldsClass.expandDynamicTable: total field "' + requestedField + '" is not a readable numeric field on ' + childObject + '.');
+                continue;
+            }
+            String canonicalName = totalField.getDescribe().getName();
+            totalFields.put(canonicalName, totalField.getDescribe());
+            pathByLowercase.put(canonicalName.toLowerCase(), canonicalName);
+        }
+
+        List<String> selectFields = new List<String>{ 'Id' };
+        for (String path : pathByLowercase.values()) {
+            if (!selectFields.contains(path)) { selectFields.add(path); }
+        }
+        if (UserInfo.isMultiCurrencyOrganization() && childFields.containsKey('currencyisocode')
+            && !selectFields.contains('CurrencyIsoCode')) {
+            selectFields.add('CurrencyIsoCode');
+        }
+        String query = 'SELECT ' + String.join(selectFields, ', ') + ' FROM ' + childObject
+            + ' WHERE ' + lookupDescribe.getName() + ' = :parentId WITH SECURITY_ENFORCED ORDER BY ';
+        query += String.isBlank(canonicalSortField)
+            ? 'Id ASC'
+            : canonicalSortField + ' ' + sortDirection + ' NULLS LAST, Id ASC';
+        query += ' LIMIT ' + rowLimit;
+        List<SObject> childRows = Database.query(query);
+
+        List<String> replacementRows = new List<String>();
+        Integer expandedRowNumber = 0;
+        for (Integer rowIndex = 0; rowIndex < originalRows.size(); rowIndex++) {
+            if (rowIndex != templateRowNumber - 1) {
+                replacementRows.add(originalRows[rowIndex]);
+                continue;
+            }
+            for (SObject child : childRows) {
+                expandedRowNumber++;
+                Map<String, Object> childMap = (Map<String, Object>) JSON.deserializeUntyped(JSON.serialize(child));
+                String repeatedRow = replaceMergeTokens(templateRow, child, childMap, childObject, tokenToFieldPath, null);
+                repeatedRow = repeatedRow.replace('data-rowvalue="' + templateRowNumber + '"', 'data-rowvalue="' + expandedRowNumber + '"');
+                repeatedRow = replaceSerialNumber(repeatedRow, expandedRowNumber);
+                replacementRows.add(repeatedRow);
+            }
+        }
+
+        Integer tbodyOpen = content.toLowerCase().indexOf('<tbody');
+        Integer tbodyStart = tbodyOpen < 0 ? -1 : content.indexOf('>', tbodyOpen);
+        Integer tbodyEnd = tbodyStart < 0 ? -1 : content.toLowerCase().indexOf('</tbody>', tbodyStart);
+        if (tbodyStart < 0 || tbodyEnd < 0) {
+            System.debug(LoggingLevel.WARN, 'MergeFieldsClass.expandDynamicTable: table body is missing; dynamic rows were not expanded.');
+            return content;
+        }
+        String rebuilt = content.substring(0, tbodyStart + 1) + String.join(replacementRows, '')
+            + content.substring(tbodyEnd);
+        return replaceDynamicTotals(rebuilt, childRows, totalFields);
+    }
+
+    private static List<String> topLevelTableRows(String content) {
+        List<String> rows = new List<String>();
+        Integer tbodyOpen = content.toLowerCase().indexOf('<tbody');
+        Integer bodyStart = tbodyOpen < 0 ? -1 : content.indexOf('>', tbodyOpen) + 1;
+        Integer bodyEnd = bodyStart < 0 ? -1 : content.toLowerCase().indexOf('</tbody>', bodyStart);
+        if (bodyStart < 0 || bodyEnd < 0) { return rows; }
+        String body = content.substring(bodyStart, bodyEnd);
+        String lowerBody = body.toLowerCase();
+        Integer pos = 0;
+        Integer depth = 0;
+        Integer start = -1;
+        while (pos < body.length()) {
+            Integer opening = lowerBody.indexOf('<tr', pos);
+            Integer closing = lowerBody.indexOf('</tr', pos);
+            if (opening >= 0 && (closing < 0 || opening < closing)) {
+                Integer afterName = opening + 3;
+                if (afterName < body.length() && !Pattern.matches('[\\s>]', body.substring(afterName, afterName + 1))) {
+                    pos = afterName;
+                    continue;
+                }
+                if (depth == 0) { start = opening; }
+                depth++;
+                Integer openEnd = body.indexOf('>', opening);
+                pos = openEnd < 0 ? body.length() : openEnd + 1;
+            } else if (closing >= 0) {
+                Integer closeEnd = body.indexOf('>', closing);
+                depth--;
+                pos = closeEnd < 0 ? body.length() : closeEnd + 1;
+                if (depth == 0 && start >= 0) {
+                    rows.add(body.substring(start, pos));
+                    start = -1;
+                }
+            } else {
+                break;
+            }
+        }
+        return rows;
+    }
+
+    private static String replaceSerialNumber(String row, Integer serialNumber) {
+        Integer cellStart = row.toLowerCase().indexOf('class="serialnumber"');
+        if (cellStart < 0) { return row; }
+        Integer divStart = row.toLowerCase().indexOf('<div', cellStart);
+        Integer divOpenEnd = divStart < 0 ? -1 : row.indexOf('>', divStart);
+        Integer divEnd = divOpenEnd < 0 ? -1 : row.toLowerCase().indexOf('</div>', divOpenEnd);
+        if (divOpenEnd < 0 || divEnd < 0) { return row; }
+        return row.substring(0, divOpenEnd + 1) + serialNumber + row.substring(divEnd);
+    }
+
+    private static String replaceDynamicTotals(String content, List<SObject> childRows, Map<String, Schema.DescribeFieldResult> totalFields) {
+        Matcher matcher = Pattern.compile('(?i)\\{\\{total:([a-zA-Z0-9_]+)\\}\\}').matcher(content);
+        List<String> parts = new List<String>();
+        Integer cursor = 0;
+        while (matcher.find()) {
+            String requestedField = matcher.group(1);
+            Schema.DescribeFieldResult fieldDescribe;
+            for (String knownField : totalFields.keySet()) {
+                if (knownField.equalsIgnoreCase(requestedField)) { fieldDescribe = totalFields.get(knownField); break; }
+            }
+            Decimal total = 0;
+            if (fieldDescribe != null) {
+                for (SObject child : childRows) {
+                    Object value = child.get(fieldDescribe.getName());
+                    if (value != null) { total += Decimal.valueOf(String.valueOf(value)); }
+                }
+            }
+            String formatted = fieldDescribe == null
+                ? ''
+                : MergeValueFormatter.format(fieldDescribe, total, childRows.isEmpty() ? null : childRows[0]);
+            parts.add(content.substring(cursor, matcher.start()));
+            parts.add(formatted);
+            cursor = matcher.end();
+        }
+        if (cursor == 0) { return content; }
+        parts.add(content.substring(cursor));
+        return String.join(parts, '');
     }
 
     // Recursive method to navigate through the map or list structure

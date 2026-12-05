@@ -4,6 +4,12 @@
 
 const MAX_ROWS = 20;
 const MAX_COLS = 10;
+const LEGACY_DETAIL_KEYS = new Set([
+    'rownumber', 'colnumber', 'serialNumberColumn', 'headersIncluded', 'colWidthChanged',
+    'headerFont', 'bodyFont', 'headbackground', 'bodybackground', 'fontsize', 'fontfamily',
+    'borderstyle', 'bordercolor', 'newPage', 'columnOrder', 'sectionInfo', 'firstColumn',
+    'banded', 'presetId'
+]);
 
 const LEGACY_FONT_FAMILIES = {
     Verdana: 'Verdana, sans-serif',
@@ -130,7 +136,9 @@ const cloneModel = model => ({
     cols: model.cols.map(col => ({ ...col })),
     table: { ...model.table },
     newPage: Boolean(model.newPage),
-    wrapperStyle: model.wrapperStyle || ''
+    wrapperStyle: model.wrapperStyle || '',
+    detailsExtensions: { ...(model.detailsExtensions || {}) },
+    repeatRows: { ...(model.repeatRows || {}) }
 });
 
 function parseJsonSafe(text) {
@@ -327,6 +335,11 @@ function reindexModel(model) {
  */
 export function parseTable(contentHtml, detailsJson) {
     const details = parseJsonSafe(detailsJson);
+    const detailsExtensions = Object.fromEntries(
+        Object.entries(details).filter(([key]) => !LEGACY_DETAIL_KEYS.has(key))
+    );
+    const dxTableV1 = detailsExtensions.dxTableV1 || {};
+    const repeat = dxTableV1.repeat || {};
     const html = String(contentHtml || '');
 
     const tableIdx = html.toLowerCase().indexOf('<table');
@@ -482,7 +495,22 @@ export function parseTable(contentHtml, detailsJson) {
         });
     }
 
-    return { rows, cols, table, newPage, wrapperStyle };
+    return {
+        rows,
+        cols,
+        table,
+        newPage,
+        wrapperStyle,
+        detailsExtensions,
+        repeatRows: {
+            enabled: Boolean(repeat.enabled),
+            relationship: repeat.relationship || '',
+            templateRowId: repeat.templateRowId || 'row1',
+            sortField: repeat.sortField || '',
+            sortDirection: repeat.sortDirection || 'ASC',
+            limit: repeat.limit || 100
+        }
+    };
 }
 
 function borderRules(borders, borderColor) {
@@ -696,6 +724,7 @@ export function serializeTable(model) {
     });
 
     const detailsObj = {
+        ...(model.detailsExtensions || {}),
         rownumber: bodyRowCount,
         colnumber: cols.length,
         serialNumberColumn: Boolean(table.serialNumbers),
@@ -713,6 +742,23 @@ export function serializeTable(model) {
         columnOrder: cols.map(c => c.id),
         sectionInfo
     };
+    const repeatRows = model.repeatRows || {};
+    const previousDxTableV1 = detailsObj.dxTableV1 || {};
+    if (repeatRows.enabled || Object.prototype.hasOwnProperty.call(model.detailsExtensions || {}, 'dxTableV1')) {
+        detailsObj.dxTableV1 = {
+            ...previousDxTableV1,
+            version: previousDxTableV1.version || 1,
+            repeat: {
+                ...(previousDxTableV1.repeat || {}),
+                enabled: Boolean(repeatRows.enabled),
+                relationship: repeatRows.relationship || '',
+                templateRowId: repeatRows.templateRowId || 'row1',
+                sortField: repeatRows.sortField || '',
+                sortDirection: repeatRows.sortDirection || 'ASC',
+                limit: Number(repeatRows.limit) || 100
+            }
+        };
+    }
     if (table.firstColumn) {
         detailsObj.firstColumn = true;
     }

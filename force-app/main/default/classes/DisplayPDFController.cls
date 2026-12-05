@@ -990,7 +990,7 @@ global with sharing class DisplayPDFController
     */
     public static List<Document_Template_Section__c> getTemplateSectionsForRecord(Id templateId, Id recordId) {
         String objectApiName = recordId.getSObjectType().getDescribe().getName();
-        List<Document_Template_Section__c> sections = [SELECT Id, Name, Section_Content__c, Type__c, New_Page__c, Sequence__c, Section_Visibility_Rule__c FROM Document_Template_Section__c WHERE Document_Template__c = :templateId WITH SECURITY_ENFORCED ORDER BY Sequence__c ASC];
+        List<Document_Template_Section__c> sections = [SELECT Id, Name, Section_Content__c, Section_Details__c, Type__c, New_Page__c, Sequence__c, Section_Visibility_Rule__c FROM Document_Template_Section__c WHERE Document_Template__c = :templateId WITH SECURITY_ENFORCED ORDER BY Sequence__c ASC];
         Map<Id, String> ruleOfSection = new Map<Id, String>();
         Set<Id> ruleIds = new Set<Id>();
         for (Document_Template_Section__c section : sections) {
@@ -1017,7 +1017,7 @@ global with sharing class DisplayPDFController
     public static Map<String,Object> getTemplateSections(ID templateId, String recordId, String objectApiName){ 
         try{
             Map<String,Object> templatecontentsData=new Map<String,Object>();
-            List<Document_Template_Section__c> selectedTemplateContents=[select id,name,Section_Content__c, Type__c, New_Page__c, Sequence__c, Section_Visibility_Rule__c from Document_Template_Section__c where Document_Template__c=:templateId WITH SECURITY_ENFORCED ORDER BY Sequence__c ASC];
+            List<Document_Template_Section__c> selectedTemplateContents=[select id,name,Section_Content__c,Section_Details__c, Type__c, New_Page__c, Sequence__c, Section_Visibility_Rule__c from Document_Template_Section__c where Document_Template__c=:templateId WITH SECURITY_ENFORCED ORDER BY Sequence__c ASC];
             //code added by Tanmayee and Bhavya
             List<Id> sectionVisibilityId = new List<Id>();
             for(Document_Template_Section__c sec:selectedTemplateContents){
@@ -1093,7 +1093,7 @@ global with sharing class DisplayPDFController
             if (recordIdLst != null && recordIdLst.size() == 1) {
                 return getTemplateSectionsForRecord(templateId, (Id) recordIdLst[0]);
             }
-            List<Document_Template_Section__c> selectedTemplateContents=[select id,Name,Section_Content__c, Type__c, New_Page__c, Sequence__c from Document_Template_Section__c where Document_Template__c=:templateId WITH SECURITY_ENFORCED ORDER BY Sequence__c ASC];
+            List<Document_Template_Section__c> selectedTemplateContents=[select id,Name,Section_Content__c,Section_Details__c, Type__c, New_Page__c, Sequence__c from Document_Template_Section__c where Document_Template__c=:templateId WITH SECURITY_ENFORCED ORDER BY Sequence__c ASC];
             selectedTemplateContents = MergeFieldsClass.mergefieldsMethodMultiple(selectedTemplateContents,recordIdLst);
             return selectedTemplateContents;
         } catch (Exception ex) {
@@ -1107,7 +1107,7 @@ global with sharing class DisplayPDFController
     public static Map<Id,List<Document_Template_Section__c>> getTemplateSectionsMulRecordsPDFs(ID templateId, List<String> recordIdLst, String objectApiName){ 
         try{
             Map<Id,List<Document_Template_Section__c>> docsTempLstMap = new Map<Id,List<Document_Template_Section__c>>();
-            List<Document_Template_Section__c> selectedTemplateContents=[select id,Name,Section_Content__c, Type__c, New_Page__c, Sequence__c from Document_Template_Section__c where Document_Template__c=:templateId WITH SECURITY_ENFORCED ORDER BY Sequence__c ASC];
+            List<Document_Template_Section__c> selectedTemplateContents=[select id,Name,Section_Content__c,Section_Details__c, Type__c, New_Page__c, Sequence__c from Document_Template_Section__c where Document_Template__c=:templateId WITH SECURITY_ENFORCED ORDER BY Sequence__c ASC];
             docsTempLstMap = MergeFieldsClass.mergefieldsMethodMultiplePdf(selectedTemplateContents,recordIdLst);
             return docsTempLstMap;
         } catch (Exception ex) {

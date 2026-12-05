@@ -619,6 +619,43 @@ export default class DxcTableEditor extends LightningElement {
         return Boolean(this.model.newPage);
     }
 
+    get repeatRowsEnabled() {
+        return Boolean(this.model.repeatRows && this.model.repeatRows.enabled);
+    }
+
+    get repeatRowsRelationship() {
+        return (this.model.repeatRows && this.model.repeatRows.relationship) || '';
+    }
+
+    get repeatRowsTemplateId() {
+        return (this.model.repeatRows && this.model.repeatRows.templateRowId) || 'row1';
+    }
+
+    get repeatRowsSortField() {
+        return (this.model.repeatRows && this.model.repeatRows.sortField) || '';
+    }
+
+    get repeatRowsSortDirection() {
+        return (this.model.repeatRows && this.model.repeatRows.sortDirection) || 'ASC';
+    }
+
+    get repeatRowsLimit() {
+        return (this.model.repeatRows && this.model.repeatRows.limit) || 100;
+    }
+
+    get repeatRowsTemplateOptions() {
+        return this.model.rows
+            .filter(row => !row.header)
+            .map((row, index) => ({ label: `Row ${index + 1}`, value: row.id }));
+    }
+
+    get repeatRowsSortOptions() {
+        return [
+            { label: 'Ascending', value: 'ASC' },
+            { label: 'Descending', value: 'DESC' }
+        ];
+    }
+
     get currentFontFamily() {
         const cell = this.anchorModelCell;
         return (cell && cell.style.fontFamily) || this.model.table.fontFamily || 'Verdana, sans-serif';
@@ -998,6 +1035,44 @@ export default class DxcTableEditor extends LightningElement {
             return;
         }
         this.commitTransform(m => ({ ...m, newPage: checked }));
+    }
+
+    handleRepeatRowsChange(event) {
+        const key = event.currentTarget.dataset.repeatKey;
+        const target = event.target;
+        let value = key === 'enabled'
+            ? Boolean(event.detail && event.detail.checked !== undefined ? event.detail.checked : target.checked)
+            : (event.detail && event.detail.value !== undefined ? event.detail.value : target.value);
+        if (!key) {
+            return;
+        }
+        if (key === 'limit') {
+            const parsedLimit = parseInt(value, 10);
+            value = Number.isFinite(parsedLimit) ? Math.min(200, Math.max(1, parsedLimit)) : 100;
+        }
+        const defaults = {
+            enabled: false,
+            relationship: '',
+            templateRowId: 'row1',
+            sortField: '',
+            sortDirection: 'ASC',
+            limit: 100
+        };
+        const current = this.model.repeatRows || {};
+        const currentValue = current[key] !== undefined ? current[key] : defaults[key];
+        if (String(currentValue) === String(value)) {
+            return;
+        }
+
+        const repeatRows = { ...(this.model.repeatRows || {}), [key]: value };
+        const detailsExtensions = { ...(this.model.detailsExtensions || {}) };
+        const previousExtension = detailsExtensions.dxTableV1 || {};
+        detailsExtensions.dxTableV1 = {
+            ...previousExtension,
+            version: 1,
+            repeat: { ...(previousExtension.repeat || {}), ...repeatRows }
+        };
+        this.commitTransform(model => ({ ...model, repeatRows, detailsExtensions }));
     }
 
     // ----- Cell interaction & keyboard -----

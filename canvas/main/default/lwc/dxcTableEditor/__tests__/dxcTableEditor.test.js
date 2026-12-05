@@ -609,6 +609,45 @@ describe('c-dxc-table-editor', () => {
         expect(toasts.some(t => t.message === 'Section "Updated Pricing" was Saved' && t.variant === 'success')).toBe(true);
     });
 
+    it('saves dynamic related-row settings inside the versioned table extension', async () => {
+        mockExistingSection();
+        saveDocumentTemplateSectionDetails.mockResolvedValue('SEC1');
+        const el = mountEditor({ sectionrecordid: 'SEC1' });
+        el.loadsectionsectionvaluesforedit('SEC1');
+        await flush();
+
+        const toggle = el.shadowRoot.querySelector('lightning-input.repeat-rows-toggle');
+        toggle.checked = true;
+        toggle.dispatchEvent(new CustomEvent('change', { detail: { checked: true } }));
+        await flush();
+        const setValue = (selector, value) => {
+            const input = el.shadowRoot.querySelector(selector);
+            input.value = value;
+            input.dispatchEvent(new CustomEvent('change', { detail: { value } }));
+        };
+        setValue('lightning-input.repeat-relationship', 'Opportunities');
+        setValue('lightning-combobox.repeat-template-row', 'row2');
+        setValue('lightning-input.repeat-sort-field', 'Name');
+        setValue('lightning-combobox.repeat-sort-direction', 'DESC');
+        setValue('lightning-input.repeat-limit', '15');
+        await flush();
+        await el.save();
+
+        const detailsJson = saveDocumentTemplateSectionDetails.mock.calls[0][0].Recorddetails.DxCPQ__Section_Details__c;
+        const details = JSON.parse(detailsJson);
+        expect(details.dxTableV1).toEqual({
+            version: 1,
+            repeat: {
+                enabled: true,
+                relationship: 'Opportunities',
+                templateRowId: 'row2',
+                sortField: 'Name',
+                sortDirection: 'DESC',
+                limit: 15
+            }
+        });
+    });
+
     it('does not loop or dirty state on load when lightning-input/combobox fire change on value assignment', async () => {
         mockExistingSection({ DxCPQ__New_Page__c: true });
         const pushSpy = jest.spyOn(History.prototype, 'push');

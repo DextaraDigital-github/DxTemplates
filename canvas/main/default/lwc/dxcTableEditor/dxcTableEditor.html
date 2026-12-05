@@ -361,6 +361,70 @@
             </div>
         </div>
 
+        <section class="repeat-rows-panel" aria-label="Related record rows">
+            <lightning-input
+                class="repeat-rows-toggle"
+                type="checkbox"
+                label="Repeat rows from related records"
+                checked={repeatRowsEnabled}
+                disabled={isDisabled}
+                data-repeat-key="enabled"
+                onchange={handleRepeatRowsChange}>
+            </lightning-input>
+            <template lwc:if={repeatRowsEnabled}>
+                <div class="repeat-rows-fields">
+                    <lightning-input
+                        class="repeat-relationship"
+                        type="text"
+                        label="Child relationship"
+                        placeholder="Opportunities"
+                        value={repeatRowsRelationship}
+                        disabled={isDisabled}
+                        data-repeat-key="relationship"
+                        onchange={handleRepeatRowsChange}>
+                    </lightning-input>
+                    <lightning-combobox
+                        class="repeat-template-row"
+                        label="Template row"
+                        value={repeatRowsTemplateId}
+                        options={repeatRowsTemplateOptions}
+                        disabled={isDisabled}
+                        data-repeat-key="templateRowId"
+                        onchange={handleRepeatRowsChange}>
+                    </lightning-combobox>
+                    <lightning-input
+                        class="repeat-sort-field"
+                        type="text"
+                        label="Sort by field"
+                        placeholder="Name"
+                        value={repeatRowsSortField}
+                        disabled={isDisabled}
+                        data-repeat-key="sortField"
+                        onchange={handleRepeatRowsChange}>
+                    </lightning-input>
+                    <lightning-combobox
+                        class="repeat-sort-direction"
+                        label="Sort direction"
+                        value={repeatRowsSortDirection}
+                        options={repeatRowsSortOptions}
+                        disabled={isDisabled}
+                        data-repeat-key="sortDirection"
+                        onchange={handleRepeatRowsChange}>
+                    </lightning-combobox>
+                    <lightning-input
+                        class="repeat-limit"
+                        type="number"
+                        label="Maximum rows"
+                        value={repeatRowsLimit}
+                        disabled={isDisabled}
+                        data-repeat-key="limit"
+                        onchange={handleRepeatRowsChange}>
+                    </lightning-input>
+                </div>
+                <p class="repeat-rows-help">Use scalar fields such as <code>&#123;!Opportunity.Name&#125;</code> in the selected row. Use <code>&#123;&#123;total:Amount&#125;&#125;</code> in a fixed row for the sum after sorting and limiting.</p>
+            </template>
+        </section>
+
         <template lwc:if={loading}>
             <div class="loading-wrap">
                 <lightning-spinner alternative-text="Loading table..." size="small"></lightning-spinner>

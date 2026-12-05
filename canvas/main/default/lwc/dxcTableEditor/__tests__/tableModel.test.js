@@ -158,6 +158,38 @@ describe('golden fixtures round-trip', () => {
         expect(actualDetails.columnOrder).toEqual(expectedDetails.columnOrder);
         expect(actualDetails.sectionInfo).toHaveLength(expectedDetails.sectionInfo.length);
     });
+
+    it('preserves versioned and unknown detail keys without changing static table output', () => {
+        const fixture = mergedHeaderBody;
+        const details = {
+            ...JSON.parse(fixture.detailsJson),
+            customClientKey: { retained: true },
+            dxTableV1: {
+                version: 1,
+                repeat: {
+                    enabled: true,
+                    relationship: 'Opportunities',
+                    templateRowId: 'row1',
+                    sortField: 'Name',
+                    sortDirection: 'DESC',
+                    limit: 25
+                },
+                futureOption: 'preserved'
+            }
+        };
+        const model = parseTable(fixture.contentHtml, JSON.stringify(details));
+        const serialized = serializeTable(model);
+
+        expect(normalizeHtml(serialized.contentHtml)).toBe(normalizeHtml(fixture.contentHtml));
+        const outputDetails = JSON.parse(serialized.detailsJson);
+        expect(outputDetails.dxTableV1).toEqual(details.dxTableV1);
+        expect(outputDetails.customClientKey).toEqual({ retained: true });
+
+        const staticModel = parseTable(fixture.contentHtml, fixture.detailsJson);
+        const staticOutput = serializeTable(staticModel);
+        expect(normalizeHtml(staticOutput.contentHtml)).toBe(normalizeHtml(fixture.contentHtml));
+        expect(JSON.parse(staticOutput.detailsJson)).not.toHaveProperty('dxTableV1');
+    });
 });
 
 describe('newTable & parseTable', () => {

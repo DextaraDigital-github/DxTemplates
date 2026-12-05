@@ -63,6 +63,43 @@ private class PlaceholderMerge_Test {
     }
 
     @IsTest
+    static void quotedEditorTableIsEmbeddedIntoHeaderJsonWithoutBreakingIt() {
+        Document_Template__c template = makeTemplate('Header table JSON');
+        String headerJson = JSON.serialize(new Map<String, Object>{
+            'sectionsContent' => new List<Object>{
+                new Map<String, Object>{ 'indexvar' => 0, 'value' => '<p>Start ##Quoted table## end</p>' }
+            }
+        });
+        Document_Template_Section__c header = makeSection(template, 'Header content', 'Header', 0, headerJson);
+        Document_Template_Section__c tableSection = makeSection(
+            template,
+            'Quoted table',
+            'Table',
+            1,
+            '<div style=""><table class="mytable" data-id="mytab" style="font-family: Verdana, sans-serif;"><tbody><tr><td title="quoted">Editor table</td></tr></tbody></table></div>'
+        );
+        Account account = [SELECT Id FROM Account LIMIT 1];
+
+        List<Document_Template_Section__c> merged = MergeFieldsClass.mergefieldsMethod(
+            new List<Document_Template_Section__c>{ header, tableSection },
+            account.Id,
+            new Map<String, Object>()
+        );
+        String mergedHeader;
+        for (Document_Template_Section__c section : merged) {
+            if (section.Name == 'Header content') { mergedHeader = section.Section_Content__c; }
+        }
+
+        Map<String, Object> parsed = (Map<String, Object>) JSON.deserializeUntyped(mergedHeader);
+        List<Object> headerItems = (List<Object>) parsed.get('sectionsContent');
+        String embeddedValue = String.valueOf(((Map<String, Object>) headerItems[0]).get('value'));
+        System.assert(embeddedValue.contains('class="mytable"'), embeddedValue);
+        System.assert(embeddedValue.contains('title="quoted"'), embeddedValue);
+        System.assert(embeddedValue.contains('Editor table'), embeddedValue);
+        System.assertEquals(1, merged.size(), 'the embedded Table is not also emitted at its original sequence');
+    }
+
+    @IsTest
     static void aSectionNameWithBracketsAndDotsWorksAsAPlaceholder() {
         Document_Template__c template = makeTemplate('Names');
         Document_Template_Section__c context = makeSection(template, 'Intro', 'Context', 0, '<p>##Items (2.0)+##</p>');
@@ -95,6 +132,105 @@ private class PlaceholderMerge_Test {
 
         System.assert(merged.get('Outer').contains('INNER ROW'), merged.get('Outer'));
         System.assert(!merged.get('Outer').contains('<p><div'), 'a table is not a child of a paragraph: ' + merged.get('Outer'));
+    }
+
+    @IsTest
+    static void dynamicChildRowsSortLimitMergeScalarsAndTotalTheSelectedRows() {
+        Account parent = new Account(Name = 'ZZ Dyn Test Parent');
+        insert parent;
+        insert new List<Opportunity>{
+            new Opportunity(Name = 'ZZ Dyn A & Sons', AccountId = parent.Id, StageName = 'Prospecting', CloseDate = Date.today().addDays(1), Amount = 5.50),
+            new Opportunity(Name = 'ZZ Dyn B', AccountId = parent.Id, StageName = 'Prospecting', CloseDate = Date.today().addDays(2), Amount = 20.00)
+        };
+        Document_Template__c template = makeTemplate('Dynamic table');
+        Document_Template_Section__c rows = makeSection(
+            template,
+            'Dynamic rows',
+            'Table',
+            0,
+            '<table class="mytable"><thead><tr><th>Name</th><th>Total</th></tr></thead><tbody>'
+                + '<tr data-rowvalue="1"><td>{!Opportunity.Name}</td><td>{!Opportunity.Amount}</td></tr>'
+                + '<tr data-rowvalue="2"><td>Selected total</td><td>{{total:Amount}}</td></tr>'
+                + '</tbody></table>'
+        );
+        rows.Section_Details__c = JSON.serialize(new Map<String, Object>{
+            'dxTableV1' => new Map<String, Object>{
+                'version' => 1,
+                'repeat' => new Map<String, Object>{
+                    'enabled' => true,
+                    'relationship' => 'Opportunities',
+                    'templateRowId' => 'row1',
+                    'sortField' => 'Name',
+                    'sortDirection' => 'ASC',
+                    'limit' => 1
+                }
+            }
+        });
+        update rows;
+
+        List<Document_Template_Section__c> sections = [
+            SELECT Id, Name, Section_Content__c, Section_Details__c, Type__c
+            FROM Document_Template_Section__c
+            WHERE Document_Template__c = :template.Id
+        ];
+        List<Document_Template_Section__c> merged = MergeFieldsClass.mergefieldsMethod(sections, parent.Id, new Map<String, Object>());
+        String result = merged[0].Section_Content__c;
+
+        System.assert(result.contains('ZZ Dyn A &amp; Sons'), result);
+        System.assert(!result.contains('ZZ Dyn B'), 'the selected sort/limit set repeats one child row: ' + result);
+        System.assert(result.contains('$5.50'), 'the total uses only the post-limit row set: ' + result);
+        System.assertEquals(3, result.countMatches('<tr'), 'one header, one repeated child row, and one total row');
+
+        List<Document_Template_Section__c> multiSections = [
+            SELECT Id, Name, Section_Content__c, Section_Details__c, Type__c
+            FROM Document_Template_Section__c
+            WHERE Document_Template__c = :template.Id
+        ];
+        List<Document_Template_Section__c> multi = MergeFieldsClass.mergefieldsMethodMultiple(
+            multiSections,
+            new List<String>{ String.valueOf(parent.Id) }
+        );
+        System.assertEquals(1, multi.size());
+        System.assert(multi[0].Section_Content__c.contains('ZZ Dyn A &amp; Sons'), multi[0].Section_Content__c);
+
+        List<Document_Template_Section__c> pdfSections = [
+            SELECT Id, Name, Section_Content__c, Section_Details__c, Type__c
+            FROM Document_Template_Section__c
+            WHERE Document_Template__c = :template.Id
+        ];
+        Map<Id, List<Document_Template_Section__c>> multiplePdfs = MergeFieldsClass.mergefieldsMethodMultiplePdf(
+            pdfSections,
+            new List<String>{ String.valueOf(parent.Id) }
+        );
+        System.assert(multiplePdfs.containsKey(parent.Id));
+        System.assert(multiplePdfs.get(parent.Id)[0].Section_Content__c.contains('ZZ Dyn A &amp; Sons'));
+    }
+
+    @IsTest
+    static void dynamicChildRowsRemoveTheTemplateWhenThereAreNoRelatedRecords() {
+        Account parent = new Account(Name = 'ZZ Dyn Test Empty');
+        insert parent;
+        Document_Template__c template = makeTemplate('Dynamic empty table');
+        Document_Template_Section__c rows = makeSection(
+            template,
+            'Dynamic rows',
+            'Table',
+            0,
+            '<table><tbody><tr data-rowvalue="1"><td>{!Opportunity.Name}</td></tr></tbody></table>'
+        );
+        rows.Section_Details__c = '{"dxTableV1":{"version":1,"repeat":{"enabled":true,"relationship":"Opportunities","templateRowId":"row1","sortField":"Name","sortDirection":"ASC","limit":10}}}';
+        update rows;
+
+        List<Document_Template_Section__c> sections = [
+            SELECT Id, Name, Section_Content__c, Section_Details__c, Type__c
+            FROM Document_Template_Section__c
+            WHERE Document_Template__c = :template.Id
+        ];
+        List<Document_Template_Section__c> merged = MergeFieldsClass.mergefieldsMethod(sections, parent.Id, new Map<String, Object>());
+
+        System.assertEquals(1, merged.size());
+        System.assert(!merged[0].Section_Content__c.contains('{!Opportunity.Name}'), merged[0].Section_Content__c);
+        System.assertEquals(0, merged[0].Section_Content__c.countMatches('<tr'), merged[0].Section_Content__c);
     }
 
     @IsTest

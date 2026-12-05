@@ -41,6 +41,37 @@
     border-radius: 4px;
 }
 
+.repeat-rows-panel {
+    padding: 8px 12px;
+    background: #fbfbfb;
+    border: 1px solid #d8dde6;
+    border-radius: 4px;
+}
+
+.repeat-rows-fields {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+    margin-top: 8px;
+}
+
+.repeat-relationship,
+.repeat-template-row,
+.repeat-sort-field,
+.repeat-sort-direction {
+    width: 180px;
+}
+
+.repeat-limit {
+    width: 120px;
+}
+
+.repeat-rows-help {
+    margin: 8px 0 0;
+    color: #5c5c5c;
+}
+
 .bar-group {
     display: flex;
     align-items: center;
