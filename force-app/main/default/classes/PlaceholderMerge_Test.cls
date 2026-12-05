@@ -234,6 +234,86 @@ private class PlaceholderMerge_Test {
     }
 
     @IsTest
+    static void tableFiltersUseChildRowsAndParentScopedColumns() {
+        Account parent = new Account(Name = 'ZZ Filter Test Parent');
+        insert parent;
+        insert new List<Opportunity>{
+            new Opportunity(Name = 'ZZ Filter Test Keep', AccountId = parent.Id, StageName = 'Closed Won', CloseDate = Date.today().addDays(1), Amount = 12),
+            new Opportunity(Name = 'ZZ Filter Test Skip', AccountId = parent.Id, StageName = 'Prospecting', CloseDate = Date.today().addDays(2), Amount = 25)
+        };
+        Document_Template__c template = makeTemplate('Filtered dynamic table');
+        Document_Template_Section__c rows = makeSection(
+            template,
+            'Filtered rows',
+            'Table',
+            0,
+            '<table><thead><tr><th data-headercell="Header 1">Name</th><th data-headercell="Header 2">Amount</th></tr></thead>'
+                + '<tbody><tr data-rowvalue="1"><td data-bodycell="row1col1">{!Opportunity.Name}</td>'
+                + '<td data-bodycell="row1col2">{!Opportunity.Amount}</td></tr></tbody></table>'
+        );
+        rows.Section_Details__c = JSON.serialize(new Map<String, Object>{
+            'dxTableV1' => new Map<String, Object>{
+                'version' => 1,
+                'repeat' => new Map<String, Object>{
+                    'enabled' => true,
+                    'relationship' => 'Opportunities',
+                    'templateRowId' => 'row1',
+                    'sortField' => 'Name',
+                    'sortDirection' => 'ASC',
+                    'limit' => 10
+                },
+                'filters' => new Map<String, Object>{
+                    'rows' => new Map<String, Object>{
+                        'row1' => new Map<String, Object>{
+                            'expression' => 'Condition1',
+                            'conditions' => new List<Object>{
+                                new Map<String, Object>{
+                                    'conditionName' => 'Condition1',
+                                    'selectedObject' => 'Opportunity',
+                                    'selectedField' => 'StageName',
+                                    'operator' => '==',
+                                    'value' => 'Closed Won',
+                                    'dataType' => 'PICKLIST'
+                                }
+                            }
+                        }
+                    },
+                    'columns' => new Map<String, Object>{
+                        'Header 2' => new Map<String, Object>{
+                            'expression' => 'Condition1',
+                            'conditions' => new List<Object>{
+                                new Map<String, Object>{
+                                    'conditionName' => 'Condition1',
+                                    'selectedObject' => 'Account',
+                                    'selectedField' => 'Name',
+                                    'operator' => '==',
+                                    'value' => 'ZZ Filter Test Other Parent',
+                                    'dataType' => 'STRING'
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        });
+        update rows;
+
+        List<Document_Template_Section__c> sections = [
+            SELECT Id, Name, Section_Content__c, Section_Details__c, Type__c
+            FROM Document_Template_Section__c
+            WHERE Document_Template__c = :template.Id
+        ];
+        List<Document_Template_Section__c> merged = MergeFieldsClass.mergefieldsMethod(sections, parent.Id, new Map<String, Object>());
+        String result = merged[0].Section_Content__c;
+
+        System.assert(result.contains('ZZ Filter Test Keep'), result);
+        System.assert(!result.contains('ZZ Filter Test Skip'), result);
+        System.assert(result.contains('data-headercell="Header 2" style="display: none;"'), result);
+        System.assert(result.contains('data-bodycell="row1col2" style="display: none;"'), result);
+        System.assert(!result.contains('row2col1'), 'only the matching child row remains: ' + result);
+    }
+
+    @IsTest
     static void embeddedTablesAreStillProcessedWhenFlowOrApexValuesAreUsedInTheSameTemplate() {
         Document_Template__c template = makeTemplate('Both');
         Document_Template_Section__c context = makeSection(template, 'Intro', 'Context', 0, '<p>##Facts##</p>');

@@ -280,6 +280,9 @@ export default class DxCpqConditioncmp extends LightningElement {
             let fieldName = element.fieldName;
             let value = element.value;
             let groupToUpdate=[];
+            if (index === undefined || index === null) {
+                return;
+            }
             if (isNaN(index)) {
                 let arrIndex = index.split("-");
                 for (let i = 0; i < arrIndex.length; i++) {

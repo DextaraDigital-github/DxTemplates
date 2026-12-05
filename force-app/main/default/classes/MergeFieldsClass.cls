@@ -754,6 +754,14 @@ public with sharing class MergeFieldsClass {
                 if (repeatValue instanceof Map<String, Object> && Boolean.valueOf(String.valueOf(((Map<String, Object>) repeatValue).get('enabled')))) {
                     return true;
                 }
+                Object filtersValue = extension.get('filters');
+                if (filtersValue instanceof Map<String, Object>) {
+                    Map<String, Object> filters = (Map<String, Object>) filtersValue;
+                    Object columnsValue = filters.get('columns');
+                    if (columnsValue instanceof Map<String, Object> && !((Map<String, Object>) columnsValue).isEmpty()) { return true; }
+                    Object rowsValue = filters.get('rows');
+                    if (rowsValue instanceof Map<String, Object> && !((Map<String, Object>) rowsValue).isEmpty()) { return true; }
+                }
             }
         }
         return false;
@@ -769,18 +777,176 @@ public with sharing class MergeFieldsClass {
 
     private static void expandDynamicTables(List<Document_Template_Section__c> sections, Id parentId) {
         if (parentId == null) { return; }
+        Map<String, Object> parentRuleValues = tableParentRuleValues(sections, parentId);
+        Map<String, Schema.SObjectField> parentFields = parentId.getSObjectType().getDescribe().fields.getMap();
         for (Document_Template_Section__c section : sections) {
             if (section.Type__c != 'Table' || String.isBlank(section.Section_Details__c) || String.isBlank(section.Section_Content__c)) { continue; }
             Map<String, Object> details = (Map<String, Object>) JSON.deserializeUntyped(section.Section_Details__c);
             Object extensionValue = details.get('dxTableV1');
             if (!(extensionValue instanceof Map<String, Object>)) { continue; }
             Map<String, Object> extension = (Map<String, Object>) extensionValue;
+            Object filtersValue = extension.get('filters');
+            Map<String, Object> filters = filtersValue instanceof Map<String, Object>
+                ? (Map<String, Object>) filtersValue
+                : new Map<String, Object>();
+            Object columnRulesValue = filters.get('columns');
+            if (columnRulesValue instanceof Map<String, Object>) {
+                section.Section_Content__c = applyTableColumnFilters(
+                    section.Section_Content__c,
+                    (Map<String, Object>) columnRulesValue,
+                    parentRuleValues,
+                    parentFields
+                );
+            }
             Object repeatValue = extension.get('repeat');
             if (!(repeatValue instanceof Map<String, Object>)) { continue; }
             Map<String, Object> repeat = (Map<String, Object>) repeatValue;
             if (!Boolean.valueOf(String.valueOf(repeat.get('enabled')))) { continue; }
-            section.Section_Content__c = expandDynamicTable(section.Section_Content__c, repeat, parentId);
+            Object rowRulesValue = filters.get('rows');
+            String rowId = repeat.get('templateRowId') == null ? '' : String.valueOf(repeat.get('templateRowId'));
+            Object rowRuleValue = rowRulesValue instanceof Map<String, Object>
+                ? ((Map<String, Object>) rowRulesValue).get(rowId)
+                : null;
+            section.Section_Content__c = expandDynamicTable(
+                section.Section_Content__c,
+                repeat,
+                rowRuleValue instanceof Map<String, Object> ? (Map<String, Object>) rowRuleValue : null,
+                parentId
+            );
         }
+    }
+
+    private static List<Rule_Condition__c> tableRuleConditions(Map<String, Object> definition) {
+        List<Rule_Condition__c> conditions = new List<Rule_Condition__c>();
+        if (definition == null || !(definition.get('conditions') instanceof List<Object>)) { return conditions; }
+        for (Object value : (List<Object>) definition.get('conditions')) {
+            if (!(value instanceof Map<String, Object>)) { continue; }
+            Map<String, Object> condition = (Map<String, Object>) value;
+            String name = condition.get('conditionName') == null ? '' : String.valueOf(condition.get('conditionName'));
+            String field = condition.get('selectedField') == null ? '' : String.valueOf(condition.get('selectedField'));
+            if (String.isBlank(name) || String.isBlank(field)) { continue; }
+            conditions.add(new Rule_Condition__c(
+                Name = name,
+                Condition_Field__c = field,
+                Operator__c = condition.get('operator') == null ? '' : String.valueOf(condition.get('operator')),
+                Value__c = condition.get('value') == null ? '' : String.valueOf(condition.get('value'))
+            ));
+        }
+        return conditions;
+    }
+
+    private static String tableRuleExpression(Map<String, Object> definition) {
+        return definition == null || definition.get('expression') == null ? '' : String.valueOf(definition.get('expression'));
+    }
+
+    private static Boolean tableRuleFieldsReadable(List<Rule_Condition__c> conditions, Map<String, Schema.SObjectField> fields) {
+        if (conditions.isEmpty()) { return false; }
+        for (Rule_Condition__c condition : conditions) {
+            String fieldName = condition.Condition_Field__c == null ? '' : condition.Condition_Field__c.trim();
+            if (!Pattern.matches('[a-zA-Z][a-zA-Z0-9_]*', fieldName)) { return false; }
+            Schema.SObjectField field = fields.get(fieldName.toLowerCase());
+            if (field == null || !field.getDescribe().isAccessible()) { return false; }
+        }
+        return true;
+    }
+
+    private static Map<String, Object> tableParentRuleValues(List<Document_Template_Section__c> sections, Id parentId) {
+        Map<String, Object> values = new Map<String, Object>();
+        Map<String, Schema.SObjectField> fields = parentId.getSObjectType().getDescribe().fields.getMap();
+        Set<String> selected = new Set<String>{ 'Id' };
+        for (Document_Template_Section__c section : sections) {
+            if (section.Type__c != 'Table' || String.isBlank(section.Section_Details__c)) { continue; }
+            Map<String, Object> details = (Map<String, Object>) JSON.deserializeUntyped(section.Section_Details__c);
+            Object extensionValue = details.get('dxTableV1');
+            if (!(extensionValue instanceof Map<String, Object>)) { continue; }
+            Object filtersValue = ((Map<String, Object>) extensionValue).get('filters');
+            if (!(filtersValue instanceof Map<String, Object>)) { continue; }
+            Object columnsValue = ((Map<String, Object>) filtersValue).get('columns');
+            if (!(columnsValue instanceof Map<String, Object>)) { continue; }
+            for (Object ruleValue : ((Map<String, Object>) columnsValue).values()) {
+                if (!(ruleValue instanceof Map<String, Object>)) { continue; }
+                List<Rule_Condition__c> conditions = tableRuleConditions((Map<String, Object>) ruleValue);
+                for (Rule_Condition__c condition : conditions) {
+                    String fieldName = condition.Condition_Field__c.trim();
+                    Schema.SObjectField field = fields.get(fieldName.toLowerCase());
+                    if (Pattern.matches('[a-zA-Z][a-zA-Z0-9_]*', fieldName) && field != null && field.getDescribe().isAccessible()) {
+                        selected.add(field.getDescribe().getName());
+                    } else {
+                        System.debug(LoggingLevel.WARN, 'MergeFieldsClass: a table column rule field is not readable on the parent record; that rule is skipped.');
+                    }
+                }
+            }
+        }
+        if (selected.size() == 1) { return values; }
+        String objectName = parentId.getSObjectType().getDescribe().getName();
+        String query = 'SELECT ' + String.join(new List<String>(selected), ', ') + ' FROM ' + objectName
+            + ' WHERE Id = :parentId WITH SECURITY_ENFORCED';
+        List<SObject> records = Database.query(query);
+        if (!records.isEmpty()) {
+            values = (Map<String, Object>) JSON.deserializeUntyped(JSON.serialize(records[0]));
+        }
+        return values;
+    }
+
+    private static String applyTableColumnFilters(
+        String content,
+        Map<String, Object> columnRules,
+        Map<String, Object> parentValues,
+        Map<String, Schema.SObjectField> parentFields
+    ) {
+        String result = content;
+        for (String columnId : columnRules.keySet()) {
+            Object ruleValue = columnRules.get(columnId);
+            if (!(ruleValue instanceof Map<String, Object>)) { continue; }
+            Map<String, Object> definition = (Map<String, Object>) ruleValue;
+            List<Rule_Condition__c> conditions = tableRuleConditions(definition);
+            String expression = tableRuleExpression(definition);
+            if (String.isBlank(expression) || !tableRuleFieldsReadable(conditions, parentFields)) {
+                System.debug(LoggingLevel.WARN, 'MergeFieldsClass: an invalid or unreadable table column rule was skipped.');
+                continue;
+            }
+            if (SectionVisibility.isVisible(expression, conditions, parentValues)) { continue; }
+            Matcher columnMatcher = Pattern.compile('(?i)^Header\\s+([1-9][0-9]*)$').matcher(columnId);
+            if (!columnMatcher.matches()) { continue; }
+            String columnNumber = columnMatcher.group(1);
+            result = hideTableCell(result, 'data-headercell', columnId);
+            Matcher bodyCells = Pattern.compile('data-bodycell="[^"]*col' + columnNumber + '"').matcher(result);
+            Set<String> cellIds = new Set<String>();
+            while (bodyCells.find()) {
+                String matched = bodyCells.group();
+                cellIds.add(matched.substring('data-bodycell="'.length(), matched.length() - 1));
+            }
+            for (String cellId : cellIds) { result = hideTableCell(result, 'data-bodycell', cellId); }
+        }
+        return result;
+    }
+
+    private static String hideTableCell(String content, String attribute, String value) {
+        String needle = attribute + '="' + value + '"';
+        Integer searchAt = 0;
+        String result = content;
+        while (true) {
+            Integer attributeAt = result.indexOf(needle, searchAt);
+            if (attributeAt < 0) { return result; }
+            Integer tagStart = result.lastIndexOf('<', attributeAt);
+            Integer tagEnd = result.indexOf('>', attributeAt);
+            if (tagStart < 0 || tagEnd < 0) { return result; }
+            String tag = result.substring(tagStart, tagEnd + 1);
+            Matcher styleMatcher = Pattern.compile('(?i)\\bstyle\\s*=\\s*"([^"]*)"').matcher(tag);
+            String replacementTag;
+            if (styleMatcher.find()) {
+                String style = styleMatcher.group(1);
+                String nextStyle = style.toLowerCase().contains('display: none')
+                    ? style
+                    : style + (String.isBlank(style) ? '' : ' ') + 'display: none;';
+                replacementTag = tag.substring(0, styleMatcher.start(1)) + nextStyle + tag.substring(styleMatcher.end(1));
+            } else {
+                replacementTag = tag.substring(0, tag.length() - 1) + ' style="display: none;">';
+            }
+            result = result.substring(0, tagStart) + replacementTag + result.substring(tagEnd + 1);
+            searchAt = tagStart + replacementTag.length();
+        }
+        return result;
     }
 
     private static List<Document_Template_Section__c> mergeDynamicTablesMultiple(
@@ -854,7 +1020,7 @@ public with sharing class MergeFieldsClass {
         return sections;
     }
 
-    private static String expandDynamicTable(String content, Map<String, Object> config, Id parentId) {
+    private static String expandDynamicTable(String content, Map<String, Object> config, Map<String, Object> rowRule, Id parentId) {
         String relationshipName = config.get('relationship') == null ? '' : String.valueOf(config.get('relationship')).trim();
         String templateRowId = config.get('templateRowId') == null ? '' : String.valueOf(config.get('templateRowId')).trim();
         String sortFieldName = config.get('sortField') == null ? '' : String.valueOf(config.get('sortField')).trim();
@@ -912,6 +1078,20 @@ public with sharing class MergeFieldsClass {
         Map<String, String> pathByLowercase = new Map<String, String>();
         for (String path : tokenToFieldPath.values()) { pathByLowercase.put(path.toLowerCase(), path); }
 
+        List<Rule_Condition__c> rowConditions = tableRuleConditions(rowRule);
+        String rowExpression = tableRuleExpression(rowRule);
+        Boolean applyRowRule = String.isNotBlank(rowExpression);
+        if (applyRowRule && !tableRuleFieldsReadable(rowConditions, childFields)) {
+            System.debug(LoggingLevel.WARN, 'MergeFieldsClass.expandDynamicTable: an invalid or unreadable child-row rule was skipped.');
+            applyRowRule = false;
+        }
+        if (applyRowRule) {
+            for (Rule_Condition__c condition : rowConditions) {
+                Schema.SObjectField field = childFields.get(condition.Condition_Field__c.toLowerCase());
+                pathByLowercase.put(field.getDescribe().getName().toLowerCase(), field.getDescribe().getName());
+            }
+        }
+
         Map<String, Schema.DescribeFieldResult> totalFields = new Map<String, Schema.DescribeFieldResult>();
         Matcher totalsMatcher = Pattern.compile('(?i)\\{\\{total:([a-zA-Z0-9_]+)\\}\\}').matcher(content);
         while (totalsMatcher.find()) {
@@ -941,7 +1121,15 @@ public with sharing class MergeFieldsClass {
             ? 'Id ASC'
             : canonicalSortField + ' ' + sortDirection + ' NULLS LAST, Id ASC';
         query += ' LIMIT ' + rowLimit;
-        List<SObject> childRows = Database.query(query);
+        List<SObject> queriedChildRows = Database.query(query);
+        List<SObject> childRows = new List<SObject>();
+        for (SObject child : queriedChildRows) {
+            if (applyRowRule) {
+                Map<String, Object> childValues = (Map<String, Object>) JSON.deserializeUntyped(JSON.serialize(child));
+                if (!SectionVisibility.isVisible(rowExpression, rowConditions, childValues)) { continue; }
+            }
+            childRows.add(child);
+        }
 
         List<String> replacementRows = new List<String>();
         Integer expandedRowNumber = 0;

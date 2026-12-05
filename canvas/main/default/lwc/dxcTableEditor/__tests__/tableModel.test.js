@@ -174,6 +174,20 @@ describe('golden fixtures round-trip', () => {
                     sortDirection: 'DESC',
                     limit: 25
                 },
+                filters: {
+                    rows: {
+                        row1: {
+                            expression: 'Condition1',
+                            conditions: [{ conditionName: 'Condition1', selectedField: 'StageName', operator: '==', value: 'Closed Won' }]
+                        }
+                    },
+                    columns: {
+                        'Header 1': {
+                            expression: 'Condition1',
+                            conditions: [{ conditionName: 'Condition1', selectedField: 'Name', operator: '!=', value: '' }]
+                        }
+                    }
+                },
                 futureOption: 'preserved'
             }
         };

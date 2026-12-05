@@ -295,6 +295,60 @@
                         </div>
                     </template>
                 </div>
+
+                <div class="popover-anchor">
+                    <c-dxc-icon-button data-action="filters" mode="chip" icon="utility:filterList" label="Filters" tooltip="Configure row and column filters" disabled={isDisabled} when-click={handleToggleFiltersPopover}></c-dxc-icon-button>
+                    <template lwc:if={showFiltersPopover}>
+                        <div class="popover-panel filters-popover" role="dialog" aria-label="Table filters">
+                            <div class="popover-header">
+                                <span class="popover-title">Table filters</span>
+                            </div>
+                            <template lwc:if={filterTargetOptions.length}>
+                                <lightning-combobox
+                                    class="filter-target"
+                                    label="Filter target"
+                                    value={selectedFilterTarget}
+                                    options={filterTargetOptions}
+                                    disabled={filterBusy}
+                                    onchange={handleFilterTargetChange}>
+                                </lightning-combobox>
+                                <p class="filter-scope-help">{filterScopeHelp}</p>
+                                <template lwc:if={filterReady}>
+                                    <c-conditioncmp
+                                        list-of-existing-conditions={filterConditions}
+                                        field-wrapper={filterFieldWrapper}
+                                        existing-global-value={filterGlobalValue}
+                                        existing-expression={filterExpression}
+                                        read-only={isDisabled}>
+                                    </c-conditioncmp>
+                                </template>
+                            </template>
+                            <template lwc:else>
+                                <p>Enable related-record rows to configure a row rule. Column rules are available for this table.</p>
+                            </template>
+                            <template lwc:if={filterError}>
+                                <div class="filter-error" role="alert">{filterError}</div>
+                            </template>
+                            <div class="popover-footer">
+                                <lightning-button
+                                    class="filter-clear"
+                                    label="Clear"
+                                    title="Remove this target's filter"
+                                    disabled={filterSaveDisabled}
+                                    onclick={handleClearTableFilter}>
+                                </lightning-button>
+                                <lightning-button
+                                    class="filter-save"
+                                    variant="brand"
+                                    label="Apply"
+                                    title="Apply this filter to the table"
+                                    disabled={filterSaveDisabled}
+                                    onclick={handleSaveTableFilter}>
+                                </lightning-button>
+                            </div>
+                        </div>
+                    </template>
+                </div>
             </div>
 
             <div class="bar-group">
@@ -339,6 +393,13 @@
                             </template>
                             <template lwc:else>
                                 <p>No table sections are available.</p>
+                            </template>
+                            <template lwc:if={sectionEmbedWarnings.length}>
+                                <div class="section-embed-warnings" role="status">
+                                    <template for:each={sectionEmbedWarnings} for:item="warning">
+                                        <p key={warning.key}>{warning.text}</p>
+                                    </template>
+                                </div>
                             </template>
                         </div>
                     </template>

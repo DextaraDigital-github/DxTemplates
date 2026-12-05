@@ -5,6 +5,8 @@ import DxcTableMergeField from 'c/dxcTableMergeField';
 import DxcTableImage from 'c/dxcTableImage';
 import gettemplatesectiondata from '@salesforce/apex/SaveDocumentTemplatesection.gettemplatesectiondata';
 import saveDocumentTemplateSectionDetails from '@salesforce/apex/SaveDocumentTemplatesection.saveDocumentTemplateSectionDetails';
+import getTableFilterFields from '@salesforce/apex/RelatedObjectsClass.getTableFilterFields';
+import { createRuleConditionHierarcy } from 'c/conditionUtil';
 import {
     History,
     parseTable,
@@ -245,7 +247,16 @@ export default class DxcTableEditor extends LightningElement {
     contextMenuY = 0;
     showInsertTableGrid = false;
     showSectionsPopover = false;
+    showFiltersPopover = false;
     showHelpPopover = false;
+    selectedFilterTarget = '';
+    filterFieldWrapper = [];
+    filterConditions = [];
+    filterExpression = '';
+    filterGlobalValue = 'allConditionsAreMet';
+    filterReady = false;
+    filterBusy = false;
+    filterError = '';
     showInitialPasteArea = false;
     gridHoverRows = 1;
     gridHoverCols = 1;
@@ -298,7 +309,9 @@ export default class DxcTableEditor extends LightningElement {
             }
         };
         this._onWindowKeyDown = event => {
-            if (event.key === 'Escape' && this.showTableDesignPopover) {
+            if (event.key === 'Escape' && (
+                this.showTableDesignPopover || this.showSectionsPopover || this.showFiltersPopover
+            )) {
                 this.closeAllMenus();
             }
         };
@@ -387,6 +400,9 @@ export default class DxcTableEditor extends LightningElement {
         this._visibilityRuleId = '';
         this._resizedImagesData = '';
         this.sectionName = '';
+        this.selectedFilterTarget = '';
+        this.filterReady = false;
+        this.filterError = '';
         this.model = newTable(3, 3);
         this.history = new History(this.model);
         this._needsInitialTable = !this.sectionrecordid || String(this.sectionrecordid).includes('NotSaved');
@@ -509,6 +525,103 @@ export default class DxcTableEditor extends LightningElement {
         return (Array.isArray(this.sections) ? this.sections : [])
             .filter(section => section && section.type === 'Table' && section.name)
             .map(section => ({ ...section, key: section.id || section.name }));
+    }
+
+    get sectionEmbedWarnings() {
+        const allTables = this.tableSections.map(section => ({
+            name: section.name,
+            content: String(section.content || '')
+        }));
+        const currentName = String(this.sectionName || '').trim();
+        const currentHtml = this.model.rows
+            .flatMap(row => row.cells || [])
+            .map(cell => String(cell.innerHtml || ''))
+            .join(' ');
+        if (currentName) {
+            const current = allTables.find(section => section.name === currentName);
+            if (current) {
+                current.content = `${current.content} ${currentHtml}`;
+            } else {
+                allTables.push({ name: currentName, content: currentHtml });
+            }
+        }
+        const exactNames = new Set(allTables.map(section => section.name));
+        const allNames = allTables.map(section => section.name);
+        const warnings = [];
+        const references = allTables.flatMap(section =>
+            [...section.content.matchAll(/##([^#]+)##/g)].map(match => match[1])
+        );
+        references.forEach(name => {
+            if (!exactNames.has(name)) {
+                const caseMatch = allNames.find(candidate => candidate.toLowerCase() === name.toLowerCase());
+                const message = caseMatch
+                    ? `Case mismatch: ##${name}## must match "${caseMatch}" exactly.`
+                    : `Missing table section: ##${name}##.`;
+                if (!warnings.some(warning => warning.text === message)) {
+                    warnings.push({ key: `reference-${name}`, text: message });
+                }
+            }
+        });
+        const tableByName = new Map(allTables.map(section => [section.name, section]));
+        const visit = (name, path, visited) => {
+            if (path.includes(name)) {
+                return path.slice(path.indexOf(name)).concat(name);
+            }
+            if (visited.has(name)) {
+                return null;
+            }
+            const section = tableByName.get(name);
+            if (!section) {
+                return null;
+            }
+            const nextVisited = new Set(visited);
+            nextVisited.add(name);
+            const nested = [...section.content.matchAll(/##([^#]+)##/g)].map(match => match[1]);
+            for (const reference of nested) {
+                if (tableByName.has(reference)) {
+                    const cycle = visit(reference, path.concat(name), nextVisited);
+                    if (cycle) {
+                        return cycle;
+                    }
+                }
+            }
+            return null;
+        };
+        const cycle = currentName ? visit(currentName, [], new Set()) : null;
+        if (cycle) {
+            warnings.push({ key: 'cycle', text: `Embedding cycle detected: ${cycle.join(' -> ')}.` });
+        }
+        return warnings;
+    }
+
+    get filterTargetOptions() {
+        const options = [];
+        const repeat = this.model.repeatRows || {};
+        if (repeat.enabled && repeat.relationship && repeat.templateRowId) {
+            options.push({
+                label: `Repeated row ${repeat.templateRowId} (child record)`,
+                value: `row:${repeat.templateRowId}`
+            });
+        }
+        this.model.cols.forEach((column, index) => {
+            const columnId = column.id || `Header ${index + 1}`;
+            options.push({ label: `Column ${index + 1} (parent record)`, value: `column:${columnId}` });
+        });
+        return options;
+    }
+
+    get filterRuleExists() {
+        return Boolean(this.getFilterDefinition(this.selectedFilterTarget));
+    }
+
+    get filterSaveDisabled() {
+        return this.isDisabled || this.filterBusy || !this.filterReady;
+    }
+
+    get filterScopeHelp() {
+        return this.selectedFilterTarget.startsWith('row:')
+            ? 'The rule is evaluated against each related child record. Rows that fail are omitted.'
+            : 'The rule is evaluated once against the parent record. A false result hides this column for the entire table.';
     }
 
     get undoDisabled() {
@@ -954,6 +1067,7 @@ export default class DxcTableEditor extends LightningElement {
         this.showTableMenu = false;
         this.showInsertTableGrid = false;
         this.showSectionsPopover = false;
+        this.showFiltersPopover = false;
         this.showHelpPopover = false;
         this.contextMenuOpen = false;
     }
@@ -1443,6 +1557,151 @@ export default class DxcTableEditor extends LightningElement {
         }
         this.handleMergeFieldInsert(`##${name}##`);
         this.showSectionsPopover = false;
+    };
+
+    handleToggleFiltersPopover = async () => {
+        if (this.isDisabled) {
+            return;
+        }
+        const nextOpen = !this.showFiltersPopover;
+        this.closeAllMenus();
+        this.showFiltersPopover = nextOpen;
+        this._ignoreNextWindowClick = nextOpen;
+        if (!nextOpen) {
+            return;
+        }
+        if (!this.filterTargetOptions.some(option => option.value === this.selectedFilterTarget)) {
+            this.selectedFilterTarget = this.filterTargetOptions.length ? this.filterTargetOptions[0].value : '';
+        }
+        await this.loadTableFilterEditor();
+    };
+
+    getFilterDefinition(target) {
+        const [scope, key] = String(target || '').split(':');
+        const scopeName = scope === 'row' ? 'rows' : (scope === 'column' ? 'columns' : '');
+        const extension = (this.model.detailsExtensions || {}).dxTableV1 || {};
+        const filters = extension.filters || {};
+        return scopeName && filters[scopeName] ? filters[scopeName][key] : undefined;
+    }
+
+    async loadTableFilterEditor() {
+        this.filterReady = false;
+        this.filterError = '';
+        this.filterConditions = [];
+        this.filterExpression = '';
+        if (!this.selectedFilterTarget) {
+            this.filterError = 'Select a filter target. For row rules, configure a related-record row first.';
+            return;
+        }
+        const isRowScope = this.selectedFilterTarget.startsWith('row:');
+        const repeat = this.model.repeatRows || {};
+        try {
+            const wrapper = await getTableFilterFields({
+                parentObjectApiName: this.selectedObjectName,
+                childRelationshipName: isRowScope ? repeat.relationship : '',
+                rowScope: isRowScope
+            });
+            this.filterFieldWrapper = wrapper || [];
+            const definition = this.getFilterDefinition(this.selectedFilterTarget);
+            this.filterExpression = definition && definition.expression ? definition.expression : '';
+            if (definition && Array.isArray(definition.conditions) && definition.conditions.length) {
+                const conditions = definition.conditions.map(condition => ({
+                    Name: String(condition.conditionName || '').trim(),
+                    DxCPQ__Evaluation_Object__c: condition.selectedObject,
+                    DxCPQ__Condition_Field__c: condition.selectedField,
+                    DxCPQ__Operator__c: condition.operator,
+                    DxCPQ__Value__c: condition.value,
+                    DxCPQ__DataType__c: condition.dataType,
+                    DxCPQ__ConditionIndex__c: condition.conditionIndex
+                }));
+                const conditionMap = new Map(conditions.map(condition => [condition.Name, condition]));
+                const hierarchy = createRuleConditionHierarcy(this.filterExpression, conditionMap, this.filterFieldWrapper);
+                this.filterConditions = hierarchy.listOfConditions || [];
+                this.filterGlobalValue = hierarchy.selectedGlobalValue || 'allConditionsAreMet';
+            } else {
+                this.filterGlobalValue = 'allConditionsAreMet';
+            }
+            this.filterReady = true;
+        } catch (error) {
+            this.filterError = (error && error.body && error.body.message) || (error && error.message) || 'Unable to load filter fields.';
+        }
+    }
+
+    handleFilterTargetChange = event => {
+        this.selectedFilterTarget = event.detail.value;
+        this.loadTableFilterEditor();
+    };
+
+    flattenTableFilterConditions(arrayList, out = []) {
+        (arrayList || []).forEach(condition => {
+            out.push({
+                conditionName: String(condition.conditionName || '').trim(),
+                dataType: condition.dataType,
+                operator: condition.operator,
+                selectedObject: condition.selectedObject,
+                selectedField: condition.selectedField,
+                value: condition.value
+            });
+            (condition.children || []).forEach(child => {
+                if (child.group && child.group.length) {
+                    this.flattenTableFilterConditions(child.group, out);
+                }
+            });
+        });
+        return out;
+    }
+
+    updateTableFilter(definition) {
+        const [scope, key] = String(this.selectedFilterTarget || '').split(':');
+        const scopeName = scope === 'row' ? 'rows' : 'columns';
+        const detailsExtensions = { ...(this.model.detailsExtensions || {}) };
+        const previousExtension = detailsExtensions.dxTableV1 || {};
+        const previousFilters = previousExtension.filters || {};
+        const scopedRules = { ...(previousFilters[scopeName] || {}) };
+        if (definition) {
+            scopedRules[key] = definition;
+        } else {
+            delete scopedRules[key];
+        }
+        const filters = { ...previousFilters, [scopeName]: scopedRules };
+        detailsExtensions.dxTableV1 = { ...previousExtension, version: 1, filters };
+        this.commitTransform(model => ({ ...model, detailsExtensions }));
+    }
+
+    handleSaveTableFilter = () => {
+        const component = this.template.querySelector('c-conditioncmp');
+        if (!component || this.filterSaveDisabled) {
+            return;
+        }
+        this.filterBusy = true;
+        try {
+            const details = component.getConditionDetails();
+            const conditions = this.flattenTableFilterConditions(details.listOfConditions);
+            if (!conditions.length || !details.expression) {
+                this.updateTableFilter(null);
+            } else {
+                this.updateTableFilter({
+                    expression: String(details.expression),
+                    conditions
+                });
+            }
+            this.filterExpression = String(details.expression || '');
+            this.showFiltersPopover = false;
+        } catch (error) {
+            this.filterError = (error && error.message) || 'Unable to save the table filter.';
+        } finally {
+            this.filterBusy = false;
+        }
+    };
+
+    handleClearTableFilter = () => {
+        if (this.filterSaveDisabled) {
+            return;
+        }
+        this.updateTableFilter(null);
+        this.filterConditions = [];
+        this.filterExpression = '';
+        this.showFiltersPopover = false;
     };
 
     handleToggleHelp = () => {

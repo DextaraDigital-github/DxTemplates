@@ -108,6 +108,32 @@ global with sharing class RelatedObjectsClass {
         conditionObjectList.add(cWrap);	
         return conditionObjectList;	
     }
+
+    @AuraEnabled
+    public static List<ConditionObjectWrapper> getTableFilterFields(String parentObjectApiName, String childRelationshipName, Boolean rowScope) {
+        Map<String, Schema.SObjectType> objects = Schema.getGlobalDescribe();
+        Schema.SObjectType parentType = objects.get(parentObjectApiName);
+        if (parentType == null || !parentType.getDescribe().isAccessible()) {
+            throw new AuraHandledException('The selected parent object is not available.');
+        }
+        String filterObjectName = parentType.getDescribe().getName();
+        if (rowScope == true) {
+            Schema.ChildRelationship selectedRelationship;
+            for (Schema.ChildRelationship relationship : parentType.getDescribe().getChildRelationships()) {
+                if (relationship.getRelationshipName() != null
+                    && relationship.getRelationshipName().equalsIgnoreCase(childRelationshipName)) {
+                    selectedRelationship = relationship;
+                    break;
+                }
+            }
+            if (selectedRelationship == null || selectedRelationship.getChildSObject() == null
+                || !selectedRelationship.getChildSObject().getDescribe().isAccessible()) {
+                throw new AuraHandledException('Enter a valid readable child relationship before configuring a row filter.');
+            }
+            filterObjectName = selectedRelationship.getChildSObject().getDescribe().getName();
+        }
+        return getSObjectListFiltering(filterObjectName);
+    }
     
     public static List<FieldWrap> getFieldsWrapper(String selectedObject){
         try{

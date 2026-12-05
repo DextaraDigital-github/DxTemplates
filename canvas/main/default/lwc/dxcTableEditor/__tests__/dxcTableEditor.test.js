@@ -9,6 +9,7 @@ import getContentVersions from '@salesforce/apex/FooterClass.getContentVersions'
 import getSearchedContentVersions from '@salesforce/apex/FooterClass.getSearchedContentVersions';
 import gettemplatesectiondata from '@salesforce/apex/SaveDocumentTemplatesection.gettemplatesectiondata';
 import saveDocumentTemplateSectionDetails from '@salesforce/apex/SaveDocumentTemplatesection.saveDocumentTemplateSectionDetails';
+import getTableFilterFields from '@salesforce/apex/RelatedObjectsClass.getTableFilterFields';
 import mergedHeaderBody from './fixtures/merged-header-body.json';
 import { parseTable, serializeTable, History, normalizeCellHtml, TABLE_PRESETS } from '../tableModel';
 
@@ -30,6 +31,11 @@ jest.mock(
 );
 jest.mock(
     '@salesforce/apex/SaveDocumentTemplatesection.saveDocumentTemplateSectionDetails',
+    () => ({ default: jest.fn() }),
+    { virtual: true }
+);
+jest.mock(
+    '@salesforce/apex/RelatedObjectsClass.getTableFilterFields',
     () => ({ default: jest.fn() }),
     { virtual: true }
 );
@@ -118,6 +124,11 @@ describe('c-dxc-table-editor', () => {
         getFields.mockResolvedValue([{ name: 'Name', apiName: 'Name', dataType: 'STRING' }]);
         getContentVersions.mockResolvedValue([{ Id: '068ABC000000001', Title: 'Product photo' }]);
         getSearchedContentVersions.mockResolvedValue([]);
+        getTableFilterFields.mockImplementation(({ rowScope }) => Promise.resolve([{
+            objectLabelName: rowScope ? 'Opportunity' : 'Account',
+            objectAPIName: rowScope ? 'Opportunity' : 'Account',
+            fieldSet: [{ name: rowScope ? 'Stage' : 'Name', apiName: rowScope ? 'StageName' : 'Name', dataType: 'STRING' }]
+        }]));
     });
 
     afterEach(() => {
@@ -269,6 +280,104 @@ describe('c-dxc-table-editor', () => {
         saveDocumentTemplateSectionDetails.mockResolvedValue('SEC1');
         await el.save();
         expect(saveDocumentTemplateSectionDetails.mock.calls[0][0].Recorddetails.DxCPQ__Section_Content__c).toContain('##Prices##');
+    });
+
+    it('warns about missing names, case mismatches, and cycles without blocking section links', async () => {
+        const el = mountEditor({
+            sections: [
+                { id: 'S1', name: 'Prices', type: 'Table', content: '<table></table>' },
+                { id: 'S3', name: 'Host', type: 'Table', content: '<table><tbody><tr><td>##Missing## ##prices## ##Child##</td></tr></tbody></table>' },
+                { id: 'S2', name: 'Child', type: 'Table', content: '<table>##Host##</table>' }
+            ]
+        });
+        mockExistingSection({
+            Name: 'Host',
+            DxCPQ__Section_Content__c: '<table><tbody><tr data-rowvalue="1"><td><div>##Missing## ##prices## ##Child##</div></td></tr></tbody></table>',
+            DxCPQ__Section_Details__c: '{"rownumber":1,"colnumber":1}'
+        });
+        el.loadsectionsectionvaluesforedit('SEC1');
+        await flush();
+        el.shadowRoot.querySelector('c-dxc-icon-button[data-action="section-link"]').whenClick();
+        await flush();
+
+        const warnings = el.shadowRoot.querySelector('.section-embed-warnings').textContent;
+        expect(warnings).toContain('Missing table section: ##Missing##');
+        expect(warnings).toContain('Case mismatch: ##prices##');
+        expect(warnings).toContain('Embedding cycle detected: Host -> Child -> Host');
+        expect(el.shadowRoot.querySelector('.section-picker [data-section-name="Child"]')).not.toBeNull();
+    });
+
+    it('stores row and parent-scoped column filter definitions in dxTableV1', async () => {
+        mockExistingSection({
+            DxCPQ__Section_Details__c: JSON.stringify({
+                dxTableV1: {
+                    version: 1,
+                    repeat: {
+                        enabled: true,
+                        relationship: 'Opportunities',
+                        templateRowId: 'row1',
+                        sortField: '',
+                        sortDirection: 'ASC',
+                        limit: 100
+                    },
+                    futureOption: true
+                }
+            })
+        });
+        const el = mountEditor();
+        el.loadsectionsectionvaluesforedit('SEC1');
+        await flush();
+
+        el.shadowRoot.querySelector('c-dxc-icon-button[data-action="filters"]').whenClick();
+        await flush();
+        expect(getTableFilterFields).toHaveBeenCalledWith({
+            parentObjectApiName: 'Account',
+            childRelationshipName: 'Opportunities',
+            rowScope: true
+        });
+        const conditionCmp = el.shadowRoot.querySelector('c-conditioncmp');
+        conditionCmp.getConditionDetails = jest.fn(() => ({
+            expression: 'Condition1',
+            listOfConditions: [{
+                conditionName: 'Condition1',
+                selectedObject: 'Opportunity',
+                selectedField: 'StageName',
+                operator: '==',
+                value: 'Closed Won',
+                dataType: 'PICKLIST'
+            }]
+        }));
+        el.shadowRoot.querySelector('.filter-save').click();
+        await flush();
+        const nameInput = el.shadowRoot.querySelector('lightning-input.section-name');
+        nameInput.value = 'Filter Table';
+        nameInput.dispatchEvent(new CustomEvent('change', { detail: { value: 'Filter Table' } }));
+        saveDocumentTemplateSectionDetails.mockResolvedValue('SEC1');
+        await el.save();
+        const details = JSON.parse(saveDocumentTemplateSectionDetails.mock.calls[0][0].Recorddetails.DxCPQ__Section_Details__c);
+        expect(details.dxTableV1.filters.rows.row1).toEqual({
+            expression: 'Condition1',
+            conditions: [{
+                conditionName: 'Condition1',
+                selectedObject: 'Opportunity',
+                selectedField: 'StageName',
+                operator: '==',
+                value: 'Closed Won',
+                dataType: 'PICKLIST'
+            }]
+        });
+
+        el.shadowRoot.querySelector('c-dxc-icon-button[data-action="filters"]').whenClick();
+        await flush();
+        const target = el.shadowRoot.querySelector('lightning-combobox.filter-target');
+        target.value = 'column:Header 1';
+        target.dispatchEvent(new CustomEvent('change', { detail: { value: 'column:Header 1' } }));
+        await flush();
+        expect(getTableFilterFields).toHaveBeenLastCalledWith({
+            parentObjectApiName: 'Account',
+            childRelationshipName: '',
+            rowScope: false
+        });
     });
 
     it('replaces a nonempty existing table after confirmation from the Table menu grid', async () => {

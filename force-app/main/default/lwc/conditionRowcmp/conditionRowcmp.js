@@ -52,7 +52,7 @@ export default class DxCpqConditionRowcmp extends LightningElement {
         let selectedObject = event.detail.value;
         let changeEvent = new CustomEvent('dxcpqconditionchange',{ bubbles: true, composed : true,detail:[{index: this.row._index, fieldName: 'selectedObject', value:selectedObject}]});
         this.dispatchEvent(changeEvent);        
-        if(selectedObject!=null){
+        if(selectedObject){
             this.setupFieldsList(selectedObject,true);  
         }  
     }
