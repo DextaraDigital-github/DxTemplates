@@ -36,6 +36,6 @@ Task file in `docs/handover/tasks/` with measured facts, tests first, Gemini bui
 5. Test log round written, backlog status updated, committed and pushed.
 
 ## Parked for Gemini when its quota is back (owner 2026-12-03: Claude only writes working code and checks the UI meanwhile)
-- Jest tests for `dxcTemplateNew` and the New button in `dxcCanvas` (the Apex tests for `createTemplate` and `getRelatedToChoices` already pass).
+- (done by GitHub Copilot CLI, 2026-12-05) Jest tests for `dxcTemplateNew` and the New button.
 - T3 browser checks still open: hover plus insert, grip menus, merge/split, right-click menu, Clear table, column drag and widths, paste from Excel, PDF comparison.
 - Test log rounds for B1, New template; T4 (table design), T5 (insert, merge field, image, help); template home (list, search, duplicate, import/export, delete); F5 (outline filter icon hover text).

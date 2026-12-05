@@ -13,6 +13,7 @@ import DxcCanvasPreview from 'c/dxcCanvasPreview';
 import DxcTemplateDetails from 'c/dxcTemplateDetails';
 import DxcTemplateProperties from 'c/dxcTemplateProperties';
 import DxcTemplateClone from 'c/dxcTemplateClone';
+import DxcTemplateNew from 'c/dxcTemplateNew';
 import DxcPageSettings from 'c/dxcPageSettings';
 import DxcWatermark from 'c/dxcWatermark';
 import DxcSectionFilter from 'c/dxcSectionFilter';
@@ -43,6 +44,7 @@ jest.mock('c/templateRelatedObjects', () => require('../../../../../../jest-mock
 jest.mock('c/dxApexCache', () => ({ getPDFLinks: jest.fn(() => Promise.resolve([{ label: 'help' }])) }), { virtual: true });
 jest.mock('c/dxcTemplateProperties', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
 jest.mock('c/dxcTemplateClone', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
+jest.mock('c/dxcTemplateNew', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
 jest.mock('c/dxcPageSettings', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
 jest.mock('c/dxcWatermark', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
 jest.mock('c/dxcSectionFilter', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
@@ -109,6 +111,35 @@ describe('c-dxc-canvas: no right panel and Template details dialog (U2)', () => 
             document.body.removeChild(document.body.firstChild);
         }
         jest.clearAllMocks();
+    });
+
+    it('renders the New template button before a template is chosen', async () => {
+        const element = createElement('c-dxc-canvas', { is: DxcCanvas });
+        document.body.appendChild(element);
+        await flush();
+
+        const button = find(element, 'c-dxc-icon-button.new-template');
+        expect(button).not.toBeNull();
+        expect(button.label).toBe('New');
+        expect(button.mode).toBe('permanent');
+    });
+
+    it('opens the New template dialog and loads the created template', async () => {
+        const element = createElement('c-dxc-canvas', { is: DxcCanvas });
+        document.body.appendChild(element);
+        await flush();
+
+        clickIcon(element, 'c-dxc-icon-button.new-template');
+        await flush();
+
+        expect(DxcTemplateNew.open).toHaveBeenCalledTimes(1);
+        const options = DxcTemplateNew.open.mock.calls[0][0];
+        expect(options.size).toBe('small');
+        expect(typeof options.whenCreated).toBe('function');
+
+        getCanvas.mockResolvedValue({ ...canvas(['Intro']), template: { ...template, id: 'T2' } });
+        await options.whenCreated('T2');
+        expect(getCanvas).toHaveBeenCalledWith({ templateId: 'T2' });
     });
 
     it('renders no right panel or Selected/Template tabs in the DOM', async () => {
