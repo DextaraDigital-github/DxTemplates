@@ -1,0 +1,20 @@
+String templateName = 'ZZ Parity Test';
+String accountName = 'Datamatics';
+String documentId = null;
+Account account = [SELECT Id FROM Account WHERE Name = :accountName LIMIT 1];
+if (documentId == null) {
+    Id templateId = [SELECT Id FROM DxCPQ__Document_Template__c WHERE Name = :templateName LIMIT 1].Id;
+    DxCPQ.DxcCanvasController.CanvasData data = DxCPQ.DxcCanvasController.getCanvas(templateId);
+    List<Object> blocks = new List<Object>();
+    for (DxCPQ.DxcCanvasController.SectionInfo s : data.sections) {
+        if (s.type == 'Header' || s.type == 'Footer') { continue; }
+        blocks.add(new Map<String, Object>{ 'key' => s.id, 'sectionId' => s.id, 'text' => null, 'newPage' => false });
+    }
+    String payload = JSON.serialize(new Map<String, Object>{ 'blocks' => blocks, 'pinned' => new List<Object>() });
+    System.debug('TEMPLATEDOC ' + DxCPQ.DxcCanvasController.createPreview(templateId, account.Id, payload));
+} else {
+    Blob pdf = EncodingUtil.base64Decode(DxCPQ.DxcCanvasController.renderPreview(documentId));
+    Attachment a = new Attachment(Name = 'ZZ Parity Test.pdf', ParentId = account.Id, Body = pdf);
+    insert a;
+    System.debug('TEMPLATEPDF ' + a.Id + ' bytes=' + pdf.size());
+}
