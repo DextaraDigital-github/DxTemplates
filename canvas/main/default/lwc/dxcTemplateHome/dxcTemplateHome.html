@@ -1,0 +1,76 @@
+<template>
+    <lightning-modal-header label="Templates"></lightning-modal-header>
+    <lightning-modal-body>
+        <template lwc:if={error}>
+            <div class="slds-notify slds-notify_alert slds-alert_error slds-m-bottom_small" role="alert">{error}</div>
+        </template>
+        <div class="filters">
+            <lightning-input class="search" type="search" label="Search templates" placeholder="Search by name or object" onchange={handleSearch}></lightning-input>
+            <lightning-combobox class="object-filter" label="Object" value={selectedObject} options={objectOptions} onchange={handleObjectFilter}></lightning-combobox>
+        </div>
+        <template lwc:if={loading}>
+            <div class="slds-is-relative loading"><lightning-spinner alternative-text="Loading templates" size="small"></lightning-spinner></div>
+        </template>
+        <template lwc:elseif={hasTemplates}>
+            <template lwc:if={hasVisibleTemplates}>
+                <div class="table-wrap">
+                    <table class="slds-table slds-table_cell-buffer slds-table_bordered slds-table_fixed-layout">
+                        <thead>
+                            <tr>
+                                <th scope="col" class="check-col"><span class="slds-assistive-text">Select</span></th>
+                                <th scope="col"><div class="slds-truncate" title="Name">Name</div></th>
+                                <th scope="col" class="version-col"><div class="slds-truncate" title="Version">Version</div></th>
+                                <th scope="col"><div class="slds-truncate" title="Object">Object</div></th>
+                                <th scope="col" class="status-col"><div class="slds-truncate" title="Status">Status</div></th>
+                                <th scope="col" class="action-col"><span class="slds-assistive-text">Actions</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <template for:each={visibleTemplates} for:item="row">
+                                <tr key={row.id}>
+                                    <td class="check-col"><lightning-input type="checkbox" variant="label-hidden" label="Select template" checked={row.selected} data-id={row.id} onchange={handleSelection}></lightning-input></td>
+                                    <td><div class="name-cell"><span class="slds-truncate" title={row.name}>{row.name}</span><template lwc:if={row.newest}><span class="newest">Newest</span></template></div></td>
+                                    <td><span class="slds-truncate">{row.versionLabel}</span></td>
+                                    <td><span class="slds-truncate" title={row.relatedTo}>{row.relatedTo}</span></td>
+                                    <td><span class={row.statusClass}>{row.statusLabel}</span></td>
+                                    <td class="action-col">
+                                        <lightning-button-menu class="row-actions" alternative-text="Template actions" title="Template actions" icon-name="utility:arrowdown" data-id={row.id} onselect={handleRowAction} menu-alignment="right">
+                                            <lightning-menu-item value="open" label="Open" title="Open template" icon-name="utility:preview"></lightning-menu-item>
+                                            <lightning-menu-item value="duplicate" label="Duplicate" title="Duplicate template" icon-name="utility:copy" disabled={busy}></lightning-menu-item>
+                                            <lightning-menu-item value="delete" label="Delete" title={row.deleteTitle} icon-name="utility:delete" disabled={row.active}></lightning-menu-item>
+                                        </lightning-button-menu>
+                                    </td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </div>
+            </template>
+            <template lwc:else>
+                <div class="empty-state"><lightning-icon icon-name="utility:search" size="small" alternative-text="No results"></lightning-icon><p>No templates match your search. Try another name or object.</p></div>
+            </template>
+        </template>
+        <template lwc:else>
+            <div class="empty-state"><lightning-icon icon-name="utility:page" size="small" alternative-text="No templates"></lightning-icon><p>No templates yet. Create a template to get started.</p></div>
+        </template>
+        <template lwc:if={hasImportSummary}>
+            <section class="import-summary slds-m-top_medium" aria-label="Import summary">
+                <h2 class="slds-text-heading_small">Templates have been successfully created</h2>
+                <template for:each={importSummaryRows} for:item="line"><p key={line.key}>{line.text}</p></template>
+                <template lwc:if={hasImportWarnings}>
+                    <h3 class="slds-m-top_x-small">Warnings</h3>
+                    <template for:each={importWarningRows} for:item="warning"><p key={warning.key} class="warning">{warning.text}</p></template>
+                </template>
+            </section>
+        </template>
+        <input class="import-file slds-assistive-text" type="file" accept=".json,application/json" onchange={handleFileChange} />
+    </lightning-modal-body>
+    <lightning-modal-footer>
+        <lightning-button class="export" label="Export selected" icon-name="utility:download" disabled={exportDisabled} onclick={handleExport}></lightning-button>
+        <lightning-button class="import slds-m-left_x-small" label="Import" icon-name="utility:upload" disabled={busy} onclick={handleImportClick}></lightning-button>
+        <template lwc:if={importedTemplate}>
+            <lightning-button class="open-imported slds-m-left_x-small" label="Open imported template" icon-name="utility:preview" onclick={handleOpenImported}></lightning-button>
+        </template>
+        <lightning-button class="close slds-m-left_x-small" label="Close" onclick={handleClose} disabled={busy}></lightning-button>
+    </lightning-modal-footer>
+</template>

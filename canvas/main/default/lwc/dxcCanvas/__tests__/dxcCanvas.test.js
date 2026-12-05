@@ -14,6 +14,7 @@ import DxcTemplateDetails from 'c/dxcTemplateDetails';
 import DxcTemplateProperties from 'c/dxcTemplateProperties';
 import DxcTemplateClone from 'c/dxcTemplateClone';
 import DxcTemplateNew from 'c/dxcTemplateNew';
+import DxcTemplateHome from 'c/dxcTemplateHome';
 import DxcPageSettings from 'c/dxcPageSettings';
 import DxcWatermark from 'c/dxcWatermark';
 import DxcSectionFilter from 'c/dxcSectionFilter';
@@ -45,6 +46,7 @@ jest.mock('c/dxApexCache', () => ({ getPDFLinks: jest.fn(() => Promise.resolve([
 jest.mock('c/dxcTemplateProperties', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
 jest.mock('c/dxcTemplateClone', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
 jest.mock('c/dxcTemplateNew', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
+jest.mock('c/dxcTemplateHome', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
 jest.mock('c/dxcPageSettings', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
 jest.mock('c/dxcWatermark', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
 jest.mock('c/dxcSectionFilter', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
@@ -122,6 +124,35 @@ describe('c-dxc-canvas: no right panel and Template details dialog (U2)', () => 
         expect(button).not.toBeNull();
         expect(button.label).toBe('New');
         expect(button.mode).toBe('permanent');
+    });
+
+    it('renders the Templates button before a template is chosen', async () => {
+        const element = createElement('c-dxc-canvas', { is: DxcCanvas });
+        document.body.appendChild(element);
+        await flush();
+
+        const button = find(element, 'c-dxc-icon-button.template-home');
+        expect(button).not.toBeNull();
+        expect(button.icon).toBe('utility:list');
+        expect(button.label).toBe('Templates');
+        expect(button.mode).toBe('permanent');
+        expect(button.tooltip).toBe('See, search and manage all templates');
+    });
+
+    it('opens Templates and loads a chosen template after the unsaved-changes check', async () => {
+        const element = await openTemplate(['Intro']);
+        clickIcon(element, 'c-dxc-icon-button.template-home');
+        await flush();
+
+        expect(DxcTemplateHome.open).toHaveBeenCalledTimes(1);
+        const options = DxcTemplateHome.open.mock.calls[0][0];
+        expect(options.size).toBe('large');
+        expect(typeof options.whenOpen).toBe('function');
+        expect(typeof options.whenDeleted).toBe('function');
+
+        getCanvas.mockResolvedValue(canvas(['Opened from Templates']));
+        await options.whenOpen('T2');
+        expect(getCanvas).toHaveBeenLastCalledWith({ templateId: 'T2' });
     });
 
     it('opens the New template dialog and loads the created template', async () => {

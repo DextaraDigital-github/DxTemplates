@@ -3,6 +3,7 @@
         <div class="bar">
             <lightning-combobox class="pick" label="Template" variant="label-hidden" placeholder="Choose a template" value={templateId} options={templateOptions} onchange={handleTemplate}></lightning-combobox>
             <c-dxc-icon-button class="new-template" icon="utility:add" label="New" mode="permanent" tooltip="Create a new template" variant="border" when-click={handleNewTemplate}></c-dxc-icon-button>
+            <c-dxc-icon-button class="template-home" icon="utility:list" label="Templates" mode="permanent" variant="border" tooltip="See, search and manage all templates" when-click={handleTemplateHome}></c-dxc-icon-button>
             <template lwc:if={model}>
                 <c-dxc-icon-button class="template-details" icon="utility:settings" label="Settings" tooltip="Template details and settings" variant="border" when-click={handleTemplateDetails}></c-dxc-icon-button>
                 <div class="zoom">

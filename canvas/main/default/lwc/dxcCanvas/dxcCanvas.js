@@ -12,6 +12,7 @@ import DxcTemplateDetails from 'c/dxcTemplateDetails';
 import DxcTemplateProperties from 'c/dxcTemplateProperties';
 import DxcTemplateClone from 'c/dxcTemplateClone';
 import DxcTemplateNew from 'c/dxcTemplateNew';
+import DxcTemplateHome from 'c/dxcTemplateHome';
 import DxcPageSettings from 'c/dxcPageSettings';
 import DxcWatermark from 'c/dxcWatermark';
 import DxcSectionFilter from 'c/dxcSectionFilter';
@@ -1696,6 +1697,24 @@ export default class DxcCanvas extends LightningElement {
         }
         return DxcTemplateNew.open({ size: 'small', whenCreated: id => this.loadTemplate(id) });
     };
+    handleTemplateHome = () => DxcTemplateHome.open({
+        size: 'large',
+        whenOpen: async id => {
+            if (!(await this.confirmLeaveEditor())) {
+                return undefined;
+            }
+            return this.loadTemplate(id);
+        },
+        whenDeleted: id => {
+            if (this.templateId === id) {
+                this.templateId = undefined;
+                this.data = undefined;
+                this.model = undefined;
+                this.selectedKey = undefined;
+            }
+            this.templates = this.templates.filter(template => template.id !== id);
+        }
+    });
     handleClone() {
         return DxcTemplateClone.open({ size: 'medium', templateInfo: this.data.template, whenCreated: made => this.loadTemplate(made.id) });
     }
