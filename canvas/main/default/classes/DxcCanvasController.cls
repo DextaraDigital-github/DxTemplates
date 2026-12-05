@@ -59,6 +59,96 @@ public with sharing class DxcCanvasController {
         @AuraEnabled public String footer;
         @AuraEnabled public List<String> texts;
     }
+    public class TranslationRow {
+        @AuraEnabled public String id;
+        @AuraEnabled public String name;
+        @AuraEnabled public String fieldValue;
+        @AuraEnabled public String translatedValue;
+    }
+
+    @AuraEnabled(cacheable=true)
+    public static List<TranslationRow> getCanvasTranslations(Id templateId, String language) {
+        requireTranslationScope(templateId, language);
+        List<TranslationRow> result = new List<TranslationRow>();
+        for (Translator__c translation : [
+            SELECT Id, Name, DxCPQ__FieldValue__c, Translated_Value__c
+            FROM Translator__c
+            WHERE DocumentTemplate__c = :templateId AND Language__c = :language
+            WITH USER_MODE
+            ORDER BY Name
+        ]) {
+            TranslationRow row = new TranslationRow();
+            row.id = translation.Id;
+            row.name = translation.Name;
+            row.fieldValue = translation.DxCPQ__FieldValue__c;
+            row.translatedValue = translation.Translated_Value__c;
+            result.add(row);
+        }
+        return result;
+    }
+
+    @AuraEnabled
+    public static List<TranslationRow> saveCanvasTranslations(Id templateId, String language, List<TranslationRow> rows) {
+        requireTranslationScope(templateId, language);
+        if (rows == null) {
+            throw handled('Translation rows are required.');
+        }
+        Map<Id, Translator__c> existing = new Map<Id, Translator__c>([
+            SELECT Id
+            FROM Translator__c
+            WHERE DocumentTemplate__c = :templateId AND Language__c = :language
+            WITH USER_MODE
+        ]);
+        List<Translator__c> records = new List<Translator__c>();
+        Set<String> seenValues = new Set<String>();
+        for (TranslationRow row : rows) {
+            if (row == null || String.isBlank(row.fieldValue)) {
+                throw handled('Every translation needs a source word or token.');
+            }
+            String sourceValue = row.fieldValue.trim();
+            if (seenValues.contains(sourceValue)) {
+                throw handled('Each source word or token can only appear once per language.');
+            }
+            seenValues.add(sourceValue);
+            Translator__c translation = new Translator__c(
+                Name = String.isBlank(row.name) ? sourceValue : row.name.trim(),
+                DxCPQ__FieldValue__c = sourceValue,
+                Translated_Value__c = row.translatedValue,
+                Language__c = language,
+                DocumentTemplate__c = templateId
+            );
+            if (String.isNotBlank(row.id)) {
+                Id rowId;
+                try {
+                    rowId = (Id) row.id;
+                } catch (TypeException e) {
+                    throw handled('A translation row has an invalid record id.');
+                }
+                if (!existing.containsKey(rowId)) {
+                    throw handled('A translation row does not belong to this template and language.');
+                }
+                translation.Id = rowId;
+            }
+            records.add(translation);
+        }
+        if (!records.isEmpty()) {
+            upsert as user records;
+        }
+        return getCanvasTranslations(templateId, language);
+    }
+
+    private static void requireTranslationScope(Id templateId, String language) {
+        if (templateId == null || String.isBlank(language)) {
+            throw handled('Choose a template and language.');
+        }
+        // Confirm template access before exposing or changing its translation rows.
+        List<Document_Template__c> templates = [
+            SELECT Id FROM Document_Template__c WHERE Id = :templateId WITH USER_MODE LIMIT 1
+        ];
+        if (templates.isEmpty()) {
+            throw handled('The selected template is unavailable.');
+        }
+    }
 
     @AuraEnabled(cacheable=true)
     public static List<TemplateInfo> getTemplates() {
@@ -182,35 +272,52 @@ public with sharing class DxcCanvasController {
     // Step 1 of a preview: prints the canvas layout into a Document__c (a save, so step 2 runs in its own transaction).
     @AuraEnabled
     public static Id createPreview(Id templateId, Id recordId, String payloadJson) {
+        return createPreviewWithLanguage(templateId, recordId, payloadJson, null);
+    }
+
+    @AuraEnabled
+    public static Id createPreviewForLanguage(Id templateId, Id recordId, String payloadJson, String previewLanguage) {
+        return createPreviewWithLanguage(templateId, recordId, payloadJson, previewLanguage);
+    }
+
+    private static Id createPreviewWithLanguage(Id templateId, Id recordId, String payloadJson, String previewLanguage) {
         Document_Template__c t = [SELECT Id, Related_To_Type__c, PDF_Page_Properties__c FROM Document_Template__c WHERE Id = :templateId WITH USER_MODE];
         validateRecordForTemplate(t, recordId);
         Map<String, Object> payload = (Map<String, Object>) JSON.deserializeUntyped(payloadJson);
         Map<String, Integer> bounds = sheetBoundsMm(t.PDF_Page_Properties__c);
 
         // the template's sections exactly as generation prepares them for this record (class/flow values, translations, merge fields, rules)
-        Map<Id, Document_Template_Section__c> merged = new Map<Id, Document_Template_Section__c>(DisplayPDFController.getTemplateSectionsForRecord(templateId, recordId));
+        Map<Id, Document_Template_Section__c> merged = new Map<Id, Document_Template_Section__c>(
+            DisplayPDFController.getTemplateSectionsForRecord(templateId, recordId)
+        );
         Map<String, Object> processValues = DisplayPDFController.runTemplateProcess(templateId, recordId);
+        Map<String, String> previewTranslations = getPreviewTranslations(templateId, previewLanguage);
+        if (!previewTranslations.isEmpty()) {
+            merged = new Map<Id, Document_Template_Section__c>(
+                mergeCanvasSectionsForLanguage(templateId, recordId, processValues, merged.values(), previewTranslations)
+            );
+        }
 
         // the product's merge function finds the template through the id of the first section it is given, so typed text travels with one
         Id anchor = [SELECT Id FROM Document_Template_Section__c WHERE Document_Template__c = :templateId WITH USER_MODE LIMIT 1].Id;
         List<Object> pinned = (List<Object>) payload.get('pinned');
         Set<Id> validImages = validatePinImages(pinned);
         // First page pins are measured from the start of the text area (as drawn on the canvas), so they get a box of no height there as their origin.
-        String firstPage = pinnedHtml(pinned, 'first', null, anchor, recordId, processValues, validImages, bounds);
+        String firstPage = pinnedHtml(pinned, 'first', null, anchor, recordId, processValues, validImages, bounds, previewTranslations);
         String body = (String.isBlank(firstPage) ? '' : '<div style="position:relative; height:0;">' + firstPage + '</div>')
-            + pinnedHtml(pinned, 'every', null, anchor, recordId, processValues, validImages, bounds);
+            + pinnedHtml(pinned, 'every', null, anchor, recordId, processValues, validImages, bounds, previewTranslations);
         for (Object item : (List<Object>) payload.get('blocks')) {
             Map<String, Object> block = (Map<String, Object>) item;
             String content;
             String sectionId = (String) block.get('sectionId');
             if (sectionId == null) {
-                content = '<div><p>' + mergeFields(toHtml((String) block.get('text')), anchor, recordId, processValues) + '</p></div>';
+                content = '<div><p>' + mergeFields(toHtml((String) block.get('text')), anchor, recordId, processValues, previewTranslations) + '</p></div>';
             } else {
                 Document_Template_Section__c section = merged.get(sectionId);
                 if (section == null) { continue; }   // hidden by its rule for this record
                 content = section.Type__c == 'Related Objects' ? relatedList(section, recordId) : section.Section_Content__c;
             }
-            String own = pinnedHtml(pinned, 'section', (String) block.get('key'), anchor, recordId, processValues, validImages, bounds);
+            String own = pinnedHtml(pinned, 'section', (String) block.get('key'), anchor, recordId, processValues, validImages, bounds, previewTranslations);
             if (String.isNotBlank(own)) { content = '<div style="position:relative;">' + own + content + '</div>'; }
             if (block.get('newPage') == true && sectionId == null) { content = '<div style="page-break-before: always;">' + content + '</div>'; }
             body += content;
@@ -235,6 +342,15 @@ public with sharing class DxcCanvasController {
     // Live data preview for the canvas: merges sections, header/footer, related lists, and canvas texts for a record without saving a Document__c.
     @AuraEnabled(cacheable=false)
     public static LivePreview getLivePreview(Id templateId, Id recordId, List<String> texts) {
+        return getLivePreviewForLanguageInternal(templateId, recordId, texts, null);
+    }
+
+    @AuraEnabled(cacheable=false)
+    public static LivePreview getLivePreviewForLanguage(Id templateId, Id recordId, List<String> texts, String previewLanguage) {
+        return getLivePreviewForLanguageInternal(templateId, recordId, texts, previewLanguage);
+    }
+
+    private static LivePreview getLivePreviewForLanguageInternal(Id templateId, Id recordId, List<String> texts, String previewLanguage) {
         Document_Template__c t = [SELECT Id, Related_To_Type__c, PDF_Page_Properties__c FROM Document_Template__c WHERE Id = :templateId WITH USER_MODE];
         validateRecordForTemplate(t, recordId);
 
@@ -252,6 +368,12 @@ public with sharing class DxcCanvasController {
             DisplayPDFController.getTemplateSectionsForRecord(templateId, recordId)
         );
         Map<String, Object> processValues = DisplayPDFController.runTemplateProcess(templateId, recordId);
+        Map<String, String> previewTranslations = getPreviewTranslations(templateId, previewLanguage);
+        if (!previewTranslations.isEmpty()) {
+            merged = new Map<Id, Document_Template_Section__c>(
+                mergeCanvasSectionsForLanguage(templateId, recordId, processValues, merged.values(), previewTranslations)
+            );
+        }
 
         LivePreview result = new LivePreview();
         result.recordLabel = recordLabelFor(recordId);
@@ -276,8 +398,70 @@ public with sharing class DxcCanvasController {
         }
 
         Id anchor = allSections.isEmpty() ? null : allSections[0].Id;
-        result.texts = mergeTextsBatch(texts, anchor, recordId, processValues);
+        result.texts = mergeTextsBatch(texts, anchor, recordId, processValues, previewTranslations);
         return result;
+    }
+
+    private static List<Document_Template_Section__c> mergeCanvasSectionsForLanguage(
+        Id templateId,
+        Id recordId,
+        Map<String, Object> processValues,
+        List<Document_Template_Section__c> visibleSections,
+        Map<String, String> translations
+    ) {
+        Set<Id> visibleIds = new Set<Id>();
+        for (Document_Template_Section__c section : visibleSections) {
+            visibleIds.add(section.Id);
+        }
+        if (visibleIds.isEmpty()) {
+            return new List<Document_Template_Section__c>();
+        }
+        List<Document_Template_Section__c> sourceSections = [
+            SELECT Id, Name, Section_Content__c, Section_Details__c, Type__c, New_Page__c, Sequence__c, Section_Visibility_Rule__c
+            FROM Document_Template_Section__c
+            WHERE Document_Template__c = :templateId AND Id IN :visibleIds
+            WITH USER_MODE
+            ORDER BY Sequence__c ASC
+        ];
+        for (Document_Template_Section__c section : sourceSections) {
+            section.Section_Content__c = applyPreviewTranslations(section.Section_Content__c, translations);
+        }
+        return MergeFieldsClass.mergefieldsMethod(sourceSections, recordId, processValues);
+    }
+
+    private static Map<String, String> getPreviewTranslations(Id templateId, String language) {
+        Map<String, String> translations = new Map<String, String>();
+        if (String.isBlank(language)) {
+            return translations;
+        }
+        for (Translator__c translation : [
+            SELECT Name, DxCPQ__FieldValue__c, Translated_Value__c
+            FROM Translator__c
+            WHERE DocumentTemplate__c = :templateId AND Language__c = :language
+            WITH USER_MODE
+        ]) {
+            String key = String.isBlank(translation.DxCPQ__FieldValue__c)
+                ? translation.Name
+                : translation.DxCPQ__FieldValue__c;
+            if (String.isNotBlank(key) && translation.Translated_Value__c != null) {
+                String value = translation.Translated_Value__c;
+                if (value.contains('<') && value.contains('>')) {
+                    value = value.replaceAll('<[^>]+>', '');
+                }
+                translations.put(key, value);
+            }
+        }
+        return translations;
+    }
+
+    private static String applyPreviewTranslations(String content, Map<String, String> translations) {
+        if (content == null || translations == null || translations.isEmpty()) {
+            return content;
+        }
+        for (String key : translations.keySet()) {
+            content = content.replace('&lt;&lt;' + key + '&gt;&gt;', translations.get(key));
+        }
+        return content;
     }
 
     private static void validateRecordForTemplate(Document_Template__c t, Id recordId) {
@@ -314,7 +498,7 @@ public with sharing class DxcCanvasController {
         return fallback;
     }
 
-    private static List<String> mergeTextsBatch(List<String> texts, Id anchor, Id recordId, Map<String, Object> processValues) {
+    private static List<String> mergeTextsBatch(List<String> texts, Id anchor, Id recordId, Map<String, Object> processValues, Map<String, String> translations) {
         List<String> out = new List<String>();
         if (texts == null || texts.isEmpty()) {
             return out;
@@ -330,6 +514,9 @@ public with sharing class DxcCanvasController {
         };
         for (String text : texts) {
             carriers.add(new Document_Template_Section__c(Type__c = 'Context', Section_Content__c = toHtml(text)));
+        }
+        for (Document_Template_Section__c carrier : carriers) {
+            carrier.Section_Content__c = applyPreviewTranslations(carrier.Section_Content__c, translations);
         }
         List<Document_Template_Section__c> merged = MergeFieldsClass.mergefieldsMethod(carriers, recordId, processValues);
         for (Integer i = 1; i < merged.size(); i++) {
@@ -454,10 +641,14 @@ public with sharing class DxcCanvasController {
         return String.valueOf(text == null ? '' : text).escapeHtml4().replace('\r', '').replace('\n', '<br/>');
     }
 
-    private static String mergeFields(String html, Id anchor, Id recordId, Map<String, Object> processValues) {
+    private static String mergeFields(String html, Id anchor, Id recordId, Map<String, Object> processValues, Map<String, String> translations) {
         Document_Template_Section__c first = new Document_Template_Section__c(Id = anchor, Type__c = 'Context', Section_Content__c = '');
-        Document_Template_Section__c carrier = new Document_Template_Section__c(Type__c = 'Context', Section_Content__c = html);
-        List<Document_Template_Section__c> result = MergeFieldsClass.mergefieldsMethod(new List<Document_Template_Section__c>{ first, carrier }, recordId, processValues);
+        Document_Template_Section__c carrier = new Document_Template_Section__c(
+            Type__c = 'Context', Section_Content__c = applyPreviewTranslations(html, translations)
+        );
+        List<Document_Template_Section__c> result = MergeFieldsClass.mergefieldsMethod(
+            new List<Document_Template_Section__c>{ first, carrier }, recordId, processValues
+        );
         return result[result.size() - 1].Section_Content__c;
     }
 
@@ -518,7 +709,7 @@ public with sharing class DxcCanvasController {
         };
     }
 
-    private static String pinnedHtml(List<Object> pinned, String attach, String blockKey, Id anchor, Id recordId, Map<String, Object> processValues, Set<Id> validImages, Map<String, Integer> bounds) {
+    private static String pinnedHtml(List<Object> pinned, String attach, String blockKey, Id anchor, Id recordId, Map<String, Object> processValues, Set<Id> validImages, Map<String, Integer> bounds, Map<String, String> translations) {
         String html = '';
         if (pinned == null) { return html; }
         Integer maxX = bounds == null ? MAX_X_MM : bounds.get('maxX');
@@ -547,7 +738,7 @@ public with sharing class DxcCanvasController {
                 if (String.isNotBlank(innerBody)) {
                     innerBody += '<br/>';
                 }
-                innerBody += mergeFields(toHtml(text), anchor, recordId, processValues);
+                innerBody += mergeFields(toHtml(text), anchor, recordId, processValues, translations);
             }
             html += '<div style="position:' + position + '; left:' + xMm + 'mm;' + inset + ' top:' + yMm + 'mm; width:' + widthMm + 'mm;">'
                 + innerBody + '</div>';

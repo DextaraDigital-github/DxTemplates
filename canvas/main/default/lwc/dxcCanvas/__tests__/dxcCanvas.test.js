@@ -4,12 +4,14 @@ import { createElement } from 'lwc';
 import DxcCanvas from 'c/dxcCanvas';
 import getTemplates from '@salesforce/apex/DxcCanvasController.getTemplates';
 import getCanvas from '@salesforce/apex/DxcCanvasController.getCanvas';
-import getLivePreview from '@salesforce/apex/DxcCanvasController.getLivePreview';
+import getLivePreviewForLanguage from '@salesforce/apex/DxcCanvasController.getLivePreviewForLanguage';
+import getAllUserLanguages from '@salesforce/apex/LanguageTranslatorClass.getAllUserLanguages';
 import saveItem from '@salesforce/apex/DxcCanvasLayoutController.saveItem';
 import deleteItem from '@salesforce/apex/DxcCanvasLayoutController.deleteItem';
 import saveBandPins from '@salesforce/apex/DxcCanvasLayoutController.saveBandPins';
 import saveSequences from '@salesforce/apex/SaveDocumentTemplatesection.saveDocumentTemplateSectionSequences';
 import DxcCanvasPreview from 'c/dxcCanvasPreview';
+import DxcTranslations from 'c/dxcTranslations';
 import DxcTemplateDetails from 'c/dxcTemplateDetails';
 import DxcTemplateProperties from 'c/dxcTemplateProperties';
 import DxcTemplateClone from 'c/dxcTemplateClone';
@@ -29,12 +31,17 @@ jest.mock('@salesforce/apex/DxcCanvasController.getTemplates', () => {
     return { __esModule: true, default: createApexTestWireAdapter(jest.fn()) };
 }, { virtual: true });
 jest.mock('@salesforce/apex/DxcCanvasController.getCanvas', () => ({ default: jest.fn() }), { virtual: true });
-jest.mock('@salesforce/apex/DxcCanvasController.getLivePreview', () => ({ default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/DxcCanvasController.getLivePreviewForLanguage', () => ({ default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/LanguageTranslatorClass.getAllUserLanguages', () => {
+    const { createApexTestWireAdapter } = require('@salesforce/sfdx-lwc-jest');
+    return { __esModule: true, default: createApexTestWireAdapter(jest.fn()) };
+}, { virtual: true });
 jest.mock('@salesforce/apex/DxcCanvasLayoutController.saveItem', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/DxcCanvasLayoutController.deleteItem', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/DxcCanvasLayoutController.saveBandPins', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/SaveDocumentTemplatesection.saveDocumentTemplateSectionSequences', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('c/dxcCanvasPreview', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
+jest.mock('c/dxcTranslations', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
 jest.mock('c/dxcTemplateDetails', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
 jest.mock('c/templateHeader', () => require('../../../../../../jest-mocks/designer/templateHeaderStub'));
 jest.mock('c/templateFooter', () => require('../../../../../../jest-mocks/designer/templateFooterStub'));
@@ -73,6 +80,7 @@ async function openTemplate(names = ['Intro', 'Prices']) {
     const element = createElement('c-dxc-canvas', { is: DxcCanvas });
     document.body.appendChild(element);
     getTemplates.emit([{ id: 'T1', name: 'Grant', relatedTo: 'Account', versionNumber: 1 }]);
+    getAllUserLanguages.emit([{ value: 'en_US', label: 'English' }, { value: 'fr', label: 'French' }]);
     await flush();
     element.shadowRoot.querySelector('lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
     await flush();
@@ -2576,6 +2584,27 @@ describe('c-dxc-canvas: icon buttons (U6)', () => {
         leftIcons.forEach(btn => expect(btn.mode).toBe('expand'));
     });
 
+    it('opens translation editing for the selected template and lets the user choose a preview language', async () => {
+        DxcTranslations.open.mockResolvedValue({ language: 'fr', saved: true });
+        const element = await openTemplate(['Intro', 'Prices']);
+        const button = find(element, '.bar c-dxc-icon-button.translations');
+        expect(button.tooltip).toBe('View and edit translation words by language');
+        clickIcon(element, '.bar c-dxc-icon-button.translations');
+        await flush();
+        expect(DxcTranslations.open).toHaveBeenCalledWith(expect.objectContaining({
+            label: 'Translations',
+            templateId: 'T1',
+            relatedTo: 'Account',
+            previewLanguage: 'en_US'
+        }));
+
+        const language = find(element, 'lightning-combobox.preview-language');
+        expect(language.label).toBe('Preview language');
+        language.dispatchEvent(new CustomEvent('change', { detail: { value: 'fr' } }));
+        await flush();
+        expect(language.value).toBe('fr');
+    });
+
     it('uses chip mode (no widening) in dense section and pin toolbars', async () => {
         const element = await openTemplate(['Intro', 'Prices']);
         findAll(element, '.block')[0].click();
@@ -2649,7 +2678,7 @@ describe('c-dxc-canvas: L1 live data preview', () => {
     });
 
     it('calls getLivePreview with all text blocks and pin texts, renders merged values and hidden chip, and restores raw on Stop', async () => {
-        getLivePreview.mockResolvedValue(liveResponse());
+        getLivePreviewForLanguage.mockResolvedValue(liveResponse());
         const element = await openTemplate(['Intro', 'Prices']);
 
         // Add a text block and a pin with merge fields (raw)
@@ -2665,10 +2694,11 @@ describe('c-dxc-canvas: L1 live data preview', () => {
         picker.dispatchEvent(new CustomEvent('change', { detail: { recordId: '001000000000001AAA' } }));
         await flush();
 
-        expect(getLivePreview).toHaveBeenCalledWith({
+        expect(getLivePreviewForLanguage).toHaveBeenCalledWith({
             templateId: 'T1',
             recordId: '001000000000001AAA',
-            texts: ['Type here', 'Pinned text']
+            texts: ['Type here', 'Pinned text'],
+            previewLanguage: 'en_US'
         });
 
         // Banner with record label and Stop button
@@ -2705,7 +2735,7 @@ describe('c-dxc-canvas: L1 live data preview', () => {
     });
 
     it('never writes merged values on Save layout and does not show a stray Save layout button when toggling live data', async () => {
-        getLivePreview.mockResolvedValue(liveResponse());
+        getLivePreviewForLanguage.mockResolvedValue(liveResponse());
         const element = await openTemplate(['Intro', 'Prices']);
         expect(find(element, '.save-layout')).toBeNull();
 
@@ -2743,7 +2773,7 @@ describe('c-dxc-canvas: L1 live data preview', () => {
     });
 
     it('shows raw text when double-clicking a text block while live data is active and restores merged on blur', async () => {
-        getLivePreview.mockResolvedValue({
+        getLivePreviewForLanguage.mockResolvedValue({
             ...liveResponse(),
             texts: ['Merged text for Acme Corp']
         });
@@ -2774,7 +2804,7 @@ describe('c-dxc-canvas: L1 live data preview', () => {
 
     it('shows a spinner while loading and shows a toast leaving raw values on Apex error', async () => {
         let resolveLive;
-        getLivePreview.mockImplementation(() => new Promise(resolve => {
+        getLivePreviewForLanguage.mockImplementation(() => new Promise(resolve => {
             resolveLive = resolve;
         }));
         const element = await openTemplate(['Intro', 'Prices']);
@@ -2795,7 +2825,7 @@ describe('c-dxc-canvas: L1 live data preview', () => {
         expect(find(element, '.live-data-wrap lightning-spinner.live-spinner')).toBeNull();
 
         // Now test error path
-        getLivePreview.mockRejectedValue({ body: { message: 'Record access denied' } });
+        getLivePreviewForLanguage.mockRejectedValue({ body: { message: 'Record access denied' } });
         clickIcon(element, '.live-banner c-dxc-icon-button.live-stop');
         await flush();
         clickIcon(element, 'c-dxc-icon-button.live-data');

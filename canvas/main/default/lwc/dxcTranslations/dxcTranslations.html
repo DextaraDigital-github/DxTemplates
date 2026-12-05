@@ -1,0 +1,98 @@
+<template>
+    <lightning-modal-header label="Translations"></lightning-modal-header>
+    <lightning-modal-body>
+        <div class="toolbar">
+            <lightning-combobox
+                class="language"
+                label="Preview and edit language"
+                value={language}
+                options={languages}
+                onchange={handleLanguageChange}
+                disabled={languageDisabled}>
+            </lightning-combobox>
+            <lightning-button label="Pick merge field" title="Add a template merge-field token" onclick={handleLoadFields}></lightning-button>
+            <template lwc:if={fieldOptions.length}>
+                <lightning-combobox
+                    class="field"
+                    label="Merge field"
+                    value={selectedField}
+                    options={fieldOptions}
+                    onchange={handleFieldChange}>
+                </lightning-combobox>
+                <lightning-button label="Add field" title="Add this merge-field token to the translation list" onclick={handleAddField}></lightning-button>
+            </template>
+            <lightning-input type="file" label="Import CSV" accept=".csv,text/csv" onchange={handleFileChange}></lightning-input>
+        </div>
+        <p class="slds-text-body_small slds-m-bottom_small">
+            The PDF uses the record language configured for the template, or en_US when that language is blank or unavailable.
+            This selector sets the canvas preview language.
+        </p>
+        <template lwc:if={busy}>
+            <lightning-spinner alternative-text="Loading translations" size="small"></lightning-spinner>
+        </template>
+        <template lwc:if={error}>
+            <div class="slds-notify slds-notify_alert slds-alert_error" role="alert">{error}</div>
+        </template>
+        <template lwc:if={success}>
+            <div class="slds-text-color_success slds-m-bottom_small" role="status">{success}</div>
+        </template>
+        <div class="rows">
+            <table class="slds-table slds-table_bordered slds-table_cell-buffer">
+                <thead>
+                    <tr>
+                        <th scope="col">Word / token</th>
+                        <th scope="col">Source value</th>
+                        <th scope="col">Translated value</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <template for:each={rows} for:item="row">
+                        <tr key={row.key}>
+                            <td>
+                                <lightning-input
+                                    label="Word name"
+                                    variant="label-hidden"
+                                    value={row.name}
+                                    data-key={row.key}
+                                    data-field="name"
+                                    onchange={handleRowChange}>
+                                </lightning-input>
+                            </td>
+                            <td>
+                                <lightning-input
+                                    label="Source value or token"
+                                    variant="label-hidden"
+                                    value={row.fieldValue}
+                                    data-key={row.key}
+                                    data-field="fieldValue"
+                                    onchange={handleRowChange}>
+                                </lightning-input>
+                            </td>
+                            <td>
+                                <lightning-textarea
+                                    label="Translated value"
+                                    variant="label-hidden"
+                                    value={row.translatedValue}
+                                    data-key={row.key}
+                                    data-field="translatedValue"
+                                    onchange={handleRowChange}>
+                                </lightning-textarea>
+                            </td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+            <template lwc:if={rows.length}>
+                <p class="slds-text-body_small slds-m-top_x-small">{rows.length} translation word(s)</p>
+            </template>
+            <template lwc:else>
+                <p class="slds-p-around_medium slds-text-color_weak">No &lt;&lt;WORD&gt;&gt; tokens or saved translations were found for this language. Add a row or import a CSV.</p>
+            </template>
+        </div>
+        <lightning-button class="add-row" label="Add word" title="Add a translation word" icon-name="utility:add" onclick={handleAddRow}></lightning-button>
+    </lightning-modal-body>
+    <lightning-modal-footer>
+        <lightning-button label="Cancel" title="Cancel translation editing" onclick={handleClose}></lightning-button>
+        <lightning-button class="save" label="Save translations" title="Save translations for this language" variant="brand" onclick={handleSave} disabled={saveDisabled}></lightning-button>
+    </lightning-modal-footer>
+</template>

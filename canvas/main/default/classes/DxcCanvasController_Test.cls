@@ -36,6 +36,76 @@ private class DxcCanvasController_Test {
     }
 
     @IsTest
+    static void canvasTranslationsAreTemplateAndLanguageScopedAndCanBeEdited() {
+        Document_Template__c t = template();
+        DxcCanvasController.TranslationRow row = new DxcCanvasController.TranslationRow();
+        row.name = 'Greeting';
+        row.fieldValue = 'Greeting';
+        row.translatedValue = 'Bonjour';
+
+        List<DxcCanvasController.TranslationRow> saved =
+            DxcCanvasController.saveCanvasTranslations(t.Id, 'fr', new List<DxcCanvasController.TranslationRow>{ row });
+        System.assertEquals(1, saved.size());
+        System.assertEquals('Bonjour', saved[0].translatedValue);
+        System.assertEquals('Greeting', saved[0].fieldValue);
+        System.assertEquals(1, DxcCanvasController.getCanvasTranslations(t.Id, 'fr').size());
+        System.assertEquals(0, DxcCanvasController.getCanvasTranslations(t.Id, 'de').size());
+
+        saved[0].translatedValue = 'Salut';
+        List<DxcCanvasController.TranslationRow> updated =
+            DxcCanvasController.saveCanvasTranslations(t.Id, 'fr', saved);
+        System.assertEquals(1, updated.size(), 'editing a saved row must not create another record');
+        System.assertEquals(saved[0].id, updated[0].id);
+        System.assertEquals('Salut', updated[0].translatedValue);
+
+        Document_Template__c other = template();
+        try {
+            DxcCanvasController.saveCanvasTranslations(other.Id, 'fr', updated);
+            System.assert(false, 'a translation id from another template must be rejected');
+        } catch (AuraHandledException e) {
+            System.assert(true);
+        }
+    }
+
+    @IsTest
+    static void selectedCanvasPreviewLanguageUsesTheSameTranslatorRowsAsRuntimePdf() {
+        Document_Template__c t = template();
+        Document_Template_Section__c second = [
+            SELECT Id, Section_Content__c
+            FROM Document_Template_Section__c
+            WHERE Document_Template__c = :t.Id AND Name = 'Second'
+            LIMIT 1
+        ];
+        second.Section_Content__c = '<p>&lt;&lt;Greeting&gt;&gt;</p>';
+        update second;
+        insert new List<Translator__c>{
+            new Translator__c(Name = 'Greeting FR', DocumentTemplate__c = t.Id, DxCPQ__FieldValue__c = 'Greeting', Language__c = 'fr', Translated_Value__c = 'Bonjour'),
+            new Translator__c(Name = 'Greeting EN', DocumentTemplate__c = t.Id, DxCPQ__FieldValue__c = 'Greeting', Language__c = 'en_US', Translated_Value__c = 'Hello')
+        };
+        Account account = new Account(Name = 'Canvas Translation Test');
+        insert account;
+        String payload = JSON.serialize(new Map<String, Object>{
+            'blocks' => new List<Object>{ new Map<String, Object>{ 'key' => 'second', 'sectionId' => second.Id, 'text' => null, 'newPage' => false } },
+            'pinned' => new List<Object>()
+        });
+
+        DxcCanvasController.LivePreview live = DxcCanvasController.getLivePreviewForLanguage(
+            t.Id, account.Id, new List<String>{ '<<Greeting>>' }, 'fr'
+        );
+        System.assert(live.sections.get(second.Id).contains('Bonjour'), live.sections.get(second.Id));
+        System.assert(live.texts[0].contains('Bonjour'), live.texts[0]);
+
+        Id frenchPreviewId = DxcCanvasController.createPreviewForLanguage(t.Id, account.Id, payload, 'fr');
+        String frenchBody = [SELECT Document_Body__c FROM Document__c WHERE Id = :frenchPreviewId].Document_Body__c;
+        System.assert(frenchBody.contains('Bonjour'), frenchBody);
+
+        Id runtimePreviewId = DxcCanvasController.createPreview(t.Id, account.Id, payload);
+        String runtimeBody = [SELECT Document_Body__c FROM Document__c WHERE Id = :runtimePreviewId].Document_Body__c;
+        System.assert(runtimeBody.contains('Hello'), runtimeBody);
+        System.assert(!runtimeBody.contains('Bonjour'), runtimeBody);
+    }
+
+    @IsTest
     static void theCanvasGetsThePageSetupAndTheHeadingsOfARelatedList() {
         Document_Template__c t = template();
         insert new Document_Template_Section__c(Name = 'Contacts', Document_Template__c = t.Id, Type__c = 'Related Objects', Sequence__c = 2,

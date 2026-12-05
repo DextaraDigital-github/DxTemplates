@@ -1,0 +1,22 @@
+.toolbar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(12rem, 1fr));
+    gap: 0.75rem;
+    align-items: end;
+    margin-bottom: 1rem;
+}
+
+.rows {
+    max-height: 48vh;
+    overflow: auto;
+}
+
+.add-row {
+    margin-top: 0.75rem;
+}
+
+@media (max-width: 48rem) {
+    .toolbar {
+        grid-template-columns: 1fr;
+    }
+}

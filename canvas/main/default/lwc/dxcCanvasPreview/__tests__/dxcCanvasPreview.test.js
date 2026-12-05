@@ -1,10 +1,10 @@
 // The popup that shows the REAL PDF of the canvas layout for a chosen record.
 import { createElement } from 'lwc';
 import DxcCanvasPreview from 'c/dxcCanvasPreview';
-import createPreview from '@salesforce/apex/DxcCanvasController.createPreview';
+import createPreviewForLanguage from '@salesforce/apex/DxcCanvasController.createPreviewForLanguage';
 import renderPreview from '@salesforce/apex/DxcCanvasController.renderPreview';
 
-jest.mock('@salesforce/apex/DxcCanvasController.createPreview', () => ({ default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/DxcCanvasController.createPreviewForLanguage', () => ({ default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/DxcCanvasController.renderPreview', () => ({ default: jest.fn() }), { virtual: true });
 
 // lets the pending server answers and the following re-render happen
@@ -22,7 +22,7 @@ const pick = (element, recordId) => find(element, 'lightning-record-picker').dis
 
 describe('c-dxc-canvas-preview', () => {
     beforeEach(() => {
-        createPreview.mockResolvedValue('DOC1');
+        createPreviewForLanguage.mockResolvedValue('DOC1');
         renderPreview.mockResolvedValue(btoa('%PDF-1.4 test'));
         URL.createObjectURL = jest.fn(() => 'blob:preview');
         URL.revokeObjectURL = jest.fn();
@@ -38,7 +38,12 @@ describe('c-dxc-canvas-preview', () => {
         const element = open({ recordId: 'A1' });
         await flush();
         await flush();
-        expect(createPreview).toHaveBeenCalledWith({ templateId: 'T1', recordId: 'A1', payloadJson: '{"blocks":[],"pinned":[]}' });
+        expect(createPreviewForLanguage).toHaveBeenCalledWith({
+            templateId: 'T1',
+            recordId: 'A1',
+            payloadJson: '{"blocks":[],"pinned":[]}',
+            previewLanguage: undefined
+        });
         expect(renderPreview).toHaveBeenCalledWith({ documentId: 'DOC1' });
         expect(find(element, 'iframe').src).toBe('blob:preview');
         expect(find(element, 'a').getAttribute('href')).toBe('blob:preview');
@@ -49,14 +54,14 @@ describe('c-dxc-canvas-preview', () => {
         const chosen = jest.fn();
         const element = open({ whenRecordChosen: chosen });
         await flush();
-        expect(createPreview).not.toHaveBeenCalled();
+        expect(createPreviewForLanguage).not.toHaveBeenCalled();
         expect(find(element, 'iframe')).toBeNull();
 
         pick(element, 'A2');
         await flush();
         await flush();
         expect(chosen).toHaveBeenCalledWith('A2');
-        expect(createPreview).toHaveBeenCalledTimes(1);
+        expect(createPreviewForLanguage).toHaveBeenCalledTimes(1);
         expect(find(element, 'iframe')).not.toBeNull();
     });
 
@@ -64,7 +69,7 @@ describe('c-dxc-canvas-preview', () => {
         const element = open({ recordId: 'A1' });
         await flush();
         await flush();
-        createPreview.mockRejectedValue({ body: { message: 'Choose a Account record' } });
+        createPreviewForLanguage.mockRejectedValue({ body: { message: 'Choose a Account record' } });
         pick(element, 'C1');
         await flush();
         await flush();

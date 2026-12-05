@@ -6,6 +6,7 @@
             <c-dxc-icon-button class="template-home" icon="utility:list" label="Templates" mode="permanent" variant="border" tooltip="See, search and manage all templates" when-click={handleTemplateHome}></c-dxc-icon-button>
             <template lwc:if={model}>
                 <c-dxc-icon-button class="template-details" icon="utility:settings" label="Settings" tooltip="Template details and settings" variant="border" when-click={handleTemplateDetails}></c-dxc-icon-button>
+                <c-dxc-icon-button class="translations" icon="utility:edit" label="Translations" tooltip="View and edit translation words by language" variant="border" when-click={handleTranslations}></c-dxc-icon-button>
                 <div class="zoom">
                     <div class="view-switch">
                         <c-dxc-icon-button icon="utility:page" label="Page" mode="chip" tooltip="Content view: see the page" variant={contentViewVariant} data-view="content" when-click={handleViewContent}></c-dxc-icon-button>
@@ -19,6 +20,13 @@
                     </template>
                     <span class="page-setup-label" title="Paper size and orientation: change it in Template > Page settings">{pageSetupLabel}</span>
                     <c-dxc-icon-button class="full-screen" icon={fullScreenIcon} label={fullScreenLabel} tooltip={fullScreenLabel} when-click={handleFullScreen}></c-dxc-icon-button>
+                    <lightning-combobox
+                        class="preview-language"
+                        label="Preview language"
+                        value={previewLanguage}
+                        options={languageOptions}
+                        onchange={handlePreviewLanguageChange}>
+                    </lightning-combobox>
                     <div class="live-data-wrap">
                         <c-dxc-icon-button class="live-data" icon="utility:record_lookup" label="Live data" tooltip="Show real values from a record instead of merge fields" variant={liveDataVariant} when-click={handleToggleLivePopover}></c-dxc-icon-button>
                         <template lwc:if={liveBusy}>

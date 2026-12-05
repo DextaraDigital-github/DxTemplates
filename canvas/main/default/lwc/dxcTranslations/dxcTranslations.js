@@ -1,0 +1,243 @@
+import { api } from 'lwc';
+import LightningModal from 'lightning/modal';
+import getAllUserLanguages from '@salesforce/apex/LanguageTranslatorClass.getAllUserLanguages';
+import getCanvasTranslations from '@salesforce/apex/DxcCanvasController.getCanvasTranslations';
+import saveCanvasTranslations from '@salesforce/apex/DxcCanvasController.saveCanvasTranslations';
+import getFields from '@salesforce/apex/MergeFieldsClass.getFields';
+
+const reason = error => (error && error.body && error.body.message) || (error && error.message) || String(error);
+let nextKey = 0;
+
+function parseCsv(text) {
+    const records = [];
+    let row = [];
+    let cell = '';
+    let quoted = false;
+    for (let i = 0; i < text.length; i++) {
+        const char = text[i];
+        if (char === '"') {
+            if (quoted && text[i + 1] === '"') {
+                cell += '"';
+                i++;
+            } else {
+                quoted = !quoted;
+            }
+        } else if (char === ',' && !quoted) {
+            row.push(cell);
+            cell = '';
+        } else if ((char === '\n' || char === '\r') && !quoted) {
+            if (char === '\r' && text[i + 1] === '\n') {
+                i++;
+            }
+            row.push(cell);
+            if (row.some(value => value.trim())) {
+                records.push(row);
+            }
+            row = [];
+            cell = '';
+        } else {
+            cell += char;
+        }
+    }
+    row.push(cell);
+    if (row.some(value => value.trim())) {
+        records.push(row);
+    }
+    return records;
+}
+
+export default class DxcTranslations extends LightningModal {
+    @api templateId;
+    @api relatedTo;
+    @api previewLanguage;
+    @api sourceWords = [];
+
+    languages = [];
+    language;
+    rows = [];
+    busy = false;
+    error;
+    success;
+    fieldOptions = [];
+    selectedField;
+    csvName;
+
+    connectedCallback() {
+        this.language = this.previewLanguage || 'en_US';
+        this.initialize();
+    }
+
+    async initialize() {
+        await this.loadLanguages();
+        await this.loadRows();
+    }
+
+    async loadLanguages() {
+        try {
+            this.languages = await getAllUserLanguages();
+            if (!this.languages.some(option => option.value === this.language) && this.languages.length) {
+                this.language = this.languages[0].value;
+            }
+        } catch (error) {
+            this.error = `Languages could not be loaded: ${reason(error)}`;
+        }
+    }
+
+    async loadRows() {
+        if (!this.templateId || !this.language) {
+            return;
+        }
+        this.busy = true;
+        this.error = undefined;
+        this.rows = [];
+        try {
+            const saved = await getCanvasTranslations({ templateId: this.templateId, language: this.language });
+            const rowsByValue = new Map((saved || []).map(row => [row.fieldValue, { ...row, key: row.id || `saved-${++nextKey}` }]));
+            (this.sourceWords || []).forEach(word => {
+                if (!rowsByValue.has(word)) {
+                    rowsByValue.set(word, { key: `source-${++nextKey}`, id: null, name: word, fieldValue: word, translatedValue: '' });
+                }
+            });
+            this.rows = [...rowsByValue.values()];
+        } catch (error) {
+            this.error = `Translations could not be loaded: ${reason(error)}`;
+        } finally {
+            this.busy = false;
+        }
+    }
+
+    get languageDisabled() {
+        return this.busy || !this.languages.length;
+    }
+
+    get saveDisabled() {
+        return this.busy || !this.rows.length || this.rows.some(row => !row.fieldValue || !row.fieldValue.trim());
+    }
+
+    handleLanguageChange(event) {
+        this.language = event.detail.value;
+        this.success = undefined;
+        this.loadRows();
+    }
+
+    handleRowChange(event) {
+        const key = event.target.dataset.key;
+        const field = event.target.dataset.field;
+        const value = event.detail && event.detail.value !== undefined ? event.detail.value : event.target.value;
+        this.rows = this.rows.map(row => {
+            if (row.key === key) {
+                return { ...row, [field]: value };
+            }
+            return row;
+        });
+    }
+
+    handleAddRow() {
+        this.rows = [...this.rows, { key: `new-${++nextKey}`, id: null, name: '', fieldValue: '', translatedValue: '' }];
+    }
+
+    async handleLoadFields() {
+        this.error = undefined;
+        try {
+            const fields = await getFields({ selectedObject: this.relatedTo });
+            this.fieldOptions = (fields || [])
+                .filter(field => field.apiName && field.dataType !== 'REFERENCE')
+                .map(field => ({ label: `${field.name} (${field.apiName})`, value: field.apiName }));
+            if (!this.fieldOptions.length) {
+                this.error = 'No merge fields are available for this template object.';
+            }
+        } catch (error) {
+            this.error = `Merge fields could not be loaded: ${reason(error)}`;
+        }
+    }
+
+    handleFieldChange(event) {
+        this.selectedField = event.detail.value;
+    }
+
+    handleAddField() {
+        if (!this.selectedField) {
+            return;
+        }
+        const exists = this.rows.some(row => row.fieldValue === this.selectedField);
+        if (!exists) {
+            this.rows = [...this.rows, {
+                key: `field-${++nextKey}`,
+                id: null,
+                name: this.selectedField,
+                fieldValue: this.selectedField,
+                translatedValue: ''
+            }];
+        }
+    }
+
+    handleFileChange(event) {
+        const file = event.target.files && event.target.files[0];
+        this.csvName = file ? file.name : undefined;
+        if (!file) {
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => this.importCsv(String(reader.result || ''));
+        reader.onerror = () => {
+            this.error = 'The CSV file could not be read.';
+        };
+        reader.readAsText(file);
+    }
+
+    importCsv(text) {
+        const records = parseCsv(text);
+        if (records.length < 2) {
+            this.error = 'The CSV needs a header row and at least one translation.';
+            return;
+        }
+        const header = records[0].map(value => value.trim().toLowerCase().replace(/[\s_-]/g, ''));
+        const fieldIndex = header.indexOf('fieldvalue');
+        const translatedIndex = header.indexOf('translatedvalue');
+        const nameIndex = header.indexOf('name');
+        if (fieldIndex < 0 || translatedIndex < 0) {
+            this.error = 'CSV columns must include Field Value and Translated Value.';
+            return;
+        }
+        const existing = new Map(this.rows.map(row => [row.fieldValue, row]));
+        records.slice(1).forEach(record => {
+            const fieldValue = (record[fieldIndex] || '').trim();
+            if (!fieldValue) {
+                return;
+            }
+            const previous = existing.get(fieldValue);
+            existing.set(fieldValue, {
+                key: previous ? previous.key : `csv-${++nextKey}`,
+                id: previous ? previous.id : null,
+                name: (nameIndex < 0 ? '' : record[nameIndex] || '').trim() || (previous && previous.name) || fieldValue,
+                fieldValue,
+                translatedValue: record[translatedIndex] || ''
+            });
+        });
+        this.rows = [...existing.values()];
+        this.error = undefined;
+        this.success = `${this.csvName || 'CSV'} loaded. Save to apply the imported words.`;
+    }
+
+    async handleSave() {
+        this.busy = true;
+        this.error = undefined;
+        this.success = undefined;
+        try {
+            await saveCanvasTranslations({
+                templateId: this.templateId,
+                language: this.language,
+                rows: this.rows.map(({ id, name, fieldValue, translatedValue }) => ({ id, name, fieldValue, translatedValue }))
+            });
+            this.close({ language: this.language, saved: true });
+        } catch (error) {
+            this.error = `Translations could not be saved: ${reason(error)}`;
+        } finally {
+            this.busy = false;
+        }
+    }
+
+    handleClose() {
+        this.close({ language: this.language, saved: false });
+    }
+}

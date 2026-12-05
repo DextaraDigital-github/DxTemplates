@@ -3,7 +3,7 @@
 // Learned in the browser: a popup cannot send an event to its opener ("parameter 1 is not of type Event"), so it calls a function it is given.
 import { api } from 'lwc';
 import LightningModal from 'lightning/modal';
-import createPreview from '@salesforce/apex/DxcCanvasController.createPreview';
+import createPreviewForLanguage from '@salesforce/apex/DxcCanvasController.createPreviewForLanguage';
 import renderPreview from '@salesforce/apex/DxcCanvasController.renderPreview';
 
 const reason = error => (error && error.body && error.body.message) || (error && error.message) || String(error);
@@ -13,6 +13,7 @@ export default class DxcCanvasPreview extends LightningModal {
     @api objectApiName;
     @api payloadJson; // the canvas layout as it was when the popup opened
     @api recordId; // the record used last time, if any
+    @api previewLanguage;
     @api whenRecordChosen; // function of the canvas, told which record was chosen so that it is remembered for the next preview
     chosenId;
     url;
@@ -54,7 +55,12 @@ export default class DxcCanvasPreview extends LightningModal {
         this.busy = true;
         this.error = undefined;
         try {
-            const documentId = await createPreview({ templateId: this.templateId, recordId: this.chosenId, payloadJson: this.payloadJson });
+            const documentId = await createPreviewForLanguage({
+                templateId: this.templateId,
+                recordId: this.chosenId,
+                payloadJson: this.payloadJson,
+                previewLanguage: this.previewLanguage
+            });
             const base64 = await renderPreview({ documentId });
             if (request !== this.latest) {
                 return;

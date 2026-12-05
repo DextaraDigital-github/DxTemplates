@@ -1,13 +1,14 @@
-// PROOF OF CONCEPT: the canvas designer in LWC (folder canvas/, never packaged). Page 1 drawn as the PDF prints it (header, flowing sections, new
-// text blocks and freely pinned items), the template's properties and versions, and a popup with the REAL PDF (dxcCanvasPreview). It only reads
-// templates; nothing in the template is saved by this screen yet.
+// PROOF OF CONCEPT: the canvas designer in LWC (folder canvas/, never packaged). It reads existing templates, edits canvas items through their
+// existing controllers, and saves translations to Translator__c. The PDF popup (dxcCanvasPreview) uses the product's PDF engine.
 import { LightningElement, wire } from 'lwc';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import LightningConfirm from 'lightning/confirm';
 import getTemplates from '@salesforce/apex/DxcCanvasController.getTemplates';
 import getCanvas from '@salesforce/apex/DxcCanvasController.getCanvas';
-import getLivePreview from '@salesforce/apex/DxcCanvasController.getLivePreview';
+import getLivePreviewForLanguage from '@salesforce/apex/DxcCanvasController.getLivePreviewForLanguage';
+import getAllUserLanguages from '@salesforce/apex/LanguageTranslatorClass.getAllUserLanguages';
 import DxcCanvasPreview from 'c/dxcCanvasPreview';
+import DxcTranslations from 'c/dxcTranslations';
 import DxcTemplateDetails from 'c/dxcTemplateDetails';
 import DxcTemplateProperties from 'c/dxcTemplateProperties';
 import DxcTemplateClone from 'c/dxcTemplateClone';
@@ -41,6 +42,26 @@ const POPOVER_GAP_PX = 6;
 const POPOVER_MIN_WIDTH_PX = 280;
 const POPOVER_DEFAULT_WIDTH_PX = 300;
 const POPOVER_DEFAULT_HEIGHT_PX = 240;
+
+function translationWords(data, model) {
+    const sources = [
+        ...(data && data.sections ? data.sections.map(section => section.content || '') : []),
+        ...(model ? model.blocks.map(block => block.text || '') : []),
+        ...(model ? model.pinned.map(pin => pin.text || '') : [])
+    ];
+    const words = new Set();
+    sources.forEach(source => {
+        const decoded = String(source).replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+        const tokens = decoded.matchAll(/<<([^<>]+)>>/g);
+        for (const token of tokens) {
+            const word = token[1].trim();
+            if (word) {
+                words.add(word);
+            }
+        }
+    });
+    return [...words];
+}
 
 const clampPopoverPos = (rect, width, height, viewportWidth, viewportHeight) => {
     const popWidth = Math.max(POPOVER_MIN_WIDTH_PX, width || POPOVER_DEFAULT_WIDTH_PX);
@@ -92,6 +113,8 @@ export default class DxcCanvas extends LightningElement {
     highlightKey;
     highlightTimer;
     recordId; // the record of the last preview
+    languageOptions = [];
+    previewLanguage = 'en_US';
     error;
     busy = false;
     activePinPopover;
@@ -124,6 +147,18 @@ export default class DxcCanvas extends LightningElement {
     wiredTemplates({ data, error }) {
         if (data) {
             this.templates = data;
+        } else if (error) {
+            this.error = reason(error);
+        }
+    }
+
+    @wire(getAllUserLanguages)
+    wiredLanguages({ data, error }) {
+        if (data) {
+            this.languageOptions = data;
+            if (!data.some(option => option.value === this.previewLanguage) && data.length) {
+                this.previewLanguage = data[0].value;
+            }
         } else if (error) {
             this.error = reason(error);
         }
@@ -196,6 +231,35 @@ export default class DxcCanvas extends LightningElement {
     get templateOptions() {
         return this.templates.map(t => ({ value: t.id, label: `${t.name} (v${t.versionNumber || 1}) · ${t.relatedTo}` }));
     }
+
+    handlePreviewLanguageChange(event) {
+        this.previewLanguage = event.detail.value;
+        if (this.isLiveActive) {
+            this.fetchLivePreview(this.liveValues.recordId);
+        }
+    }
+
+    handleTranslations = async () => {
+        const template = (this.data && this.data.template) || this.templates.find(item => item.id === this.templateId);
+        if (!template || !this.templateId) {
+            this.error = 'Choose a template before editing translations.';
+            return;
+        }
+        const result = await DxcTranslations.open({
+            label: 'Translations',
+            size: 'large',
+            templateId: this.templateId,
+            relatedTo: template.relatedTo,
+            previewLanguage: this.previewLanguage,
+            sourceWords: translationWords(this.data, this.model)
+        });
+        if (result && result.language) {
+            this.previewLanguage = result.language;
+            if (this.isLiveActive) {
+                await this.fetchLivePreview(this.liveValues.recordId);
+            }
+        }
+    };
 
     async handleTemplate(event) {
         const nextId = event.detail.value;
@@ -1826,10 +1890,11 @@ export default class DxcCanvas extends LightningElement {
         const seq = ++this.liveRequestSeq;
         this.liveBusy = true;
         try {
-            const res = await getLivePreview({
+            const res = await getLivePreviewForLanguage({
                 templateId: this.templateId,
                 recordId,
-                texts: textEntries.map(e => e.text)
+                texts: textEntries.map(e => e.text),
+                previewLanguage: this.previewLanguage
             });
             if (seq !== this.liveRequestSeq) {
                 return;
@@ -1875,6 +1940,7 @@ export default class DxcCanvas extends LightningElement {
             templateId: this.templateId,
             objectApiName: this.data.template.relatedTo,
             payloadJson: JSON.stringify(previewPayload(resolved)),
+            previewLanguage: this.previewLanguage,
             recordId: this.recordId,
             whenRecordChosen: recordId => {
                 this.recordId = recordId;
