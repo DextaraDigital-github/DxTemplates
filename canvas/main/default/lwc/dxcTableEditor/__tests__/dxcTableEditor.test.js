@@ -2,6 +2,11 @@
 import { createElement } from 'lwc';
 import LightningConfirm from 'lightning/confirm';
 import DxcTableEditor from 'c/dxcTableEditor';
+import DxcTableMergeField from 'c/dxcTableMergeField';
+import DxcTableImage from 'c/dxcTableImage';
+import getFields from '@salesforce/apex/MergeFieldsClass.getFields';
+import getContentVersions from '@salesforce/apex/FooterClass.getContentVersions';
+import getSearchedContentVersions from '@salesforce/apex/FooterClass.getSearchedContentVersions';
 import gettemplatesectiondata from '@salesforce/apex/SaveDocumentTemplatesection.gettemplatesectiondata';
 import saveDocumentTemplateSectionDetails from '@salesforce/apex/SaveDocumentTemplatesection.saveDocumentTemplateSectionDetails';
 import mergedHeaderBody from './fixtures/merged-header-body.json';
@@ -29,10 +34,38 @@ jest.mock(
     { virtual: true }
 );
 jest.mock(
+    '@salesforce/apex/MergeFieldsClass.getFields',
+    () => ({ default: jest.fn() }),
+    { virtual: true }
+);
+jest.mock(
+    '@salesforce/apex/FooterClass.getContentVersions',
+    () => ({ default: jest.fn() }),
+    { virtual: true }
+);
+jest.mock(
+    '@salesforce/apex/FooterClass.getSearchedContentVersions',
+    () => ({ default: jest.fn() }),
+    { virtual: true }
+);
+jest.mock(
     'lightning/confirm',
     () => ({ __esModule: true, default: { open: jest.fn() } }),
     { virtual: true }
 );
+jest.mock('lightning/modal', () => {
+    const { LightningElement } = require('lwc');
+    return {
+        __esModule: true,
+        default: class LightningModalStub extends LightningElement {
+            static open(options) {
+                this.lastOpen = options;
+                return Promise.resolve();
+            }
+            close() {}
+        }
+    };
+});
 jest.mock(
     'lightning/platformShowToastEvent',
     () => ({
@@ -54,6 +87,7 @@ const flush = () => Promise.resolve().then(() => Promise.resolve());
 function mountEditor(props = {}) {
     const el = createElement('c-dxc-table-editor', { is: DxcTableEditor });
     Object.assign(el, {
+        sectionrecordid: 'SEC1',
         documenttemplaterecordid: 'T1',
         rowcount: 2,
         sectiontype: 'Table',
@@ -81,6 +115,9 @@ describe('c-dxc-table-editor', () => {
     beforeEach(() => {
         jest.clearAllMocks();
         document.execCommand = jest.fn(() => true);
+        getFields.mockResolvedValue([{ name: 'Name', apiName: 'Name', dataType: 'STRING' }]);
+        getContentVersions.mockResolvedValue([{ Id: '068ABC000000001', Title: 'Product photo' }]);
+        getSearchedContentVersions.mockResolvedValue([]);
     });
 
     afterEach(() => {
@@ -113,16 +150,187 @@ describe('c-dxc-table-editor', () => {
         expect(bodyCells[0].querySelector('.cell-editor').textContent).toContain('{!Account.Name}');
     });
 
-    it('starts a new section from a 3x3 table with header row on', async () => {
-        const el = mountEditor();
+    it('shows the first-step grid for a new section and starts the chosen table with its header row on', async () => {
+        const el = mountEditor({ sectionrecordid: '' });
         el.resetvaluesonchildcmp();
         el.assignDocTempId('T1');
         await flush();
 
         expect(el.dirty).toBe(false);
+        expect(el.shadowRoot.querySelector('.initial-table-panel')).not.toBeNull();
+        expect(el.shadowRoot.querySelector('.editor-table')).toBeNull();
+        await el.save();
+        expect(saveDocumentTemplateSectionDetails).not.toHaveBeenCalled();
+        const gridCell = el.shadowRoot.querySelector('.initial-table-panel [data-rows="3"][data-cols="3"]');
+        gridCell.dispatchEvent(new CustomEvent('mouseenter', { bubbles: true }));
+        await flush();
+        expect(el.shadowRoot.querySelector('.grid-selection-label').textContent).toBe('3 x 3 table');
+        gridCell.click();
+        await flush();
         expect(el.shadowRoot.querySelectorAll('thead th[data-cell-key]')).toHaveLength(3);
         expect(el.shadowRoot.querySelectorAll('tbody tr')).toHaveLength(3);
         expect(el.shadowRoot.querySelectorAll('tbody td[data-cell-key]')).toHaveLength(9);
+    });
+
+    it('inserts a merge field at the saved caret and appends it when no caret exists', async () => {
+        const el = mountEditor();
+        el.resetvaluesonchildcmp();
+        await flush();
+        const editor = el.shadowRoot.querySelector('.cell-editor[data-row="0"][data-col="0"]');
+        editor.textContent = 'Value';
+        editor.dispatchEvent(new CustomEvent('input', { bubbles: true }));
+        editor.focus();
+        const range = document.createRange();
+        range.setStart(editor.firstChild, 3);
+        range.collapse(true);
+        document.getSelection().removeAllRanges();
+        document.getSelection().addRange(range);
+
+        el.shadowRoot.querySelector('c-dxc-icon-button[data-action="merge-field"]').whenClick();
+        await flush();
+        expect(DxcTableMergeField.lastOpen.selectedObjectName).toBe('Account');
+        DxcTableMergeField.lastOpen.whenInsert('{!Account.Name}');
+        await flush();
+        expect(editor.textContent).toBe('Val{!Account.Name}ue');
+
+        document.getSelection().removeAllRanges();
+        el.shadowRoot.querySelector('c-dxc-icon-button[data-action="merge-field"]').whenClick();
+        DxcTableMergeField.lastOpen.whenInsert('{!Account.Phone}');
+        await flush();
+        expect(editor.textContent).toBe('Val{!Account.Name}ue{!Account.Phone}');
+        const nameInput = el.shadowRoot.querySelector('lightning-input.section-name');
+        nameInput.value = 'Merge fields';
+        nameInput.dispatchEvent(new CustomEvent('change', { detail: { value: 'Merge fields' } }));
+        saveDocumentTemplateSectionDetails.mockResolvedValue('SEC1');
+        await el.save();
+        expect(saveDocumentTemplateSectionDetails.mock.calls[0][0].Recorddetails.DxCPQ__Section_Content__c)
+            .toContain('Val{!Account.Name}ue{!Account.Phone}');
+    });
+
+    it('inserts a classic-format image and persists resized-image mappings', async () => {
+        mockExistingSection({
+            DxCPQ__Resized_Images_Data__c: JSON.stringify([{ oCVID: '068OLD000000001', rCVID: '068OLDRESIZED1' }])
+        });
+        saveDocumentTemplateSectionDetails.mockResolvedValue('SEC1');
+        const el = mountEditor({ sectionrecordid: 'SEC1' });
+        el.loadsectionsectionvaluesforedit('SEC1');
+        await flush();
+        const editor = el.shadowRoot.querySelector('.cell-editor[data-row="0"][data-col="0"]');
+        editor.textContent = 'Start ';
+        editor.dispatchEvent(new CustomEvent('input', { bubbles: true }));
+
+        el.shadowRoot.querySelector('c-dxc-icon-button[data-action="image"]').whenClick();
+        expect(DxcTableImage.lastOpen).toBeDefined();
+        DxcTableImage.lastOpen.whenInsert({ id: '068NEW000000001', width: 200, height: 100 });
+        await flush();
+
+        expect(normalizeCellHtml(editor.innerHTML)).toContain('<img height="100px" width="200px" src="/sfc/servlet.shepherd/version/download/068NEW000000001" />');
+        const nameInput = el.shadowRoot.querySelector('lightning-input.section-name');
+        nameInput.value = 'Images';
+        nameInput.dispatchEvent(new CustomEvent('change', { detail: { value: 'Images' } }));
+        await el.save();
+        const payload = saveDocumentTemplateSectionDetails.mock.calls[0][0].Recorddetails;
+        expect(JSON.parse(payload.DxCPQ__Resized_Images_Data__c)).toEqual([
+            { oCVID: '068OLD000000001', rCVID: '068OLDRESIZED1' },
+            { oCVID: '068NEW000000001' }
+        ]);
+    });
+
+    it('lists only table sections and inserts the selected section marker at the caret', async () => {
+        const el = mountEditor({
+            sections: [
+                { id: 'S1', name: 'Prices', type: 'Table' },
+                { id: 'S2', name: 'Terms', type: 'Context' }
+            ]
+        });
+        el.resetvaluesonchildcmp();
+        await flush();
+        const editor = el.shadowRoot.querySelector('.cell-editor[data-row="0"][data-col="0"]');
+        editor.textContent = 'before after';
+        editor.dispatchEvent(new CustomEvent('input', { bubbles: true }));
+        editor.focus();
+        const range = document.createRange();
+        range.setStart(editor.firstChild, 7);
+        range.collapse(true);
+        document.getSelection().removeAllRanges();
+        document.getSelection().addRange(range);
+
+        el.shadowRoot.querySelector('c-dxc-icon-button[data-action="section-link"]').whenClick();
+        await flush();
+        const sectionOption = el.shadowRoot.querySelector('.section-picker [data-section-name="Prices"]');
+        expect(el.shadowRoot.querySelector('.section-picker').textContent).not.toContain('Terms');
+        sectionOption.click();
+        await flush();
+
+        expect(editor.textContent).toBe('before ##Prices##after');
+        const nameInput = el.shadowRoot.querySelector('lightning-input.section-name');
+        nameInput.value = 'Embedded';
+        nameInput.dispatchEvent(new CustomEvent('change', { detail: { value: 'Embedded' } }));
+        saveDocumentTemplateSectionDetails.mockResolvedValue('SEC1');
+        await el.save();
+        expect(saveDocumentTemplateSectionDetails.mock.calls[0][0].Recorddetails.DxCPQ__Section_Content__c).toContain('##Prices##');
+    });
+
+    it('replaces a nonempty existing table after confirmation from the Table menu grid', async () => {
+        LightningConfirm.open.mockResolvedValue(true);
+        const el = mountEditor();
+        el.resetvaluesonchildcmp();
+        await flush();
+        const editor = el.shadowRoot.querySelector('.cell-editor[data-row="0"][data-col="0"]');
+        editor.textContent = 'Existing';
+        editor.dispatchEvent(new CustomEvent('input', { bubbles: true }));
+
+        el.shadowRoot.querySelector('c-dxc-icon-button[data-action="table-menu"]').whenClick();
+        await flush();
+        el.shadowRoot.querySelector('[data-table-action="insert-table"]').click();
+        await flush();
+        const gridCell = el.shadowRoot.querySelector('.menu-grid-picker [data-rows="2"][data-cols="4"]');
+        gridCell.dispatchEvent(new CustomEvent('mouseenter', { bubbles: true }));
+        await flush();
+        expect(el.shadowRoot.querySelector('.table-menu-popover .grid-selection-label').textContent).toBe('2 x 4 table');
+        gridCell.click();
+        await flush();
+
+        expect(LightningConfirm.open).toHaveBeenCalled();
+        expect(el.shadowRoot.querySelectorAll('tbody tr')).toHaveLength(2);
+        expect(el.shadowRoot.querySelectorAll('tbody td[data-cell-key]')).toHaveLength(8);
+        expect(el.shadowRoot.querySelector('.cell-editor').textContent).toBe('');
+    });
+
+    it('pastes clipboard cells into a new table from the first-step panel', async () => {
+        const el = mountEditor({ sectionrecordid: '' });
+        el.resetvaluesonchildcmp();
+        await flush();
+        el.shadowRoot.querySelector('.paste-from-office').click();
+        await flush();
+        const pasteArea = el.shadowRoot.querySelector('.initial-paste-area');
+        const pasteEvent = new CustomEvent('paste', { bubbles: true, cancelable: true });
+        Object.defineProperty(pasteEvent, 'clipboardData', {
+            value: { getData: type => (type === 'text/plain' ? 'Name\tPrice\nWidget\t9' : '') }
+        });
+        pasteArea.dispatchEvent(pasteEvent);
+        await flush();
+
+        expect(el.shadowRoot.querySelector('.initial-table-panel')).toBeNull();
+        expect(el.shadowRoot.querySelectorAll('thead th[data-cell-key]')).toHaveLength(2);
+        expect(el.shadowRoot.querySelectorAll('tbody tr')).toHaveLength(1);
+        expect(el.shadowRoot.querySelector('.cell-editor[data-row="0"][data-col="0"]').textContent).toContain('Name');
+        expect(el.shadowRoot.querySelector('.cell-editor[data-row="1"][data-col="1"]').textContent).toContain('9');
+    });
+
+    it('opens the six-line Help popover and skips the first-step panel for an existing section', async () => {
+        const el = mountEditor({ sectionrecordid: '' });
+        el.resetvaluesonchildcmp();
+        await flush();
+        el.shadowRoot.querySelector('c-dxc-icon-button[data-action="help"]').whenClick();
+        await flush();
+        expect(el.shadowRoot.querySelectorAll('.help-popover li')).toHaveLength(6);
+
+        const existing = mountEditor({ sectionrecordid: 'SEC2' });
+        existing.resetvaluesonchildcmp();
+        await flush();
+        expect(existing.shadowRoot.querySelector('.initial-table-panel')).toBeNull();
+        expect(existing.shadowRoot.querySelector('.editor-table')).not.toBeNull();
     });
 
     it('updates model on cell input, fires datasaved(false) once, and sets dirty to true', async () => {

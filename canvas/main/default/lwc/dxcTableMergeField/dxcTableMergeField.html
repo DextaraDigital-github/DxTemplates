@@ -1,0 +1,10 @@
+<template>
+    <lightning-modal-header label="Add Merge Field"></lightning-modal-header>
+    <lightning-modal-body>
+        <c-dx-lookup-fields-displaycmp selection-object={selectedObjectName}></c-dx-lookup-fields-displaycmp>
+    </lightning-modal-body>
+    <lightning-modal-footer>
+        <lightning-button label="Cancel" title="Cancel" onclick={handleClose}></lightning-button>
+        <lightning-button class="slds-m-left_x-small" variant="brand" label="Insert" title="Insert merge field" onclick={handleInsert}></lightning-button>
+    </lightning-modal-footer>
+</template>

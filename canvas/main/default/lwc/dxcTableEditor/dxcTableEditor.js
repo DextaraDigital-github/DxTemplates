@@ -1,6 +1,8 @@
 import { LightningElement, api } from 'lwc';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import LightningConfirm from 'lightning/confirm';
+import DxcTableMergeField from 'c/dxcTableMergeField';
+import DxcTableImage from 'c/dxcTableImage';
 import gettemplatesectiondata from '@salesforce/apex/SaveDocumentTemplatesection.gettemplatesectiondata';
 import saveDocumentTemplateSectionDetails from '@salesforce/apex/SaveDocumentTemplatesection.saveDocumentTemplateSectionDetails';
 import {
@@ -88,6 +90,14 @@ function computeSerialNumberWidth(fontSize) {
     return `${Math.ceil((parseFloat(fontSize) || 12) * 0.62 * 4) + 12}px`;
 }
 
+function getCellEditorForNode(node) {
+    let element = node && node.nodeType === 1 ? node : (node && node.parentElement);
+    while (element && !(element.classList && element.classList.contains('cell-editor'))) {
+        element = element.parentElement;
+    }
+    return element;
+}
+
 function buildCellStyle(cell, row, model, colWidth, rowIndex, colIndex) {
     const t = model.table;
     const s = cell.style || {};
@@ -156,6 +166,7 @@ export default class DxcTableEditor extends LightningElement {
     @api sectiontype = 'Table';
     @api hideVisibilityFilter = false;
     @api hideActionButtons = false;
+    @api sections = [];
 
     sectionName = '';
     model = newTable(3, 3);
@@ -167,6 +178,11 @@ export default class DxcTableEditor extends LightningElement {
     _templateId = '';
     _visibilityRuleId = '';
     _resizedImagesData = '';
+    _needsInitialTable = false;
+    _savedSelectionRange = null;
+    _savedSelectionOffsets = null;
+    _savedCell = null;
+    _selectionCapturePending = false;
 
     anchorCell = { row: 0, col: 0 };
     selectedRange = { startRow: 0, startCol: 0, endRow: 0, endCol: 0 };
@@ -182,6 +198,12 @@ export default class DxcTableEditor extends LightningElement {
     contextMenuOpen = false;
     contextMenuX = 0;
     contextMenuY = 0;
+    showInsertTableGrid = false;
+    showSectionsPopover = false;
+    showHelpPopover = false;
+    showInitialPasteArea = false;
+    gridHoverRows = 1;
+    gridHoverCols = 1;
 
     _isDragging = false;
     _resizingCol = null;
@@ -322,6 +344,8 @@ export default class DxcTableEditor extends LightningElement {
         this.sectionName = '';
         this.model = newTable(3, 3);
         this.history = new History(this.model);
+        this._needsInitialTable = !this.sectionrecordid || String(this.sectionrecordid).includes('NotSaved');
+        this.showInitialPasteArea = false;
         this.resetSelection();
         this._forceSyncCellHtml = true;
     }
@@ -332,6 +356,7 @@ export default class DxcTableEditor extends LightningElement {
         this.resetCommitGuard();
         this._dirty = false;
         this._currentRecordId = recordID;
+        this._needsInitialTable = false;
         this.loading = true;
         return gettemplatesectiondata({ editrecordid: recordID })
             .then(result => {
@@ -361,6 +386,10 @@ export default class DxcTableEditor extends LightningElement {
     save() {
         this.syncActiveCellsToModel();
         this.flushTypingBurst();
+        if (this._needsInitialTable) {
+            this.showToast('Choose table size', 'Select a table size or paste cells before saving.', 'error');
+            return Promise.resolve(undefined);
+        }
         const trimmedName = String(this.sectionName || '').trim();
         if (!trimmedName) {
             this.showToast('Error', 'Please Enter Section Name', 'error');
@@ -407,6 +436,34 @@ export default class DxcTableEditor extends LightningElement {
 
     get isEditable() {
         return !this.isDisabled;
+    }
+
+    get isInitialTableStep() {
+        return this._needsInitialTable;
+    }
+
+    get gridSelectionLabel() {
+        return `${this.gridHoverRows} x ${this.gridHoverCols} table`;
+    }
+
+    get tableGridCells() {
+        return Array.from({ length: 100 }, (_, index) => ({
+            key: `grid-${index + 1}`,
+            rows: Math.floor(index / 10) + 1,
+            cols: (index % 10) + 1,
+            selected: Math.floor(index / 10) + 1 <= this.gridHoverRows && (index % 10) + 1 <= this.gridHoverCols,
+            className: Math.floor(index / 10) + 1 <= this.gridHoverRows && (index % 10) + 1 <= this.gridHoverCols
+                ? 'grid-cell is-selected'
+                : 'grid-cell',
+            title: `${Math.floor(index / 10) + 1} x ${(index % 10) + 1} table`,
+            ariaLabel: `Insert ${Math.floor(index / 10) + 1} by ${(index % 10) + 1} table`
+        }));
+    }
+
+    get tableSections() {
+        return (Array.isArray(this.sections) ? this.sections : [])
+            .filter(section => section && section.type === 'Table' && section.name)
+            .map(section => ({ ...section, key: section.id || section.name }));
     }
 
     get undoDisabled() {
@@ -817,6 +874,9 @@ export default class DxcTableEditor extends LightningElement {
         this.showColWidthsPopover = false;
         this.showTableDesignPopover = false;
         this.showTableMenu = false;
+        this.showInsertTableGrid = false;
+        this.showSectionsPopover = false;
+        this.showHelpPopover = false;
         this.contextMenuOpen = false;
     }
 
@@ -1072,6 +1132,297 @@ export default class DxcTableEditor extends LightningElement {
         this.model = this.history.redo();
         this._forceSyncCellHtml = true;
         this.clampSelection();
+        this.markDirty();
+    };
+
+    rememberCellSelection() {
+        const activeCell = this.template.querySelector('.cell-editor:focus');
+        const row = activeCell ? Number(activeCell.dataset.row) : this.anchorCell.row;
+        const col = activeCell ? Number(activeCell.dataset.col) : this.anchorCell.col;
+        this._savedCell = { row, col };
+        this._savedSelectionRange = null;
+        this._savedSelectionOffsets = null;
+        const selection = document.getSelection();
+        if (selection && selection.rangeCount > 0) {
+            const range = selection.getRangeAt(0);
+            const editor = this.template.querySelector(`.cell-editor[data-row="${row}"][data-col="${col}"]`);
+            const startEditor = getCellEditorForNode(range.startContainer);
+            const endEditor = getCellEditorForNode(range.endContainer);
+            if (editor && startEditor && endEditor &&
+                Number(startEditor.dataset.row) === row && Number(startEditor.dataset.col) === col &&
+                Number(endEditor.dataset.row) === row && Number(endEditor.dataset.col) === col) {
+                this._savedSelectionRange = range.cloneRange();
+                const startOffset = document.createRange();
+                startOffset.selectNodeContents(editor);
+                startOffset.setEnd(range.startContainer, range.startOffset);
+                const endOffset = document.createRange();
+                endOffset.selectNodeContents(editor);
+                endOffset.setEnd(range.endContainer, range.endOffset);
+                this._savedSelectionOffsets = {
+                    start: startOffset.toString().length,
+                    end: endOffset.toString().length
+                };
+            }
+        }
+    }
+
+    getTextPositionAtOffset(root, characterOffset) {
+        const walker = document.createTreeWalker(root, 4);
+        let remaining = characterOffset;
+        let textNode = walker.nextNode();
+        while (textNode) {
+            const length = (textNode.textContent || '').length;
+            if (remaining <= length) {
+                return { node: textNode, offset: remaining };
+            }
+            remaining -= length;
+            textNode = walker.nextNode();
+        }
+        return { node: root, offset: root.childNodes.length };
+    }
+
+    handleToolbarMouseDown = () => {
+        this.rememberCellSelection();
+        this._selectionCapturePending = true;
+    };
+
+    insertAtSavedCell(createNode) {
+        const point = this._savedCell || this.anchorCell;
+        const row = Number(point.row);
+        const col = Number(point.col);
+        const editor = this.template.querySelector(`.cell-editor[data-row="${row}"][data-col="${col}"]`);
+        if (!editor) {
+            this._savedSelectionRange = null;
+            this._savedCell = null;
+            return;
+        }
+
+        this.syncActiveCellsToModel();
+        editor.focus();
+        const selection = document.getSelection();
+        const range = this._savedSelectionRange;
+        const rangeEditor = range ? getCellEditorForNode(range.startContainer) : null;
+        let insertedNode;
+        if (selection && this._savedSelectionOffsets) {
+            const start = this.getTextPositionAtOffset(editor, this._savedSelectionOffsets.start);
+            const end = this.getTextPositionAtOffset(editor, this._savedSelectionOffsets.end);
+            selection.removeAllRanges();
+            const restoredRange = document.createRange();
+            restoredRange.setStart(start.node, start.offset);
+            restoredRange.setEnd(end.node, end.offset);
+            selection.addRange(restoredRange);
+            restoredRange.deleteContents();
+            insertedNode = createNode();
+            restoredRange.insertNode(insertedNode);
+            restoredRange.setStartAfter(insertedNode);
+            restoredRange.collapse(true);
+            selection.removeAllRanges();
+            selection.addRange(restoredRange);
+        } else if (selection && range && rangeEditor &&
+            Number(rangeEditor.dataset.row) === row && Number(rangeEditor.dataset.col) === col) {
+            selection.removeAllRanges();
+            selection.addRange(range);
+            range.deleteContents();
+            insertedNode = createNode();
+            range.insertNode(insertedNode);
+            range.setStartAfter(insertedNode);
+            range.collapse(true);
+            selection.removeAllRanges();
+            selection.addRange(range);
+        } else {
+            insertedNode = createNode();
+            editor.appendChild(insertedNode);
+        }
+
+        // eslint-disable-next-line @lwc/lwc/no-inner-html
+        const html = normalizeCellHtml(editor.innerHTML);
+        this._writtenHtml.set(editor, html);
+        this.commitModel(setCellHtml(this.model, row, col, html));
+        this._savedSelectionRange = null;
+        this._savedSelectionOffsets = null;
+        this._savedCell = null;
+        this._selectionCapturePending = false;
+    }
+
+    handleMergeFieldInsert = mergeFieldText => {
+        this.insertAtSavedCell(() => document.createTextNode(mergeFieldText));
+    };
+
+    handleImageInsert = image => {
+        if (!image || !image.id || !/^[a-zA-Z0-9]{15,18}$/.test(image.id)) {
+            this.showToast('Image not inserted', 'The selected file has an invalid ID.', 'error');
+            return;
+        }
+        let resizedImages;
+        try {
+            resizedImages = this._resizedImagesData ? JSON.parse(this._resizedImagesData) : [];
+        } catch (error) {
+            this.showToast('Image not inserted', 'The resized image data is invalid and could not be updated.', 'error');
+            return;
+        }
+        if (resizedImages === null) {
+            resizedImages = [];
+        }
+        if (!Array.isArray(resizedImages)) {
+            this.showToast('Image not inserted', 'The resized image data is invalid and could not be updated.', 'error');
+            return;
+        }
+        if (!resizedImages.some(item => item && item.oCVID === image.id)) {
+            resizedImages.push({ oCVID: image.id });
+            this._resizedImagesData = JSON.stringify(resizedImages);
+        }
+        this.insertAtSavedCell(() => {
+            const img = document.createElement('img');
+            img.setAttribute('height', `${image.height}px`);
+            img.setAttribute('width', `${image.width}px`);
+            img.setAttribute('src', `/sfc/servlet.shepherd/version/download/${image.id}`);
+            return img;
+        });
+    };
+
+    handleAddMergeField = () => {
+        if (this.isDisabled) {
+            return;
+        }
+        if (!this._selectionCapturePending) {
+            this.rememberCellSelection();
+        }
+        this._selectionCapturePending = false;
+        DxcTableMergeField.open({
+            size: 'medium',
+            selectedObjectName: this.selectedObjectName,
+            whenInsert: this.handleMergeFieldInsert
+        });
+    };
+
+    handleAddImage = () => {
+        if (this.isDisabled) {
+            return;
+        }
+        if (!this._selectionCapturePending) {
+            this.rememberCellSelection();
+        }
+        this._selectionCapturePending = false;
+        DxcTableImage.open({
+            size: 'large',
+            whenInsert: this.handleImageInsert
+        });
+    };
+
+    handleToggleSectionsPopover = () => {
+        if (!this._selectionCapturePending) {
+            this.rememberCellSelection();
+        }
+        this._selectionCapturePending = false;
+        const nextOpen = !this.showSectionsPopover;
+        this.closeAllMenus();
+        this.showSectionsPopover = nextOpen;
+        this._ignoreNextWindowClick = nextOpen;
+    };
+
+    handleInsertSection = event => {
+        const name = event.currentTarget.dataset.sectionName;
+        if (!name || this.isDisabled) {
+            return;
+        }
+        this.handleMergeFieldInsert(`##${name}##`);
+        this.showSectionsPopover = false;
+    };
+
+    handleToggleHelp = () => {
+        const nextOpen = !this.showHelpPopover;
+        this.closeAllMenus();
+        this.showHelpPopover = nextOpen;
+        this._ignoreNextWindowClick = nextOpen;
+    };
+
+    handleGridHover = event => {
+        const rows = Number(event.currentTarget.dataset.rows);
+        const cols = Number(event.currentTarget.dataset.cols);
+        if (rows !== this.gridHoverRows || cols !== this.gridHoverCols) {
+            this.gridHoverRows = rows;
+            this.gridHoverCols = cols;
+        }
+    };
+
+    hasTableContent() {
+        return this.model.rows.some(row => row.cells.some(cell => {
+            if (!cell || cell.hidden) {
+                return false;
+            }
+            return String(cell.html || '')
+                .replace(/<[^>]*>/g, '')
+                .replace(/&nbsp;|&#160;|&#xA0;/gi, '')
+                .trim().length > 0 || /<(img|br)\b/i.test(cell.html || '');
+        }));
+    }
+
+    createTableFromGrid(rows, cols) {
+        this.flushTypingBurst();
+        this.model = newTable(rows, cols);
+        this.history = new History(this.model);
+        this._needsInitialTable = false;
+        this.showInitialPasteArea = false;
+        this.showTableMenu = false;
+        this.showInsertTableGrid = false;
+        this.resetSelection();
+        this._forceSyncCellHtml = true;
+        this.markDirty();
+    }
+
+    handleGridChoice = async event => {
+        if (this.isDisabled) {
+            return;
+        }
+        const rows = Number(event.currentTarget.dataset.rows);
+        const cols = Number(event.currentTarget.dataset.cols);
+        if (!Number.isInteger(rows) || !Number.isInteger(cols) || rows < 1 || rows > 10 || cols < 1 || cols > 10) {
+            return;
+        }
+        if (!this._needsInitialTable && this.hasTableContent()) {
+            const confirmed = await LightningConfirm.open({
+                label: 'Insert table',
+                message: 'Replace the current table and its contents?',
+                variant: 'header'
+            });
+            if (!confirmed) {
+                return;
+            }
+        }
+        this.createTableFromGrid(rows, cols);
+    };
+
+    handleToggleInsertTableGrid = () => {
+        this.showInsertTableGrid = !this.showInsertTableGrid;
+    };
+
+    handleShowInitialPasteArea = () => {
+        this.showInitialPasteArea = true;
+        // eslint-disable-next-line @lwc/lwc/no-async-operation
+        setTimeout(() => {
+            const pasteArea = this.template.querySelector('.initial-paste-area');
+            if (pasteArea) {
+                pasteArea.focus();
+            }
+        }, 0);
+    };
+
+    handleInitialPaste = event => {
+        if (this.isDisabled || !event.clipboardData) {
+            return;
+        }
+        event.preventDefault();
+        const pasted = fromClipboard(
+            event.clipboardData.getData('text/plain') || '',
+            event.clipboardData.getData('text/html') || ''
+        );
+        this.flushTypingBurst();
+        this.model = pasted;
+        this.history = new History(this.model);
+        this._needsInitialTable = false;
+        this.showInitialPasteArea = false;
+        this.resetSelection();
+        this._forceSyncCellHtml = true;
         this.markDirty();
     };
 
@@ -1407,6 +1758,7 @@ export default class DxcTableEditor extends LightningElement {
 
     handleClearTable = async () => {
         this.showTableMenu = false;
+        this.showInsertTableGrid = false;
         if (this.isDisabled) {
             return;
         }

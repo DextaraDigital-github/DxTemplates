@@ -8,7 +8,7 @@ jest.mock('c/templateHeader', () => require('../../../../../../jest-mocks/design
 jest.mock('c/templateFooter', () => require('../../../../../../jest-mocks/designer/templateFooterStub'));
 jest.mock('c/templateContentDetails', () => require('../../../../../../jest-mocks/designer/templateContentDetailsStub'));
 jest.mock('c/templateTableDetails', () => require('../../../../../../jest-mocks/designer/templateTableDetailsStub'));
-jest.mock('c/dxcTableEditor', () => require('../../../../../../jest-mocks/designer/dxcTableEditorStub'));
+jest.mock('c/dxcTableEditor', () => require('../testStubs/dxcTableEditorSectionsStub'));
 jest.mock('c/templateRelatedObjects', () => require('../../../../../../jest-mocks/designer/templateRelatedObjectsStub'));
 jest.mock('c/dxApexCache', () => ({ getPDFLinks: jest.fn(() => Promise.resolve([{ label: 'help' }])) }), { virtual: true });
 
@@ -89,6 +89,17 @@ describe('c-dxc-section-editor-view', () => {
         open({ newType: 'Table', position: 2 });
         await flush();
         expect(callsOf('assignDocTempId')).toEqual([{ child: 'dxcTable', method: 'assignDocTempId', args: ['T1'] }]);
+    });
+
+    it('passes only table sections to the new table editor', async () => {
+        const sections = [
+            { id: 'S1', name: 'Prices', type: 'Table' },
+            { id: 'S2', name: 'Terms', type: 'Context' }
+        ];
+        const element = open({ newType: 'Table', sections });
+        await flush();
+
+        expect(find(element, 'c-dxc-table-editor').sections).toEqual([sections[0]]);
     });
 
     it('creates a new header with the creation call', async () => {

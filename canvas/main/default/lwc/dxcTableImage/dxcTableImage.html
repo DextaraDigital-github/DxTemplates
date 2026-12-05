@@ -1,0 +1,43 @@
+<template>
+    <lightning-modal-header label="Select Image"></lightning-modal-header>
+    <lightning-modal-body>
+        <div class="picker">
+            <lightning-input type="search" label="Search files" value={searchValue} onchange={handleSearch}></lightning-input>
+            <div class="size-fields">
+                <lightning-input type="number" label="Width (px)" min="1" value={width} data-dimension="width" onchange={handleSizeChange}></lightning-input>
+                <lightning-input type="number" label="Height (px)" min="1" value={height} data-dimension="height" onchange={handleSizeChange}></lightning-input>
+            </div>
+            <template lwc:if={loading}>
+                <lightning-spinner alternative-text="Loading images" size="small"></lightning-spinner>
+            </template>
+            <template lwc:elseif={errorMessage}>
+                <p role="alert">{errorMessage}</p>
+            </template>
+            <template lwc:elseif={hasImages}>
+                <div class="image-list" role="listbox" aria-label="Available images">
+                    <template for:each={imageOptions} for:item="image">
+                        <button
+                            key={image.id}
+                            type="button"
+                            class="image-option"
+                            data-image-id={image.id}
+                            title={image.title}
+                            aria-label={image.title}
+                            aria-selected={image.selected}
+                            onclick={handleImageSelect}>
+                            <img src={image.url} alt={image.title} onerror={handleLoadError} />
+                            <span>{image.title}</span>
+                        </button>
+                    </template>
+                </div>
+            </template>
+            <template lwc:else>
+                <p>No files found. Upload an image under Files and try again.</p>
+            </template>
+        </div>
+    </lightning-modal-body>
+    <lightning-modal-footer>
+        <lightning-button label="Cancel" title="Cancel" onclick={handleClose}></lightning-button>
+        <lightning-button class="slds-m-left_x-small" variant="brand" label="Insert" title="Insert image" disabled={insertDisabled} onclick={handleInsert}></lightning-button>
+    </lightning-modal-footer>
+</template>

@@ -6,6 +6,7 @@ import { getPDFLinks } from 'c/dxApexCache';
 export default class DxcSectionEditorView extends LightningElement {
     @api templateInfo; // the template as the canvas has it: id, name, relatedTo, active, versionNumber, previouslyActive, parentTemplateId
     @api position; // for a new section: its place in the template (the editors save it as Sequence__c)
+    @api sections = [];
     @api useClassicTable = false;
     _section;
     _newType;
@@ -104,6 +105,9 @@ export default class DxcSectionEditorView extends LightningElement {
     }
     get relatedTo() {
         return this.templateInfo.relatedTo;
+    }
+    get tableSections() {
+        return (Array.isArray(this.sections) ? this.sections : []).filter(section => section && section.type === 'Table');
     }
     // the template as the editors know it (the field names of the designer)
     get record() {

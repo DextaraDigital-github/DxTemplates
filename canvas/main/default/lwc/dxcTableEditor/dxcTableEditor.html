@@ -171,7 +171,7 @@
                                         </span>
                                         <span class="preset-label">{preset.label}</span>
                                         <template lwc:if={preset.selected}>
-                                            <lightning-icon icon-name="utility:check" size="xx-small" alternative-text="Selected"></lightning-icon>
+                                            <lightning-icon icon-name="utility:check" size="xx-small" alternative-text="Selected" title="Selected"></lightning-icon>
                                         </template>
                                     </button>
                                 </template>
@@ -257,7 +257,7 @@
                                         </span>
                                         <span>{choice.label}</span>
                                         <template lwc:if={choice.selected}>
-                                            <lightning-icon icon-name="utility:check" size="xx-small" alternative-text="Selected"></lightning-icon>
+                                            <lightning-icon icon-name="utility:check" size="xx-small" alternative-text="Selected" title="Selected"></lightning-icon>
                                         </template>
                                     </button>
                                 </template>
@@ -270,6 +270,27 @@
                     <c-dxc-icon-button data-action="table-menu" mode="chip" icon="utility:table" label="Table" tooltip="Table actions" disabled={isDisabled} when-click={handleToggleTableMenu}></c-dxc-icon-button>
                     <template lwc:if={showTableMenu}>
                         <div class="popover-panel table-menu-popover" role="menu" aria-label="Table actions">
+                            <button type="button" class="menu-item" role="menuitem" data-table-action="insert-table" onclick={handleToggleInsertTableGrid}>Insert table</button>
+                            <template lwc:if={showInsertTableGrid}>
+                                <p class="grid-selection-label" aria-live="polite">{gridSelectionLabel}</p>
+                                <div class="table-grid-picker menu-grid-picker" role="grid" aria-label="Insert table dimensions">
+                                    <template for:each={tableGridCells} for:item="cell">
+                                        <button
+                                            key={cell.key}
+                                            type="button"
+                                            role="gridcell"
+                                            class={cell.className}
+                                            data-rows={cell.rows}
+                                            data-cols={cell.cols}
+                                            title={cell.title}
+                                            aria-label={cell.ariaLabel}
+                                            aria-pressed={cell.selected}
+                                            onclick={handleGridChoice}
+                                            onmouseenter={handleGridHover}>
+                                        </button>
+                                    </template>
+                                </div>
+                            </template>
                             <button type="button" class="menu-item" role="menuitem" data-table-action="clear-table" onclick={handleClearTable}>Clear table</button>
                         </div>
                     </template>
@@ -294,6 +315,50 @@
                     onchange={handleSerialNumbersToggle}>
                 </lightning-input>
             </div>
+
+            <div class="bar-group insert-tools">
+                <c-dxc-icon-button data-action="merge-field" mode="chip" icon="utility:record_lookup" label="Add Merge Field" tooltip="Add a merge field at the caret" disabled={isDisabled} when-click={handleAddMergeField} onmousedown={handleToolbarMouseDown}></c-dxc-icon-button>
+                <c-dxc-icon-button data-action="image" mode="chip" icon="utility:image" label="Add Image" tooltip="Insert an image at the caret" disabled={isDisabled} when-click={handleAddImage} onmousedown={handleToolbarMouseDown}></c-dxc-icon-button>
+                <div class="popover-anchor">
+                    <c-dxc-icon-button data-action="section-link" mode="chip" icon="utility:link" label="Insert section table" tooltip="Insert a link to a table section" disabled={isDisabled} when-click={handleToggleSectionsPopover} onmousedown={handleToolbarMouseDown}></c-dxc-icon-button>
+                    <template lwc:if={showSectionsPopover}>
+                        <div class="popover-panel section-picker" role="dialog" aria-label="Table sections">
+                            <span class="popover-title">Insert section table</span>
+                            <template lwc:if={tableSections.length}>
+                                <template for:each={tableSections} for:item="section">
+                                    <button
+                                        key={section.key}
+                                        type="button"
+                                        class="menu-item"
+                                        data-section-name={section.name}
+                                        title={section.name}
+                                        onclick={handleInsertSection}>
+                                        {section.name}
+                                    </button>
+                                </template>
+                            </template>
+                            <template lwc:else>
+                                <p>No table sections are available.</p>
+                            </template>
+                        </div>
+                    </template>
+                </div>
+                <div class="popover-anchor">
+                    <c-dxc-icon-button data-action="help" mode="chip" icon="utility:help" label="Help" tooltip="How to use the table editor" disabled={isDisabled} when-click={handleToggleHelp}></c-dxc-icon-button>
+                    <template lwc:if={showHelpPopover}>
+                        <div class="popover-panel help-popover" role="dialog" aria-label="Table editor help">
+                            <ol>
+                                <li>Click a cell; drag or Shift-click to select multiple cells.</li>
+                                <li>Use Merge cells for a range, and Split cell to undo a merge.</li>
+                                <li>Hover between rows or columns to reveal the plus button.</li>
+                                <li>Use row and column grips to move, insert, delete, fill, or align.</li>
+                                <li>Table design changes the table; Undo and Redo reverse edits.</li>
+                                <li>Add merge fields or images; use <code>##Section name##</code> to embed a table.</li>
+                            </ol>
+                        </div>
+                    </template>
+                </div>
+            </div>
         </div>
 
         <template lwc:if={loading}>
@@ -303,6 +368,34 @@
         </template>
 
         <div class="table-surface">
+            <template lwc:if={isInitialTableStep}>
+                <section class="initial-table-panel" aria-label="Choose table size">
+                    <h2>Choose table size</h2>
+                    <p class="grid-selection-label" aria-live="polite">{gridSelectionLabel}</p>
+                    <div class="table-grid-picker" role="grid" aria-label="Table dimensions">
+                        <template for:each={tableGridCells} for:item="cell">
+                            <button
+                                key={cell.key}
+                                type="button"
+                                role="gridcell"
+                                class={cell.className}
+                                data-rows={cell.rows}
+                                data-cols={cell.cols}
+                                title={cell.title}
+                                aria-label={cell.ariaLabel}
+                                aria-pressed={cell.selected}
+                                onclick={handleGridChoice}
+                                onmouseenter={handleGridHover}>
+                            </button>
+                        </template>
+                    </div>
+                    <button type="button" class="paste-from-office" title="Paste a table from Excel or Word" onclick={handleShowInitialPasteArea}>Paste from Excel or Word</button>
+                    <template lwc:if={showInitialPasteArea}>
+                        <textarea class="initial-paste-area" aria-label="Paste table from Excel or Word" placeholder="Paste copied cells here" onpaste={handleInitialPaste}></textarea>
+                    </template>
+                </section>
+            </template>
+            <template lwc:else>
             <div class="col-grips-bar" aria-label="Column handles">
                 <div class="col-grip-corner"></div>
                 <template for:each={colGripItems} for:item="col">
@@ -315,7 +408,7 @@
                             title="Insert column left"
                             disabled={isDisabled}
                             onclick={handlePlusColClick}>
-                            <lightning-icon icon-name="utility:add" size="xx-small" alternative-text="Insert column left"></lightning-icon>
+                            <lightning-icon icon-name="utility:add" size="xx-small" alternative-text="Insert column left" title="Insert column left"></lightning-icon>
                         </button>
                         <button
                             type="button"
@@ -335,7 +428,7 @@
                                 title="Insert column right"
                                 disabled={isDisabled}
                                 onclick={handlePlusColClick}>
-                                <lightning-icon icon-name="utility:add" size="xx-small" alternative-text="Insert column right"></lightning-icon>
+                                <lightning-icon icon-name="utility:add" size="xx-small" alternative-text="Insert column right" title="Insert column right"></lightning-icon>
                             </button>
                         </template>
                         <template lwc:if={col.menuOpen}>
@@ -351,13 +444,13 @@
                                 </label>
                                 <div class="menu-align-row">
                                     <button type="button" class="menu-align-btn" data-grip-action="align-left" title="Align left" onclick={handleColGripAction}>
-                                        <lightning-icon icon-name="utility:left_align_text" size="xx-small" alternative-text="Align left"></lightning-icon>
+                                        <lightning-icon icon-name="utility:text" size="xx-small" alternative-text="Align left" title="Align left"></lightning-icon>
                                     </button>
                                     <button type="button" class="menu-align-btn" data-grip-action="align-center" title="Align center" onclick={handleColGripAction}>
-                                        <lightning-icon icon-name="utility:center_align_text" size="xx-small" alternative-text="Align center"></lightning-icon>
+                                        <lightning-icon icon-name="utility:text" size="xx-small" alternative-text="Align center" title="Align center"></lightning-icon>
                                     </button>
                                     <button type="button" class="menu-align-btn" data-grip-action="align-right" title="Align right" onclick={handleColGripAction}>
-                                        <lightning-icon icon-name="utility:right_align_text" size="xx-small" alternative-text="Align right"></lightning-icon>
+                                        <lightning-icon icon-name="utility:text" size="xx-small" alternative-text="Align right" title="Align right"></lightning-icon>
                                     </button>
                                 </div>
                                 <button type="button" class="menu-item" role="menuitem" data-grip-action="clear-contents" onclick={handleColGripAction}>Clear contents</button>
@@ -392,7 +485,7 @@
                                                 title="Insert row below"
                                                 disabled={isDisabled}
                                                 onclick={handlePlusRowClick}>
-                                                <lightning-icon icon-name="utility:add" size="xx-small" alternative-text="Insert row below"></lightning-icon>
+                                                <lightning-icon icon-name="utility:add" size="xx-small" alternative-text="Insert row below" title="Insert row below"></lightning-icon>
                                             </button>
                                         </template>
                                         <template lwc:if={row.menuOpen}>
@@ -404,13 +497,13 @@
                                                 </label>
                                                 <div class="menu-align-row">
                                                     <button type="button" class="menu-align-btn" data-grip-action="align-left" title="Align left" onclick={handleRowGripAction}>
-                                                        <lightning-icon icon-name="utility:left_align_text" size="xx-small" alternative-text="Align left"></lightning-icon>
+                                                        <lightning-icon icon-name="utility:text" size="xx-small" alternative-text="Align left" title="Align left"></lightning-icon>
                                                     </button>
                                                     <button type="button" class="menu-align-btn" data-grip-action="align-center" title="Align center" onclick={handleRowGripAction}>
-                                                        <lightning-icon icon-name="utility:center_align_text" size="xx-small" alternative-text="Align center"></lightning-icon>
+                                                        <lightning-icon icon-name="utility:text" size="xx-small" alternative-text="Align center" title="Align center"></lightning-icon>
                                                     </button>
                                                     <button type="button" class="menu-align-btn" data-grip-action="align-right" title="Align right" onclick={handleRowGripAction}>
-                                                        <lightning-icon icon-name="utility:right_align_text" size="xx-small" alternative-text="Align right"></lightning-icon>
+                                                        <lightning-icon icon-name="utility:text" size="xx-small" alternative-text="Align right" title="Align right"></lightning-icon>
                                                     </button>
                                                 </div>
                                                 <button type="button" class="menu-item" role="menuitem" data-grip-action="clear-contents" onclick={handleRowGripAction}>Clear contents</button>
@@ -473,7 +566,7 @@
                                         title="Insert row above"
                                         disabled={isDisabled}
                                         onclick={handlePlusRowClick}>
-                                        <lightning-icon icon-name="utility:add" size="xx-small" alternative-text="Insert row above"></lightning-icon>
+                                        <lightning-icon icon-name="utility:add" size="xx-small" alternative-text="Insert row above" title="Insert row above"></lightning-icon>
                                     </button>
                                     <button
                                         type="button"
@@ -493,7 +586,7 @@
                                             title="Insert row below"
                                             disabled={isDisabled}
                                             onclick={handlePlusRowClick}>
-                                            <lightning-icon icon-name="utility:add" size="xx-small" alternative-text="Insert row below"></lightning-icon>
+                                            <lightning-icon icon-name="utility:add" size="xx-small" alternative-text="Insert row below" title="Insert row below"></lightning-icon>
                                         </button>
                                     </template>
                                     <template lwc:if={row.menuOpen}>
@@ -509,13 +602,13 @@
                                             </label>
                                             <div class="menu-align-row">
                                                 <button type="button" class="menu-align-btn" data-grip-action="align-left" title="Align left" onclick={handleRowGripAction}>
-                                                    <lightning-icon icon-name="utility:left_align_text" size="xx-small" alternative-text="Align left"></lightning-icon>
+                                                    <lightning-icon icon-name="utility:text" size="xx-small" alternative-text="Align left" title="Align left"></lightning-icon>
                                                 </button>
                                                 <button type="button" class="menu-align-btn" data-grip-action="align-center" title="Align center" onclick={handleRowGripAction}>
-                                                    <lightning-icon icon-name="utility:center_align_text" size="xx-small" alternative-text="Align center"></lightning-icon>
+                                                    <lightning-icon icon-name="utility:text" size="xx-small" alternative-text="Align center" title="Align center"></lightning-icon>
                                                 </button>
                                                 <button type="button" class="menu-align-btn" data-grip-action="align-right" title="Align right" onclick={handleRowGripAction}>
-                                                    <lightning-icon icon-name="utility:right_align_text" size="xx-small" alternative-text="Align right"></lightning-icon>
+                                                    <lightning-icon icon-name="utility:text" size="xx-small" alternative-text="Align right" title="Align right"></lightning-icon>
                                                 </button>
                                             </div>
                                             <button type="button" class="menu-item" role="menuitem" data-grip-action="clear-contents" onclick={handleRowGripAction}>Clear contents</button>
@@ -565,6 +658,7 @@
                     </template>
                 </tbody>
             </table>
+            </template>
 
             <template lwc:if={contextMenuOpen}>
                 <div class="context-menu" role="menu" aria-label="Cell actions" style={contextMenuStyle}>

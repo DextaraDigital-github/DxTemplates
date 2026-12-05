@@ -40,7 +40,7 @@ jest.mock('c/templateHeader', () => require('../../../../../../jest-mocks/design
 jest.mock('c/templateFooter', () => require('../../../../../../jest-mocks/designer/templateFooterStub'));
 jest.mock('c/templateContentDetails', () => require('../../../../../../jest-mocks/designer/templateContentDetailsStub'));
 jest.mock('c/templateTableDetails', () => require('../../../../../../jest-mocks/designer/templateTableDetailsStub'));
-jest.mock('c/dxcTableEditor', () => require('../../../../../../jest-mocks/designer/dxcTableEditorStub'));
+jest.mock('c/dxcTableEditor', () => require('../testStubs/dxcTableEditorSectionsStub'));
 jest.mock('c/templateRelatedObjects', () => require('../../../../../../jest-mocks/designer/templateRelatedObjectsStub'));
 jest.mock('c/dxApexCache', () => ({ getPDFLinks: jest.fn(() => Promise.resolve([{ label: 'help' }])) }), { virtual: true });
 jest.mock('c/dxcTemplateProperties', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });

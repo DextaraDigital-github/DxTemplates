@@ -22,7 +22,7 @@
         </template>
         <template lwc:elseif={showNewTable}>
             <c-dxc-table-editor data-editor hide-visibility-filter hide-action-buttons selected-object-name={relatedTo} rowcount={rowCount} sectiontype={type}
-                sectionrecordid={sectionId} documenttemplaterecordid={templateInfo.id} documenttemplaterecord={record}
+                sectionrecordid={sectionId} documenttemplaterecordid={templateInfo.id} documenttemplaterecord={record} sections={tableSections}
                 ondatasaved={handleDataSaved} onsavesectiondata={handleSaved}></c-dxc-table-editor>
         </template>
         <template lwc:elseif={isTable}>
