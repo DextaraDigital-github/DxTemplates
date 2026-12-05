@@ -188,9 +188,17 @@ describe('c-template-related-objects', () => {
         gettemplatesectiondata.mockResolvedValue({
             Name: 'RO Opps', DxCPQ__Document_Template__c: 'a00TEMPLATE', DxCPQ__Sequence__c: 4, DxCPQ__Type__c: 'Related Objects',
             DxCPQ__Section_Visibility_Rule__c: null,
+            DxCPQ__Section_Details__c: JSON.stringify({
+                retainedSibling: 'yes',
+                dxChartV1: {
+                    version: 1, enabled: true, source: 'relatedObjects', type: 'stackedBar', title: 'Saved Mix',
+                    categoryField: 'StageName', pageBreak: false, showValueLabels: false, showLegend: true,
+                    series: [{ field: 'Amount', label: 'Revenue', color: '#123456' }], futureChartOption: 'kept'
+                }
+            }),
             DxCPQ__Section_Content__c: JSON.stringify({
                 whereClause: '()', mainChildObject: 'Opportunity', childLookupfieldAPIname: 'AccountId', SerialNumber: false,
-                subTotal: ['Amount'], newPage: false, displayChart: false, chartLabel: 'Chart', chartNewPage: true,
+                subTotal: ['Amount'], newPage: false, displayChart: true, selGraphvalue: 'Amount', chartLabel: 'Chart', chartNewPage: true,
                 tablelistValues: ['Name', 'Amount'], tablelistLabels: ['Name', 'Amount'], grouping: '',
                 dateFormat: '564/', timeFormat: '124', numberFormat: '2', currencyFormat: '1',
                 style: {
@@ -214,6 +222,16 @@ describe('c-template-related-objects', () => {
         expect(saveDocumentTemplateSectionDetails).toHaveBeenCalledTimes(1);
         const saved = JSON.parse(saveDocumentTemplateSectionDetails.mock.calls[0][0].Recorddetails.DxCPQ__Section_Content__c);
         expect(saved.subTotal).toEqual(['Amount']);
+        const savedDetails = JSON.parse(saveDocumentTemplateSectionDetails.mock.calls[0][0].Recorddetails.DxCPQ__Section_Details__c);
+        expect(savedDetails.retainedSibling).toBe('yes');
+        expect(savedDetails.dxChartV1).toMatchObject({
+            type: 'stackedBar',
+            title: 'Saved Mix',
+            pageBreak: false,
+            showValueLabels: false,
+            showLegend: true,
+            futureChartOption: 'kept'
+        });
     });
 
     // R-D7: same as R-D6 for a Sub Total field taken from a parent object (path "Account.NumberOfEmployees"):

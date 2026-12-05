@@ -29,8 +29,11 @@ public with sharing class ROsectionAutomationController {
         List<sObject> relatedObjectQueriedRecords = new List<sObject>();
 
         try {
-            Document_Template_Section__c relatedObjectSection = [select id,Section_Content__c from Document_Template_Section__c where id=:templatesectionid WITH SECURITY_ENFORCED];
+            Document_Template_Section__c relatedObjectSection = [select id,Section_Content__c,Section_Details__c from Document_Template_Section__c where id=:templatesectionid WITH SECURITY_ENFORCED];
             Map<string,Object> contentAndStylingMap = (Map<string,Object>)JSON.deserializeUntyped(relatedObjectSection.Section_Content__c);
+            Map<String, Object> sectionDetails = String.isBlank(relatedObjectSection.Section_Details__c)
+                ? new Map<String, Object>()
+                : (Map<String, Object>) JSON.deserializeUntyped(relatedObjectSection.Section_Details__c);
 
             /* Object and Fields for Query Formation */
             String relatedObjectAPIName = String.valueof(contentAndStylingMap.get('mainChildObject'));   
@@ -86,8 +89,7 @@ public with sharing class ROsectionAutomationController {
             String barChartColor = (String) contentAndStylingMap.get('chartBarColor');
             String chartLabel = (String) contentAndStylingMap.get('chartLabel');
             String chartYAxis = (String) contentAndStylingMap.get('selGraphvalue');
-            Map<String,Decimal> categorySubTotalValueMap = new Map<String,Decimal> {};
-            Map<String,Map<String,String>> chartQuantifiers = new Map<String,Map<String,String>> {};
+            Map<String,Map<String,Decimal>> categorySeriesTotals = new Map<String,Map<String,Decimal>>();
 			
             /* Fields selected to calculate the Total and Sub Total */
             currencyFieldTotals = new Map<String,Decimal> {};
@@ -119,7 +121,6 @@ public with sharing class ROsectionAutomationController {
                         List<SObject> recordList = new  List<SObject>();
                         recordList.add(ptrRecord);
                         recordCategoryMap.put(ptrRecord.get(ptrfield),recordList);
-                        categorySubTotalValueMap.put(String.valueOf(ptrRecord.get(ptrfield)),0.00);
                     }
                     else if(recordCategoryMap.containsKey(ptrRecord.get(ptrfield)) && ptrRecord.get(ptrfield)!=null)  {
                         List<SObject> recordList= recordCategoryMap.get(ptrRecord.get(ptrfield));
@@ -131,7 +132,6 @@ public with sharing class ROsectionAutomationController {
                             List<SObject> recordList= recordCategoryMap.get('Others');
                             recordList.add(ptrRecord); 
                             recordCategoryMap.put('Others',recordList); 
-                            categorySubTotalValueMap.put('Others',0.00);   
                         }
                         else {
                             List<SObject> recordList = new  List<SObject>();
@@ -178,7 +178,7 @@ public with sharing class ROsectionAutomationController {
                         }
                         ROHtmlContent += '</tr>';
                     }
-                    categorySubTotalValueMap.put(String.valueOf(key),currencyFieldSubTotals.get(chartYAxis));                                      
+                    categorySeriesTotals.put(String.valueOf(key), currencyFieldSubTotals.clone());
                     
                     /*Resetting the Subtotals to zero for next Category Sub-Total Calculation*/
                     for(String currTempField : currencyFieldTotals.keySet())  {
@@ -243,54 +243,32 @@ public with sharing class ROsectionAutomationController {
             }
             ROHtmlContent += '</tbody>';
 
-            /*HTML formation of Chart*/
-            if(displayChart){
-
-                String newPageHtmlSnippet = displayChartInNewPage==true ? 'style="page-break-before:always;"' : '';
-                String chartContent = '<div> <table width="100%" height="auto"' + newPageHtmlSnippet + '> <tr> <td width="75%" style="text-align: center;"> <h4>' + chartLabel + '</h4> </td> </tr>';
-                chartContent += '<tr> <td> <div style="border:1px solid #666666; width:100%; height:300px;"> <table class="innerbase" style="width:calc(96% - 20px); height:280px; margin:10px; padding:0px 5px 0px 5px; border-bottom:2px solid #666666; background: repeating-linear-gradient( 180deg, #cccccc 0, #cccccc 1px, transparent 1px, transparent 20% );">';
-                chartContent += '<tbody> <tr> <td style="width: 3%; text-align: center; writing-mode: vertical-rl; text-orientation: upright;">' + chartYAxis + '</td>';
-                
-                /*
-                Map<String,String> chartStaticResourceStyle = new Map<String,String> {
-                    'itembase' => 'width:auto; height:280px; padding:0px 5px 0px 5px; border:0px; background: transparent; text-align: center; margin: 3px auto;',
-                    'itemtitle' => 'font-style: italic;font-size:8px;',
-                    'itemvalueout' => 'font-style: italic;font-size:8px; font-weight: bold;',
-                    'itembar' => 'width:100%; height:100%; border-radius: 3px 3px 0px 0px; background: #007CBA; bottom:0;',
-                    'itemvaluein' => 'font-style: italic;font-size:8px; font-weight: bold; top:50%; left: 50%; transform: translate(-50% -50%);'
-                };
-                */
-                Map<String,String> chartStaticResourceStyle = new Map<String,String> {};
-                for(ChartAutomationStyleResources__mdt chartStyleAttribute :  [SELECT Id,Label,Style_Composition__c FROM ChartAutomationStyleResources__mdt]){
-                    chartStaticResourceStyle.put(chartStyleAttribute.label,chartStyleAttribute.Style_Composition__c );
-                }
-
-                /*Bar height Calculation*/
-                for(String keyPtr : categorySubTotalValueMap.keySet()){
-                    Decimal Val = (categorySubTotalValueMap.get(keyPtr) / currencyFieldTotals.get(chartYAxis));
-                    String htpt = String.valueOf((Val.setScale(3))*100);
-                    
-                    Map<String,String> tempMap = new Map<String,String> {
-                        'width' => String.valueOf(Math.round(93/(categorySubTotalValueMap.size()))) + '%',
-                        'percent' => htpt +'%',
-                        'height' => htpt +'% ; background : ' + barChartColor + ';',
-                        'value' => String.valueOf(categorySubTotalValueMap.get(keyPtr))
+            /* Render the same table-based chart contract used by dynamic Table sections. */
+            if(displayChart && !categorySeriesTotals.isEmpty() && String.isNotBlank(chartYAxis)){
+                Map<String, Object> chartSpec = sectionDetails.get('dxChartV1') instanceof Map<String, Object>
+                    ? (Map<String, Object>) sectionDetails.get('dxChartV1')
+                    : new Map<String, Object>();
+                if (!Boolean.valueOf(String.valueOf(chartSpec.get('enabled')))) {
+                    chartSpec = new Map<String, Object>{
+                        'version' => 1,
+                        'enabled' => true,
+                        'type' => 'verticalBar',
+                        'title' => String.isBlank(chartLabel) ? 'Chart' : chartLabel,
+                        'showValueLabels' => true,
+                        'showLegend' => false,
+                        'series' => new List<Object>{
+                            new Map<String, Object>{ 'field' => chartYAxis, 'label' => chartYAxis, 'color' => barChartColor }
+                        }
                     };
-                    chartQuantifiers.put(keyPtr,tempMap);
                 }
-
-                /*Bar Style formation*/
-                for(String categoryItem : chartQuantifiers.keySet()){
-                    chartContent += '<td style="' + chartStaticResourceStyle.get('itembase') +' width:' + chartQuantifiers.get(categoryItem).get('width')+ '" valign="bottom">';
-                    chartContent += '<div style="' + chartStaticResourceStyle.get('itemtitle') + '">' + categoryItem + '</div>';
-                    chartContent += '<div style="' + chartStaticResourceStyle.get('itemvalueout') + '">' + chartQuantifiers.get(categoryItem).get('percent') + '</div>';
-                    chartContent += '<div style="' + chartStaticResourceStyle.get('itembar') + ' ;height : ' + chartQuantifiers.get(categoryItem).get('height') + '">';
-                    chartContent += '<div style="' + chartStaticResourceStyle.get('itemvaluein') + ' padding:10px 5px 5px; color:#ffffff">' + chartQuantifiers.get(categoryItem).get('value') + '</div> </div> </td>';
+                List<String> categories = new List<String>(categorySeriesTotals.keySet());
+                categories.sort();
+                List<PdfChartRenderer.Point> points = new List<PdfChartRenderer.Point>();
+                for (String category : categories) {
+                    points.add(new PdfChartRenderer.Point(category, categorySeriesTotals.get(category)));
                 }
-
-                chartContent += '</tr> </tbody> </table> </div> </td> </tr> ';
-                chartContent +='<tr> <td style="text-align: center;"> Categories </td> </tr> </table> </div>';
-                ROHtmlContent+=chartContent;
+                ROHtmlContent += PdfChartRenderer.render(chartSpec, points,
+                    chartSpec.containsKey('pageBreak') ? Boolean.valueOf(String.valueOf(chartSpec.get('pageBreak'))) : displayChartInNewPage);
             }
             
             return ROHtmlContent;

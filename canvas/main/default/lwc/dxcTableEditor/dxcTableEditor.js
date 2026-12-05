@@ -769,6 +769,86 @@ export default class DxcTableEditor extends LightningElement {
         ];
     }
 
+    get chartSpec() {
+        const spec = this.model.detailsExtensions && this.model.detailsExtensions.dxChartV1;
+        return spec && typeof spec === 'object' && !Array.isArray(spec) ? spec : {};
+    }
+
+    get chartEnabled() {
+        return Boolean(this.chartSpec.enabled);
+    }
+
+    get chartType() {
+        return this.chartSpec.type || 'verticalBar';
+    }
+
+    get chartTitle() {
+        return this.chartSpec.title || 'Chart';
+    }
+
+    get chartCategoryField() {
+        return this.chartSpec.categoryField || '';
+    }
+
+    get chartSeriesFields() {
+        return (Array.isArray(this.chartSpec.series) ? this.chartSpec.series : []).map(series => series.field).join(', ');
+    }
+
+    get chartSeriesColors() {
+        return (Array.isArray(this.chartSpec.series) ? this.chartSpec.series : []).map(series => series.color).join(', ');
+    }
+
+    get chartShowValueLabels() {
+        return this.chartSpec.showValueLabels !== false;
+    }
+
+    get chartShowLegend() {
+        return this.chartSpec.showLegend !== false;
+    }
+
+    get chartPageBreak() {
+        return Boolean(this.chartSpec.pageBreak);
+    }
+
+    get chartTypeOptions() {
+        return [
+            { label: 'Vertical bar', value: 'verticalBar' },
+            { label: 'Horizontal bar', value: 'horizontalBar' },
+            { label: 'Stacked bar', value: 'stackedBar' }
+        ];
+    }
+
+    handleChartSpecChange(event) {
+        const key = event.currentTarget.dataset.chartKey;
+        if (!key) {
+            return;
+        }
+        const target = event.target;
+        const rawValue = event.detail && event.detail.value !== undefined ? event.detail.value : target.value;
+        const value = key === 'enabled' || key === 'showValueLabels' || key === 'showLegend' || key === 'pageBreak'
+            ? Boolean(event.detail && event.detail.checked !== undefined ? event.detail.checked : target.checked)
+            : rawValue;
+        const previous = this.chartSpec;
+        let next = { ...previous, version: 1, source: 'dynamicRows', [key]: value };
+        if (key === 'seriesFields' || key === 'seriesColors') {
+            const fieldsText = key === 'seriesFields' ? value : this.chartSeriesFields;
+            const colorsText = key === 'seriesColors' ? value : this.chartSeriesColors;
+            const fields = String(fieldsText || '').split(',').map(field => field.trim()).filter(Boolean);
+            const colors = String(colorsText || '').split(',').map(color => color.trim());
+            const palette = ['#007CBA', '#F28E2B', '#59A14F', '#E15759', '#B07AA1'];
+            next.series = fields.map((field, index) => ({
+                field,
+                label: field,
+                color: colors[index] || palette[index % palette.length]
+            }));
+            delete next.seriesFields;
+            delete next.seriesColors;
+        }
+        const detailsExtensions = { ...(this.model.detailsExtensions || {}) };
+        detailsExtensions.dxChartV1 = next;
+        this.commitTransform(model => ({ ...model, detailsExtensions }));
+    }
+
     get currentFontFamily() {
         const cell = this.anchorModelCell;
         return (cell && cell.style.fontFamily) || this.model.table.fontFamily || 'Verdana, sans-serif';

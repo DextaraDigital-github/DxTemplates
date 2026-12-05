@@ -19,6 +19,14 @@ import saveDocumentTemplateSectionDetails from '@salesforce/apex/SaveDocumentTem
 
 // Field types the Sub Total, Grand Total and chart can add up (the server sums them as Decimal).
 const TOTALABLE_DATA_TYPES = ['NUMBER', 'CURRENCY', 'DOUBLE', 'INTEGER', 'LONG', 'PERCENT'];
+const parseSectionDetails = text => {
+    try {
+        const parsed = JSON.parse(text || '{}');
+        return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+    } catch (error) {
+        return {};
+    }
+};
 
 export default class TemplateRelatedObjects extends NavigationMixin(LightningElement) {
 
@@ -64,6 +72,7 @@ export default class TemplateRelatedObjects extends NavigationMixin(LightningEle
   @track Recorddetailsnew = {
       Name: '',
       DxCPQ__Section_Content__c: '',
+      DxCPQ__Section_Details__c: '',
       DxCPQ__DisplaySectionName__c: false,
       DxCPQ__New_Page__c: false,
       DxCPQ__Document_Template__c: '',
@@ -281,6 +290,9 @@ export default class TemplateRelatedObjects extends NavigationMixin(LightningEle
   lstofremovedFields = [];
   chartLabel = 'Chart';
   selectedBarChartColor = '#007CBA';
+  chartType = 'verticalBar';
+  chartShowValueLabels = true;
+  chartShowLegend = false;
 
   selectRemoveField;
   selectedField;
@@ -386,43 +398,6 @@ export default class TemplateRelatedObjects extends NavigationMixin(LightningEle
   attrStyleOpt3 = false;
   attrStyle='';
   */
-
-  chartLst = [{
-          "label": "group-1",
-          "percent": "23%",
-          "height": "height:21%;",
-          "width": "width : 13.571428571428571%;",
-          "value": 2367510
-      },
-      {
-          "label": "group-2",
-          "percent": "32%",
-          "height": "height:47%;",
-          "width": "width : 13.571428571428571%;",
-          "value": 256372
-      },
-      {
-          "label": "group-3",
-          "percent": "20%",
-          "height": "height:35%",
-          "width": "width : 13.571428571428571%;",
-          "value": 2867396
-      },
-      {
-          "label": "group-4",
-          "percent": "9%",
-          "height": "height:14%;",
-          "width": "width : 13.571428571428571%;",
-          "value": 1257704
-      },
-      {
-          "label": "Others",
-          "percent": "16%",
-          "height": "height:61%;",
-          "width": "width : 13.571428571428571%;",
-          "value": 2327405
-      }
-  ];
 
   //Template specific fix
   childLookupAPI = '';
@@ -640,6 +615,7 @@ export default class TemplateRelatedObjects extends NavigationMixin(LightningEle
       this.Recorddetailsnew = {
           Name: '',
           DxCPQ__Section_Content__c: '',
+          DxCPQ__Section_Details__c: '',
           DxCPQ__DisplaySectionName__c: false,
           DxCPQ__New_Page__c: false,
           DxCPQ__Document_Template__c: '',
@@ -663,6 +639,10 @@ export default class TemplateRelatedObjects extends NavigationMixin(LightningEle
       this.chartNewPage = true;
       this.lstOfObjects = [];
       this.chartLabel = 'Chart';
+      this.selectedBarChartColor = '#007CBA';
+      this.chartType = 'verticalBar';
+      this.chartShowValueLabels = true;
+      this.chartShowLegend = false;
       this.allNumericalFields = [];
       this.showCalculatorFields = false;
       this.displayChart = false;
@@ -770,6 +750,7 @@ export default class TemplateRelatedObjects extends NavigationMixin(LightningEle
                   this.Recorddetailsnew.DxCPQ__New_Page__c = result.DxCPQ__New_Page__c;
                   this.Recorddetailsnew.DxCPQ__DisplaySectionName__c = result.DxCPQ__DisplaySectionName__c;
                   this.Recorddetailsnew.DxCPQ__Section_Content__c = result.DxCPQ__Section_Content__c;
+                  this.Recorddetailsnew.DxCPQ__Section_Details__c = result.DxCPQ__Section_Details__c || '';
                   this.Recorddetailsnew.DxCPQ__Section_Visibility_Rule__c = result.DxCPQ__Section_Visibility_Rule__c;
 
                   if (result.DxCPQ__RuleId__c != null && result.DxCPQ__RuleId__c != '') {
@@ -928,10 +909,18 @@ export default class TemplateRelatedObjects extends NavigationMixin(LightningEle
                       this.setWhenRendered('[data-id="newPageRO"]', el => { el.checked = parsedJson.newPage; });
 
                       //Chart things On Load
+                      const savedChartSpec = parseSectionDetails(result.DxCPQ__Section_Details__c).dxChartV1 || {};
                       if (parsedJson.subTotal != null && parsedJson.subTotal != "" && parsedJson.displayChart == true) {
                           this.displayChart = parsedJson.displayChart;
-                          this.chartLabel = parsedJson.chartLabel;
+                          this.chartLabel = savedChartSpec.title || parsedJson.chartLabel || 'Chart';
+                          this.chartType = savedChartSpec.type || 'verticalBar';
+                          this.selectedBarChartColor = savedChartSpec.series && savedChartSpec.series[0] && savedChartSpec.series[0].color
+                              ? savedChartSpec.series[0].color
+                              : (parsedJson.chartBarColor || '#007CBA');
+                          this.chartShowValueLabels = savedChartSpec.showValueLabels !== false;
+                          this.chartShowLegend = savedChartSpec.showLegend === true;
                           this.subtotalFieldValue = parsedJson.selGraphvalue;
+                          this.chartNewPage = savedChartSpec.pageBreak !== undefined ? Boolean(savedChartSpec.pageBreak) : parsedJson.chartNewPage !== false;
                           this.chartControl = true;
                           this.showCalculatorFields = true;
 
@@ -942,6 +931,9 @@ export default class TemplateRelatedObjects extends NavigationMixin(LightningEle
                           this.allnumValues = []
                           this.displayChart = false;
                           this.chartLabel = "Chart";
+                          this.chartType = 'verticalBar';
+                          this.chartShowValueLabels = true;
+                          this.chartShowLegend = false;
                           this.subtotalFieldValue = null;
                           this.chartControl = false;
                       }
@@ -1201,6 +1193,25 @@ export default class TemplateRelatedObjects extends NavigationMixin(LightningEle
               obj.chartLabel = this.chartLabel;
               obj.chartNewPage = this.chartNewPage;
               obj.chartBarColor = this.selectedBarChartColor;
+              const details = parseSectionDetails(this.Recorddetailsnew.DxCPQ__Section_Details__c);
+              details.dxChartV1 = {
+                  ...(details.dxChartV1 || {}),
+                  version: 1,
+                  enabled: Boolean(this.displayChart),
+                  source: 'relatedObjects',
+                  type: this.chartType,
+                  title: this.chartLabel || 'Chart',
+                  categoryField: this.selectchildpicklist,
+                  pageBreak: Boolean(this.chartNewPage),
+                  showValueLabels: Boolean(this.chartShowValueLabels),
+                  showLegend: Boolean(this.chartShowLegend),
+                  series: this.subtotalFieldValue ? [{
+                      field: this.subtotalFieldValue,
+                      label: this.subtotalFieldValue,
+                      color: this.selectedBarChartColor
+                  }] : []
+              };
+              this.Recorddetailsnew.DxCPQ__Section_Details__c = JSON.stringify(details);
 
               // Attribute Styles
               //obj.getAttributes = this.attributeCheckboxValue;
@@ -1809,6 +1820,30 @@ export default class TemplateRelatedObjects extends NavigationMixin(LightningEle
 
   handleChartLabel(event) {
       this.chartLabel = event.detail.value;
+      this.unsavedChanges();
+  }
+
+  get chartTypeOptions() {
+      return [
+          { label: 'Vertical bar', value: 'verticalBar' },
+          { label: 'Horizontal bar', value: 'horizontalBar' },
+          { label: 'Stacked bar', value: 'stackedBar' }
+      ];
+  }
+
+  handleChartType(event) {
+      this.chartType = event.detail.value;
+      this.unsavedChanges();
+  }
+
+  handleChartDisplayOption(event) {
+      const option = event.currentTarget.dataset.chartOption;
+      if (option === 'values') {
+          this.chartShowValueLabels = event.detail.checked;
+      } else if (option === 'legend') {
+          this.chartShowLegend = event.detail.checked;
+      }
+      this.unsavedChanges();
   }
 
   handleChartNewPage(event) {
@@ -1857,10 +1892,6 @@ export default class TemplateRelatedObjects extends NavigationMixin(LightningEle
 
   handleBarChartColorChange(event) {
       this.selectedBarChartColor = event.detail.value;
-      let dataIdArray = ['group-1', 'group-2', 'group-3', 'group-4', 'Others'];
-      dataIdArray.forEach((item) => {
-          this.template.querySelector(`[data-id=${item}]`).style.background = this.selectedBarChartColor;
-      });
       this.unsavedChanges();
   }
 

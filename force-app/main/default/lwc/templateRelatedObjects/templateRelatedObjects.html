@@ -252,15 +252,21 @@
 				<div role="group" class="slds-rich-text-editor__toolbar slds-shrink-none">
 				  <div class="slds-col slds-size_12-of-12">
 					<div class="slds-grid slds-wrap slds-gutters">
-					  <!-- Commented Previously  -->
-					  <!-- <div class="slds-col slds-size_12-of-12 slds-medium-size_4-of-12 slds-large-size_4-of-12"><lightning-input type="text" label="Enter the chart Label"
-								value={chartLabel} onchange={handleChartLabel} disabled={isDisabled}></lightning-input></br></div> -->
-					  <!-- Commented Previously  -->
+					  <div class="slds-col slds-size_12-of-12 slds-medium-size_6-of-12">
+						<lightning-input type="text" label="Chart title" value={chartLabel} onchange={handleChartLabel} disabled={isDisabled}></lightning-input>
+					  </div>
+					  <div class="slds-col slds-size_12-of-12 slds-medium-size_6-of-12">
+						<lightning-combobox label="Bar chart type" value={chartType} options={chartTypeOptions} onchange={handleChartType} disabled={isDisabled}></lightning-combobox>
+					  </div>
 					  <div class="slds-col slds-size_12-of-12 slds-medium-size_6-of-12 slds-large-size_6-of-12">
 						<lightning-combobox data-id="subtotalFieldValue" name="Select field to generate a graph" label="Select a field to generate a graph" value={subtotalFieldValue} placeholder="Select a field to generate the chart" options={subtotalField} onchange={chartValueChange} disabled={isDisabled}></lightning-combobox>
 					  </div>
 					  <div class="slds-col slds-size_12-of-12 slds-medium-size_6-of-12 slds-large-size_3-of-12 slds-p-top_large ">
 						<lightning-input data-id="newChartPage" type="checkbox" label="Chart in New Page" name="Chart in New Page" class="slds-list_horizontal" onchange={handleChartNewPage} checked={chartNewPage} disabled={isDisabled}></lightning-input>
+					  </div>
+					  <div class="slds-col slds-size_12-of-12 slds-medium-size_6-of-12 slds-large-size_3-of-12">
+						<lightning-input type="checkbox" label="Show value labels" checked={chartShowValueLabels} data-chart-option="values" onchange={handleChartDisplayOption} disabled={isDisabled}></lightning-input>
+						<lightning-input type="checkbox" label="Show legend" checked={chartShowLegend} data-chart-option="legend" onchange={handleChartDisplayOption} disabled={isDisabled}></lightning-input>
 					  </div>
 					</div>
 				  </div>
@@ -268,36 +274,7 @@
 			  </div>
 			</template>
 			<template if:true={chartControl}>
-			  <table width="100%" height="auto">
-				<tr>
-				  <td width="75%" style="text-align: center;">
-					<h4>{chartLabel}</h4>
-				  </td>
-				</tr>
-				<tr>
-				  <td>
-					<div class="chart_vbar">
-					  <table class="innerbase" style="width:96.8%">
-						<tr>
-						  <td style="width:3%; text-align: center; writing-mode:vertical-rl; text-orientation:upright;"> {subtotalFieldValue} </td>
-						  <template for:each={chartLst} for:item="chart">
-							<td class="itembase" valign="bottom" key={chart.label} style={chart.width}>
-							  <div class="itemtitle" key={chart.label}> {chart.label} </div>
-							  <div class="itemvalueout" key={chart.label}> Y% </div>
-							  <div class="itembar chart-color" data-id={chart.label} key={chart.label} style={chart.height}>
-								<div class="itemvaluein" key={chart.label} style="padding:10px 5px 5px; color:#ffffff"> {chart.value} </div>
-							  </div>
-							</td>
-						  </template>
-						</tr>
-					  </table>
-					</div>
-				  </td>
-				</tr>
-				<tr>
-				  <td style="text-align: center;"> Categories </td>
-				</tr>
-			  </table>
+			  <p class="slds-p-around_small">The selected grouping and subtotal will be rendered as {chartType} bars in the generated PDF preview.</p>
 			</template>
 		  </div>
 		</div>

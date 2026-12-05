@@ -802,6 +802,10 @@ public with sharing class MergeFieldsClass {
             if (!(repeatValue instanceof Map<String, Object>)) { continue; }
             Map<String, Object> repeat = (Map<String, Object>) repeatValue;
             if (!Boolean.valueOf(String.valueOf(repeat.get('enabled')))) { continue; }
+            Object chartValue = details.get('dxChartV1');
+            Map<String, Object> chartSpec = chartValue instanceof Map<String, Object>
+                ? (Map<String, Object>) chartValue
+                : null;
             Object rowRulesValue = filters.get('rows');
             String rowId = repeat.get('templateRowId') == null ? '' : String.valueOf(repeat.get('templateRowId'));
             Object rowRuleValue = rowRulesValue instanceof Map<String, Object>
@@ -811,6 +815,7 @@ public with sharing class MergeFieldsClass {
                 section.Section_Content__c,
                 repeat,
                 rowRuleValue instanceof Map<String, Object> ? (Map<String, Object>) rowRuleValue : null,
+                chartSpec,
                 parentId
             );
         }
@@ -1020,7 +1025,13 @@ public with sharing class MergeFieldsClass {
         return sections;
     }
 
-    private static String expandDynamicTable(String content, Map<String, Object> config, Map<String, Object> rowRule, Id parentId) {
+    private static String expandDynamicTable(
+        String content,
+        Map<String, Object> config,
+        Map<String, Object> rowRule,
+        Map<String, Object> chartSpec,
+        Id parentId
+    ) {
         String relationshipName = config.get('relationship') == null ? '' : String.valueOf(config.get('relationship')).trim();
         String templateRowId = config.get('templateRowId') == null ? '' : String.valueOf(config.get('templateRowId')).trim();
         String sortFieldName = config.get('sortField') == null ? '' : String.valueOf(config.get('sortField')).trim();
@@ -1077,6 +1088,39 @@ public with sharing class MergeFieldsClass {
         Map<String, String> tokenToFieldPath = collectMergeTokens(templateRow, childObject);
         Map<String, String> pathByLowercase = new Map<String, String>();
         for (String path : tokenToFieldPath.values()) { pathByLowercase.put(path.toLowerCase(), path); }
+        String chartCategoryField = '';
+        Map<String, String> chartSeriesFields = new Map<String, String>();
+        Boolean renderChart = chartSpec != null && Boolean.valueOf(String.valueOf(chartSpec.get('enabled')));
+        if (renderChart) {
+            String requestedCategory = chartSpec.get('categoryField') == null ? '' : String.valueOf(chartSpec.get('categoryField')).trim();
+            Schema.SObjectField categoryField = childFields.get(requestedCategory.toLowerCase());
+            if (categoryField == null || !categoryField.getDescribe().isAccessible()) {
+                System.debug(LoggingLevel.WARN, 'MergeFieldsClass.expandDynamicTable: chart category field is unavailable; chart omitted.');
+                renderChart = false;
+            } else {
+                chartCategoryField = categoryField.getDescribe().getName();
+                pathByLowercase.put(chartCategoryField.toLowerCase(), chartCategoryField);
+            }
+            Object rawSeries = chartSpec.get('series');
+            if (!(rawSeries instanceof List<Object>) || ((List<Object>) rawSeries).isEmpty()) { renderChart = false; }
+            if (renderChart) {
+                for (Object rawSeriesItem : (List<Object>) rawSeries) {
+                    if (!(rawSeriesItem instanceof Map<String, Object>)) { renderChart = false; break; }
+                    Map<String, Object> item = (Map<String, Object>) rawSeriesItem;
+                    String requestedField = item.get('field') == null ? '' : String.valueOf(item.get('field')).trim();
+                    Schema.SObjectField seriesField = childFields.get(requestedField.toLowerCase());
+                    if (seriesField == null || !seriesField.getDescribe().isAccessible()
+                        || !new Set<Schema.DisplayType>{ Schema.DisplayType.CURRENCY, Schema.DisplayType.DOUBLE, Schema.DisplayType.INTEGER, Schema.DisplayType.LONG, Schema.DisplayType.PERCENT }.contains(seriesField.getDescribe().getType())) {
+                        System.debug(LoggingLevel.WARN, 'MergeFieldsClass.expandDynamicTable: chart series field "' + requestedField + '" is unavailable or not numeric; chart omitted.');
+                        renderChart = false;
+                        break;
+                    }
+                    String canonicalField = seriesField.getDescribe().getName();
+                    chartSeriesFields.put(requestedField, canonicalField);
+                    pathByLowercase.put(canonicalField.toLowerCase(), canonicalField);
+                }
+            }
+        }
 
         List<Rule_Condition__c> rowConditions = tableRuleConditions(rowRule);
         String rowExpression = tableRuleExpression(rowRule);
@@ -1157,7 +1201,53 @@ public with sharing class MergeFieldsClass {
         }
         String rebuilt = content.substring(0, tbodyStart + 1) + String.join(replacementRows, '')
             + content.substring(tbodyEnd);
-        return replaceDynamicTotals(rebuilt, childRows, totalFields);
+        rebuilt = replaceDynamicTotals(rebuilt, childRows, totalFields);
+        if (renderChart) {
+            rebuilt += renderDynamicTableChart(chartSpec, chartCategoryField, chartSeriesFields, childRows);
+        }
+        return rebuilt;
+    }
+
+    private static String renderDynamicTableChart(
+        Map<String, Object> configuredSpec,
+        String categoryField,
+        Map<String, String> seriesFields,
+        List<SObject> rows
+    ) {
+        Map<String, Map<String, Decimal>> groupedValues = new Map<String, Map<String, Decimal>>();
+        for (SObject row : rows) {
+            String category = row.get(categoryField) == null ? 'Other' : String.valueOf(row.get(categoryField));
+            if (!groupedValues.containsKey(category)) { groupedValues.put(category, new Map<String, Decimal>()); }
+            Map<String, Decimal> values = groupedValues.get(category);
+            for (String configuredField : seriesFields.keySet()) {
+                String field = seriesFields.get(configuredField);
+                Object rawValue = row.get(field);
+                Decimal amount = rawValue == null ? 0 : Decimal.valueOf(String.valueOf(rawValue));
+                values.put(field, (values.containsKey(field) ? values.get(field) : 0) + amount);
+            }
+        }
+        List<String> categories = new List<String>(groupedValues.keySet());
+        categories.sort();
+        List<PdfChartRenderer.Point> points = new List<PdfChartRenderer.Point>();
+        for (String category : categories) { points.add(new PdfChartRenderer.Point(category, groupedValues.get(category))); }
+
+        List<Object> rendererSeries = new List<Object>();
+        Object rawSeries = configuredSpec.get('series');
+        for (Object rawItem : (List<Object>) rawSeries) {
+            Map<String, Object> item = (Map<String, Object>) rawItem;
+            String requestedField = String.valueOf(item.get('field'));
+            String canonicalField = seriesFields.get(requestedField);
+            if (canonicalField == null) { continue; }
+            rendererSeries.add(new Map<String, Object>{
+                'field' => canonicalField,
+                'label' => item.get('label') == null ? canonicalField : item.get('label'),
+                'color' => item.get('color')
+            });
+        }
+        Map<String, Object> rendererSpec = new Map<String, Object>();
+        rendererSpec.putAll(configuredSpec);
+        rendererSpec.put('series', rendererSeries);
+        return PdfChartRenderer.render(rendererSpec, points, Boolean.valueOf(String.valueOf(configuredSpec.get('pageBreak'))));
     }
 
     private static List<String> topLevelTableRows(String content) {

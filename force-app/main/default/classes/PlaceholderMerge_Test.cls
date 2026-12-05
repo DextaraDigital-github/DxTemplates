@@ -207,6 +207,66 @@ private class PlaceholderMerge_Test {
     }
 
     @IsTest
+    static void dynamicRowsUseTheVersionedChartSpecAndSharedTableRenderer() {
+        Account parent = new Account(Name = 'ZZ Chart Test Parent');
+        insert parent;
+        insert new List<Opportunity>{
+            new Opportunity(Name = 'ZZ Chart Alpha', AccountId = parent.Id, StageName = 'Prospecting', CloseDate = Date.today().addDays(1), Amount = 30, Probability = 40),
+            new Opportunity(Name = 'ZZ Chart Beta', AccountId = parent.Id, StageName = 'Closed Won', CloseDate = Date.today().addDays(2), Amount = 70, Probability = 80)
+        };
+        Document_Template__c template = makeTemplate('Dynamic chart');
+        Document_Template_Section__c rows = makeSection(
+            template,
+            'Chart rows',
+            'Table',
+            0,
+            '<div><table><tbody><tr data-rowvalue="1"><td>{!Opportunity.Name}</td></tr></tbody></table></div>'
+        );
+        rows.Section_Details__c = JSON.serialize(new Map<String, Object>{
+            'unknownDetails' => new Map<String, Object>{ 'keep' => true },
+            'dxTableV1' => new Map<String, Object>{
+                'version' => 1,
+                'repeat' => new Map<String, Object>{
+                    'enabled' => true,
+                    'relationship' => 'Opportunities',
+                    'templateRowId' => 'row1',
+                    'sortField' => 'Name',
+                    'sortDirection' => 'ASC',
+                    'limit' => 10
+                }
+            },
+            'dxChartV1' => new Map<String, Object>{
+                'version' => 1,
+                'enabled' => true,
+                'type' => 'stackedBar',
+                'title' => 'ZZ Opportunity Mix',
+                'categoryField' => 'StageName',
+                'showValueLabels' => true,
+                'showLegend' => true,
+                'pageBreak' => false,
+                'series' => new List<Object>{
+                    new Map<String, Object>{ 'field' => 'Amount', 'label' => 'Amount', 'color' => '#123456' },
+                    new Map<String, Object>{ 'field' => 'Probability', 'label' => 'Probability', 'color' => '#abcdef' }
+                }
+            }
+        });
+        update rows;
+
+        List<Document_Template_Section__c> sections = [
+            SELECT Id, Name, Section_Content__c, Section_Details__c, Type__c
+            FROM Document_Template_Section__c
+            WHERE Document_Template__c = :template.Id
+        ];
+        List<Document_Template_Section__c> merged = MergeFieldsClass.mergefieldsMethod(sections, parent.Id, new Map<String, Object>());
+        String output = merged[0].Section_Content__c;
+        System.assert(output.contains('ZZ Opportunity Mix'), output);
+        System.assert(output.contains('Prospecting') && output.contains('Closed Won'), output);
+        System.assert(output.contains('bgcolor="#123456"') && output.contains('bgcolor="#abcdef"'), output);
+        System.assert(output.contains('30') && output.contains('70'), output);
+        System.assert(!output.contains('calc(') && !output.contains('linear-gradient') && !output.contains('transform'), output);
+    }
+
+    @IsTest
     static void dynamicChildRowsRemoveTheTemplateWhenThereAreNoRelatedRecords() {
         Account parent = new Account(Name = 'ZZ Dyn Test Empty');
         insert parent;

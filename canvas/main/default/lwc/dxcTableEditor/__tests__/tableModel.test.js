@@ -189,6 +189,14 @@ describe('golden fixtures round-trip', () => {
                     }
                 },
                 futureOption: 'preserved'
+            },
+            dxChartV1: {
+                version: 1,
+                enabled: true,
+                type: 'stackedBar',
+                categoryField: 'StageName',
+                series: [{ field: 'Amount', label: 'Amount', color: '#123456' }],
+                futureChartOption: { retained: true }
             }
         };
         const model = parseTable(fixture.contentHtml, JSON.stringify(details));
@@ -197,6 +205,7 @@ describe('golden fixtures round-trip', () => {
         expect(normalizeHtml(serialized.contentHtml)).toBe(normalizeHtml(fixture.contentHtml));
         const outputDetails = JSON.parse(serialized.detailsJson);
         expect(outputDetails.dxTableV1).toEqual(details.dxTableV1);
+        expect(outputDetails.dxChartV1).toEqual(details.dxChartV1);
         expect(outputDetails.customClientKey).toEqual({ retained: true });
 
         const staticModel = parseTable(fixture.contentHtml, fixture.detailsJson);
