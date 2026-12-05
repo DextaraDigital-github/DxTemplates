@@ -213,6 +213,22 @@ describe('golden fixtures round-trip', () => {
         expect(normalizeHtml(staticOutput.contentHtml)).toBe(normalizeHtml(fixture.contentHtml));
         expect(JSON.parse(staticOutput.detailsJson)).not.toHaveProperty('dxTableV1');
     });
+
+    it('round-trips an unimplemented chart type without changing table markup', () => {
+        const fixture = mergedHeaderBody;
+        const chartSpec = {
+            version: 1,
+            enabled: true,
+            type: 'line',
+            categoryField: 'StageName',
+            series: [{ field: 'Amount', label: 'Amount', color: '#123456' }]
+        };
+        const details = { ...JSON.parse(fixture.detailsJson), dxChartV1: chartSpec };
+        const serialized = serializeTable(parseTable(fixture.contentHtml, JSON.stringify(details)));
+
+        expect(normalizeHtml(serialized.contentHtml)).toBe(normalizeHtml(fixture.contentHtml));
+        expect(JSON.parse(serialized.detailsJson).dxChartV1).toEqual(chartSpec);
+    });
 });
 
 describe('newTable & parseTable', () => {

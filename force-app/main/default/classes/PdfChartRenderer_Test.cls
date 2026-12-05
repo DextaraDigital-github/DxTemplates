@@ -30,6 +30,20 @@ private class PdfChartRenderer_Test {
     }
 
     @IsTest
+    static void doesNotRenderUnprovenRichChartTypesAsBars() {
+        Map<String, Object> spec = new Map<String, Object>{
+            'series' => new List<Object>{ new Map<String, Object>{ 'field' => 'Amount', 'label' => 'Amount' } }
+        };
+        List<PdfChartRenderer.Point> points = new List<PdfChartRenderer.Point>{
+            new PdfChartRenderer.Point('A', new Map<String, Decimal>{ 'Amount' => 10 })
+        };
+        for (String typeName : new List<String>{ 'line', 'pie', 'donut', 'gauge', 'area' }) {
+            spec.put('type', typeName);
+            System.assertEquals('', PdfChartRenderer.render(spec, points, false), typeName + ' must not be faked as a bar chart.');
+        }
+    }
+
+    @IsTest
     static void handlesZeroValuesAndOptionalLegendAndLabels() {
         Map<String, Object> spec = new Map<String, Object>{
             'type' => 'verticalBar',
