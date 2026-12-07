@@ -22,6 +22,7 @@
                 <lightning-button label="Add field" title="Add this merge-field token to the translation list" onclick={handleAddField}></lightning-button>
             </template>
             <lightning-input type="file" label="Import CSV" accept=".csv,text/csv" onchange={handleFileChange}></lightning-input>
+            <lightning-button label="Download CSV" title="Download these words as a CSV file to fill in and import again" onclick={handleDownload}></lightning-button>
         </div>
         <p class="slds-text-body_small slds-m-bottom_small">
             The PDF uses the record language configured for the template, or en_US when that language is blank or unavailable.

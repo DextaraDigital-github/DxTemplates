@@ -44,7 +44,7 @@ private class DxcCanvasController_Test {
         row.translatedValue = 'Bonjour';
 
         List<DxcCanvasController.TranslationRow> saved =
-            DxcCanvasController.saveCanvasTranslations(t.Id, 'fr', new List<DxcCanvasController.TranslationRow>{ row });
+            DxcCanvasController.saveCanvasTranslations(t.Id, 'fr', JSON.serialize(new List<DxcCanvasController.TranslationRow>{ row }));
         System.assertEquals(1, saved.size());
         System.assertEquals('Bonjour', saved[0].translatedValue);
         System.assertEquals('Greeting', saved[0].fieldValue);
@@ -53,14 +53,14 @@ private class DxcCanvasController_Test {
 
         saved[0].translatedValue = 'Salut';
         List<DxcCanvasController.TranslationRow> updated =
-            DxcCanvasController.saveCanvasTranslations(t.Id, 'fr', saved);
+            DxcCanvasController.saveCanvasTranslations(t.Id, 'fr', JSON.serialize(saved));
         System.assertEquals(1, updated.size(), 'editing a saved row must not create another record');
         System.assertEquals(saved[0].id, updated[0].id);
         System.assertEquals('Salut', updated[0].translatedValue);
 
         Document_Template__c other = template();
         try {
-            DxcCanvasController.saveCanvasTranslations(other.Id, 'fr', updated);
+            DxcCanvasController.saveCanvasTranslations(other.Id, 'fr', JSON.serialize(updated));
             System.assert(false, 'a translation id from another template must be rejected');
         } catch (AuraHandledException e) {
             System.assert(true);

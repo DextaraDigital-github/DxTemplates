@@ -88,8 +88,10 @@ public with sharing class DxcCanvasController {
     }
 
     @AuraEnabled
-    public static List<TranslationRow> saveCanvasTranslations(Id templateId, String language, List<TranslationRow> rows) {
+    public static List<TranslationRow> saveCanvasTranslations(Id templateId, String language, String rowsJson) {
         requireTranslationScope(templateId, language);
+        // Rows travel as JSON text: a List of an inner class arrived with blank fields from LWC in the namespaced org.
+        List<TranslationRow> rows = String.isBlank(rowsJson) ? null : (List<TranslationRow>) JSON.deserialize(rowsJson, List<TranslationRow>.class);
         if (rows == null) {
             throw handled('Translation rows are required.');
         }

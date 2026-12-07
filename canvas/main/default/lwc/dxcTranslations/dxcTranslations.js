@@ -191,10 +191,13 @@ export default class DxcTranslations extends LightningModal {
             this.error = 'The CSV needs a header row and at least one translation.';
             return;
         }
-        const header = records[0].map(value => value.trim().toLowerCase().replace(/[\s_-]/g, ''));
+        // Also accepts the classic designer's columns (DxCPQ__FieldValue__c, DxCPQ__Translated_Value__c, DxCPQ__Language__c).
+        const header = records[0].map(value => value.trim().toLowerCase().replace(/^\uFEFF?(dxcpq__)?|__c$/g, '').replace(/[\s_-]/g, ''));
         const fieldIndex = header.indexOf('fieldvalue');
         const translatedIndex = header.indexOf('translatedvalue');
         const nameIndex = header.indexOf('name');
+        const languageIndex = header.indexOf('language');
+        let skipped = 0;
         if (fieldIndex < 0 || translatedIndex < 0) {
             this.error = 'CSV columns must include Field Value and Translated Value.';
             return;
@@ -203,6 +206,10 @@ export default class DxcTranslations extends LightningModal {
         records.slice(1).forEach(record => {
             const fieldValue = (record[fieldIndex] || '').trim();
             if (!fieldValue) {
+                return;
+            }
+            if (languageIndex >= 0 && !this.isSelectedLanguage(record[languageIndex])) {
+                skipped += 1;
                 return;
             }
             const previous = existing.get(fieldValue);
@@ -216,7 +223,24 @@ export default class DxcTranslations extends LightningModal {
         });
         this.rows = [...existing.values()];
         this.error = undefined;
-        this.success = `${this.csvName || 'CSV'} loaded. Save to apply the imported words.`;
+        this.success = `${this.csvName || 'CSV'} loaded. Save to apply the imported words.${skipped ? ` ${skipped} row(s) for other languages were skipped: choose that language and import the file again.` : ''}`;
+    }
+
+    isSelectedLanguage(text) {
+        const wanted = (text || '').trim().toLowerCase();
+        const option = this.languages.find(item => item.value === this.language);
+        return !wanted || wanted === String(this.language).toLowerCase() || Boolean(option && wanted === String(option.label).toLowerCase());
+    }
+
+    // The same columns the import accepts, so the file can be filled in and imported again.
+    handleDownload() {
+        const quote = value => `"${String(value || '').replace(/"/g, '""')}"`;
+        const lines = [['Name', 'DxCPQ__FieldValue__c', 'DxCPQ__Translated_Value__c', 'DxCPQ__Language__c'].join(',')];
+        this.rows.forEach(row => lines.push([row.name, row.fieldValue, row.translatedValue, this.language].map(quote).join(',')));
+        const link = document.createElement('a');
+        link.href = `data:text/csv;charset=utf-8,${encodeURIComponent('\uFEFF' + lines.join('\r\n'))}`;
+        link.download = `translations-${this.language}.csv`;
+        link.click();
     }
 
     async handleSave() {
@@ -227,7 +251,7 @@ export default class DxcTranslations extends LightningModal {
             await saveCanvasTranslations({
                 templateId: this.templateId,
                 language: this.language,
-                rows: this.rows.map(({ id, name, fieldValue, translatedValue }) => ({ id, name, fieldValue, translatedValue }))
+                rowsJson: JSON.stringify(this.rows.map(({ id, name, fieldValue, translatedValue }) => ({ id, name, fieldValue, translatedValue })))
             });
             this.close({ language: this.language, saved: true });
         } catch (error) {

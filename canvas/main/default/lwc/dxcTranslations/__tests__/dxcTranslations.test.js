@@ -68,9 +68,7 @@ describe('c-dxc-translations', () => {
         expect(saveCanvasTranslations).toHaveBeenCalledWith({
             templateId: 'T1',
             language: 'fr',
-            rows: expect.arrayContaining([
-                expect.objectContaining({ fieldValue: 'Hello', translatedValue: '' })
-            ])
+            rowsJson: expect.stringContaining('"fieldValue":"Hello","translatedValue":""')
         });
         expect(close).toHaveBeenCalled();
     });
@@ -112,5 +110,26 @@ describe('c-dxc-translations', () => {
         );
         expect(importedRow.querySelector('lightning-textarea[data-field="translatedValue"]').value).toBe('Bonjour, cher ami');
         expect(saveCanvasTranslations).not.toHaveBeenCalled();
+    });
+
+    it('imports the classic designer columns for the selected language only', async () => {
+        const element = open();
+        await flush();
+        await flush();
+        jest.spyOn(FileReader.prototype, 'readAsText').mockImplementation(function () {
+            Object.defineProperty(this, 'result', {
+                configurable: true,
+                value: 'Name,DxCPQ__FieldValue__c,DxCPQ__Translated_Value__c,DxCPQ__Language__c\nHi,ZzClassic,Salut,en_US\nHi2,ZzOther,Hallo,de'
+            });
+            this.onload();
+        });
+        const input = find(element, '.toolbar lightning-input');
+        Object.defineProperty(input, 'files', { configurable: true, value: [new File(['csv'], 'old.csv', { type: 'text/csv' })] });
+        input.dispatchEvent(new CustomEvent('change'));
+        await flush();
+
+        const values = [...element.shadowRoot.querySelectorAll('lightning-input[data-field="fieldValue"]')].map(item => item.value);
+        expect(values).toContain('ZzClassic');
+        expect(values).not.toContain('ZzOther');
     });
 });
