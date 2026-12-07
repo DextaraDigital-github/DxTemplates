@@ -1090,7 +1090,7 @@ public with sharing class MergeFieldsClass {
         for (String path : tokenToFieldPath.values()) { pathByLowercase.put(path.toLowerCase(), path); }
         String chartCategoryField = '';
         Map<String, String> chartSeriesFields = new Map<String, String>();
-        Boolean renderChart = chartSpec != null && Boolean.valueOf(String.valueOf(chartSpec.get('enabled')));
+        Boolean renderChart = chartSpec != null && 'true' == String.valueOf(chartSpec.get('enabled'));
         if (renderChart) {
             String requestedCategory = chartSpec.get('categoryField') == null ? '' : String.valueOf(chartSpec.get('categoryField')).trim();
             Schema.SObjectField categoryField = childFields.get(requestedCategory.toLowerCase());
@@ -1203,7 +1203,13 @@ public with sharing class MergeFieldsClass {
             + content.substring(tbodyEnd);
         rebuilt = replaceDynamicTotals(rebuilt, childRows, totalFields);
         if (renderChart) {
-            rebuilt += renderDynamicTableChart(chartSpec, chartCategoryField, chartSeriesFields, childRows);
+            // A chart must never stop the document: its table and merge fields still print.
+            try {
+                rebuilt += renderDynamicTableChart(chartSpec, chartCategoryField, chartSeriesFields, childRows);
+            } catch (Exception error) {
+                LogHandler.createLog((Id) null, 'MergeFieldsClass.expandDynamicTable()', 'chart', error.getMessage(), 'Exception');
+                rebuilt += PdfChartRenderer.unavailable();
+            }
         }
         return rebuilt;
     }
@@ -1247,7 +1253,30 @@ public with sharing class MergeFieldsClass {
         Map<String, Object> rendererSpec = new Map<String, Object>();
         rendererSpec.putAll(configuredSpec);
         rendererSpec.put('series', rendererSeries);
-        return PdfChartRenderer.render(rendererSpec, points, Boolean.valueOf(String.valueOf(configuredSpec.get('pageBreak'))));
+        rendererSpec.put('currencySymbol', currencySymbol(rows, rendererSeries));
+        return PdfChartRenderer.render(rendererSpec, points, 'true' == String.valueOf(configuredSpec.get('pageBreak')));
+    }
+
+    // A symbol for chart labels when the charted value is a currency field. Salesforce's own formatting of the field tells
+    // which currency applies, in single and multi currency orgs alike.
+    private static String currencySymbol(List<SObject> rows, List<Object> series) {
+        if (rows.isEmpty() || series.isEmpty() || rows[0].Id == null) { return ''; }
+        String field = String.valueOf(((Map<String, Object>) series[0]).get('field'));
+        Schema.SObjectType type = rows[0].getSObjectType();
+        Schema.SObjectField described = type.getDescribe().fields.getMap().get(field);
+        if (described == null || described.getDescribe().getType() != Schema.DisplayType.CURRENCY) { return ''; }
+        Id rowId = rows[0].Id;
+        List<SObject> formatted = Database.query(
+            'SELECT FORMAT(' + described.getDescribe().getName() + ') shown FROM ' + type.getDescribe().getName()
+            + ' WHERE Id = :rowId WITH USER_MODE'
+        );
+        String shown = formatted.isEmpty() ? null : (String) formatted[0].get('shown');
+        if (shown == null) { return ''; }
+        Map<String, String> symbols = new Map<String, String>{ '$' => 'USD', '€' => 'EUR', '£' => 'GBP', '₹' => 'INR' };
+        for (String symbol : symbols.keySet()) {
+            if (shown.contains(symbol) || shown.startsWith(symbols.get(symbol))) { return symbol; }
+        }
+        return '';
     }
 
     private static List<String> topLevelTableRows(String content) {

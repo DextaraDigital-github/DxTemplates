@@ -2,6 +2,7 @@ import { LightningElement, api,wire,track} from 'lwc';
 import getTemplateSections from '@salesforce/apex/DisplayPDFController.getTemplateSections';
 import generateDocument from '@salesforce/apex/DisplayPDFController.generateDocument';
 import generatePDFAttachment from '@salesforce/apex/DisplayPDFController.generatePDFAttachment';
+import drawCharts from '@salesforce/apex/PdfChartService.drawCharts';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import getAllPopupMessages from '@salesforce/apex/PopUpMessageSelector.getAllConstants';
 import { loadStyle } from 'lightning/platformResourceLoader';
@@ -271,14 +272,21 @@ export default class DxShowSelectedTemplate extends LightningElement {
       });
     }
 
+    progressMessage = '';
+
     @api
     handlePDF(){
         this.isLoaded2=true;
         const container = this.template.querySelector('.wholecontent');
         var headfooterstr=JSON.stringify(this.headerfooter);
         /*parameter templatedId changed to doucmentId*/
-        generateDocument({documentId : this.documentIdVal, quoteId:this.objectRecordId, pdfbody:container.innerHTML,pdfheaderfooter:headfooterstr}).then((result) => {
+        const hasImageCharts = container.innerHTML.includes('data-dx-chart=');
+        generateDocument({documentId : this.documentIdVal, quoteId:this.objectRecordId, pdfbody:container.innerHTML,pdfheaderfooter:headfooterstr}).then(async (result) => {
             if(result && result.length>0){
+                if (hasImageCharts) {
+                    await this.drawImageCharts(result);
+                }
+                this.progressMessage = hasImageCharts ? 'Building PDF…' : '';
                 this.handleAttachment(result);
             }
         }).catch((err) => {
@@ -287,6 +295,32 @@ export default class DxShowSelectedTemplate extends LightningElement {
             this.reportGenerationFailure(err);
         });
         
+    }
+
+    // Pie and donut charts are images: they are saved a few at a time before the PDF is built. A failure never stops the PDF.
+    async drawImageCharts(documentId) {
+        this.progressMessage = 'Drawing charts…';
+        let failed = 0;
+        try {
+            let outcome;
+            let calls = 0;
+            do {
+                // eslint-disable-next-line no-await-in-loop
+                outcome = await drawCharts({ documentId });
+                failed += (outcome && outcome.failed) || 0;
+                calls += 1;
+            } while (outcome && outcome.remaining > 0 && outcome.drawn + outcome.failed > 0 && calls < 20);
+            failed += (outcome && outcome.remaining) || 0;
+        } catch {
+            failed += 1;
+        }
+        if (failed) {
+            this.dispatchEvent(new ShowToastEvent({
+                title: 'Some charts are missing',
+                message: 'The PDF was still made. Check the places marked "Chart unavailable".',
+                variant: 'warning'
+            }));
+        }
     }
 
     handleAttachment(documentid) {

@@ -37,7 +37,7 @@ private class PdfChartRenderer_Test {
         List<PdfChartRenderer.Point> points = new List<PdfChartRenderer.Point>{
             new PdfChartRenderer.Point('A', new Map<String, Decimal>{ 'Amount' => 10 })
         };
-        for (String typeName : new List<String>{ 'line', 'pie', 'donut', 'gauge', 'area' }) {
+        for (String typeName : new List<String>{ 'line', 'area', 'gauge' }) {
             spec.put('type', typeName);
             System.assertEquals('', PdfChartRenderer.render(spec, points, false), typeName + ' must not be faked as a bar chart.');
         }
@@ -59,7 +59,7 @@ private class PdfChartRenderer_Test {
         System.assert(html.contains('page-break-before:always'));
         System.assert(html.contains('#007CBA'));
         System.assert(!html.contains('Zero</td>') || html.contains('Zero'));
-        System.assertEquals('', PdfChartRenderer.render(spec, new List<PdfChartRenderer.Point>(), false));
+        System.assert(PdfChartRenderer.render(spec, new List<PdfChartRenderer.Point>(), false).contains('No data'));
     }
 
     @IsTest

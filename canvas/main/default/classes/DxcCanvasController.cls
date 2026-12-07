@@ -541,7 +541,11 @@ public with sharing class DxcCanvasController {
             ? null
             : docs[0].Document_Template__r.PDF_Page_Properties__c;
         Map<String, String> setup = DisplayPDFController.resolvePageSetup(null, null, templatePropertiesJson);
-        return EncodingUtil.base64Encode(PdfEngine.render(documentId, setup.get('size'), setup.get('orientation')));
+        Blob pdf = PdfEngine.render(documentId, setup.get('size'), setup.get('orientation'));
+        if (!docs.isEmpty()) {
+            PdfChartService.removeImages(docs[0].Id);
+        }
+        return EncodingUtil.base64Encode(pdf);
     }
 
     // The page properties generation uses (the saved ones, else the designer's defaults), reduced to what page 1 of the canvas needs. The header

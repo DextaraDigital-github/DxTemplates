@@ -846,6 +846,8 @@ global with sharing class DisplayPDFController
             }
             
             objAttachment.IsPrivate = false;
+            // The PDF holds its own copy of the chart images, so the temporary ones can go.
+            PdfChartService.removeImages(documentid);
             List<Attachment> atttobeinserted=new List<Attachment>();
             atttobeinserted.add(objAttachment);
             Savepoint sp = Database.setSavepoint();

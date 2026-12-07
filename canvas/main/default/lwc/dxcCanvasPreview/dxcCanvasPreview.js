@@ -5,6 +5,7 @@ import { api } from 'lwc';
 import LightningModal from 'lightning/modal';
 import createPreviewForLanguage from '@salesforce/apex/DxcCanvasController.createPreviewForLanguage';
 import renderPreview from '@salesforce/apex/DxcCanvasController.renderPreview';
+import drawCharts from '@salesforce/apex/PdfChartService.drawCharts';
 
 const reason = error => (error && error.body && error.body.message) || (error && error.message) || String(error);
 
@@ -49,6 +50,21 @@ export default class DxcCanvasPreview extends LightningModal {
         return !this.chosenId || this.busy;
     }
 
+    // Pie and donut charts are images, saved a few at a time before the PDF is built. A failure never stops the preview.
+    async drawImageCharts(documentId) {
+        try {
+            let outcome;
+            let calls = 0;
+            do {
+                // eslint-disable-next-line no-await-in-loop
+                outcome = await drawCharts({ documentId });
+                calls += 1;
+            } while (outcome && outcome.remaining > 0 && outcome.drawn + outcome.failed > 0 && calls < 20);
+        } catch {
+            // the preview still prints, without those charts
+        }
+    }
+
     async make() {
         const request = ++this.latest;
         const started = Date.now();
@@ -61,6 +77,7 @@ export default class DxcCanvasPreview extends LightningModal {
                 payloadJson: this.payloadJson,
                 previewLanguage: this.previewLanguage
             });
+            await this.drawImageCharts(documentId);
             const base64 = await renderPreview({ documentId });
             if (request !== this.latest) {
                 return;

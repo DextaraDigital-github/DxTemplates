@@ -243,7 +243,6 @@ private class PlaceholderMerge_Test {
                 'categoryField' => 'StageName',
                 'showValueLabels' => true,
                 'showLegend' => true,
-                'pageBreak' => false,
                 'series' => new List<Object>{
                     new Map<String, Object>{ 'field' => 'Amount', 'label' => 'Amount', 'color' => '#123456' },
                     new Map<String, Object>{ 'field' => 'Probability', 'label' => 'Probability', 'color' => '#abcdef' }
