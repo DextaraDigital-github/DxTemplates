@@ -258,3 +258,13 @@ New `dxcTableEditor` replaces the table editor in the in-page editor ("Use the c
 | T3-4 | Not yet in the browser: hover plus insert, grip menus, merge/split on a range, right-click menu, Clear table confirm, column drag resize, Column widths popover, paste from Excel, PDF comparison of merged cells | Open |
 
 Note: Gemini's quota ran out during T3 (resets in about 122 hours); from here Claude writes the code (owner decision 2026-12-03) until Gemini returns.
+
+## Round 26 (2026-12-07, Edge): smoke test of translations, dynamic rows, charts, filters, section picker
+Fixed during the round: translation Save always failed from the canvas ("Every translation needs a source word or token"; rows now sent as JSON); CSV import now accepts the classic columns and imports the selected language only; Download CSV added (not clicked in the browser). Save verified after the fix.
+Opened and rendered (not saved, no PDF made): Repeat rows options, chart options, Filters panel, section picker.
+Findings (open):
+1. Dynamic rows and chart settings are free text (child relationship, sort field, category, series, colours): users must know API names; needs pickers and colour inputs.
+2. Filters panel is a narrow popover; the condition editor stacks word by word and needs a lot of scrolling. A modal would fit.
+3. Section picker offers the table itself (self-reference).
+4. CSV with several languages must be imported once per language (the classic import took all at once).
+Not tried: CSV upload and download in the browser, saving a dynamic table / filter / chart from the browser, preview of those, PDF.
