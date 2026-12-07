@@ -5,7 +5,8 @@ public without sharing class DxcChartPocPngV2 {
     private static final String PALETTE =
         'ffffff888888007cba' + 'c2393461bd4fefb21e' + '9050e9ff5b00'
         + '80bedce19c9ab0dea7f7d98fc8a7f4ffad80'
-        + 'bcbcbc7c7c7c222222'; // 14 to 16: text shades
+        + 'bcbcbc7c7c7c222222' // 14 to 16: text shades
+        + '55a8d1aad3e8ffffffd67b78ebbdbbffffff4c8940375631222222ab821f665221222222b58af0dac5f8ffffffff9255ffc8aaffffff'; // 17 to 34: text on the six slice colours
     private static final Long ADLER_MODULUS = 65521;
     private static final List<Long> CRC_TABLE = buildCrcTable();
     private static final List<Integer> LENGTH_BASE = new List<Integer>{
@@ -74,20 +75,30 @@ public without sharing class DxcChartPocPngV2 {
             Decimal actual = values[0] == null ? 0 : values[0].abs();
             labels.add(new DxcChartPocText.Label(183, 306, '0'));
             labels.add(new DxcChartPocText.Label(417, 306, DxcChartPocText.compact(target)));
-            labels.add(new DxcChartPocText.Label(300, 207, DxcChartPocText.compact(target / 2)));
+            labels.add(new DxcChartPocText.Label(300, 217, DxcChartPocText.compact(target / 2)));
             labels.add(new DxcChartPocText.Label(300, 262, String.valueOf((actual * 100 / target).setScale(0)) + '%'));
             labels.add(new DxcChartPocText.Label(300, 330, actual.setScale(0).format()));
         } else if (chartType == 'pie' || chartType == 'donut') {
             Double before = 0;
+            Integer slice = -1;
             for (Decimal rawValue : values) {
+                slice++;
                 Double value = doubleValue(rawValue == null ? 0 : rawValue.abs());
                 Double share = value / doubleValue(total);
+                Double start = before / doubleValue(total) * 6.283185307179586;
                 Double angle = (before + value / 2) / doubleValue(total) * 6.283185307179586;
                 before += value;
                 if (share < 0.03) {
                     continue;
                 }
                 String percent = String.valueOf(Math.round(share * 100)) + '%';
+                DxcChartPocText.Label inside = labelInside(
+                    percent, start, (Double) (share * 6.283185307179586), angle, chartType == 'donut' ? 60 : 0, Math.mod(slice, 6)
+                );
+                if (inside != null) {
+                    labels.add(inside);
+                    continue;
+                }
                 Double x = 300 + Math.sin(angle) * (146 + DxcChartPocText.width(percent) / 2);
                 Double y = 180 - Math.cos(angle) * 160;
                 labels.add(new DxcChartPocText.Label(Math.round(x), Math.round(y), percent));
@@ -97,6 +108,36 @@ public without sharing class DxcChartPocPngV2 {
             }
         }
         return labels;
+    }
+
+    // A label that fits wholly on its slice (all four corners of the text), or null to place it outside.
+    private static DxcChartPocText.Label labelInside(
+        String text, Double start, Double sweep, Double middle, Integer innerRadius, Integer colour
+    ) {
+        Double halfWidth = (DxcChartPocText.width(text) - 3) / 2.0;
+        List<Integer> radii = innerRadius > 0 ? new List<Integer>{ 99, 106 } : new List<Integer>{ 92, 108 };
+        for (Integer radius : radii) {
+            Double x = 300 + Math.sin(middle) * radius;
+            Double y = 180 - Math.cos(middle) * radius;
+            Boolean fits = true;
+            for (Integer corner = 0; corner < 4; corner++) {
+                Double fromX = x - 300 + (Math.mod(corner, 2) == 0 ? -halfWidth : halfWidth);
+                Double fromY = y - 180 + (corner < 2 ? -15.0 : 15.0);
+                Double distance = Math.sqrt(fromX * fromX + fromY * fromY);
+                Double turn = Math.atan2(fromX, -fromY) - start;
+                while (turn < 0) {
+                    turn += 6.283185307179586;
+                }
+                if (distance > 135 || distance < innerRadius + 3 || turn > sweep) {
+                    fits = false;
+                    break;
+                }
+            }
+            if (fits) {
+                return new DxcChartPocText.Label(Math.round(x), Math.round(y) + 2, text, DxcChartPocText.ON_SLICE[colour]);
+            }
+        }
+        return null;
     }
 
     private static String pieRow(

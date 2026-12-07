@@ -29,13 +29,37 @@ public without sharing class DxcChartPocText {
         Integer left;
         Integer top;
         String text;
+        List<String> shades;
         // Centres the text on (centreX, centreY), kept inside a 600 x 360 image.
+        public Label(Integer centreX, Integer centreY, String text, List<String> shades) {
+            this(centreX, centreY, text);
+            this.shades = shades;
+        }
         public Label(Integer centreX, Integer centreY, String text) {
             this.text = text;
             Integer wide = width(text);
             this.left = Math.max(0, Math.min(597 - wide, centreX - wide / 2));
             this.top = Math.max(0, Math.min(360 - HEIGHT, centreY - HEIGHT / 2));
         }
+    }
+
+    // Replacements for the three ink levels when the text sits on a slice colour.
+    public static final List<List<String>> ON_SLICE = new List<List<String>>{
+        new List<String>{ '11', '12', '13' },
+        new List<String>{ '14', '15', '16' },
+        new List<String>{ '17', '18', '19' },
+        new List<String>{ '1a', '1b', '1c' },
+        new List<String>{ '1d', '1e', '1f' },
+        new List<String>{ '20', '21', '22' }
+    };
+
+    private static String recolour(String ink, List<String> shades) {
+        List<String> pixels = new List<String>();
+        for (Integer i = 0; i < ink.length(); i += 2) {
+            String level = ink.substring(i, i + 2);
+            pixels.add(shades[level == '0e' ? 0 : level == '0f' ? 1 : 2]);
+        }
+        return String.join(pixels, '');
     }
 
     // Glyph names are case sensitive in Apex maps only by exact key; characters without a drawing are skipped.
@@ -69,6 +93,9 @@ public without sharing class DxcChartPocText {
                         Integer colon = run.indexOf(':');
                         Integer at = (x + Integer.valueOf(run.substring(0, colon))) * 2;
                         String ink = run.substring(colon + 1);
+                        if (item.shades != null) {
+                            ink = recolour(ink, item.shades);
+                        }
                         if (at + ink.length() <= row.length()) {
                             row = row.substring(0, at) + ink + row.substring(at + ink.length());
                         }

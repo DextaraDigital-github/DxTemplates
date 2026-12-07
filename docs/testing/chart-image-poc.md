@@ -92,3 +92,5 @@ The Account **ZZ Chart PoC Demo Account 20261207113902** retains the original **
 
 ## Digits drawn on the chart (2026-12-07)
 `DxcChartPocText` holds smooth digits and % , . - $ K M, generated offline. `chart(type, values, true)` labels gauge, pie and donut (see `chart-poc-samples/*-labels.png`). Printed legibly at 320x192; about 6 pt at 200x120. Labelling added about 0.3 s CPU per chart under anonymous-Apex logging. Open: other currency symbols and number formats, overlapping labels on adjacent thin slices, gauge 50K label touches the arc.
+
+Percentages now sit on the slice when the whole text fits (white on dark colours, dark on green and yellow); thinner slices keep the label outside. The gauge 50K label was moved clear of the arc.
