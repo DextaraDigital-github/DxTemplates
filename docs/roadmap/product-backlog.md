@@ -57,3 +57,12 @@ Spike result in `docs/testing/charts-rich.md`: Apex-generated PNG works only if 
 
 ## Open item (2026-12-07): UI experience for manual PDF generation with chart images (owner)
 After the chart-image PoC (option C), work out a better experience for a user generating the PDF by hand, because generation becomes two-step and not instant: what the user sees while waiting, how they learn it is ready, preview parity, errors and retry. Do this once the PoC report (docs/testing/chart-image-poc.md) is in.
+
+### Proposal (2026-12-07, to discuss): manual generation UX when a template has image charts
+1. Templates without image charts stay instant and unchanged.
+2. With image charts, Generate opens a progress dialog: Drawing charts, Building PDF, Ready; it checks status every few seconds and shows the PDF in the same dialog with Open and Download.
+3. The user may close the dialog: a Salesforce bell notification with a link says when the PDF is ready; the file is on the record.
+4. Failure shows the reason and Retry; after about a minute the dialog says it is still working.
+5. A small status record per request (state, error, file) drives the dialog, retry, duplicate protection and cleanup of leftover images.
+6. Designer: the canvas draws the chart instantly in the browser; Preview PDF uses the same progress dialog. Parity between the canvas drawing and the PNG must be tested.
+PoC timing: about 3 to 22 seconds from request to PDF.
