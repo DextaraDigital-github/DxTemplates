@@ -298,56 +298,6 @@
 
                 <div class="popover-anchor">
                     <c-dxc-icon-button data-action="filters" mode="chip" icon="utility:filterList" label="Filters" tooltip="Configure row and column filters" disabled={isDisabled} when-click={handleToggleFiltersPopover}></c-dxc-icon-button>
-                    <template lwc:if={showFiltersPopover}>
-                        <div class="popover-panel filters-popover" role="dialog" aria-label="Table filters">
-                            <div class="popover-header">
-                                <span class="popover-title">Table filters</span>
-                            </div>
-                            <template lwc:if={filterTargetOptions.length}>
-                                <lightning-combobox
-                                    class="filter-target"
-                                    label="Filter target"
-                                    value={selectedFilterTarget}
-                                    options={filterTargetOptions}
-                                    disabled={filterBusy}
-                                    onchange={handleFilterTargetChange}>
-                                </lightning-combobox>
-                                <p class="filter-scope-help">{filterScopeHelp}</p>
-                                <template lwc:if={filterReady}>
-                                    <c-conditioncmp
-                                        list-of-existing-conditions={filterConditions}
-                                        field-wrapper={filterFieldWrapper}
-                                        existing-global-value={filterGlobalValue}
-                                        existing-expression={filterExpression}
-                                        read-only={isDisabled}>
-                                    </c-conditioncmp>
-                                </template>
-                            </template>
-                            <template lwc:else>
-                                <p>Enable related-record rows to configure a row rule. Column rules are available for this table.</p>
-                            </template>
-                            <template lwc:if={filterError}>
-                                <div class="filter-error" role="alert">{filterError}</div>
-                            </template>
-                            <div class="popover-footer">
-                                <lightning-button
-                                    class="filter-clear"
-                                    label="Clear"
-                                    title="Remove this target's filter"
-                                    disabled={filterSaveDisabled}
-                                    onclick={handleClearTableFilter}>
-                                </lightning-button>
-                                <lightning-button
-                                    class="filter-save"
-                                    variant="brand"
-                                    label="Apply"
-                                    title="Apply this filter to the table"
-                                    disabled={filterSaveDisabled}
-                                    onclick={handleSaveTableFilter}>
-                                </lightning-button>
-                            </div>
-                        </div>
-                    </template>
                 </div>
             </div>
 
@@ -434,16 +384,15 @@
             </lightning-input>
             <template lwc:if={repeatRowsEnabled}>
                 <div class="repeat-rows-fields">
-                    <lightning-input
+                    <lightning-combobox
                         class="repeat-relationship"
-                        type="text"
                         label="Child relationship"
-                        placeholder="Opportunities"
                         value={repeatRowsRelationship}
+                        options={repeatRowsRelationshipOptions}
                         disabled={isDisabled}
                         data-repeat-key="relationship"
                         onchange={handleRepeatRowsChange}>
-                    </lightning-input>
+                    </lightning-combobox>
                     <lightning-combobox
                         class="repeat-template-row"
                         label="Template row"
@@ -453,16 +402,15 @@
                         data-repeat-key="templateRowId"
                         onchange={handleRepeatRowsChange}>
                     </lightning-combobox>
-                    <lightning-input
+                    <lightning-combobox
                         class="repeat-sort-field"
-                        type="text"
                         label="Sort by field"
-                        placeholder="Name"
                         value={repeatRowsSortField}
+                        options={repeatRowsSortFieldOptions}
                         disabled={isDisabled}
                         data-repeat-key="sortField"
                         onchange={handleRepeatRowsChange}>
-                    </lightning-input>
+                    </lightning-combobox>
                     <lightning-combobox
                         class="repeat-sort-direction"
                         label="Sort direction"
@@ -482,6 +430,56 @@
                         onchange={handleRepeatRowsChange}>
                     </lightning-input>
                 </div>
+                <template lwc:if={childObjectApiName}>
+                    <div class="repeat-rows-fields child-token-tools">
+                        <lightning-combobox
+                            class="child-field-picker"
+                            label="Child field to insert"
+                            value={childFieldForInsert}
+                            options={repeatChildFieldOptions}
+                            disabled={isDisabled}
+                            onchange={handleChildFieldForInsertChange}>
+                        </lightning-combobox>
+                        <lightning-button
+                            class="child-field-insert"
+                            label="Insert child field"
+                            title="Insert a child merge field into the repeated row"
+                            disabled={childFieldInsertDisabled}
+                            data-token-kind="field"
+                            onclick={handleInsertChildToken}>
+                        </lightning-button>
+                        <lightning-combobox
+                            class="child-total-picker"
+                            label="Numeric field for total"
+                            value={childNumericFieldForInsert}
+                            options={repeatChildNumericFieldOptions}
+                            disabled={isDisabled}
+                            onchange={handleChildNumericFieldForInsertChange}>
+                        </lightning-combobox>
+                        <lightning-combobox
+                            class="child-total-row-picker"
+                            label="Summary row for total"
+                            value={repeatRowsTotalRowId}
+                            options={repeatRowsTotalRowOptions}
+                            disabled={isDisabled}
+                            onchange={handleTotalTokenRowChange}>
+                        </lightning-combobox>
+                        <lightning-button
+                            class="child-total-insert"
+                            label="Insert total token in summary row"
+                            title="Insert a total token into a fixed summary row"
+                            disabled={childTotalInsertDisabled}
+                            data-token-kind="total"
+                            onclick={handleInsertChildToken}>
+                        </lightning-button>
+                    </div>
+                </template>
+                <template lwc:elseif={repeatRowsRelationship}>
+                    <p class="repeat-rows-help">The saved child relationship is not available in the current describe results. It remains saved; choose an available relationship to use field pickers.</p>
+                </template>
+                <template lwc:if={fieldPickerError}>
+                    <p class="field-picker-error" role="alert">{fieldPickerError}</p>
+                </template>
                 <p class="repeat-rows-help">Use scalar fields such as <code>&#123;!Opportunity.Name&#125;</code> in the selected row. Use <code>&#123;&#123;total:Amount&#125;&#125;</code> in a fixed row for the sum after sorting and limiting.</p>
             </template>
         </section>
@@ -514,33 +512,38 @@
                             data-chart-key="title"
                             onchange={handleChartSpecChange}>
                         </lightning-input>
-                        <lightning-input
-                            type="text"
+                        <lightning-combobox
                             label="Category field"
-                            placeholder="StageName"
-                            value={chartCategoryField}
+                            value={chartSpec.categoryField}
+                            options={chartCategoryFieldOptions}
                             disabled={isDisabled}
                             data-chart-key="categoryField"
                             onchange={handleChartSpecChange}>
-                        </lightning-input>
-                        <lightning-input
-                            type="text"
-                            label="Numeric series fields (comma separated)"
-                            placeholder="Amount, ExpectedRevenue"
-                            value={chartSeriesFields}
+                        </lightning-combobox>
+                        <lightning-dual-listbox
+                            label="Numeric series fields"
+                            source-label="Available numeric fields"
+                            selected-label="Chart series"
+                            value={chartSeriesSelectedFields}
+                            options={chartNumericFieldOptions}
                             disabled={isDisabled}
                             data-chart-key="seriesFields"
                             onchange={handleChartSpecChange}>
-                        </lightning-input>
-                        <lightning-input
-                            type="text"
-                            label="Series colours (comma separated)"
-                            placeholder="#007CBA, #F28E2B"
-                            value={chartSeriesColors}
-                            disabled={isDisabled}
-                            data-chart-key="seriesColors"
-                            onchange={handleChartSpecChange}>
-                        </lightning-input>
+                        </lightning-dual-listbox>
+                        <template for:each={chartSeriesRows} for:item="series">
+                            <label key={series.field} class="chart-series-color">
+                                <span>{series.label} colour</span>
+                                <input
+                                    type="color"
+                                    aria-label={series.colorTitle}
+                                    title={series.colorTitle}
+                                    value={series.inputColor}
+                                    disabled={isDisabled}
+                                    data-chart-key="seriesColor"
+                                    data-series-field={series.field}
+                                    onchange={handleChartSpecChange} />
+                            </label>
+                        </template>
                         <lightning-input
                             type="checkbox"
                             label="Show value labels"

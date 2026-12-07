@@ -36,6 +36,28 @@ private class DxcCanvasController_Test {
     }
 
     @IsTest
+    static void childRelationshipPickerReturnsReadableAccountChildRelationships() {
+        List<DxcCanvasController.ChildRelationshipChoice> choices =
+            DxcCanvasController.getTableChildRelationships('Account');
+        Boolean foundOpportunities = false;
+        for (DxcCanvasController.ChildRelationshipChoice choice : choices) {
+            if (choice.value == 'Opportunities') {
+                foundOpportunities = true;
+                System.assertEquals('Opportunity', choice.childObjectApiName);
+                System.assert(choice.label.contains('Opportunities'));
+            }
+        }
+        System.assert(foundOpportunities, 'Account should offer its Opportunity child relationship.');
+
+        try {
+            DxcCanvasController.getTableChildRelationships('NotAnObject');
+            System.assert(false, 'An unknown template object must be rejected.');
+        } catch (AuraHandledException e) {
+            System.assert(true);
+        }
+    }
+
+    @IsTest
     static void canvasTranslationsAreTemplateAndLanguageScopedAndCanBeEdited() {
         Document_Template__c t = template();
         DxcCanvasController.TranslationRow row = new DxcCanvasController.TranslationRow();

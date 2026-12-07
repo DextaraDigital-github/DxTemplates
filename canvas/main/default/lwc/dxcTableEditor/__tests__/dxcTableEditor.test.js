@@ -3,8 +3,10 @@ import { createElement } from 'lwc';
 import LightningConfirm from 'lightning/confirm';
 import DxcTableEditor from 'c/dxcTableEditor';
 import DxcTableMergeField from 'c/dxcTableMergeField';
+import DxcTableFilterModal from 'c/dxcTableFilterModal';
 import DxcTableImage from 'c/dxcTableImage';
 import getFields from '@salesforce/apex/MergeFieldsClass.getFields';
+import getTableChildRelationships from '@salesforce/apex/DxcCanvasController.getTableChildRelationships';
 import getContentVersions from '@salesforce/apex/FooterClass.getContentVersions';
 import getSearchedContentVersions from '@salesforce/apex/FooterClass.getSearchedContentVersions';
 import gettemplatesectiondata from '@salesforce/apex/SaveDocumentTemplatesection.gettemplatesectiondata';
@@ -41,6 +43,11 @@ jest.mock(
 );
 jest.mock(
     '@salesforce/apex/MergeFieldsClass.getFields',
+    () => ({ default: jest.fn() }),
+    { virtual: true }
+);
+jest.mock(
+    '@salesforce/apex/DxcCanvasController.getTableChildRelationships',
     () => ({ default: jest.fn() }),
     { virtual: true }
 );
@@ -121,7 +128,17 @@ describe('c-dxc-table-editor', () => {
     beforeEach(() => {
         jest.clearAllMocks();
         document.execCommand = jest.fn(() => true);
-        getFields.mockResolvedValue([{ name: 'Name', apiName: 'Name', dataType: 'STRING' }]);
+        getFields.mockResolvedValue([
+            { name: 'Name', apiName: 'Name', dataType: 'STRING' },
+            { name: 'Stage', apiName: 'StageName', dataType: 'PICKLIST' },
+            { name: 'Amount', apiName: 'Amount', dataType: 'CURRENCY' },
+            { name: 'Probability', apiName: 'Probability', dataType: 'PERCENT' }
+        ]);
+        getTableChildRelationships.mockResolvedValue([{
+            value: 'Opportunities',
+            label: 'Opportunities (Opportunity)',
+            childObjectApiName: 'Opportunity'
+        }]);
         getContentVersions.mockResolvedValue([{ Id: '068ABC000000001', Title: 'Product photo' }]);
         getSearchedContentVersions.mockResolvedValue([]);
         getTableFilterFields.mockImplementation(({ rowScope }) => Promise.resolve([{
@@ -304,10 +321,11 @@ describe('c-dxc-table-editor', () => {
         expect(warnings).toContain('Missing table section: ##Missing##');
         expect(warnings).toContain('Case mismatch: ##prices##');
         expect(warnings).toContain('Embedding cycle detected: Host -> Child -> Host');
+        expect(el.shadowRoot.querySelector('.section-picker [data-section-name="Host"]')).toBeNull();
         expect(el.shadowRoot.querySelector('.section-picker [data-section-name="Child"]')).not.toBeNull();
     });
 
-    it('stores row and parent-scoped column filter definitions in dxTableV1', async () => {
+    it('opens filters in a large modal and stores row and parent-scoped rules in dxTableV1', async () => {
         mockExistingSection({
             DxCPQ__Section_Details__c: JSON.stringify({
                 dxTableV1: {
@@ -330,15 +348,17 @@ describe('c-dxc-table-editor', () => {
 
         el.shadowRoot.querySelector('c-dxc-icon-button[data-action="filters"]').whenClick();
         await flush();
+        const modalOptions = DxcTableFilterModal.lastOpen;
+        expect(modalOptions.size).toBe('large');
+        expect(modalOptions.whenTargetChange).toEqual(expect.any(Function));
         expect(getTableFilterFields).toHaveBeenCalledWith({
             parentObjectApiName: 'Account',
             childRelationshipName: 'Opportunities',
             rowScope: true
         });
-        const conditionCmp = el.shadowRoot.querySelector('c-conditioncmp');
-        conditionCmp.getConditionDetails = jest.fn(() => ({
+        await modalOptions.whenSave('row:row1', {
             expression: 'Condition1',
-            listOfConditions: [{
+            conditions: [{
                 conditionName: 'Condition1',
                 selectedObject: 'Opportunity',
                 selectedField: 'StageName',
@@ -346,9 +366,24 @@ describe('c-dxc-table-editor', () => {
                 value: 'Closed Won',
                 dataType: 'PICKLIST'
             }]
-        }));
-        el.shadowRoot.querySelector('.filter-save').click();
-        await flush();
+        });
+        await modalOptions.whenTargetChange('column:Header 1');
+        expect(getTableFilterFields).toHaveBeenLastCalledWith({
+            parentObjectApiName: 'Account',
+            childRelationshipName: '',
+            rowScope: false
+        });
+        await modalOptions.whenSave('column:Header 1', {
+            expression: 'Condition1',
+            conditions: [{
+                conditionName: 'Condition1',
+                selectedObject: 'Account',
+                selectedField: 'Name',
+                operator: '==',
+                value: 'Acme',
+                dataType: 'STRING'
+            }]
+        });
         const nameInput = el.shadowRoot.querySelector('lightning-input.section-name');
         nameInput.value = 'Filter Table';
         nameInput.dispatchEvent(new CustomEvent('change', { detail: { value: 'Filter Table' } }));
@@ -366,17 +401,16 @@ describe('c-dxc-table-editor', () => {
                 dataType: 'PICKLIST'
             }]
         });
-
-        el.shadowRoot.querySelector('c-dxc-icon-button[data-action="filters"]').whenClick();
-        await flush();
-        const target = el.shadowRoot.querySelector('lightning-combobox.filter-target');
-        target.value = 'column:Header 1';
-        target.dispatchEvent(new CustomEvent('change', { detail: { value: 'column:Header 1' } }));
-        await flush();
-        expect(getTableFilterFields).toHaveBeenLastCalledWith({
-            parentObjectApiName: 'Account',
-            childRelationshipName: '',
-            rowScope: false
+        expect(details.dxTableV1.filters.columns['Header 1']).toEqual({
+            expression: 'Condition1',
+            conditions: [{
+                conditionName: 'Condition1',
+                selectedObject: 'Account',
+                selectedField: 'Name',
+                operator: '==',
+                value: 'Acme',
+                dataType: 'STRING'
+            }]
         });
     });
 
@@ -734,9 +768,9 @@ describe('c-dxc-table-editor', () => {
             input.value = value;
             input.dispatchEvent(new CustomEvent('change', { detail: { value } }));
         };
-        setValue('lightning-input.repeat-relationship', 'Opportunities');
+        setValue('lightning-combobox.repeat-relationship', 'Opportunities');
         setValue('lightning-combobox.repeat-template-row', 'row2');
-        setValue('lightning-input.repeat-sort-field', 'Name');
+        setValue('lightning-combobox.repeat-sort-field', 'Name');
         setValue('lightning-combobox.repeat-sort-direction', 'DESC');
         setValue('lightning-input.repeat-limit', '15');
         await flush();
@@ -755,6 +789,90 @@ describe('c-dxc-table-editor', () => {
                 limit: 15
             }
         });
+    });
+
+    it('uses describe-backed child and chart pickers while retaining unknown saved values', async () => {
+        mockExistingSection({
+            DxCPQ__Section_Details__c: JSON.stringify({
+                dxTableV1: {
+                    version: 1,
+                    repeat: {
+                        enabled: true,
+                        relationship: 'Opportunities',
+                        templateRowId: 'row1',
+                        sortField: 'LegacySort',
+                        sortDirection: 'ASC',
+                        limit: 25
+                    },
+                    futureOption: true
+                },
+                dxChartV1: {
+                    version: 1,
+                    enabled: true,
+                    source: 'dynamicRows',
+                    type: 'verticalBar',
+                    title: 'Saved chart',
+                    categoryField: 'LegacyCategory',
+                    series: [{ field: 'LegacyMeasure', label: 'Legacy measure', color: '#123456' }]
+                }
+            })
+        });
+        saveDocumentTemplateSectionDetails.mockResolvedValue('SEC1');
+        const el = mountEditor({ sectionrecordid: 'SEC1' });
+        el.loadsectionsectionvaluesforedit('SEC1');
+        await flush();
+        await flush();
+        await Promise.all(getTableChildRelationships.mock.results.map(result => result.value));
+        await Promise.all(getFields.mock.results.map(result => result.value));
+        await flush();
+        await flush();
+
+        expect(el.shadowRoot.querySelector('lightning-combobox.repeat-relationship').options)
+            .toContainEqual(expect.objectContaining({ value: 'Opportunities' }));
+        expect(el.shadowRoot.querySelector('lightning-combobox.repeat-sort-field').options)
+            .toContainEqual(expect.objectContaining({ label: 'Unknown field (saved): LegacySort', value: 'LegacySort' }));
+        expect(el.shadowRoot.querySelector('lightning-combobox[data-chart-key="categoryField"]').options)
+            .toContainEqual(expect.objectContaining({ value: 'LegacyCategory' }));
+        expect(el.shadowRoot.querySelector('lightning-dual-listbox[data-chart-key="seriesFields"]').options)
+            .toContainEqual(expect.objectContaining({ value: 'LegacyMeasure' }));
+        expect(el.shadowRoot.querySelector('.chart-series-color input').type).toBe('color');
+
+        expect(getTableChildRelationships).toHaveBeenCalledWith({ parentObjectApiName: 'Account' });
+        expect(getFields).toHaveBeenCalledWith({ selectedObject: 'Opportunity' });
+        const childField = el.shadowRoot.querySelector('lightning-combobox.child-field-picker');
+        childField.value = 'Amount';
+        childField.dispatchEvent(new CustomEvent('change', { detail: { value: 'Amount' } }));
+        await flush();
+        el.shadowRoot.querySelector('lightning-button.child-field-insert').click();
+        await flush();
+        expect(Array.from(el.shadowRoot.querySelectorAll('.cell-editor'))
+            .some(cell => cell.textContent.includes('{!Opportunity.Amount}'))).toBe(true);
+
+        const numericField = el.shadowRoot.querySelector('lightning-combobox.child-total-picker');
+        numericField.value = 'Amount';
+        numericField.dispatchEvent(new CustomEvent('change', { detail: { value: 'Amount' } }));
+        const totalRowPicker = el.shadowRoot.querySelector('lightning-combobox.child-total-row-picker');
+        expect(totalRowPicker.value).toBe('row2');
+        await flush();
+        el.shadowRoot.querySelector('lightning-button.child-total-insert').click();
+        await flush();
+        const cells = Array.from(el.shadowRoot.querySelectorAll('.cell-editor'));
+        const childTokenCell = cells.find(cell => cell.textContent.includes('{!Opportunity.Amount}'));
+        const totalTokenCell = cells.find(cell => cell.textContent.includes('{{total:Amount}}'));
+        expect(totalTokenCell).toBeDefined();
+        expect(totalTokenCell.dataset.row).not.toBe(childTokenCell.dataset.row);
+
+        const color = el.shadowRoot.querySelector('.chart-series-color input');
+        color.value = '#abcdef';
+        color.dispatchEvent(new CustomEvent('change', { bubbles: true }));
+        await el.save();
+        const savedDetails = JSON.parse(saveDocumentTemplateSectionDetails.mock.calls[0][0].Recorddetails.DxCPQ__Section_Details__c);
+        expect(savedDetails.dxTableV1.futureOption).toBe(true);
+        expect(savedDetails.dxTableV1.repeat.sortField).toBe('LegacySort');
+        expect(savedDetails.dxChartV1.categoryField).toBe('LegacyCategory');
+        expect(savedDetails.dxChartV1.series).toEqual([
+            { field: 'LegacyMeasure', label: 'Legacy measure', color: '#abcdef' }
+        ]);
     });
 
     it('does not loop or dirty state on load when lightning-input/combobox fire change on value assignment', async () => {

@@ -1,0 +1,58 @@
+<template>
+    <lightning-modal-header label="Table filters"></lightning-modal-header>
+    <lightning-modal-body class="filter-modal-body">
+        <template lwc:if={hasTargets}>
+            <lightning-combobox
+                class="filter-target"
+                label="Filter target"
+                value={selectedFilterTarget}
+                options={targetOptions}
+                disabled={filterBusy}
+                onchange={handleTargetChange}>
+            </lightning-combobox>
+            <p class="filter-scope-help">{filterScopeHelp}</p>
+            <template lwc:if={filterReady}>
+                <c-conditioncmp
+                    class="condition-editor"
+                    list-of-existing-conditions={filterConditions}
+                    field-wrapper={fieldWrapper}
+                    existing-global-value={filterGlobalValue}
+                    existing-expression={filterExpression}
+                    read-only={readOnly}>
+                </c-conditioncmp>
+            </template>
+            <template lwc:elseif={filterError}></template>
+            <template lwc:else>
+                <div class="slds-is-relative slds-p-around_large">
+                    <lightning-spinner alternative-text="Loading conditions" size="small"></lightning-spinner>
+                </div>
+            </template>
+        </template>
+        <template lwc:else>
+            <p>Enable related-record rows to configure a row rule. Column rules are available for this table.</p>
+        </template>
+        <template lwc:if={filterError}>
+            <div class="filter-error" role="alert">{filterError}</div>
+        </template>
+    </lightning-modal-body>
+    <lightning-modal-footer>
+        <lightning-button label="Cancel" onclick={handleCancel}></lightning-button>
+        <template lwc:if={hasTargets}>
+            <lightning-button
+                class="filter-clear slds-m-left_x-small"
+                label="Clear"
+                title="Remove this target's filter"
+                disabled={saveDisabled}
+                onclick={handleClear}>
+            </lightning-button>
+            <lightning-button
+                class="filter-save slds-m-left_x-small"
+                variant="brand"
+                label="Apply"
+                title="Apply this filter to the table"
+                disabled={saveDisabled}
+                onclick={handleSave}>
+            </lightning-button>
+        </template>
+    </lightning-modal-footer>
+</template>

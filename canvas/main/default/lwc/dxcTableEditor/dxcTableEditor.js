@@ -2,10 +2,13 @@ import { LightningElement, api } from 'lwc';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import LightningConfirm from 'lightning/confirm';
 import DxcTableMergeField from 'c/dxcTableMergeField';
+import DxcTableFilterModal from 'c/dxcTableFilterModal';
 import DxcTableImage from 'c/dxcTableImage';
 import gettemplatesectiondata from '@salesforce/apex/SaveDocumentTemplatesection.gettemplatesectiondata';
 import saveDocumentTemplateSectionDetails from '@salesforce/apex/SaveDocumentTemplatesection.saveDocumentTemplateSectionDetails';
 import getTableFilterFields from '@salesforce/apex/RelatedObjectsClass.getTableFilterFields';
+import getFields from '@salesforce/apex/MergeFieldsClass.getFields';
+import getTableChildRelationships from '@salesforce/apex/DxcCanvasController.getTableChildRelationships';
 import { createRuleConditionHierarcy } from 'c/conditionUtil';
 import {
     History,
@@ -42,6 +45,7 @@ import {
 const TYPING_BURST_MS = 600;
 const COMMIT_WINDOW_MS = 200;
 const MAX_COMMITS_PER_WINDOW = 20;
+const NUMERIC_FIELD_TYPES = new Set(['CURRENCY', 'DECIMAL', 'DOUBLE', 'INTEGER', 'LONG', 'PERCENT']);
 
 function normalizeHexColor(color, fallback = '') {
     const raw = String(color || '').trim().toLowerCase();
@@ -230,6 +234,7 @@ export default class DxcTableEditor extends LightningElement {
     _savedSelectionOffsets = null;
     _savedCell = null;
     _selectionCapturePending = false;
+    _childFieldsRequest = 0;
 
     anchorCell = { row: 0, col: 0 };
     selectedRange = { startRow: 0, startCol: 0, endRow: 0, endCol: 0 };
@@ -247,7 +252,6 @@ export default class DxcTableEditor extends LightningElement {
     contextMenuY = 0;
     showInsertTableGrid = false;
     showSectionsPopover = false;
-    showFiltersPopover = false;
     showHelpPopover = false;
     selectedFilterTarget = '';
     filterFieldWrapper = [];
@@ -255,8 +259,14 @@ export default class DxcTableEditor extends LightningElement {
     filterExpression = '';
     filterGlobalValue = 'allConditionsAreMet';
     filterReady = false;
-    filterBusy = false;
     filterError = '';
+    childRelationshipOptions = [];
+    childFieldOptions = [];
+    childObjectApiName = '';
+    fieldPickerError = '';
+    childFieldForInsert = '';
+    childNumericFieldForInsert = '';
+    selectedTotalRowId = '';
     showInitialPasteArea = false;
     gridHoverRows = 1;
     gridHoverCols = 1;
@@ -278,6 +288,7 @@ export default class DxcTableEditor extends LightningElement {
     colWidthUnitOptions = COL_WIDTH_UNIT_OPTIONS;
 
     connectedCallback() {
+        this.loadChildRelationshipOptions();
         this._onWindowMouseMove = event => {
             if (this._resizingCol) {
                 const delta = (event.clientX || 0) - this._resizingCol.startX;
@@ -310,7 +321,7 @@ export default class DxcTableEditor extends LightningElement {
         };
         this._onWindowKeyDown = event => {
             if (event.key === 'Escape' && (
-                this.showTableDesignPopover || this.showSectionsPopover || this.showFiltersPopover
+                this.showTableDesignPopover || this.showSectionsPopover
             )) {
                 this.closeAllMenus();
             }
@@ -403,6 +414,10 @@ export default class DxcTableEditor extends LightningElement {
         this.selectedFilterTarget = '';
         this.filterReady = false;
         this.filterError = '';
+        this.childFieldForInsert = '';
+        this.childNumericFieldForInsert = '';
+        this.selectedTotalRowId = '';
+        this.loadChildFields('');
         this.model = newTable(3, 3);
         this.history = new History(this.model);
         this._needsInitialTable = !this.sectionrecordid || String(this.sectionrecordid).includes('NotSaved');
@@ -433,6 +448,7 @@ export default class DxcTableEditor extends LightningElement {
                     this.history = new History(this.model);
                     this.resetSelection();
                     this._forceSyncCellHtml = true;
+                    this.loadChildFields(this.repeatRowsRelationship);
                 }
             })
             .catch(() => {
@@ -521,14 +537,25 @@ export default class DxcTableEditor extends LightningElement {
         }));
     }
 
-    get tableSections() {
+    get allTableSections() {
         return (Array.isArray(this.sections) ? this.sections : [])
             .filter(section => section && section.type === 'Table' && section.name)
             .map(section => ({ ...section, key: section.id || section.name }));
     }
 
+    get tableSections() {
+        const editingId = this._currentRecordId || this.sectionrecordid;
+        const editingName = String(this.sectionName || '').trim();
+        return this.allTableSections.filter(section => {
+            const sectionId = section.id || section.Id;
+            const isCurrentId = Boolean(editingId && sectionId && String(sectionId) === String(editingId));
+            const isCurrentName = Boolean(editingName && section.name === editingName);
+            return !isCurrentId && !isCurrentName;
+        });
+    }
+
     get sectionEmbedWarnings() {
-        const allTables = this.tableSections.map(section => ({
+        const allTables = this.allTableSections.map(section => ({
             name: section.name,
             content: String(section.content || '')
         }));
@@ -608,14 +635,6 @@ export default class DxcTableEditor extends LightningElement {
             options.push({ label: `Column ${index + 1} (parent record)`, value: `column:${columnId}` });
         });
         return options;
-    }
-
-    get filterRuleExists() {
-        return Boolean(this.getFilterDefinition(this.selectedFilterTarget));
-    }
-
-    get filterSaveDisabled() {
-        return this.isDisabled || this.filterBusy || !this.filterReady;
     }
 
     get filterScopeHelp() {
@@ -740,6 +759,15 @@ export default class DxcTableEditor extends LightningElement {
         return (this.model.repeatRows && this.model.repeatRows.relationship) || '';
     }
 
+    get repeatRowsRelationshipOptions() {
+        const options = this.childRelationshipOptions.map(option => ({ ...option }));
+        const relationship = this.repeatRowsRelationship;
+        if (relationship && !options.some(option => option.value === relationship)) {
+            options.unshift({ label: `Unknown relationship (saved): ${relationship}`, value: relationship });
+        }
+        return options;
+    }
+
     get repeatRowsTemplateId() {
         return (this.model.repeatRows && this.model.repeatRows.templateRowId) || 'row1';
     }
@@ -752,8 +780,37 @@ export default class DxcTableEditor extends LightningElement {
         return (this.model.repeatRows && this.model.repeatRows.sortDirection) || 'ASC';
     }
 
+    get repeatRowsSortFieldOptions() {
+        return this.optionsWithUnknown(
+            [{ label: 'None', value: '' }, ...this.fieldOptions(this.childFieldOptions)],
+            [this.repeatRowsSortField]
+        );
+    }
+
+    get repeatChildFieldOptions() {
+        return this.optionsWithUnknown(
+            this.fieldOptions(this.childFieldOptions.filter(field => field.dataType !== 'REFERENCE')),
+            [this.childFieldForInsert]
+        );
+    }
+
+    get repeatChildNumericFieldOptions() {
+        return this.optionsWithUnknown(
+            this.fieldOptions(this.childFieldOptions.filter(field => NUMERIC_FIELD_TYPES.has(field.dataType))),
+            [this.childNumericFieldForInsert]
+        );
+    }
+
     get repeatRowsLimit() {
         return (this.model.repeatRows && this.model.repeatRows.limit) || 100;
+    }
+
+    get childFieldInsertDisabled() {
+        return this.isDisabled || !this.childObjectApiName || !this.childFieldForInsert;
+    }
+
+    get childTotalInsertDisabled() {
+        return this.isDisabled || !this.childObjectApiName || !this.childNumericFieldForInsert || !this.repeatRowsTotalRowId;
     }
 
     get repeatRowsTemplateOptions() {
@@ -762,11 +819,128 @@ export default class DxcTableEditor extends LightningElement {
             .map((row, index) => ({ label: `Row ${index + 1}`, value: row.id }));
     }
 
+    get repeatRowsTotalRowOptions() {
+        return this.repeatRowsTemplateOptions.filter(option => option.value !== this.repeatRowsTemplateId);
+    }
+
+    get repeatRowsTotalRowId() {
+        const options = this.repeatRowsTotalRowOptions;
+        if (options.some(option => option.value === this.selectedTotalRowId)) {
+            return this.selectedTotalRowId;
+        }
+        return options.length ? options[0].value : '';
+    }
+
     get repeatRowsSortOptions() {
         return [
             { label: 'Ascending', value: 'ASC' },
             { label: 'Descending', value: 'DESC' }
         ];
+    }
+
+    get chartCategoryFieldOptions() {
+        const savedField = this.chartSpec.categoryField || '';
+        return this.optionsWithUnknown(
+            [{ label: 'Choose a category field', value: '' }, ...this.fieldOptions(this.childFieldOptions.filter(field => field.dataType !== 'REFERENCE'))],
+            [savedField]
+        );
+    }
+
+    get chartNumericFieldOptions() {
+        const savedFields = (Array.isArray(this.chartSpec.series) ? this.chartSpec.series : [])
+            .map(series => series && series.field)
+            .filter(Boolean);
+        return this.optionsWithUnknown(
+            this.fieldOptions(this.childFieldOptions.filter(field => NUMERIC_FIELD_TYPES.has(field.dataType))),
+            savedFields
+        );
+    }
+
+    get chartSeriesSelectedFields() {
+        return (Array.isArray(this.chartSpec.series) ? this.chartSpec.series : [])
+            .map(series => series && series.field)
+            .filter(Boolean);
+    }
+
+    get chartSeriesRows() {
+        const palette = ['#007CBA', '#F28E2B', '#59A14F', '#E15759', '#B07AA1'];
+        return (Array.isArray(this.chartSpec.series) ? this.chartSpec.series : [])
+            .filter(series => series && series.field)
+            .map((series, index) => ({
+                field: series.field,
+                label: series.label || series.field,
+                color: series.color || palette[index % palette.length],
+                inputColor: normalizeHexColor(series.color, palette[index % palette.length]),
+                colorTitle: `Series colour for ${series.label || series.field}`
+            }));
+    }
+
+    fieldOptions(fields) {
+        return (fields || [])
+            .filter(field => field && field.apiName)
+            .map(field => ({
+                label: field.name && field.name !== field.apiName
+                    ? `${field.name} (${field.apiName})`
+                    : field.apiName,
+                value: field.apiName
+            }));
+    }
+
+    optionsWithUnknown(options, values) {
+        const result = [...options];
+        (values || []).filter(Boolean).forEach(value => {
+            if (!result.some(option => option.value === value)) {
+                result.push({ label: `Unknown field (saved): ${value}`, value });
+            }
+        });
+        return result;
+    }
+
+    async loadChildRelationshipOptions() {
+        if (!this.selectedObjectName) {
+            return;
+        }
+        try {
+            const relationships = await getTableChildRelationships({
+                parentObjectApiName: this.selectedObjectName
+            });
+            this.childRelationshipOptions = (relationships || [])
+                .filter(relationship => relationship && relationship.value && relationship.childObjectApiName)
+                .map(relationship => ({
+                    label: relationship.label || relationship.value,
+                    value: relationship.value,
+                    childObjectApiName: relationship.childObjectApiName
+                }))
+                .sort((left, right) => left.label.localeCompare(right.label));
+            if (this.repeatRowsRelationship) {
+                await this.loadChildFields(this.repeatRowsRelationship);
+            }
+        } catch (error) {
+            this.fieldPickerError = (error && error.body && error.body.message) ||
+                (error && error.message) || 'Unable to load child relationships.';
+        }
+    }
+
+    async loadChildFields(relationshipName) {
+        const request = ++this._childFieldsRequest;
+        const relationship = this.childRelationshipOptions.find(option => option.value === relationshipName);
+        this.childFieldOptions = [];
+        this.childObjectApiName = relationship ? relationship.childObjectApiName : '';
+        this.fieldPickerError = '';
+        if (!relationship) {
+            return;
+        }
+        try {
+            const fields = await getFields({ selectedObject: relationship.childObjectApiName });
+            if (request === this._childFieldsRequest) {
+                this.childFieldOptions = (fields || []).filter(field => field && field.apiName);
+            }
+        } catch (error) {
+            if (request === this._childFieldsRequest) {
+                this.fieldPickerError = (error && error.body && error.body.message) ||
+                    (error && error.message) || 'Unable to load fields for the selected child relationship.';
+            }
+        }
     }
 
     get chartSpec() {
@@ -784,18 +958,6 @@ export default class DxcTableEditor extends LightningElement {
 
     get chartTitle() {
         return this.chartSpec.title || 'Chart';
-    }
-
-    get chartCategoryField() {
-        return this.chartSpec.categoryField || '';
-    }
-
-    get chartSeriesFields() {
-        return (Array.isArray(this.chartSpec.series) ? this.chartSpec.series : []).map(series => series.field).join(', ');
-    }
-
-    get chartSeriesColors() {
-        return (Array.isArray(this.chartSpec.series) ? this.chartSpec.series : []).map(series => series.color).join(', ');
     }
 
     get chartShowValueLabels() {
@@ -830,19 +992,25 @@ export default class DxcTableEditor extends LightningElement {
             : rawValue;
         const previous = this.chartSpec;
         let next = { ...previous, version: 1, source: 'dynamicRows', [key]: value };
-        if (key === 'seriesFields' || key === 'seriesColors') {
-            const fieldsText = key === 'seriesFields' ? value : this.chartSeriesFields;
-            const colorsText = key === 'seriesColors' ? value : this.chartSeriesColors;
-            const fields = String(fieldsText || '').split(',').map(field => field.trim()).filter(Boolean);
-            const colors = String(colorsText || '').split(',').map(color => color.trim());
+        if (key === 'seriesFields') {
+            const fields = Array.isArray(value) ? value : [];
+            const existing = new Map(
+                (Array.isArray(previous.series) ? previous.series : [])
+                    .filter(series => series && series.field)
+                    .map(series => [series.field, series])
+            );
             const palette = ['#007CBA', '#F28E2B', '#59A14F', '#E15759', '#B07AA1'];
-            next.series = fields.map((field, index) => ({
+            next.series = fields.map((field, index) => existing.get(field) || ({
                 field,
                 label: field,
-                color: colors[index] || palette[index % palette.length]
+                color: palette[index % palette.length]
             }));
             delete next.seriesFields;
-            delete next.seriesColors;
+        } else if (key === 'seriesColor') {
+            const field = event.currentTarget.dataset.seriesField;
+            next.series = (Array.isArray(previous.series) ? previous.series : [])
+                .map(series => (series && series.field === field ? { ...series, color: value } : series));
+            delete next.seriesColor;
         }
         const detailsExtensions = { ...(this.model.detailsExtensions || {}) };
         detailsExtensions.dxChartV1 = next;
@@ -1147,7 +1315,6 @@ export default class DxcTableEditor extends LightningElement {
         this.showTableMenu = false;
         this.showInsertTableGrid = false;
         this.showSectionsPopover = false;
-        this.showFiltersPopover = false;
         this.showHelpPopover = false;
         this.contextMenuOpen = false;
     }
@@ -1267,6 +1434,51 @@ export default class DxcTableEditor extends LightningElement {
             repeat: { ...(previousExtension.repeat || {}), ...repeatRows }
         };
         this.commitTransform(model => ({ ...model, repeatRows, detailsExtensions }));
+        if (key === 'relationship') {
+            this.childFieldForInsert = '';
+            this.childNumericFieldForInsert = '';
+            this.loadChildFields(value);
+        }
+    }
+
+    handleChildFieldForInsertChange(event) {
+        this.childFieldForInsert = event.detail.value;
+    }
+
+    handleChildNumericFieldForInsertChange(event) {
+        this.childNumericFieldForInsert = event.detail.value;
+    }
+
+    handleTotalTokenRowChange(event) {
+        this.selectedTotalRowId = event.detail.value;
+    }
+
+    handleInsertChildToken(event) {
+        if (this.isDisabled || !this.childObjectApiName) {
+            return;
+        }
+        const tokenKind = event.currentTarget.dataset.tokenKind;
+        const field = tokenKind === 'total' ? this.childNumericFieldForInsert : this.childFieldForInsert;
+        if (!field) {
+            return;
+        }
+        const targetRowId = tokenKind === 'total' ? this.repeatRowsTotalRowId : this.repeatRowsTemplateId;
+        const rowIndex = this.model.rows.findIndex(row => row.id === targetRowId);
+        const row = this.model.rows[rowIndex];
+        const colIndex = row ? row.cells.findIndex(cell => !cell.hidden) : -1;
+        if (rowIndex < 0 || colIndex < 0) {
+            this.showToast('Token not inserted', tokenKind === 'total'
+                ? 'Add a fixed summary row to insert a total token.'
+                : 'Choose a visible template row cell first.', 'error');
+            return;
+        }
+        this.syncActiveCellsToModel();
+        this._savedCell = { row: rowIndex, col: colIndex };
+        this._savedSelectionRange = null;
+        this._savedSelectionOffsets = null;
+        this.handleMergeFieldInsert(tokenKind === 'total'
+            ? `{{total:${field}}}`
+            : `{!${this.childObjectApiName}.${field}}`);
     }
 
     // ----- Cell interaction & keyboard -----
@@ -1643,17 +1855,23 @@ export default class DxcTableEditor extends LightningElement {
         if (this.isDisabled) {
             return;
         }
-        const nextOpen = !this.showFiltersPopover;
         this.closeAllMenus();
-        this.showFiltersPopover = nextOpen;
-        this._ignoreNextWindowClick = nextOpen;
-        if (!nextOpen) {
-            return;
-        }
-        if (!this.filterTargetOptions.some(option => option.value === this.selectedFilterTarget)) {
-            this.selectedFilterTarget = this.filterTargetOptions.length ? this.filterTargetOptions[0].value : '';
-        }
-        await this.loadTableFilterEditor();
+        const targetOptions = this.filterTargetOptions;
+        const selectedTarget = targetOptions.some(option => option.value === this.selectedFilterTarget)
+            ? this.selectedFilterTarget
+            : (targetOptions.length ? targetOptions[0].value : '');
+        const initialState = await this.loadTableFilterEditor(selectedTarget);
+        DxcTableFilterModal.open({
+            size: 'large',
+            description: 'Configure row and column filters for this table',
+            targetOptions,
+            selectedFilterTarget: selectedTarget,
+            initialState,
+            readOnly: this.isDisabled,
+            whenTargetChange: target => this.loadTableFilterEditor(target),
+            whenSave: (target, definition) => this.updateTableFilter(target, definition),
+            whenClear: target => this.updateTableFilter(target, null)
+        });
     };
 
     getFilterDefinition(target) {
@@ -1664,14 +1882,15 @@ export default class DxcTableEditor extends LightningElement {
         return scopeName && filters[scopeName] ? filters[scopeName][key] : undefined;
     }
 
-    async loadTableFilterEditor() {
+    async loadTableFilterEditor(target = this.selectedFilterTarget) {
+        this.selectedFilterTarget = target;
         this.filterReady = false;
         this.filterError = '';
         this.filterConditions = [];
         this.filterExpression = '';
         if (!this.selectedFilterTarget) {
             this.filterError = 'Select a filter target. For row rules, configure a related-record row first.';
-            return;
+            return { error: this.filterError };
         }
         const isRowScope = this.selectedFilterTarget.startsWith('row:');
         const repeat = this.model.repeatRows || {};
@@ -1702,37 +1921,24 @@ export default class DxcTableEditor extends LightningElement {
                 this.filterGlobalValue = 'allConditionsAreMet';
             }
             this.filterReady = true;
+            return {
+                fieldWrapper: this.filterFieldWrapper,
+                conditions: this.filterConditions,
+                expression: this.filterExpression,
+                globalValue: this.filterGlobalValue,
+                scopeHelp: this.filterScopeHelp
+            };
         } catch (error) {
             this.filterError = (error && error.body && error.body.message) || (error && error.message) || 'Unable to load filter fields.';
+            return { error: this.filterError };
         }
     }
 
-    handleFilterTargetChange = event => {
-        this.selectedFilterTarget = event.detail.value;
-        this.loadTableFilterEditor();
-    };
-
-    flattenTableFilterConditions(arrayList, out = []) {
-        (arrayList || []).forEach(condition => {
-            out.push({
-                conditionName: String(condition.conditionName || '').trim(),
-                dataType: condition.dataType,
-                operator: condition.operator,
-                selectedObject: condition.selectedObject,
-                selectedField: condition.selectedField,
-                value: condition.value
-            });
-            (condition.children || []).forEach(child => {
-                if (child.group && child.group.length) {
-                    this.flattenTableFilterConditions(child.group, out);
-                }
-            });
-        });
-        return out;
-    }
-
-    updateTableFilter(definition) {
-        const [scope, key] = String(this.selectedFilterTarget || '').split(':');
+    updateTableFilter(target, definition) {
+        const [scope, key] = String(target || '').split(':');
+        if (!key || !['row', 'column'].includes(scope)) {
+            throw new Error('Choose a valid filter target before applying the filter.');
+        }
         const scopeName = scope === 'row' ? 'rows' : 'columns';
         const detailsExtensions = { ...(this.model.detailsExtensions || {}) };
         const previousExtension = detailsExtensions.dxTableV1 || {};
@@ -1747,42 +1953,6 @@ export default class DxcTableEditor extends LightningElement {
         detailsExtensions.dxTableV1 = { ...previousExtension, version: 1, filters };
         this.commitTransform(model => ({ ...model, detailsExtensions }));
     }
-
-    handleSaveTableFilter = () => {
-        const component = this.template.querySelector('c-conditioncmp');
-        if (!component || this.filterSaveDisabled) {
-            return;
-        }
-        this.filterBusy = true;
-        try {
-            const details = component.getConditionDetails();
-            const conditions = this.flattenTableFilterConditions(details.listOfConditions);
-            if (!conditions.length || !details.expression) {
-                this.updateTableFilter(null);
-            } else {
-                this.updateTableFilter({
-                    expression: String(details.expression),
-                    conditions
-                });
-            }
-            this.filterExpression = String(details.expression || '');
-            this.showFiltersPopover = false;
-        } catch (error) {
-            this.filterError = (error && error.message) || 'Unable to save the table filter.';
-        } finally {
-            this.filterBusy = false;
-        }
-    };
-
-    handleClearTableFilter = () => {
-        if (this.filterSaveDisabled) {
-            return;
-        }
-        this.updateTableFilter(null);
-        this.filterConditions = [];
-        this.filterExpression = '';
-        this.showFiltersPopover = false;
-    };
 
     handleToggleHelp = () => {
         const nextOpen = !this.showHelpPopover;

@@ -1,0 +1,18 @@
+.filter-modal-body {
+    min-height: 20rem;
+}
+
+.condition-editor {
+    display: block;
+    width: 100%;
+}
+
+.filter-scope-help,
+.filter-error {
+    margin: 8px 0;
+    font-size: 12px;
+}
+
+.filter-error {
+    color: #8e030f;
+}

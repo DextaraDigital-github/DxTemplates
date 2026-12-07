@@ -809,6 +809,37 @@ public with sharing class DxcCanvasController {
         @AuraEnabled public String label;
     }
 
+    public class ChildRelationshipChoice {
+        @AuraEnabled public String value;
+        @AuraEnabled public String label;
+        @AuraEnabled public String childObjectApiName;
+    }
+
+    @AuraEnabled(cacheable=true)
+    public static List<ChildRelationshipChoice> getTableChildRelationships(String parentObjectApiName) {
+        Schema.SObjectType parentType = Schema.getGlobalDescribe().get(parentObjectApiName);
+        if (parentType == null || !parentType.getDescribe().isAccessible()) {
+            throw handled('The template object is unavailable or not readable.');
+        }
+
+        List<ChildRelationshipChoice> choices = new List<ChildRelationshipChoice>();
+        for (Schema.ChildRelationship relationship : parentType.getDescribe().getChildRelationships()) {
+            String relationshipName = relationship.getRelationshipName();
+            Schema.SObjectType childType = relationship.getChildSObject();
+            Schema.SObjectField lookupField = relationship.getField();
+            if (String.isBlank(relationshipName) || childType == null || lookupField == null ||
+                !childType.getDescribe().isAccessible() || !lookupField.getDescribe().isAccessible()) {
+                continue;
+            }
+            ChildRelationshipChoice choice = new ChildRelationshipChoice();
+            choice.value = relationshipName;
+            choice.childObjectApiName = childType.getDescribe().getName();
+            choice.label = childType.getDescribe().getLabel() + ' (' + relationshipName + ')';
+            choices.add(choice);
+        }
+        return choices;
+    }
+
     // The values the "Related To Type" field of a template allows (an admin adds the API name of any object there), for the New template dialog.
     @AuraEnabled(cacheable=true)
     public static List<Choice> getRelatedToChoices() {
