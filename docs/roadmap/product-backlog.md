@@ -54,3 +54,6 @@ Copilot (commit 7a65c57, table filters) edited two classic components outside th
 
 ## Open item (2026-12-05): rich charts (line/pie/donut/gauge/area) blocked
 Spike result in `docs/testing/charts-rich.md`: Apex-generated PNG works only if the File is committed in an earlier transaction; same-transaction Blob.toPdf shows a placeholder. Needs a two-stage (async/staged) generation flow, ~80 KB File per chart. Alternative to evaluate later: CSS-2.1 approximations (e.g. horizontal "gauge" bar, pie as segmented bar). Bars (vertical/horizontal/stacked) are done.
+
+## Open item (2026-12-07): UI experience for manual PDF generation with chart images (owner)
+After the chart-image PoC (option C), work out a better experience for a user generating the PDF by hand, because generation becomes two-step and not instant: what the user sees while waiting, how they learn it is ready, preview parity, errors and retry. Do this once the PoC report (docs/testing/chart-image-poc.md) is in.
