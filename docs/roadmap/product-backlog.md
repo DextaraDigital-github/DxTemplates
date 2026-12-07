@@ -66,3 +66,18 @@ After the chart-image PoC (option C), work out a better experience for a user ge
 5. A small status record per request (state, error, file) drives the dialog, retry, duplicate protection and cleanup of leftover images.
 6. Designer: the canvas draws the chart instantly in the browser; Preview PDF uses the same progress dialog. Parity between the canvas drawing and the PNG must be tested.
 PoC timing: about 3 to 22 seconds from request to PDF.
+
+## Owner decisions (2026-12-07): image charts
+- Manual generation: UX suggestions accepted (progress text, browser preview, "No data", leftover cleanup), except failure: **if a chart fails, still generate the PDF** (do not stop). This replaces points 3 to 5 of the proposal above for single manual PDFs.
+- Same charts for manual and automation, so they are drawn in Apex.
+- Images may be saved on the same record (Notes & Attachments / Files) or created in system mode for users without Files access, then deleted after the PDF is rendered.
+- Labels beside the chart are accepted for now.
+
+### Test result (2026-12-07): two calls with the default (Visualforce) PDF engine
+Real Generate PDF button, Lightning, admin user: an image saved beforehand as a File and one saved as an Attachment both printed (600x360 embedded). Test data: template `ZZ Two Call Chart Test` on `ZZ Chart PoC Demo Account 20261207113902`. Images attached to that Account, not yet to the Document record. Not tested: restricted user, community user. `savePDFtoQuote` copies the PDF bytes and does not rebuild, so deleting images afterwards is safe there.
+
+## Open item (2026-12-07): labels on charts (owner)
+Improve chart labelling a lot: values and names on slices, axes and points, not only a legend beside the image.
+
+## Open item (2026-12-07): community (Experience Cloud) compatibility for the entire app (owner)
+Every feature, including PDF generation with image charts, must work for community / portal users. Check object and file access, image URLs under a site path prefix, and Generate / Preview screens.
