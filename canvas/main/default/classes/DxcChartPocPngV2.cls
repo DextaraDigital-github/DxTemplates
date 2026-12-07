@@ -4,7 +4,8 @@ public without sharing class DxcChartPocPngV2 {
 
     private static final String PALETTE =
         'ffffff888888007cba' + 'c2393461bd4fefb21e' + '9050e9ff5b00'
-        + '80bedce19c9ab0dea7f7d98fc8a7f4ffad80';
+        + '80bedce19c9ab0dea7f7d98fc8a7f4ffad80'
+        + 'bcbcbc7c7c7c222222'; // 14 to 16: text shades
     private static final Long ADLER_MODULUS = 65521;
     private static final List<Long> CRC_TABLE = buildCrcTable();
     private static final List<Integer> LENGTH_BASE = new List<Integer>{
@@ -17,6 +18,10 @@ public without sharing class DxcChartPocPngV2 {
     };
 
     public static Blob chart(String chartType, List<Decimal> values) {
+        return chart(chartType, values, false);
+    }
+
+    public static Blob chart(String chartType, List<Decimal> values, Boolean withLabels) {
         Integer startCpu = Limits.getCpuTime();
         Integer width = 600;
         Integer height = 360;
@@ -33,6 +38,8 @@ public without sharing class DxcChartPocPngV2 {
         }
 
         Deflater encoder = new Deflater();
+        List<DxcChartPocText.Label> labels = withLabels
+            ? labelsFor(chartType, values, total) : new List<DxcChartPocText.Label>();
         for (Integer y = 0; y < height; y++) {
             String row = repeatByte(0, width);
             if (chartType == 'pie' || chartType == 'donut') {
@@ -41,6 +48,9 @@ public without sharing class DxcChartPocPngV2 {
                 row = gaugeRow(y, values, maximum, width);
             } else {
                 row = lineRow(y, values, maximum, width);
+            }
+            if (!labels.isEmpty()) {
+                row = DxcChartPocText.paint(row, y, labels);
             }
             encoder.writeRow(row);
         }
@@ -55,6 +65,38 @@ public without sharing class DxcChartPocPngV2 {
         lastCpuMs = Limits.getCpuTime() - startCpu;
         lastPngBytes = result.size();
         return result;
+    }
+
+    private static List<DxcChartPocText.Label> labelsFor(String chartType, List<Decimal> values, Decimal total) {
+        List<DxcChartPocText.Label> labels = new List<DxcChartPocText.Label>();
+        if (chartType == 'gauge' && values.size() > 1 && values[1] != null && values[1] != 0) {
+            Decimal target = values[1].abs();
+            Decimal actual = values[0] == null ? 0 : values[0].abs();
+            labels.add(new DxcChartPocText.Label(183, 306, '0'));
+            labels.add(new DxcChartPocText.Label(417, 306, DxcChartPocText.compact(target)));
+            labels.add(new DxcChartPocText.Label(300, 207, DxcChartPocText.compact(target / 2)));
+            labels.add(new DxcChartPocText.Label(300, 262, String.valueOf((actual * 100 / target).setScale(0)) + '%'));
+            labels.add(new DxcChartPocText.Label(300, 330, actual.setScale(0).format()));
+        } else if (chartType == 'pie' || chartType == 'donut') {
+            Double before = 0;
+            for (Decimal rawValue : values) {
+                Double value = doubleValue(rawValue == null ? 0 : rawValue.abs());
+                Double share = value / doubleValue(total);
+                Double angle = (before + value / 2) / doubleValue(total) * 6.283185307179586;
+                before += value;
+                if (share < 0.03) {
+                    continue;
+                }
+                String percent = String.valueOf(Math.round(share * 100)) + '%';
+                Double x = 300 + Math.sin(angle) * (146 + DxcChartPocText.width(percent) / 2);
+                Double y = 180 - Math.cos(angle) * 160;
+                labels.add(new DxcChartPocText.Label(Math.round(x), Math.round(y), percent));
+            }
+            if (chartType == 'donut') {
+                labels.add(new DxcChartPocText.Label(300, 180, DxcChartPocText.compact(total)));
+            }
+        }
+        return labels;
     }
 
     private static String pieRow(
