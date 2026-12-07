@@ -88,8 +88,42 @@ global class sendEmailAutomation implements Queueable,Database.AllowsCallouts{
         ((DXHandlerInterface) handlerType.newInstance()).execute(input);
     }
 
+    private Integer chartRounds = 0;
+
+    /* Pie and donut charts are images, and a PDF only shows an image saved by an earlier transaction. This job therefore saves
+       them first and queues itself once more to render. Documents without such charts are rendered straight away. */
+    private Boolean drawChartsFirst() {
+        Integer handled = 0;
+        try {
+            // At most four drawing rounds: Developer and Trial orgs limit how long a chain of jobs may be.
+            if (chartRounds < 4 && String.isNotBlank(documentRecordInserted)) {
+                for (String documentId : documentRecordInserted.split(',')) {
+                    PdfChartService.Result result = PdfChartService.drawCharts(documentId.trim());
+                    handled += result.drawn + result.failed;
+                    if (handled >= 6) { break; }   // about as many as one job should draw
+                }
+            }
+        } catch (Exception ex) {
+            // a chart problem never stops the PDF
+            LogHandler.createLog((Id) null, 'sendEmailAutomation.drawChartsFirst()', 'Document Id- ' + documentRecordInserted, ex.getMessage(), 'Exception');
+        }
+        if (handled == 0) { return false; }
+        chartRounds++;
+        if (Test.isRunningTest()) { return false; }   // a test cannot chain jobs
+        System.enqueueJob(this);
+        return true;
+    }
+
+    private void removeChartImages() {
+        if (chartRounds == 0) { return; }
+        for (String documentId : documentRecordInserted.split(',')) {
+            PdfChartService.removeImages(documentId.trim());
+        }
+    }
+
     public void execute(QueueableContext context) {
         try {
+            if (drawChartsFirst()) { return; }
             List<String> errorList;
             Id insertedAttachmentId;
             List<Messaging.EmailFileAttachment> existingAttachments = new List<Messaging.EmailFileAttachment>();
@@ -103,6 +137,7 @@ global class sendEmailAutomation implements Queueable,Database.AllowsCallouts{
                     documentAttachment.Name = attachmentName;
                     documentAttachment.ParentId = attachmentParentId;
                 documentAttachment.Body = PdfEngine.render(documentRecordInserted, attachmentPageSize, attachmentOrientation);
+                removeChartImages();
                     documentAttachment.IsPrivate = false;
                 Savepoint sp1 = Database.setSavepoint();
 
@@ -123,6 +158,7 @@ global class sendEmailAutomation implements Queueable,Database.AllowsCallouts{
                 Attachment documentAttachment = new Attachment();
                 documentAttachment.Name = attachmentName +'.pdf';
                 documentAttachment.Body = PdfEngine.render(documentRecordInserted, attachmentPageSize, attachmentOrientation);
+                removeChartImages();
 
                 Map<String,Object> outputMap = new Map<String,Object>();
                 outputMap.put('PDFAttachment',documentAttachment);

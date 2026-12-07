@@ -1257,6 +1257,9 @@ public with sharing class MergeFieldsClass {
         return PdfChartRenderer.render(rendererSpec, points, 'true' == String.valueOf(configuredSpec.get('pageBreak')));
     }
 
+    // One lookup per currency, not per chart and record: bulk generation shares the SOQL limit of one transaction.
+    private static Map<String, String> currencySymbols = new Map<String, String>();
+
     // A symbol for chart labels when the charted value is a currency field. Salesforce's own formatting of the field tells
     // which currency applies, in single and multi currency orgs alike.
     private static String currencySymbol(List<SObject> rows, List<Object> series) {
@@ -1266,6 +1269,13 @@ public with sharing class MergeFieldsClass {
         Schema.SObjectField described = type.getDescribe().fields.getMap().get(field);
         if (described == null || described.getDescribe().getType() != Schema.DisplayType.CURRENCY) { return ''; }
         Id rowId = rows[0].Id;
+        String cacheKey = type.getDescribe().getName() + '.' + field;
+        if (UserInfo.isMultiCurrencyOrganization()) {
+            Object code = rows[0].getPopulatedFieldsAsMap().get('CurrencyIsoCode');
+            cacheKey += code == null ? String.valueOf(rowId) : String.valueOf(code);
+        }
+        if (currencySymbols.containsKey(cacheKey)) { return currencySymbols.get(cacheKey); }
+        currencySymbols.put(cacheKey, '');
         List<SObject> formatted = Database.query(
             'SELECT FORMAT(' + described.getDescribe().getName() + ') shown FROM ' + type.getDescribe().getName()
             + ' WHERE Id = :rowId WITH USER_MODE'
@@ -1274,7 +1284,10 @@ public with sharing class MergeFieldsClass {
         if (shown == null) { return ''; }
         Map<String, String> symbols = new Map<String, String>{ '$' => 'USD', '€' => 'EUR', '£' => 'GBP', '₹' => 'INR' };
         for (String symbol : symbols.keySet()) {
-            if (shown.contains(symbol) || shown.startsWith(symbols.get(symbol))) { return symbol; }
+            if (shown.contains(symbol) || shown.startsWith(symbols.get(symbol))) {
+                currencySymbols.put(cacheKey, symbol);
+                return symbol;
+            }
         }
         return '';
     }

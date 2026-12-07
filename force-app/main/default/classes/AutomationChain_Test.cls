@@ -76,6 +76,25 @@ private class AutomationChain_Test {
     }
 
     @IsTest
+    static void imageChartsAreDrawnBeforeThePdfAndRemovedAfterIt() {
+        Account account = new Account(Name = 'Acme');
+        insert account;
+        String chart = PdfChartRenderer.render(
+            new Map<String, Object>{ 'type' => 'donut', 'series' => new List<Object>{ new Map<String, Object>{ 'field' => 'Amount' } } },
+            new List<PdfChartRenderer.Point>{ new PdfChartRenderer.Point('A', new Map<String, Decimal>{ 'Amount' => 5 }) }, false);
+        Document__c document = new Document__c(Document_Body__c = chart);
+        insert document;
+
+        Test.startTest();
+        System.enqueueJob(new sendEmailAutomation(document.Id, 'Charted.pdf', account.Id, 'Portrait', 'A4'));
+        Test.stopTest();
+
+        System.assert([SELECT Document_Body__c FROM Document__c WHERE Id = :document.Id].Document_Body__c.contains('<img'), 'the chart became an image');
+        System.assertEquals(1, [SELECT COUNT() FROM Attachment WHERE ParentId = :account.Id]);
+        System.assertEquals(0, [SELECT COUNT() FROM Attachment WHERE ParentId = :document.Id], 'the temporary image is removed');
+    }
+
+    @IsTest
     static void aPageOrientationWrittenAsPotraitIsPortrait() {
         Document_Template__c template = new Document_Template__c(Name = 'Orientation', Related_To_Type__c = 'Account');
         insert template;
