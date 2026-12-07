@@ -2,7 +2,7 @@
 
 ## Status
 
-**Complete.** This is an isolated PoC under `canvas/main/default/classes`; it does not change packaged classes or LWCs. Target org: `dxtemplates-canvas-30d` (scratch org). No public links or org security setting changes.
+**Complete.** The high-resolution renderer and report markup are isolated in new `DxcChartPoc*V2` Apex classes; the original `DxcChartPocPng`, `DxcChartPocJob1`, and `DxcChartPocJob2` classes remain unchanged. `DxcChartPocFlow` routes requests to V2. This does not change packaged classes or LWCs. Target org: `dxtemplates-canvas-30d` (scratch org). No public links or org security setting changes.
 
 The existing spike establishes that a committed PNG `ContentVersion` can render from `Blob.toPdf` (both relative and same-org absolute URLs), while a PNG inserted in the PDF transaction renders as a 48×48 broken-image placeholder. The indexed-PNG encoder in that earlier experiment produced an 80,303-byte 400×200 image at about 2,700 ms CPU. The Queueable route gate and full two-step pipeline below were also verified without a UI session.
 
@@ -18,9 +18,9 @@ The existing spike establishes that a committed PNG `ContentVersion` can render 
 
 These are observed `Limits.*` values from the three queueable executions; heap is the change between `Limits.getHeapSize()` at entry and before diagnostic-file cleanup. DML includes the diagnostic evidence insert and, for the last stage, PNG deletion. Elapsed values are wall-clock time recorded from the first Queueable's start. The relative and absolute tests used the same committed PNG in sequential transactions. The PNG was deleted by its own `ContentDocumentId` after both routes were tested.
 
-## Pipeline and measurements
+## Pipeline and historical baseline measurements
 
-**Implemented and passed in the scratch org.** Job 1 queries up to 200 visible Account Opportunities with `WITH USER_MODE`, draws indexed PNGs for line, pie, donut, and gauge, and commits them as Account Files. Job 2 embeds the committed URLs with HTML titles/legends/values, saves a PDF File to the Account, and deletes only the PNG ContentDocuments it created. Direct anonymous Apex and the Flow invocable (called from Apex) both started successful runs. The isolated test class passed both focused tests; no full-org tests were run.
+**Implemented and passed in the scratch org.** Job 1 queries up to 200 visible Account Opportunities with `WITH USER_MODE`, draws indexed PNGs for line, pie, donut, and gauge, and commits them as Account Files. Job 2 embeds committed URLs with HTML titles, legends, and values, saves a PDF File to the Account, and deletes only the PNG ContentDocuments it created. The focused test class passed both tests; no full-org tests were run.
 
 | Charts / records | Job 1: CPU, heap, SOQL, DML, queueables, PNG count/bytes | Job 2: CPU, heap, SOQL, DML, queueables, PDF bytes | Enqueue-to-PDF |
 |---|---|---|---|
@@ -31,14 +31,33 @@ These are observed `Limits.*` values from the three queueable executions; heap i
 
 `Limits.*` results are measured per execution and include the code's metric-file insert in DML counts; CPU and heap are sampled after main work, before the metric write. Pipeline heap values are `Limits.getHeapSize()` at that point, not a historical high-water mark. PNG/PDF sizes are measured. In the 20-account test, 20 invocable requests enqueued from one transaction (20 of 50 synchronous queueable enqueues); each stage-1 job chained one stage-2 job. The 10-chart job's 130,003-byte end-of-job heap reading was well below the 25 MB asynchronous limit. The different wall-clock times reflect queue scheduling; Queueable service time is not guaranteed.
 
+## High-resolution V2 renderer
+
+The V2 renderer produces **600×360, 8-bit indexed PNGs** and the PDF displays each at **200×120** (3× source resolution). It samples pixel centers, builds per-scanline spans, uses segment-distance line widths with point markers, and starts pie/donut wedges at 12 o'clock clockwise. Span-end blend shades soften circle, arc, slice, and line edges. Compression uses run-length matches in a fixed-Huffman DEFLATE block, closed-form Adler32 updates, and table-driven CRC32; angular calculations are per span, not per pixel.
+
+Measured in the final V2 async Job 1 execution with four opportunities:
+
+| Chart | Encoder CPU (ms) | PNG bytes |
+|---|---:|---:|
+| Line | 328 | 5,873 |
+| Pie | 360 | 6,393 |
+| Donut | 374 | 6,416 |
+| Gauge | 292 | 4,690 |
+
+All charts are below the 1,500 ms per-chart ceiling. Job 1 measured 1,566 ms total CPU; Job 2 measured 150 ms and produced a 26,752-byte PDF. The four temporary PNGs totaled 23,372 bytes and were cleaned by Job 2. Each sample PNG was decoded locally; chunk CRCs, 600×360 dimensions, and decompressed scanlines were verified. Samples are in `docs/testing/chart-poc-samples/{line,pie,donut,gauge}.png`.
+
+The final PDF legend uses HTML table-cell swatches and shows label, grouped value, and percent for pie/donut; line min/max plus point labels and values; and gauge actual as a percent of target. Each title/image/legend block has `page-break-inside:avoid`. Extracted PDF text confirmed the line min/max, point labels, and gauge target percentage; its image objects report 600×360.
+
+The optimized renderer and report markup live in added V2 classes because the original PNG and queueable classes were explicitly kept read-only. V2 is routed through the existing Flow invocable. Measurements in the preceding table are the historical pre-V2 baseline.
+
 ## Limits, conclusion
 
 ### Governance and practical ceiling
 
 | Limit / behavior | Salesforce value | Measured for this PoC | Practical ceiling / notes |
 |---|---|---|---|
-| Async Apex CPU | 60,000 ms per transaction; sync is 10,000 ms [1] | Highest job 1 was 4,272 ms (10 charts); job 2 was 202 ms | Keep the supported PoC input at 10 charts/document until larger inputs are measured. |
-| Async heap | 25 MB per transaction; sync is 10 MB [1] | Highest was 130,003 bytes (10 charts, job 2) | 10 charts were comfortable in the tested case; more opportunities, long labels and larger PNGs still need limits. |
+| Async Apex CPU | 60,000 ms per transaction; sync is 10,000 ms [1] | V2: Job 1 1,566 ms for 4 charts; Job 2 150 ms | Keep the supported PoC input at 10 charts/document until larger inputs are measured. |
+| Async heap | 25 MB per transaction; sync is 10 MB [1] | V2: Job 1 26,857 bytes; Job 2 30,297 bytes | 10 charts were comfortable in the historical baseline; more opportunities, long labels and larger PNGs still need limits. |
 | Queueable chaining | Developer/Trial default max depth is 5 jobs including the initial job; production has no default depth cap, though a max can be configured [2] | Two jobs per document; the route gate used three sequential jobs | Two-stage pipeline is within the Developer/Trial default. |
 | Enqueue jobs per transaction | 50 synchronous; 1 asynchronous [1][2] | Invocable accepted 20 Accounts in one transaction; each job 1 chained one job 2 | PoC Flow method permits at most the currently available slots (50 in sync, 1 in async). Larger trigger batches fail explicitly; use an orchestrator/batch design. |
 | Daily async executions | 250,000 or applicable licenses × 200, whichever is greater [1] | Target `/limits`: 250,000 max, 249,942 remaining when queried; roughly 2 jobs/document | Two executions/document; the org-wide pool is shared with all async Apex. Theoretical 125,000 documents/day at the 250,000 floor is only arithmetic, not a practical throughput promise. |
@@ -55,7 +74,7 @@ The org values above came from Salesforce's REST `/limits` resource and `sf org 
 
 ### Final deliverable and cleanup
 
-The Account **ZZ Chart PoC Demo Account 20261207113902** retains one File, **ZZ Chart PoC Result** (51,590 bytes), verified to contain four 200×120 image XObjects. All other PoC PDFs, metric Files, temporary PNG Files, sample Opportunities and bulk-test Accounts were deleted. No test Files or data remain; the demo Account remains solely to own the final File.
+The Account **ZZ Chart PoC Demo Account 20261207113902** retains the original **ZZ Chart PoC Result** (51,590 bytes) and **ZZ Chart PoC Result v2** (26,752 bytes), whose four image XObjects are 600×360. V2 temporary chart Files and measurement Files were cleaned after verification. Four `ZZ Chart PoC Demo Opportunity` records were added only because the Account initially had no Opportunities; they remain to support the requested demo. Local PNG samples remain in `docs/testing/chart-poc-samples/`.
 
 ### Official Salesforce references
 
@@ -65,7 +84,7 @@ The Account **ZZ Chart PoC Demo Account 20261207113902** retains one File, **ZZ 
 
 ### Results and recommendation
 
-- **Works:** the committed-PNG async route works with a non-UI Queueable; relative and same-org absolute Shepherd URLs both embedded 80×40 image XObjects rather than a 48×48 placeholder. The two-stage pipeline rendered line, pie, donut and gauge PNGs from visible Account Opportunities, saved PDFs as Account Files, and deleted only its own temporary PNGs. The retained four-chart demo PDF contains four 200×120 image XObjects.
+- **Works:** the committed-PNG async route works with a non-UI Queueable; relative and same-org absolute Shepherd URLs both embedded 80×40 image XObjects rather than a 48×48 placeholder. V2 renders line, pie, donut, and gauge PNGs at 600×360 and embeds them at 200×120; the demo PDF contains all four charts and HTML legends.
 - **Does not work / is not included:** a newly inserted image in the same PDF transaction remains unsupported. No designer/editor, preview parity, automatic readiness notification, configurable chart styling, API contract, retry scheduler or 200-record bulk orchestration was built.
 - **Risks:** CPU, heap and storage were measured only up to 10 charts and 200 Opportunities/document. Cross-user File access was not tested. A hard governor abort can leave committed stage-1 PNGs; retry can duplicate output. Unverified ContentPublicationLimit semantics and real-org FileStorageMB capacity need admin review.
 - **Recommendation:** **GO** for a gated, opt-in asynchronous feature spike; **NO-GO** to enable rich chart types in the packaged designer until access, retry/idempotency, status notification, preview/PDF parity and bulk orchestration are productized.

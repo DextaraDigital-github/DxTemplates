@@ -2,13 +2,19 @@
 private class DxcChartPoc_Test {
     @IsTest
     static void encoderProducesPngForPieChart() {
-        Blob chart = DxcChartPocPng.chart('pie', new List<Decimal>{ 25, 50, 25 });
+        Blob chart = DxcChartPocPngV2.chart('pie', new List<Decimal>{ 25, 50, 25 });
         System.assert(chart.size() > 1000, 'Chart PNG should contain the raster image');
         System.assertEquals(
             '89504e470d0a1a0a',
             EncodingUtil.convertToHex(chart).substring(0, 16),
             'Chart should have a PNG signature'
         );
+        System.assertEquals(
+            '00000258000001680803',
+            EncodingUtil.convertToHex(chart).substring(32, 52),
+            'Charts should use a 600x360 indexed palette for 3x print resolution'
+        );
+        System.assert(DxcChartPocPngV2.lastCpuMs < 1500, 'Chart encoding should stay within the CPU budget');
     }
 
     @IsTest

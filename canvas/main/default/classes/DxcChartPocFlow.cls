@@ -33,7 +33,7 @@ public with sharing class DxcChartPocFlow {
                 throw new FlowException('Chart count must be between 1 and 10.');
             }
             String title = String.isBlank(request.documentTitle) ? 'Chart Report' : request.documentTitle.trim();
-            Id jobId = System.enqueueJob(new DxcChartPocJob1(request.accountId, chartCount, title));
+            Id jobId = System.enqueueJob(new DxcChartPocJob1V2(request.accountId, chartCount, title));
             Result result = new Result();
             result.queueableJobId = String.valueOf(jobId);
             results.add(result);
