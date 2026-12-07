@@ -1,4 +1,5 @@
 /* eslint-disable @lwc/lwc/no-inner-html -- the tests must read and write the editable cells' HTML, which is the data this editor stores */
+import DxcChartModal from 'c/dxcChartModal';
 import { createElement } from 'lwc';
 import LightningConfirm from 'lightning/confirm';
 import DxcTableEditor from 'c/dxcTableEditor';
@@ -831,11 +832,14 @@ describe('c-dxc-table-editor', () => {
             .toContainEqual(expect.objectContaining({ value: 'Opportunities' }));
         expect(el.shadowRoot.querySelector('lightning-combobox.repeat-sort-field').options)
             .toContainEqual(expect.objectContaining({ label: 'Unknown field (saved): LegacySort', value: 'LegacySort' }));
-        expect(el.shadowRoot.querySelector('lightning-combobox[data-chart-key="categoryField"]').options)
-            .toContainEqual(expect.objectContaining({ value: 'LegacyCategory' }));
-        expect(el.shadowRoot.querySelector('lightning-dual-listbox[data-chart-key="seriesFields"]').options)
-            .toContainEqual(expect.objectContaining({ value: 'LegacyMeasure' }));
-        expect(el.shadowRoot.querySelector('.chart-series-color input').type).toBe('color');
+        const openChart = jest.spyOn(DxcChartModal, 'open').mockImplementation(async properties => ({
+            ...properties.spec,
+            series: properties.spec.series.map(item => ({ ...item, color: '#abcdef' }))
+        }));
+        el.shadowRoot.querySelector('lightning-button.chart-settings').click();
+        await flush();
+        expect(openChart.mock.calls[0][0].categoryOptions).toContainEqual(expect.objectContaining({ value: 'LegacyCategory' }));
+        expect(openChart.mock.calls[0][0].valueOptions).toContainEqual(expect.objectContaining({ value: 'LegacyMeasure' }));
 
         expect(getTableChildRelationships).toHaveBeenCalledWith({ parentObjectApiName: 'Account' });
         expect(getFields).toHaveBeenCalledWith({ selectedObject: 'Opportunity' });
@@ -862,9 +866,6 @@ describe('c-dxc-table-editor', () => {
         expect(totalTokenCell).toBeDefined();
         expect(totalTokenCell.dataset.row).not.toBe(childTokenCell.dataset.row);
 
-        const color = el.shadowRoot.querySelector('.chart-series-color input');
-        color.value = '#abcdef';
-        color.dispatchEvent(new CustomEvent('change', { bubbles: true }));
         await el.save();
         const savedDetails = JSON.parse(saveDocumentTemplateSectionDetails.mock.calls[0][0].Recorddetails.DxCPQ__Section_Details__c);
         expect(savedDetails.dxTableV1.futureOption).toBe(true);

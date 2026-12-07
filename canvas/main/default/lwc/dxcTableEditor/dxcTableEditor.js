@@ -3,6 +3,7 @@ import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import LightningConfirm from 'lightning/confirm';
 import DxcTableMergeField from 'c/dxcTableMergeField';
 import DxcTableFilterModal from 'c/dxcTableFilterModal';
+import DxcChartModal from 'c/dxcChartModal';
 import DxcTableImage from 'c/dxcTableImage';
 import gettemplatesectiondata from '@salesforce/apex/SaveDocumentTemplatesection.gettemplatesectiondata';
 import saveDocumentTemplateSectionDetails from '@salesforce/apex/SaveDocumentTemplatesection.saveDocumentTemplateSectionDetails';
@@ -856,25 +857,6 @@ export default class DxcTableEditor extends LightningElement {
         );
     }
 
-    get chartSeriesSelectedFields() {
-        return (Array.isArray(this.chartSpec.series) ? this.chartSpec.series : [])
-            .map(series => series && series.field)
-            .filter(Boolean);
-    }
-
-    get chartSeriesRows() {
-        const palette = ['#007CBA', '#F28E2B', '#59A14F', '#E15759', '#B07AA1'];
-        return (Array.isArray(this.chartSpec.series) ? this.chartSpec.series : [])
-            .filter(series => series && series.field)
-            .map((series, index) => ({
-                field: series.field,
-                label: series.label || series.field,
-                color: series.color || palette[index % palette.length],
-                inputColor: normalizeHexColor(series.color, palette[index % palette.length]),
-                colorTitle: `Series colour for ${series.label || series.field}`
-            }));
-    }
-
     fieldOptions(fields) {
         return (fields || [])
             .filter(field => field && field.apiName)
@@ -952,68 +934,38 @@ export default class DxcTableEditor extends LightningElement {
         return Boolean(this.chartSpec.enabled);
     }
 
-    get chartType() {
-        return this.chartSpec.type || 'verticalBar';
-    }
-
-    get chartTitle() {
-        return this.chartSpec.title || 'Chart';
-    }
-
-    get chartShowValueLabels() {
-        return this.chartSpec.showValueLabels !== false;
-    }
-
-    get chartShowLegend() {
-        return this.chartSpec.showLegend !== false;
-    }
-
-    get chartPageBreak() {
-        return Boolean(this.chartSpec.pageBreak);
-    }
-
-    get chartTypeOptions() {
-        return [
-            { label: 'Vertical bar', value: 'verticalBar' },
-            { label: 'Horizontal bar', value: 'horizontalBar' },
-            { label: 'Stacked bar', value: 'stackedBar' }
-        ];
+    get chartSummary() {
+        const spec = this.chartSpec;
+        const type = {
+            horizontalBar: 'Bar', verticalBar: 'Column', stackedBar: 'Stacked column', donut: 'Donut', pie: 'Pie'
+        }[spec.type || 'verticalBar'] || spec.type;
+        const ready = spec.categoryField && Array.isArray(spec.series) && spec.series.length;
+        return `${type} chart: ${spec.title || 'Chart'}${ready ? '' : ' (choose the data in Chart settings)'}`;
     }
 
     handleChartSpecChange(event) {
-        const key = event.currentTarget.dataset.chartKey;
-        if (!key) {
-            return;
-        }
         const target = event.target;
-        const rawValue = event.detail && event.detail.value !== undefined ? event.detail.value : target.value;
-        const value = key === 'enabled' || key === 'showValueLabels' || key === 'showLegend' || key === 'pageBreak'
-            ? Boolean(event.detail && event.detail.checked !== undefined ? event.detail.checked : target.checked)
-            : rawValue;
-        const previous = this.chartSpec;
-        let next = { ...previous, version: 1, source: 'dynamicRows', [key]: value };
-        if (key === 'seriesFields') {
-            const fields = Array.isArray(value) ? value : [];
-            const existing = new Map(
-                (Array.isArray(previous.series) ? previous.series : [])
-                    .filter(series => series && series.field)
-                    .map(series => [series.field, series])
-            );
-            const palette = ['#007CBA', '#F28E2B', '#59A14F', '#E15759', '#B07AA1'];
-            next.series = fields.map((field, index) => existing.get(field) || ({
-                field,
-                label: field,
-                color: palette[index % palette.length]
-            }));
-            delete next.seriesFields;
-        } else if (key === 'seriesColor') {
-            const field = event.currentTarget.dataset.seriesField;
-            next.series = (Array.isArray(previous.series) ? previous.series : [])
-                .map(series => (series && series.field === field ? { ...series, color: value } : series));
-            delete next.seriesColor;
+        const enabled = Boolean(event.detail && event.detail.checked !== undefined ? event.detail.checked : target.checked);
+        this.commitChartSpec({ ...this.chartSpec, version: 1, source: 'dynamicRows', enabled });
+    }
+
+    handleChartSettings = async () => {
+        const next = await DxcChartModal.open({
+            size: 'large',
+            description: 'Chart settings for this table',
+            spec: JSON.parse(JSON.stringify(this.chartSpec)),
+            categoryOptions: this.chartCategoryFieldOptions,
+            valueOptions: this.chartNumericFieldOptions,
+            readOnly: this.isDisabled
+        });
+        if (next) {
+            this.commitChartSpec(next);
         }
+    };
+
+    commitChartSpec(spec) {
         const detailsExtensions = { ...(this.model.detailsExtensions || {}) };
-        detailsExtensions.dxChartV1 = next;
+        detailsExtensions.dxChartV1 = spec;
         this.commitTransform(model => ({ ...model, detailsExtensions }));
     }
 

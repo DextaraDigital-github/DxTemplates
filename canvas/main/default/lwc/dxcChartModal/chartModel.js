@@ -1,0 +1,181 @@
+// Chart settings (saved as dxChartV1) and the sample preview. The preview mirrors the geometry the PDF image uses.
+export const SLICE_COLORS = ['#007CBA', '#C23934', '#61BD4F', '#EFB21E', '#9050E9', '#FF5B00'];
+export const SERIES_COLORS = ['#007CBA', '#F28E2B', '#59A14F', '#E15759', '#B07AA1'];
+
+export const CHART_TYPES = [
+    { value: 'horizontalBar', label: 'Bar' },
+    { value: 'verticalBar', label: 'Column' },
+    { value: 'stackedBar', label: 'Stacked column' },
+    { value: 'donut', label: 'Donut' },
+    { value: 'pie', label: 'Pie' }
+];
+
+export const isRound = type => type === 'pie' || type === 'donut';
+
+export const chartTypeLabel = type => (CHART_TYPES.find(item => item.value === type) || CHART_TYPES[1]).label;
+
+// Missing keys keep the behaviour charts had before these settings existed.
+export function readSettings(spec = {}) {
+    const type = spec.type || 'verticalBar';
+    const colors = Array.isArray(spec.colors) ? spec.colors : [];
+    return {
+        type,
+        title: spec.title === undefined ? 'Chart' : spec.title,
+        subtitle: spec.subtitle || '',
+        footer: spec.footer || '',
+        categoryField: spec.categoryField || '',
+        series: (Array.isArray(spec.series) ? spec.series : []).filter(item => item && item.field).map(item => ({ ...item })),
+        sortBy: spec.sortBy || 'category',
+        maxGroups: spec.maxGroups || null,
+        combineSmall: spec.combineSmall !== false,
+        showValueLabels: spec.showValueLabels !== false,
+        showPercentages: spec.showPercentages !== false,
+        showTotal: spec.showTotal !== false,
+        showLegend: spec.showLegend !== false,
+        legendPosition: spec.legendPosition || 'bottom',
+        colors: SLICE_COLORS.map((color, index) => colors[index] || color),
+        size: spec.size === 'large' ? 'large' : 'medium',
+        pageBreak: Boolean(spec.pageBreak)
+    };
+}
+
+// Keeps every key already saved (including ones this screen does not know).
+export function writeSettings(previous, settings) {
+    const next = { ...previous, ...settings, version: 1, source: 'dynamicRows' };
+    if (isRound(settings.type)) {
+        next.series = settings.series.slice(0, 1);
+        next.maxGroups = Math.min(6, Math.max(2, Number(settings.maxGroups) || 6));
+    } else {
+        next.maxGroups = Number(settings.maxGroups) > 0 ? Math.floor(Number(settings.maxGroups)) : null;
+    }
+    return next;
+}
+
+const SAMPLE = [
+    ['Hardware', 40000], ['Software', 25000], ['Services', 17000], ['Support', 11000],
+    ['Training', 4000], ['Travel', 2000], ['Freight', 1000]
+];
+
+export function sampleGroups(settings) {
+    let groups = SAMPLE.map(([label, value]) => ({ label, value }));
+    if (settings.sortBy === 'valueAsc') {
+        groups.sort((a, b) => a.value - b.value);
+    } else if (settings.sortBy === 'valueDesc') {
+        groups.sort((a, b) => b.value - a.value);
+    } else {
+        groups.sort((a, b) => a.label.localeCompare(b.label));
+    }
+    const round = isRound(settings.type);
+    const total = groups.reduce((sum, item) => sum + item.value, 0);
+    const max = round ? Math.min(6, Math.max(2, Number(settings.maxGroups) || 6)) : Number(settings.maxGroups) || 0;
+    if (!round) {
+        return max > 0 ? groups.slice(0, max) : groups;
+    }
+    let others = 0;
+    if (settings.combineSmall) {
+        others = groups.filter(item => item.value <= total * 0.03).reduce((sum, item) => sum + item.value, 0);
+        groups = groups.filter(item => item.value > total * 0.03);
+    }
+    const room = others > 0 ? max - 1 : max;
+    if (groups.length > room) {
+        const keep = others > 0 ? room : max - 1;
+        const kept = [...groups].sort((a, b) => b.value - a.value).slice(0, keep);
+        others += groups.filter(item => !kept.includes(item)).reduce((sum, item) => sum + item.value, 0);
+        groups = groups.filter(item => kept.includes(item));
+    }
+    return others > 0 ? [...groups, { label: 'Others', value: others }] : groups;
+}
+
+export function compact(value) {
+    if (value >= 1000000) {
+        return `${Number((value / 1000000).toFixed(1))}M`;
+    }
+    if (value >= 10000) {
+        return `${Number((value / 1000).toFixed(1))}K`;
+    }
+    return String(Math.round(value));
+}
+
+const point = (radius, angle) => [300 + radius * Math.sin(angle), 180 - radius * Math.cos(angle)];
+const at = coordinates => coordinates.map(number => number.toFixed(1)).join(' ');
+const darkText = color => {
+    const [r, g, b] = [1, 3, 5].map(start => parseInt(color.substr(start, 2), 16));
+    return r * 0.299 + g * 0.587 + b * 0.114 > 140;
+};
+
+export function slices(settings) {
+    const groups = sampleGroups(settings);
+    const total = groups.reduce((sum, item) => sum + item.value, 0);
+    const inner = settings.type === 'donut' ? 60 : 0;
+    let before = 0;
+    return groups.map((group, index) => {
+        const start = (before / total) * Math.PI * 2;
+        before += group.value;
+        const end = (before / total) * Math.PI * 2;
+        const share = group.value / total;
+        const large = end - start > Math.PI ? 1 : 0;
+        const hole = inner
+            ? `L ${at(point(inner, end))} A ${inner} ${inner} 0 ${large} 0 ${at(point(inner, start))}`
+            : 'L 300 180';
+        const color = settings.colors[index % settings.colors.length];
+        const text = settings.showPercentages ? `${Math.round(share * 100)}%`
+            : settings.showValueLabels ? compact(group.value) : '';
+        const inside = share >= 0.08;
+        const [x, y] = point(inside ? (inner ? 99 : 94) : 160, (start + end) / 2);
+        return {
+            key: group.label,
+            label: group.label,
+            color,
+            path: `M ${at(point(138, start))} A 138 138 0 ${large} 1 ${at(point(138, end))} ${hole} Z`,
+            text: share >= 0.03 ? text : '',
+            textX: x.toFixed(1),
+            textY: y.toFixed(1),
+            textColor: inside && !darkText(color) ? '#FFFFFF' : '#222222',
+            swatch: `background-color: ${color}`,
+            detail: [
+                settings.showValueLabels ? group.value.toLocaleString('en-US') : '',
+                settings.showPercentages ? `${Math.round(share * 100)}%` : ''
+            ].filter(Boolean).join('  '),
+            total
+        };
+    });
+}
+
+export function bars(settings) {
+    const groups = sampleGroups(settings);
+    const series = (settings.series.length ? settings.series : [{ field: 'sample', label: 'Value' }])
+        .map((item, index) => ({ ...item, color: item.color || SERIES_COLORS[index % SERIES_COLORS.length] }));
+    const valueOf = (group, index) => Math.round(group.value * [1, 0.6, 0.4, 0.3, 0.2][index % 5]);
+    const stacked = settings.type === 'stackedBar';
+    const largest = Math.max(...groups.map(group => (stacked
+        ? series.reduce((sum, item, index) => sum + valueOf(group, index), 0)
+        : group.value)), 1);
+    const horizontal = settings.type === 'horizontalBar';
+    const slot = (horizontal ? 300 : 560) / groups.length;
+    const thickness = (slot * 0.7) / (stacked ? 1 : series.length);
+    const marks = [];
+    const names = [];
+    groups.forEach((group, groupIndex) => {
+        let offset = 0;
+        series.forEach((item, index) => {
+            const value = valueOf(group, index);
+            const length = (value / largest) * (horizontal ? 380 : 280);
+            const position = 20 + slot * groupIndex + (stacked ? 0 : thickness * index);
+            const mark = horizontal
+                ? { x: 120, y: position, width: length, height: thickness, textX: 124 + length, textY: position + thickness / 2, anchor: 'start', textColor: '#222222' }
+                : { x: position, y: 310 - offset - length, width: thickness, height: length, textX: position + thickness / 2, textY: 310 - offset - length + (stacked ? length / 2 : -8), anchor: 'middle', textColor: stacked && !darkText(item.color) ? '#FFFFFF' : '#222222' };
+            marks.push({ ...mark, key: `${group.label}-${index}`, color: item.color, text: settings.showValueLabels ? compact(value) : '' });
+            if (stacked) {
+                offset += length;
+            }
+        });
+        names.push(horizontal
+            ? { key: group.label, text: group.label, x: 114, y: 20 + slot * groupIndex + (slot * 0.7) / 2, anchor: 'end' }
+            : { key: group.label, text: group.label, x: 20 + slot * groupIndex + (slot * 0.7) / 2, y: 334, anchor: 'middle' });
+    });
+    return {
+        marks,
+        names,
+        legend: series.map(item => ({ key: item.field, label: item.label || item.field, swatch: `background-color: ${item.color}`, detail: '' }))
+    };
+}

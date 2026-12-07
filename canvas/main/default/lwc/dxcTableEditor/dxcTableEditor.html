@@ -485,7 +485,7 @@
         </section>
 
         <template lwc:if={repeatRowsEnabled}>
-            <section class="repeat-rows-panel" aria-label="Table bar chart">
+            <section class="repeat-rows-panel" aria-label="Table chart">
                 <lightning-input
                     type="checkbox"
                     label="Add a chart from these related rows"
@@ -495,81 +495,16 @@
                     onchange={handleChartSpecChange}>
                 </lightning-input>
                 <template lwc:if={chartEnabled}>
-                    <div class="repeat-rows-fields">
-                        <lightning-combobox
-                            label="Bar chart type"
-                            value={chartType}
-                            options={chartTypeOptions}
-                            disabled={isDisabled}
-                            data-chart-key="type"
-                            onchange={handleChartSpecChange}>
-                        </lightning-combobox>
-                        <lightning-input
-                            type="text"
-                            label="Chart title"
-                            value={chartTitle}
-                            disabled={isDisabled}
-                            data-chart-key="title"
-                            onchange={handleChartSpecChange}>
-                        </lightning-input>
-                        <lightning-combobox
-                            label="Category field"
-                            value={chartSpec.categoryField}
-                            options={chartCategoryFieldOptions}
-                            disabled={isDisabled}
-                            data-chart-key="categoryField"
-                            onchange={handleChartSpecChange}>
-                        </lightning-combobox>
-                        <lightning-dual-listbox
-                            label="Numeric series fields"
-                            source-label="Available numeric fields"
-                            selected-label="Chart series"
-                            value={chartSeriesSelectedFields}
-                            options={chartNumericFieldOptions}
-                            disabled={isDisabled}
-                            data-chart-key="seriesFields"
-                            onchange={handleChartSpecChange}>
-                        </lightning-dual-listbox>
-                        <template for:each={chartSeriesRows} for:item="series">
-                            <label key={series.field} class="chart-series-color">
-                                <span>{series.label} colour</span>
-                                <input
-                                    type="color"
-                                    aria-label={series.colorTitle}
-                                    title={series.colorTitle}
-                                    value={series.inputColor}
-                                    disabled={isDisabled}
-                                    data-chart-key="seriesColor"
-                                    data-series-field={series.field}
-                                    onchange={handleChartSpecChange} />
-                            </label>
-                        </template>
-                        <lightning-input
-                            type="checkbox"
-                            label="Show value labels"
-                            checked={chartShowValueLabels}
-                            disabled={isDisabled}
-                            data-chart-key="showValueLabels"
-                            onchange={handleChartSpecChange}>
-                        </lightning-input>
-                        <lightning-input
-                            type="checkbox"
-                            label="Show legend"
-                            checked={chartShowLegend}
-                            disabled={isDisabled}
-                            data-chart-key="showLegend"
-                            onchange={handleChartSpecChange}>
-                        </lightning-input>
-                        <lightning-input
-                            type="checkbox"
-                            label="Chart in new page"
-                            checked={chartPageBreak}
-                            disabled={isDisabled}
-                            data-chart-key="pageBreak"
-                            onchange={handleChartSpecChange}>
-                        </lightning-input>
+                    <div class="chart-summary">
+                        <span>{chartSummary}</span>
+                        <lightning-button
+                            class="chart-settings"
+                            label="Chart settings"
+                            title="Choose the chart type, data, labels and layout"
+                            onclick={handleChartSettings}>
+                        </lightning-button>
                     </div>
-                    <p class="repeat-rows-help">The chart uses the same sorted, filtered and limited child records as this table. Enter readable numeric child fields; the category and each series are summed by category.</p>
+                    <p class="repeat-rows-help">The chart uses the same sorted, filtered and limited child records as this table. Values are summed by category.</p>
                 </template>
             </section>
         </template>

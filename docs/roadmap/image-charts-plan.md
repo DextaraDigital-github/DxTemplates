@@ -1,6 +1,6 @@
 # Image charts (donut and pie first): plan and test results
 
-Status on 2026-12-07: pre-tests done; **no feature build is approved yet**. Ask the owner before starting a step.
+Status on 2026-12-07: **owner approved all steps**; build in order, report after each. Still ask before enabling Digital Experiences or deleting test data.
 
 ## Steps
 1. **Chart settings window** (canvas): icons for Bar, Column, Stacked column, Donut, Pie; value, sliced by, sort, max groups, values, percentages, combine small groups, total in donut centre, legend and position, title, subtitle, footer, colours, medium or large; live sample preview. The classic designer must not erase new settings.

@@ -1,0 +1,28 @@
+.layout { display: flex; gap: 1.5rem; align-items: flex-start; }
+.options { flex: 0 0 40%; max-height: 60vh; overflow-y: auto; padding-right: 0.75rem; }
+.preview { flex: 1; min-width: 0; }
+.group { font-weight: 700; margin: 0.75rem 0 0.25rem; }
+.help { font-size: 0.75rem; color: #5c5c5c; }
+.types { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.5rem; }
+.type { width: 5rem; padding: 0.5rem 0.25rem; border: 1px solid #c9c9c9; border-radius: 0.5rem; background: #fff; cursor: pointer; font-size: 0.7rem; }
+.type svg { display: block; width: 1.75rem; height: 1.75rem; margin: 0 auto 0.25rem; fill: #0b5cab; }
+.type.selected { border-color: #0b5cab; background: #0b5cab; color: #fff; }
+.type.selected svg { fill: #fff; }
+.series-color { display: flex; align-items: center; gap: 0.5rem; margin: 0.25rem 0; }
+.swatches { display: flex; gap: 0.5rem; }
+input[type='color'] { width: 2rem; height: 2rem; padding: 0; border: 1px solid #c9c9c9; }
+.card { border: 1px solid #c9c9c9; border-radius: 0.75rem; padding: 1rem; background: #fff; text-align: center; }
+.preview-title { font-weight: 700; font-size: 1rem; }
+.preview-subtitle, .preview-footer { color: #5c5c5c; font-size: 0.8rem; }
+.figure { display: flex; flex-direction: column; align-items: center; }
+.figure.legend-right { flex-direction: row; justify-content: center; }
+.chart { width: 100%; max-width: 22rem; font-size: 24px; fill: #222; }
+.size-large .chart { max-width: 30rem; }
+.chart .total { font-weight: 700; }
+.chart .name { font-size: 16px; }
+.slice { stroke: #fff; stroke-width: 1; }
+.legend { text-align: left; font-size: 0.8rem; }
+.legend li { display: flex; align-items: center; gap: 0.4rem; }
+.swatch { width: 0.75rem; height: 0.75rem; display: inline-block; }
+.detail { margin-left: auto; padding-left: 0.75rem; }
+.warning { color: #8c4b02; margin-top: 0.5rem; }

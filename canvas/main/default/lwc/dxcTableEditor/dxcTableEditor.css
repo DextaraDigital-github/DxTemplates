@@ -753,3 +753,5 @@
     position: fixed;
     z-index: 100;
 }
+
+.chart-summary { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }

@@ -1,0 +1,151 @@
+<template>
+    <lightning-modal-header label="Chart settings"></lightning-modal-header>
+    <lightning-modal-body>
+        <div class="layout">
+            <div class="options">
+                <p class="group">Display as</p>
+                <div class="types">
+                    <template for:each={typeButtons} for:item="type">
+                        <button key={type.value} type="button" class={type.className} title={type.title}
+                            aria-pressed={type.pressed} data-type={type.value} disabled={readOnly} onclick={handleType}>
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <template lwc:if={type.isBar}>
+                                    <path d="M3 4h18v3H3z M3 10h12v3H3z M3 16h7v3H3z"></path>
+                                </template>
+                                <template lwc:if={type.isColumn}>
+                                    <path d="M4 3h3v18H4z M10 9h3v12h-3z M16 14h3v7h-3z"></path>
+                                </template>
+                                <template lwc:if={type.isStacked}>
+                                    <path d="M4 3h4v8H4z M4 12h4v9H4z M10 8h4v5h-4z M10 14h4v7h-4z M16 12h4v3h-4z M16 16h4v5h-4z"></path>
+                                </template>
+                                <template lwc:if={type.isDonut}>
+                                    <path fill-rule="evenodd" d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M12 8a4 4 0 1 1 0 8a4 4 0 1 1 0-8z"></path>
+                                </template>
+                                <template lwc:if={type.isPie}>
+                                    <path d="M11 4a9 9 0 1 0 9 9h-9z M13 2v9h9a9 9 0 0 0-9-9z"></path>
+                                </template>
+                            </svg>
+                            <span>{type.label}</span>
+                        </button>
+                    </template>
+                </div>
+
+                <lightning-combobox label={categoryLabel} value={settings.categoryField} options={categoryOptions}
+                    disabled={readOnly} data-key="categoryField" onchange={handleChange}></lightning-combobox>
+                <template lwc:if={round}>
+                    <lightning-combobox class="single-value" label="Value" value={singleValue} options={valueOptions}
+                        disabled={readOnly} onchange={handleValues}></lightning-combobox>
+                </template>
+                <template lwc:else>
+                    <lightning-dual-listbox label="Values" source-label="Available numeric fields" selected-label="In the chart"
+                        value={selectedValues} options={valueOptions} disabled={readOnly} onchange={handleValues}></lightning-dual-listbox>
+                    <template for:each={seriesColorRows} for:item="row">
+                        <label key={row.field} class="series-color">
+                            <input type="color" value={row.color} title={row.title} aria-label={row.title} disabled={readOnly}
+                                data-field={row.field} onchange={handleSeriesColor} />
+                            <span>{row.label}</span>
+                        </label>
+                    </template>
+                </template>
+
+                <lightning-combobox label="Sort by" value={settings.sortBy} options={sortOptions} disabled={readOnly}
+                    data-key="sortBy" onchange={handleChange}></lightning-combobox>
+                <template lwc:if={round}>
+                    <lightning-combobox label="Maximum slices" value={sliceLimit} options={sliceLimitOptions} disabled={readOnly}
+                        data-key="maxGroups" onchange={handleChange}></lightning-combobox>
+                    <lightning-input type="checkbox" label="Combine small groups (3% or less) into Others" checked={settings.combineSmall}
+                        disabled={readOnly} data-key="combineSmall" onchange={handleChange}></lightning-input>
+                </template>
+                <template lwc:else>
+                    <lightning-input type="number" label="Maximum groups (blank for all)" value={settings.maxGroups} min="1" step="1"
+                        disabled={readOnly} data-key="maxGroups" onchange={handleChange}></lightning-input>
+                </template>
+
+                <p class="group">Labels</p>
+                <lightning-input type="checkbox" label="Show values" checked={settings.showValueLabels} disabled={readOnly}
+                    data-key="showValueLabels" onchange={handleChange}></lightning-input>
+                <template lwc:if={round}>
+                    <lightning-input type="checkbox" label="Show percentages" checked={settings.showPercentages} disabled={readOnly}
+                        data-key="showPercentages" onchange={handleChange}></lightning-input>
+                    <p class="help">Slices show the percentage, or the value when percentages are off. The legend shows both.</p>
+                </template>
+                <template lwc:if={isDonut}>
+                    <lightning-input type="checkbox" label="Show total in the centre" checked={settings.showTotal} disabled={readOnly}
+                        data-key="showTotal" onchange={handleChange}></lightning-input>
+                </template>
+                <lightning-input type="checkbox" label="Show legend" checked={settings.showLegend} disabled={readOnly}
+                    data-key="showLegend" onchange={handleChange}></lightning-input>
+                <template lwc:if={settings.showLegend}>
+                    <lightning-combobox label="Legend position" value={settings.legendPosition} options={legendPositionOptions}
+                        disabled={readOnly} data-key="legendPosition" onchange={handleChange}></lightning-combobox>
+                </template>
+                <template lwc:if={round}>
+                    <p class="group">Slice colours</p>
+                    <div class="swatches">
+                        <template for:each={sliceColorRows} for:item="row">
+                            <input key={row.index} type="color" value={row.color} title={row.title} aria-label={row.title}
+                                disabled={readOnly} data-index={row.index} onchange={handleSliceColor} />
+                        </template>
+                    </div>
+                </template>
+
+                <p class="group">Layout</p>
+                <lightning-input label="Title" value={settings.title} disabled={readOnly} data-key="title" onchange={handleChange}></lightning-input>
+                <lightning-input label="Subtitle" value={settings.subtitle} disabled={readOnly} data-key="subtitle" onchange={handleChange}></lightning-input>
+                <lightning-input label="Footer" value={settings.footer} disabled={readOnly} data-key="footer" onchange={handleChange}></lightning-input>
+                <lightning-combobox label="Size" value={settings.size} options={sizeOptions} disabled={readOnly}
+                    data-key="size" onchange={handleChange}></lightning-combobox>
+                <lightning-input type="checkbox" label="Start the chart on a new page" checked={settings.pageBreak} disabled={readOnly}
+                    data-key="pageBreak" onchange={handleChange}></lightning-input>
+            </div>
+
+            <div class="preview">
+                <p class="group">Preview (sample data)</p>
+                <div class="card">
+                    <p class="preview-title">{settings.title}</p>
+                    <p class="preview-subtitle">{settings.subtitle}</p>
+                    <div class={figureClass}>
+                        <svg class="chart" viewBox="0 0 600 360" role="img" aria-label="Chart preview with sample data">
+                            <template for:each={roundSlices} for:item="slice">
+                                <g key={slice.key}>
+                                    <path class="slice" d={slice.path} fill={slice.color}></path>
+                                    <text x={slice.textX} y={slice.textY} fill={slice.textColor} text-anchor="middle" dominant-baseline="central">{slice.text}</text>
+                                </g>
+                            </template>
+                            <text class="total" x="300" y="180" text-anchor="middle" dominant-baseline="central">{centreTotal}</text>
+                            <template for:each={barPreview.marks} for:item="mark">
+                                <g key={mark.key}>
+                                    <rect x={mark.x} y={mark.y} width={mark.width} height={mark.height} fill={mark.color}></rect>
+                                    <text x={mark.textX} y={mark.textY} fill={mark.textColor} text-anchor={mark.anchor} dominant-baseline="central">{mark.text}</text>
+                                </g>
+                            </template>
+                            <template for:each={barPreview.names} for:item="name">
+                                <text key={name.key} class="name" x={name.x} y={name.y} text-anchor={name.anchor} dominant-baseline="central">{name.text}</text>
+                            </template>
+                        </svg>
+                        <template lwc:if={settings.showLegend}>
+                            <ul class="legend">
+                                <template for:each={legendItems} for:item="item">
+                                    <li key={item.key}>
+                                        <span class="swatch" style={item.swatch}></span>
+                                        <span>{item.label}</span>
+                                        <span class="detail">{item.detail}</span>
+                                    </li>
+                                </template>
+                            </ul>
+                        </template>
+                    </div>
+                    <p class="preview-footer">{settings.footer}</p>
+                </div>
+                <template lwc:if={incomplete}>
+                    <p class="warning" role="status">Choose what to slice or group by and a value, or no chart will print.</p>
+                </template>
+            </div>
+        </div>
+    </lightning-modal-body>
+    <lightning-modal-footer>
+        <lightning-button label="Cancel" title="Close without changing the chart" onclick={handleCancel}></lightning-button>
+        <lightning-button class="apply" variant="brand" label="Apply" title="Apply these chart settings" disabled={readOnly}
+            onclick={handleApply}></lightning-button>
+    </lightning-modal-footer>
+</template>
