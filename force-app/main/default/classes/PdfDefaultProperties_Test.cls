@@ -114,4 +114,16 @@ private class PdfDefaultProperties_Test {
         System.assertEquals('div.first_header_left ' + cell, styles.get('first_header_left'));
         System.assertEquals('div.footer_left ' + cell, styles.get('footer_left'));
     }
+
+    @IsTest
+    static void relatedListRowsAndTotalsGetTheTableFont() {
+        String rows = '<tbody><tr><td scope="col" width="100px" style="border: 1px solid black;">A</td><td Style = "color: red;">B</td></tr></tbody>';
+        String result = ROsectionAutomationController.withDataFont(rows, 'Verdana, sans-serif');
+        System.assert(result.contains('style="font-family: Verdana, sans-serif; border: 1px solid black;"'), result);
+        System.assert(result.contains('Style = "font-family: Verdana, sans-serif; color: red;"'), result);
+        System.assertEquals('<td style="font-family: serif" width="20%">C</td><td style="font-family: serif">D</td>',
+            ROsectionAutomationController.withDataFont('<td width="20%">C</td><td>D</td>', 'serif'));
+        System.assertEquals(rows, ROsectionAutomationController.withDataFont(rows, null));
+        System.assertEquals(rows, ROsectionAutomationController.withDataFont(rows, 'a"><x'), 'a value that is not a font name is ignored');
+    }
 }

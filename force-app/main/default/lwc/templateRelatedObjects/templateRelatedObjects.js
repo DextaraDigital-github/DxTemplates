@@ -1831,6 +1831,11 @@ export default class TemplateRelatedObjects extends NavigationMixin(LightningEle
       ];
   }
 
+  get chartTypeName() {
+      const chosen = this.chartTypeOptions.find(option => option.value === this.chartType);
+      return (chosen || this.chartTypeOptions[0]).label.toLowerCase();
+  }
+
   handleChartType(event) {
       this.chartType = event.detail.value;
       this.unsavedChanges();

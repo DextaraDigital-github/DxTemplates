@@ -242,6 +242,7 @@ public with sharing class ROsectionAutomationController {
                 }              
             }
             ROHtmlContent += '</tbody>';
+            ROHtmlContent = withDataFont(ROHtmlContent, (String) categoryStyleAttributes.get('fontfamily'));
 
             /* Render the same table-based chart contract used by dynamic Table sections. */
             if(displayChart && !categorySeriesTotals.isEmpty() && String.isNotBlank(chartYAxis)){
@@ -267,8 +268,12 @@ public with sharing class ROsectionAutomationController {
                 for (String category : categories) {
                     points.add(new PdfChartRenderer.Point(category, categorySeriesTotals.get(category)));
                 }
-                ROHtmlContent += PdfChartRenderer.render(chartSpec, points,
+                String chart = PdfChartRenderer.render(chartSpec, points,
                     chartSpec.containsKey('pageBreak') ? Boolean.valueOf(String.valueOf(chartSpec.get('pageBreak'))) : displayChartInNewPage);
+                // like the Generate PDF screen, the chart text follows the table header's font
+                Map<String,Object> headerStyle = (Map<String,Object>) tableStyleList.get('header');
+                chart = withDataFont(chart, headerStyle == null ? null : (String) headerStyle.get('fontfamily'));
+                ROHtmlContent += chart;
             }
             
             return ROHtmlContent;
@@ -280,6 +285,17 @@ public with sharing class ROsectionAutomationController {
         return '';
     }
     
+    // The Generate PDF screen prints rows and totals in the category font. Without it these cells fall back to Times in the PDF.
+    @TestVisible
+    private static String withDataFont(String rows, String family) {
+        if (String.isBlank(family) || !Pattern.matches('[A-Za-z0-9 ,\'-]+', family)) {
+            return rows;
+        }
+        String styled = rows.replaceAll('(?i)(<td\\b[^>]*?\\sstyle\\s*=\\s*")', '$1font-family: ' + family + '; ');
+        // a cell without a style of its own needs one, the print engine does not hand the font down from the table
+        return styled.replaceAll('(?i)<td(?![^>]*\\sstyle\\s*=)(?=[\\s>])', '<td style="font-family: ' + family + '"');
+    }
+
     /* Function that formulates each Object's Field and Type */
     public static Map<String,String> getObjectFieldTypeMap(String objName, List<String> fieldList)  {
         Map<String,String> fieldNameType = new Map<String,String>();
