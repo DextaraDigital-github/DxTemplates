@@ -80,4 +80,19 @@ private class PdfDefaultProperties_Test {
         System.assert(result.get('first_header_right').contains('padding-left: 10px') && result.get('first_header_right').contains('padding-right: 10px'), result.get('first_header_right'));
         System.assertEquals('table { padding-left: 0px; }', result.get('Table'));
     }
+
+    @IsTest
+    static void theFullWidthOfSavedHeaderAndFooterCellsIsRemovedSoThatPaddingStaysInsideTheColumn() {
+        Map<String, String> result = DisplayPDFController.getSanitizedHeaderJSON(new Map<String, String>{
+            'header_center' => 'div.header_center { position: running(header_center); width: 100%; max-width: 100%; padding-left: 20px; }',
+            'footer_right' => 'div.footer_right {width:100%; border-top: 1px solid #000}',
+            'header_left' => 'div.header_left { width: 40%; }',
+            'Table' => 'table { width: 100%; }'
+        });
+        String header = result.get('header_center');
+        System.assert(!header.contains(' width: 100%') && header.contains('max-width: 100%'), header);
+        System.assert(!result.get('footer_right').contains('width:100%') && result.get('footer_right').contains('border-top'), result.get('footer_right'));
+        System.assert(result.get('header_left').contains('width: 40%'), 'Another width is kept');
+        System.assertEquals('table { width: 100%; }', result.get('Table'));
+    }
 }

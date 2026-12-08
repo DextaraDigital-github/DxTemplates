@@ -1322,11 +1322,17 @@ global with sharing class DisplayPDFController
         return key != null && (key.startsWith('header_') || key.startsWith('first_header_') || key.startsWith('footer_'));
     }
 
+    // Saved page settings give every header and footer cell "width: 100%". The side padding then comes on top of the full column, so the cell is
+    // wider than its column and right-aligned text slides off the page. Without it the cell takes the column width including its padding.
+    private static String removeFullWidth(String css) {
+        return css == null ? null : css.replaceAll('(?i)([;{]\\s*)width\\s*:\\s*100%\\s*;?', '$1');
+    }
+
     public static Map<String, String> getSanitizedHeaderJSON(Map<String, String> headerProperties) {
         Map<String, String> sanitizedHeaderJSON = new Map<String, String>();
         for (String key : headerProperties.keySet()) {
             String css = sanitizeCss(headerProperties.get(key));
-            sanitizedHeaderJSON.put(key, isHeaderOrFooterStyle(key) ? ensureMinimumSidePadding(css) : css);
+            sanitizedHeaderJSON.put(key, isHeaderOrFooterStyle(key) ? ensureMinimumSidePadding(removeFullWidth(css)) : css);
         }
         return sanitizedHeaderJSON;
     }
