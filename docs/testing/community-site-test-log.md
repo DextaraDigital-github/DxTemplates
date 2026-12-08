@@ -24,9 +24,9 @@ Org `dxtemplates-community-30d` (scratch, from `config/community-scratch-def.jso
 | S3 | Search for a template on the record page | FAIL: the page leaves the object name empty, so no template matched. Fixed |
 | S4 | Generate PDF, Preview PDF | Pass. The download link works on the site domain |
 | S5 | Merge fields, tables, related contacts | Pass. Only records the user may see are printed |
-| S6 | Pinned pictures | FAIL: the files are private to the uploader. Pass after sharing them with the template by hand (open decision 1) |
+| S6 | Pinned pictures | FAIL: the files are private to the uploader. Pass after sharing them with the template by hand. Now done automatically on activation (decision 1) |
 | S7 | Text and image watermark | FAIL: loaded from the org's internal address. Fixed (relative address) and retested: prints for the portal user (with the sharing of S6) and in internal automation |
-| S8 | Save as Attachment | FAIL: "insufficient access rights on cross-reference id". The user can read but not edit the account (open decision 2) |
+| S8 | Save as Attachment | FAIL: "insufficient access rights on cross-reference id". The user can read but not edit the account (open item) |
 | S9 | Template whose tables read Opportunities (not visible to this licence) | FAIL: raw `{!Opportunity.Name}` codes printed, charts missing. Fixed and retested: no codes; the repeating row and the chart are left out |
 | S10 | Message after a failed save | Was titled "Success". Fixed |
 
@@ -38,9 +38,11 @@ Not tested: Customer Community (high volume) licence, guest users, LWR sites, ch
 - Sharing of the templates, rules, clauses and translations with portal users (external default is Private).
 - The PDF Generator component on the record pages.
 
-## Open decisions (owner)
+## Decisions (owner, 2026-12-08)
 
-1. **Pictures for portal users.** Proposal: when a template is activated, the app links each picture it uses to the template with visibility "All users". Whoever can see the template can then see its pictures, nobody else. Without this an admin has to share each file by hand.
-2. **Saving the PDF.** A classic Attachment needs edit access on the record. Proposal: save as a File linked to the record when the user has read access only (internal users keep today's behaviour).
+1. **Pictures for portal users: approved and built.** Activating a template links each picture it prints to the template, visible to all users (`TemplatePictureSharing`, trigger `DocumentTemplateActivation`). Only image files the activating user can already see are linked. Checked with the portal user: no access to a new private picture before activation, access after it.
+   - Templates that were already active before this change need to be deactivated and activated once.
+   - The same applies after changing a picture in a clause or translation of an active template.
+2. **Saving the PDF: open item, needs more discussion** (see docs/roadmap/product-backlog.md).
 
 Final run after the fixes: Apex 317 of 317, component tests 668 of 668.
