@@ -171,3 +171,18 @@ Steps 1 to 4 give most of the value. Step 7 changes what many screens receive on
 - Component counts come from a text scan; only the samples named were read line by line.
 - `DxcCanvasLayoutController` and `DxcChartPocFlow` were checked only for catch blocks and log calls.
 - What a subscriber org shows for unhandled errors from the installed package was not tested.
+
+## Owner decisions, 2026-12-08
+
+| Question | Decision |
+|---|---|
+| Platform event so logs survive a rollback | **Not now. Open item for future scope.** Do not add one |
+| How Flow learns that a PDF failed | New action returning success and a message; existing action unchanged |
+| Part of a document fails | Stop it for automation and email; show a visible note on screen |
+| Old log rows | Delete automatically after an age the customer chooses; default 90 days |
+
+Build steps 1 to 4, starting after the current UI test round.
+
+Without a platform event, a log survives only if the failing transaction is not rolled back or the row is written by a later one. So: the new Flow action and other
+entry points that can return a failure do so instead of throwing; components record a failed Apex call with a second call; background jobs use a transaction finalizer.
+Failures that must throw in a global method will still leave no row.
