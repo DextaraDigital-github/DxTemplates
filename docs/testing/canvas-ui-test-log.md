@@ -268,3 +268,17 @@ Findings (open):
 3. Section picker offers the table itself (self-reference).
 4. CSV with several languages must be imported once per language (the classic import took all at once).
 Not tried: CSV upload and download in the browser, saving a dynamic table / filter / chart from the browser, preview of those, PDF.
+
+## Quality and polish round (2026-12-08)
+
+| Check | Result |
+|---|---|
+| Templates list: Open, Duplicate (new version), Delete | Pass in the browser. The delete message now names the version |
+| Table editor: right-click insert row, Undo | Pass in the browser |
+| Table editor: Merge cells from the right-click menu | FAIL: right-clicking a selection collapsed it, so Merge was always greyed out. Fixed (`handleCellMouseDown`), then Merge and Split passed with real clicks |
+| Footer Border Weight | Could not be changed in either designer. Fixed; covered by a component test, not re-checked in a PDF |
+| Generation routes | New `docs/tools/pdf-regression`: 4 of 4 pass. It found that multi-record runs skipped translations and section visibility rules; fixed |
+
+Still unchecked in the browser: hover insert handles, row and column grip menus, column drag and widths, paste from Excel, table design presets against the PDF, the merge field, image, section link and Help pop-ups.
+
+Not measured or built: speed with heavy templates, a full accessibility review, undo and redo on the page canvas (the table editor has them).

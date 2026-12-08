@@ -1438,6 +1438,11 @@ export default class DxcTableEditor extends LightningElement {
 
     handleCellMouseDown(event) {
         this.closeAllMenus();
+        if (event.button === 2) {
+            // A right click must not collapse the selection (Merge cells needs it); the context menu selects a cell outside it.
+            event.preventDefault();
+            return;
+        }
         this.selectionMode = 'cell';
         this.selectedColIndex = null;
         this.selectedRowIndex = null;

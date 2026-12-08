@@ -1375,6 +1375,29 @@ describe('c-dxc-table-editor', () => {
         expect(el.shadowRoot.querySelector('.cell-editor[data-row="1"][data-col="1"]').textContent).toBe('Right');
     });
 
+    it('keeps a multi-cell selection on right click so the menu can merge it', async () => {
+        const el = mountEditor();
+        el.resetvaluesonchildcmp();
+        await flush();
+        const cell = col => el.shadowRoot.querySelector(`.cell-editor[data-row="1"][data-col="${col}"]`);
+        cell(0).dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+        window.dispatchEvent(new MouseEvent('mouseup'));
+        cell(1).dispatchEvent(new MouseEvent('mousedown', { bubbles: true, shiftKey: true }));
+        await flush();
+
+        const right = new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 2 });
+        cell(1).dispatchEvent(right);
+        cell(1).dispatchEvent(new CustomEvent('contextmenu', { bubbles: true, cancelable: true }));
+        await flush();
+
+        expect(right.defaultPrevented).toBe(true);
+        const merge = el.shadowRoot.querySelector('.context-menu [data-context-action="merge"]');
+        expect(merge.disabled).toBe(false);
+        merge.click();
+        await flush();
+        expect(cell(0).parentElement.colSpan).toBe(2);
+    });
+
     it('opens a right-click context menu only inside the table and executes actions', async () => {
         const el = mountEditor();
         el.resetvaluesonchildcmp();
