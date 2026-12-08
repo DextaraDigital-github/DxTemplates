@@ -15,9 +15,14 @@ Audience: product owner, testers, consultants. State of the product: 2026-12-08.
 | Automation | Flow or Apex generating without a screen |
 
 ```mermaid
-flowchart LR
-    A[Create template] --> B[Add header, sections, footer] --> C[Page settings, watermark,<br/>translations] --> D[Preview] --> E[Activate] --> F[Generate on records]
-    E -.change needed.-> G[New version] --> B
+flowchart TB
+    A[Create template] --> B[Add header, sections, footer]
+    B --> C[Page settings, watermark, translations]
+    C --> D[Preview]
+    D --> E[Activate]
+    E --> F[Generate on records]
+    E -. change needed .-> G[New version]
+    G --> B
 ```
 
 ## F1 Template management and versions [Both]

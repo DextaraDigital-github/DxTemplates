@@ -206,3 +206,7 @@ The PDF uses the language set on the record; if there is none, your own language
 | A `{!...}` value is blank | The record has no value, or you cannot see that field |
 | Font or effect differs from the screen | The PDF engine supports a limited set of fonts and styles |
 | Still stuck | Ask your admin to check Transaction Logs |
+
+## 18. Support
+
+Ask your Salesforce admin first. DxTemplates support: **[support contact: to be added]**.

@@ -1,6 +1,8 @@
-# Product documentation
+# DxTemplates: Product documentation
 
 State: 2026-12-08, first version. Screenshots are placeholders (`[Screenshot ...]`) until the screens are final.
+
+The Markdown files are the source. Word copies for reading are in the `word` folder.
 
 | Document | For |
 |---|---|
@@ -31,15 +33,17 @@ The five section PDFs also share an introduction that does not mention the Table
 
 The drive documents were not changed.
 
+## Waiting for the owner
+
+* The owner will decide where the user guide is hosted and whether it replaces the Drive documents.
+* Still to be given, marked as blanks in the guides: **installation link**, **package version**, **support contact**.
+
 ## Open questions for the owner
 
-1. Should the new user guide replace the Drive PDFs, and where will it be hosted? The links are readable by anyone who has them. One file per help icon, or one page with anchors?
-2. Which package and version do customers install, and what is the official install link? (`[installation link]` in the admin guide.) `sfdx-project.json` has four package entries.
-3. What support contact should the guides show? The old guide gives a sales address.
-4. `TemplateMigration`, `ImportExportData` and `ScreenshotController` are not in the permission sets' class access. Should they be added? Not tested with a non-admin.
-5. The monthly cleanup deletes the files of the 500 oldest generation records with no age limit. Intended?
-6. The package ships a language setting that points at a field it does not contain. Ship the field, or remove the record? (review-later RL-3)
-7. Portal picture sharing on activation and portal "Save as Attachment" are still open decisions; the admin guide describes today's behaviour.
-8. The global Apex methods do not attach the PDF to the record (the three-argument form saves a file for the handler; the map forms appear to set no parent record). Is that what customers should be told, and which forms should be documented?
-9. When is the canvas designer to be packaged? Until then the guides mark canvas-only features.
-10. Should the new canvas table editor's built-in help and the Need Help icons point to the same content?
+1. `TemplateMigration`, `ImportExportData` and `ScreenshotController` are not in the permission sets' class access. Should they be added? Not tested with a non-admin.
+2. The monthly cleanup deletes the files of the 500 oldest generation records with no age limit. Intended?
+3. The package ships a language setting that points at a field it does not contain. Ship the field, or remove the record? (review-later RL-3)
+4. Portal picture sharing on activation and portal "Save as Attachment" are still open decisions; the admin guide describes today's behaviour.
+5. The global Apex methods do not attach the PDF to the record (the three-argument form saves a file for the handler; the map forms appear to set no parent record). Is that what customers should be told, and which forms should be documented?
+6. When is the canvas designer to be packaged? Until then the guides mark canvas-only features.
+7. Should the new canvas table editor's built-in help and the Need Help icons point to the same content?

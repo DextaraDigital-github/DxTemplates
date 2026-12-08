@@ -10,7 +10,7 @@ For Salesforce administrators who install and configure DxTemplates. To build te
 
 ## 2. Install
 
-1. Open the installation link you received from your DxTemplates provider: `[installation link]`.
+1. Open the installation link: **[installation link: to be added]** (package version **[version: to be added]**).
 2. Choose who gets the package and select **Install**.
 3. Wait for the confirmation e-mail.
 
@@ -161,3 +161,7 @@ On the template list use **Export** in the source org and **Import** in the targ
 | Flow succeeded, no PDF | One request per call, record limits, Transaction Logs |
 | Pictures missing for portal users | Reactivate the template |
 | New screens not showing after an upgrade | Reload the page with Ctrl+F5 |
+
+## 13. Support
+
+Contact **[support contact: to be added]**.

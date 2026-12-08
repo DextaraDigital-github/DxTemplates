@@ -25,7 +25,7 @@ The feature numbers (F1 to F22) are the same in this document, the [Technical De
 DxTemplates is a Salesforce package (namespace `DxCPQ`). Users design a template once and produce a PDF for any record of the template's object. Everything runs inside Salesforce: Lightning Web Components, Apex, one Visualforce page and the platform's PDF engine. No data is sent to an outside renderer or service.
 
 ```mermaid
-flowchart LR
+flowchart TB
     subgraph People
         D[Template designer<br/>admin]
         U[User on a record]
@@ -87,24 +87,24 @@ erDiagram
     Document_Template__c {
         picklist Related_To_Type__c
         number Version_Number__c
-        text Parent_Template__c "id of first version"
+        text Parent_Template__c
         checkbox IsActive__c
-        checkbox Previously_Active__c "locks editing"
+        checkbox Previously_Active__c
         text ClassId__c
         text FlowId__c
-        longtext PDF_Page_Properties__c "JSON"
-        longtext Watermark_Data__c "JSON"
+        longtext PDF_Page_Properties__c
+        longtext Watermark_Data__c
     }
     Document_Template_Section__c {
         text Type__c
         number Sequence__c
-        longtext Section_Content__c "HTML or JSON"
-        longtext Section_Details__c "editor settings"
-        longtext Layout_Details__c "canvas layout"
+        longtext Section_Content__c
+        longtext Section_Details__c
+        longtext Layout_Details__c
         checkbox New_Page__c
     }
     Rule__c {
-        longtext Rule_Expression__c "A && (B || C)"
+        longtext Rule_Expression__c
     }
     Rule_Condition__c {
         text Condition_Field__c
@@ -123,12 +123,9 @@ erDiagram
         text Object_Id__c
         longtext Token_Data__c
     }
-    TransactionLog__c {
-        picklist LogType__c
-        text Process_Name__c
-        longtext LogMessage__c
-    }
 ```
+
+`Parent_Template__c` holds the id of the first version; `Previously_Active__c` locks editing. `Section_Content__c` is HTML or JSON, `Section_Details__c` the editor settings, `Layout_Details__c` the canvas layout. `Rule_Expression__c` looks like `A && (B || C)`. `TransactionLog__c` (not linked) holds errors and information messages.
 
 `Document__c` is a working record: it holds the merged HTML of one generated document so the Visualforce page can read it. Long documents are split into one parent and several child records of up to 100,000 characters.
 
@@ -150,24 +147,24 @@ erDiagram
 ```mermaid
 sequenceDiagram
     actor U as User
-    participant G as Generator (LWC)
-    participant AP as DisplayPDFController
-    participant M as MergeFieldsClass
-    participant CH as PdfChartService
-    participant VF as renderAsPdfLWC
-    U->>G: pick template, size, orientation
-    G->>AP: getTemplateSections(template, record)
-    AP->>AP: run the template's Apex class / Flow
-    AP->>M: translate, repeat rows, embed tables, merge
-    AP-->>G: sections, rules, page properties
+    participant G as Generator<br/>(LWC)
+    participant AP as DisplayPDF<br/>Controller
+    participant M as MergeFields<br/>Class
+    participant CH as PdfChart<br/>Service
+    participant VF as renderAs<br/>PdfLWC
+    U->>G: pick template,<br/>size, orientation
+    G->>AP: getTemplateSections<br/>(template, record)
+    AP->>AP: run the template's<br/>Apex class / Flow
+    AP->>M: translate, repeat rows,<br/>embed tables, merge
+    AP-->>G: sections, rules,<br/>page properties
     G->>G: apply visibility rules
-    G->>AP: generateDocument(HTML) -> Document__c
+    G->>AP: generateDocument(HTML)<br/>creates Document__c
     G->>CH: drawCharts (only if image charts)
     G->>AP: generatePDFAttachment
     AP->>VF: render
     AP-->>G: temporary PDF for preview
     U->>G: Save as Attachment
-    G->>AP: savePDFtoQuote -> Attachment on the record
+    G->>AP: savePDFtoQuote:<br/>attach to the record
 ```
 
 ### Generate by automation (no screen)
@@ -175,18 +172,18 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     participant F as Flow / Apex
-    participant C as documentAutomationController
-    participant Q as sendEmailAutomation (Queueable)
+    participant C as document<br/>Automation<br/>Controller
+    participant Q as sendEmail<br/>Automation<br/>(Queueable)
     participant E as PdfEngine
-    participant H as Your handler class (optional)
-    F->>C: template, record id(s), name, size, orientation
-    C->>C: merge, visibility, translations -> Document__c
+    participant H as Your handler<br/>class<br/>(optional)
+    F->>C: template, record id(s),<br/>name, size, orientation
+    C->>C: merge, visibility,<br/>translations, Document__c
     C->>Q: enqueue
-    Q->>Q: draw image charts, then queue itself again
+    Q->>Q: draw image charts,<br/>then queue itself again
     Q->>E: render
     E-->>Q: PDF
     Q->>Q: save attachment
-    Q->>H: execute(recordId, attachmentId, ...)
+    Q->>H: execute(recordId,<br/>attachmentId, ...)
 ```
 
 ## D. Feature-by-feature architecture
@@ -196,6 +193,7 @@ A template belongs to one object. Versions of a template form a family keyed by 
 
 ```mermaid
 stateDiagram-v2
+    state "Inactive (locked)" as Inactive_locked
     [*] --> Draft: create or clone
     Draft --> Active: Activate
     Active --> Inactive_locked: Deactivate
