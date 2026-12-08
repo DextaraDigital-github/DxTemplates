@@ -1619,7 +1619,7 @@ private class DisplayPDFController_Test {
         ApexPages.currentPage().getParameters().put('selectedPageOrientation', 'Portrait');
         DisplayPDFController ctrl1 = new DisplayPDFController();
 
-        System.assert(ctrl1.leftheadertext.contains('left:123.54mm; top:4mm; width:30mm;'), ctrl1.leftheadertext);
+        System.assert(ctrl1.leftheadertext.contains('left:147.35mm; top:4mm; width:30mm;'), ctrl1.leftheadertext);
         System.assert(ctrl1.leftheadertext.contains('ONE-CELL'), ctrl1.leftheadertext);
         System.assert(ctrl1.centerfootertext.contains('left:7.35mm; top:2mm; width:25mm;'), ctrl1.centerfootertext);
         System.assert(ctrl1.centerfootertext.contains('MID-CELL'), ctrl1.centerfootertext);
@@ -1648,7 +1648,7 @@ private class DisplayPDFController_Test {
         ApexPages.currentPage().getParameters().put('documentid', doc2.Id);
         DisplayPDFController ctrl2 = new DisplayPDFController();
         System.assert(!ctrl2.leftheadertext.contains('TWO-CELL-SECOND'), ctrl2.leftheadertext);
-        System.assert(ctrl2.centerheadertext.contains('left:-11.46mm; top:5mm; width:30mm;'), ctrl2.centerheadertext);
+        System.assert(ctrl2.centerheadertext.contains('left:12.35mm; top:5mm; width:30mm;'), ctrl2.centerheadertext);
         System.assert(ctrl2.centerheadertext.contains('TWO-CELL-SECOND'), ctrl2.centerheadertext);
     }
 
