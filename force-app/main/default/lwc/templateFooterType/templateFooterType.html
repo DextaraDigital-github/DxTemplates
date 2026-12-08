@@ -21,14 +21,14 @@
 			<lightning-rich-text-toolbar-button-group slot="toolbar" aria-label="Template Button Group">
 
                 <!-- Commented by Rahul for Merge Fields -->
-				 <lightning-rich-text-toolbar-button icon-name="utility:link" icon-alternative-text="Add Link" onclick={handleAddLink} disabled={isDisabled}></lightning-rich-text-toolbar-button>
+				 <lightning-rich-text-toolbar-button icon-name="utility:link" icon-alternative-text="Add Link" onmousedown={handleRememberSelection} onclick={handleAddLink} disabled={isDisabled}></lightning-rich-text-toolbar-button>
 				<lightning-rich-text-toolbar-button icon-name="utility:merge" icon-alternative-text="Add Merge Field"
-					onclick={handlemergefieldadd} disabled={isDisabled}>
+					onmousedown={handleRememberSelection} onclick={handlemergefieldadd} disabled={isDisabled}>
 				</lightning-rich-text-toolbar-button> 
 			
 
 				<lightning-rich-text-toolbar-button icon-name="utility:image" icon-alternative-text="Add Image"
-					onclick={handleAddImage} disabled={isDisabled}>
+					onmousedown={handleRememberSelection} onclick={handleAddImage} disabled={isDisabled}>
 				</lightning-rich-text-toolbar-button>
 			</lightning-rich-text-toolbar-button-group>
 		</lightning-input-rich-text>
@@ -43,8 +43,8 @@
 			</div>
 			<footer class="slds-modal__footer">
 				<div class="slds-text-align_right">
-					<lightning-button variant="brand" label="insert" title="insert" onclick={getMergeField}></lightning-button>
-					<lightning-button variant="brand" label="CopyToClipboard" title="insert" onclick={getMergeFieldCopy}></lightning-button>
+					<lightning-button variant="brand" label="Insert" title="Insert at the cursor" onclick={getMergeField}></lightning-button>
+					<lightning-button variant="brand" label="Copy to clipboard" title="Copy to clipboard" onclick={getMergeFieldCopy}></lightning-button>
 				</div>
 			</footer>
 		</template>

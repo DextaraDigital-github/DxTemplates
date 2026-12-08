@@ -225,7 +225,7 @@ describe('c-template-content-details', () => {
         toolbarButton.click();
         await flush();
         element.shadowRoot.querySelector('c-dx-lookup-fields-displaycmp').getMergeField = () => 'Name';
-        button(element, 'insert').click();
+        button(element, 'Insert').click();
         await flush();
 
         button(element, 'Save').click();

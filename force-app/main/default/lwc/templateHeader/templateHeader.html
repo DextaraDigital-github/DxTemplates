@@ -65,12 +65,14 @@
                 onchange={handlefirstcolumncomboChange} disabled={isDisabled} variant="label-stacked" >
             </lightning-combobox>
             <br/>
+            <div class="column-pad">
             <div class="slds-grid slds-gutters">
                 <template for:each={headerFirstSectionsMap} for:item="loopvar">
                     <div class={classfirstvar} key={loopvar.key}>
                         <c-template-header-type is-disabled={isDisabled} indexvar={loopvar.indexvar} editorcontent={loopvar.value} documenttemplaterecord={documenttemplaterecord} onsaverichtextheader={saverichtextheader} object-name={selectedObjectName} header-align ={loopvar.headerVal}></c-template-header-type>
                     </div>
                 </template>
+            </div>
             </div>
         </template>
 		<!-- Select Header Count::: -->
@@ -83,6 +85,7 @@
 		<br/>
 
 		<!-- Changes by Kapil - Passing Obj to Header -->
+		<div class="column-pad">
 		<div class="slds-grid slds-gutters">
 			<template for:each={headerSectionsMap} for:item="loopvar" for:index="index">
 				<div class={classvar} key={loopvar.key}>
@@ -93,6 +96,7 @@
                     </c-template-header-type>
 				</div>
 			</template>
+		</div>
 		</div>
 		<div class="slds-col slds-size_12-of-12 slds-text-align_right slds-p-top_small">
 

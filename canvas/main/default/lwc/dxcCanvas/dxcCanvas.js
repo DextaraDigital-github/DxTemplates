@@ -86,19 +86,19 @@ const fieldValue = (event, field) => (field === 'keepRatio'
     ? (event.detail && event.detail.checked !== undefined ? event.detail.checked : event.target.checked)
     : (event.detail && event.detail.value !== undefined ? event.detail.value : event.target.value));
 
-// Scrolls el into view (centered, smooth) only when it is not already fully visible inside container.
+// Scrolls the panel (to centre el) only when el is not already fully visible in it. Only the panel moves:
+// el.scrollIntoView would also scroll the Salesforce page and push the canvas toolbar out of view.
 const scrollIfNotVisible = (el, container) => {
-    if (!el || !el.scrollIntoView) {
+    if (!el || !el.getBoundingClientRect || !container || !container.getBoundingClientRect) {
         return;
     }
-    if (container && container.getBoundingClientRect && el.getBoundingClientRect) {
-        const bounds = container.getBoundingClientRect();
-        const rect = el.getBoundingClientRect();
-        if ((bounds.width > 0 || bounds.height > 0) && rect.top >= bounds.top && rect.bottom <= bounds.bottom) {
-            return;
-        }
+    const bounds = container.getBoundingClientRect();
+    const rect = el.getBoundingClientRect();
+    if ((bounds.width > 0 || bounds.height > 0) && rect.top >= bounds.top && rect.bottom <= bounds.bottom) {
+        return;
     }
-    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    const top = (container.scrollTop || 0) + rect.top - bounds.top - (bounds.height - rect.height) / 2;
+    container.scrollTop = Math.max(0, top);
 };
 
 export default class DxcCanvas extends LightningElement {

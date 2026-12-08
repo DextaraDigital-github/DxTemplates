@@ -115,6 +115,17 @@ const stepStepper = (element, selector, dir) => {
     find(element, selector).shadowRoot.querySelector(`lightning-button-icon.stepper-${dir > 0 ? 'inc' : 'dec'}`).click();
 };
 
+// The canvas scrolls a panel by setting its scrollTop (never scrollIntoView, which would move the Salesforce page).
+const panelScroll = jest.fn();
+const watchPanelScroll = () => {
+    panelScroll.mockClear();
+    Object.defineProperty(HTMLElement.prototype, 'scrollTop', {
+        configurable: true,
+        get() { return this.zzScrollTop || 0; },
+        set(value) { this.zzScrollTop = value; panelScroll(value); }
+    });
+};
+
 describe('c-dxc-canvas: no right panel and Template details dialog (U2)', () => {
     afterEach(() => {
         while (document.body.firstChild) {
@@ -1202,14 +1213,12 @@ describe('c-dxc-canvas: selected section toolbar (G9)', () => {
 });
 
 describe('c-dxc-canvas: follow moved section and outline filter indicator (G9b)', () => {
-    const originalScrollIntoView = HTMLElement.prototype.scrollIntoView;
-
     beforeEach(() => {
-        HTMLElement.prototype.scrollIntoView = jest.fn();
+        watchPanelScroll();
     });
 
     afterEach(() => {
-        HTMLElement.prototype.scrollIntoView = originalScrollIntoView;
+        delete HTMLElement.prototype.scrollTop;
         while (document.body.firstChild) {
             document.body.removeChild(document.body.firstChild);
         }
@@ -1272,7 +1281,7 @@ describe('c-dxc-canvas: follow moved section and outline filter indicator (G9b)'
         const element = await openTemplate(['Intro', 'Prices']);
         findAll(element, '.block')[0].click();
         await flush();
-        HTMLElement.prototype.scrollIntoView.mockClear();
+        panelScroll.mockClear();
 
         clickIcon(element, '.tb-down');
         await flush();
@@ -1281,29 +1290,29 @@ describe('c-dxc-canvas: follow moved section and outline filter indicator (G9b)'
         expect(find(element, '.item.selected').textContent).toContain('Intro');
         expect(findAll(element, '.block.follow')).toHaveLength(1);
         expect(find(element, '.block.selected').classList.contains('follow')).toBe(true);
-        expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'center', behavior: 'smooth' });
-        expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalledTimes(2);
+        expect(panelScroll).toHaveBeenCalledWith(0);
+        expect(panelScroll).toHaveBeenCalledTimes(2);
     });
 
     it('does not scroll when the move is blocked (first/last) or when the template is locked', async () => {
         const element = await openTemplate(['Intro', 'Prices']);
         findAll(element, '.block')[0].click();
         await flush();
-        HTMLElement.prototype.scrollIntoView.mockClear();
+        panelScroll.mockClear();
 
         // First block: Move up is blocked
         clickIcon(element, '.tb-up');
         await flush();
-        expect(HTMLElement.prototype.scrollIntoView).not.toHaveBeenCalled();
+        expect(panelScroll).not.toHaveBeenCalled();
         expect(findAll(element, '.block.follow')).toHaveLength(0);
 
         // Last block: Move down is blocked
         findAll(element, '.block')[1].click();
         await flush();
-        HTMLElement.prototype.scrollIntoView.mockClear();
+        panelScroll.mockClear();
         clickIcon(element, '.tb-down');
         await flush();
-        expect(HTMLElement.prototype.scrollIntoView).not.toHaveBeenCalled();
+        expect(panelScroll).not.toHaveBeenCalled();
 
         // Locked template: Move down is blocked
         getCanvas.mockResolvedValue({ ...canvas(['Intro', 'Prices']), template: { ...template, active: true } });
@@ -1311,10 +1320,10 @@ describe('c-dxc-canvas: follow moved section and outline filter indicator (G9b)'
         await flush();
         findAll(element, '.block')[0].click();
         await flush();
-        HTMLElement.prototype.scrollIntoView.mockClear();
+        panelScroll.mockClear();
         clickIcon(element, '.tb-down');
         await flush();
-        expect(HTMLElement.prototype.scrollIntoView).not.toHaveBeenCalled();
+        expect(panelScroll).not.toHaveBeenCalled();
     });
 
     it('selects and scrolls to the neighbour block after Delete (next, or previous when last)', async () => {
@@ -1325,44 +1334,44 @@ describe('c-dxc-canvas: follow moved section and outline filter indicator (G9b)'
         // Delete first -> selects next (Prices)
         findAll(element, '.block')[0].click();
         await flush();
-        HTMLElement.prototype.scrollIntoView.mockClear();
+        panelScroll.mockClear();
         const withoutIntro = canvas(['Intro', 'Prices', 'Terms']);
         withoutIntro.sections = withoutIntro.sections.filter(s => s.id !== 'S1');
         getCanvas.mockResolvedValue(withoutIntro);
         clickIcon(element, '.tb-delete');
         await flush();
         expect(find(element, '.block.selected').textContent).toContain('Prices');
-        expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'center', behavior: 'smooth' });
+        expect(panelScroll).toHaveBeenCalledWith(0);
 
         // Delete last -> selects previous (Prices)
         findAll(element, '.block')[1].click();
         await flush();
-        HTMLElement.prototype.scrollIntoView.mockClear();
+        panelScroll.mockClear();
         const onlyPrices = canvas(['Intro', 'Prices', 'Terms']);
         onlyPrices.sections = onlyPrices.sections.filter(s => s.id === 'H' || s.id === 'S2');
         getCanvas.mockResolvedValue(onlyPrices);
         clickIcon(element, '.tb-delete');
         await flush();
         expect(find(element, '.block.selected').textContent).toContain('Prices');
-        expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'center', behavior: 'smooth' });
+        expect(panelScroll).toHaveBeenCalledWith(0);
     });
 
     it('selects and scrolls to newly added text block, pinned item, and section', async () => {
         const element = await openTemplate(['Intro', 'Prices']);
-        HTMLElement.prototype.scrollIntoView.mockClear();
+        panelScroll.mockClear();
 
         clickIcon(element, 'c-dxc-icon-button.add-text');
         await flush();
         expect(find(element, '.block.selected').textContent).toContain('New text');
-        expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'center', behavior: 'smooth' });
+        expect(panelScroll).toHaveBeenCalledWith(0);
 
-        HTMLElement.prototype.scrollIntoView.mockClear();
+        panelScroll.mockClear();
         clickIcon(element, 'c-dxc-icon-button.add-pin');
         await flush();
         expect(find(element, '.pin.selected')).not.toBeNull();
-        expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'center', behavior: 'smooth' });
+        expect(panelScroll).toHaveBeenCalledWith(0);
 
-        HTMLElement.prototype.scrollIntoView.mockClear();
+        panelScroll.mockClear();
         clickIcon(element, 'c-dxc-icon-button.add');
         await flush();
         find(element, '.add-item[data-value="Table"]').click();
@@ -1371,7 +1380,7 @@ describe('c-dxc-canvas: follow moved section and outline filter indicator (G9b)'
         editorChild(element, 'c-dxc-table-editor').dispatchEvent(new CustomEvent('savesectiondata', { detail: { Id: 'S3', Name: 'Added' } }));
         await flush();
         expect(find(element, '.block.selected').textContent).toContain('Added');
-        expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'center', behavior: 'smooth' });
+        expect(panelScroll).toHaveBeenCalledWith(0);
     });
 
     it('keeps selection by Id across server layout reload', async () => {
@@ -1464,11 +1473,7 @@ describe('c-dxc-canvas: Content / List view switch and toolbar headroom', () => 
         if (window.localStorage && typeof window.localStorage.clear === 'function') {
             window.localStorage.clear();
         }
-        if (!HTMLElement.prototype.scrollIntoView) {
-            HTMLElement.prototype.scrollIntoView = jest.fn();
-        } else {
-            jest.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(() => {});
-        }
+        watchPanelScroll();
     });
 
     afterEach(() => {
@@ -1590,12 +1595,12 @@ describe('c-dxc-canvas: Content / List view switch and toolbar headroom', () => 
         expect(find(element, 'table.list-table')).not.toBeNull();
 
         // Switch back to Content -> keeps selection and scrolls to selected block
-        HTMLElement.prototype.scrollIntoView.mockClear();
+        panelScroll.mockClear();
         clickIcon(element, '.view-switch c-dxc-icon-button[data-view="content"]');
         await flush();
 
         expect(find(element, '.block.selected').textContent).toContain('Prices');
-        expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalled();
+        expect(panelScroll).toHaveBeenCalled();
     });
 
     it('runs existing handlers from List row actions and disables at ends and when locked', async () => {

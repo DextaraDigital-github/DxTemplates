@@ -35,6 +35,7 @@
 		<br/>
 
 		 <!-- Changes by Kapil - Passing Obj to Footer -->
+		<div class="column-pad">
 		<div class="slds-grid slds-gutters">
 			<template for:each={footerSectionsMap} for:item="loopvar">
 				<div class={classvar} key={loopvar.key}>
@@ -44,6 +45,7 @@
 					</c-template-footer-type>
 				</div>
 			</template>
+		</div>
 		</div>
 		<div class="slds-col slds-size_12-of-12 slds-text-align_right slds-p-top_small">
 			<lightning-button class="slds-m-left_small" disabled={isDisabled} variant="neutral" label="Delete"

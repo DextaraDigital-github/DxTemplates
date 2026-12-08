@@ -46,3 +46,23 @@ describe('dxPdfFonts', () => {
         });
     });
 });
+
+describe('insert at the cursor', () => {
+    const { insertAtCursor } = require('c/dxPdfFonts');
+    let range;
+    beforeEach(() => {
+        range = {};
+        window.getSelection = jest.fn(() => ({ removeAllRanges: jest.fn(), addRange: jest.fn() }));
+    });
+
+    it('puts the html where the editor placed the mark', async () => {
+        const editor = { value: '<p>ab</p>', focus: jest.fn(), insertTextAtCursor: jest.fn(mark => { editor.value = `<p>a${mark}b</p>`; }) };
+        expect(await insertAtCursor(editor, range, '<img src="x"/>', '<p>ab</p>')).toBe('<p>a<img src="x"/>b</p>');
+    });
+
+    it('adds at the end when there was no cursor or the mark did not arrive', async () => {
+        const editor = { value: '<p>ab</p>', focus: jest.fn(), insertTextAtCursor: jest.fn() };
+        expect(await insertAtCursor(editor, null, '$&', '<p>ab</p>')).toBe('<p>ab</p>$&');
+        expect(await insertAtCursor(editor, range, 'x', '<p>ab</p>')).toBe('<p>ab</p>x');
+    });
+});

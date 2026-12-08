@@ -53,6 +53,11 @@ describe('c-dxc-template-new', () => {
         expect(element.shadowRoot.textContent).toContain('Enter a template name.');
         expect(createTemplate).not.toHaveBeenCalled();
         expect(closed).not.toHaveBeenCalled();
+
+        // typing a name takes the message away
+        change(element, 'lightning-input.name', 'Proposal');
+        await flush();
+        expect(element.shadowRoot.textContent).not.toContain('Enter a template name.');
     });
 
     it('requires an object before creating', async () => {

@@ -24,9 +24,11 @@ export default class DxcTemplateNew extends LightningModal {
 
     handleName(event) {
         this.name = event.detail.value;
+        this.error = undefined; // the message was about what is being corrected now
     }
     handleRelated(event) {
         this.relatedTo = event.detail.value;
+        this.error = undefined;
     }
     handleDescription(event) {
         this.description = event.detail.value;

@@ -997,7 +997,10 @@ private class DxcCanvasController_Test {
     static void theNewTemplateDialogOffersTheObjectsTheFieldAllows() {
         List<DxcCanvasController.Choice> options = DxcCanvasController.getRelatedToChoices();
         Set<String> values = new Set<String>();
-        for (DxcCanvasController.Choice c : options) { values.add(c.value); }
+        for (DxcCanvasController.Choice c : options) {
+            values.add(c.value);
+            System.assert(!c.label.endsWith('__kav'), 'The label is a readable name: ' + c.label);
+        }
         System.assert(values.contains('Account'), 'Account is one of the standard choices: ' + values);
         System.assert(options.size() >= 1);
     }

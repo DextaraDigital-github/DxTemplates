@@ -10,7 +10,7 @@ import getSObjectListFiltering from '@salesforce/apex/RelatedObjectsClass.getSOb
 import createRuleCondition from '@salesforce/apex/RelatedObjectsClass.createRuleCondition';
 import getConditions from '@salesforce/apex/RelatedObjectsClass.getExistingConditions';
 import { getDomainUrl } from 'c/dxApexCache';
-import { upgradeEditorFonts, EDITOR_FONT_OPTIONS, EDITOR_SIZE_OPTIONS, applyEditorFormat, currentSelection, formatSelection } from 'c/dxPdfFonts';
+import { upgradeEditorFonts, EDITOR_FONT_OPTIONS, EDITOR_SIZE_OPTIONS, applyEditorFormat, currentSelection, formatSelection, insertAtCursor } from 'c/dxPdfFonts';
 import LightningPrompt from 'lightning/prompt';
 import deleteContentVersions from '@salesforce/apex/ScreenshotController.deleteContentVersions';
 import getOriginalImageIds from '@salesforce/apex/ScreenshotController.getOriginalImageIds';
@@ -642,7 +642,7 @@ export default class TemplateContentDetails extends NavigationMixin(LightningEle
     this.showMergeField = false;
   }
 
-  getMergeField() {
+  async getMergeField() {
     const mergeField = this.template.querySelector('c-dx-lookup-fields-displaycmp').getMergeField();
     if (mergeField != undefined) {
       this.mergefieldname = '{!' + this.selectedObjectName + '.' + mergeField + '}';
@@ -659,9 +659,11 @@ export default class TemplateContentDetails extends NavigationMixin(LightningEle
             this.rowlevelmerge = false;
       }
       else{
-        this.richtextVal += this.mergefieldname;
-        this.updatedRichTextVal = this.richtextVal;
         this.template.querySelector('c-modal').hide();
+        this.showMergeField = false;
+        const range = this.savedRange;
+        this.richtextVal = range ? await insertAtCursor(this.template.querySelector('lightning-input-rich-text'), range, this.mergefieldname, this.richtextVal) : this.richtextVal + this.mergefieldname;
+        this.updatedRichTextVal = this.richtextVal;
       }
       this.selectedMergefields.push(this.mergefieldname);
     }
@@ -1004,15 +1006,17 @@ export default class TemplateContentDetails extends NavigationMixin(LightningEle
 }
     
 
-  handleselectedImage(event) {
+  async handleselectedImage(event) {
     this.selectedimageid = event.currentTarget.dataset.id;
     this.isModalOpen = false;
     this.imageselected = true;
     this.selectedimageurl = '/sfc/servlet.shepherd/version/download/' + this.selectedimageid;
     this.imagebuttonlabel = 'Change Image';
     this.showImage = true;
-    this.richtextVal = this.richtextVal + '<img src="' + this.selectedimageurl + '"/>';
-   this.updatedRichTextVal = this.richtextVal; this.template.querySelector('c-modal[data-id="images"]').hide();
+    this.template.querySelector('c-modal[data-id="images"]').hide();
+    const range = this.savedRange;
+    this.richtextVal = range ? await insertAtCursor(this.template.querySelector('lightning-input-rich-text'), range, '<img src="' + this.selectedimageurl + '"/>', this.richtextVal) : this.richtextVal + '<img src="' + this.selectedimageurl + '"/>';
+    this.updatedRichTextVal = this.richtextVal;
     this.isModalOpen = false;
 this.modifyRichTextVal();
   }

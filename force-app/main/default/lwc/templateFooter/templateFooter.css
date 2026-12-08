@@ -1,3 +1,8 @@
 .dummy{
     color: black;
 }
+
+/* the column grid has negative side margins: without this room the editor gets a sideways scrollbar */
+.column-pad {
+    padding: 0 0.75rem;
+}

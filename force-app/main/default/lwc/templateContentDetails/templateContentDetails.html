@@ -71,12 +71,12 @@
 				</select>
 				</lightning-rich-text-toolbar-button-group>
 				<lightning-rich-text-toolbar-button-group slot="toolbar" aria-label="Template Button Group">
-					<lightning-rich-text-toolbar-button icon-name="utility:link" icon-alternative-text="Add Link" onclick={handleAddLink} disabled={isDisabled}></lightning-rich-text-toolbar-button>
+					<lightning-rich-text-toolbar-button icon-name="utility:link" icon-alternative-text="Add Link" onmousedown={handleRememberSelection} onclick={handleAddLink} disabled={isDisabled}></lightning-rich-text-toolbar-button>
 				<lightning-rich-text-toolbar-button icon-name="utility:merge"
-						icon-alternative-text="Add Merge Field" onclick={handlemergefieldadd} disabled={isDisabled}>
+						icon-alternative-text="Add Merge Field" onmousedown={handleRememberSelection} onclick={handlemergefieldadd} disabled={isDisabled}>
 					</lightning-rich-text-toolbar-button>
 					<!-----Code added by Bhavya starts here------>
-					<lightning-rich-text-toolbar-button icon-name="utility:image" icon-alternative-text="Add Image" onclick={handleAddImage} disabled={isDisabled}></lightning-rich-text-toolbar-button>
+					<lightning-rich-text-toolbar-button icon-name="utility:image" icon-alternative-text="Add Image" onmousedown={handleRememberSelection} onclick={handleAddImage} disabled={isDisabled}></lightning-rich-text-toolbar-button>
 					<lightning-rich-text-toolbar-button icon-name="utility:expand_alt" icon-alternative-text="Resize Image" onclick={handleResizeImage} disabled={isDisabled}></lightning-rich-text-toolbar-button>
 					<!-- <lightning-rich-text-toolbar-button icon-name="utility:activity" icon-alternative-text="POC" onclick={handleResizeImage} disabled={isDisabled}></lightning-rich-text-toolbar-button>
 					<lightning-rich-text-toolbar-button icon-name="utility:favorite" icon-alternative-text="CROP POC" onclick={handleCropImage} disabled={isDisabled}></lightning-rich-text-toolbar-button> -->
@@ -103,9 +103,9 @@
 
 				<footer class="slds-modal__footer">
 					<div class="slds-text-align_right">
-						<lightning-button variant="brand" label="insert" title="insert" onclick={getMergeField}>
+						<lightning-button variant="brand" label="Insert" title="Insert at the cursor" onclick={getMergeField}>
 						</lightning-button>
-						<lightning-button variant="brand" label="CopyToClipboard" title="insert"
+						<lightning-button variant="brand" label="Copy to clipboard" title="Copy to clipboard"
 							onclick={getMergeFieldCopy}></lightning-button>
 					</div>
 				</footer>

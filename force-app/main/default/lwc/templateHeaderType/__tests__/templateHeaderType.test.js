@@ -117,7 +117,7 @@ describe('c-template-header-type', () => {
         await flush();
         element.shadowRoot.querySelector('c-dx-lookup-fields-displaycmp').getMergeField = () => 'Name';
 
-        [...element.shadowRoot.querySelectorAll('lightning-button')].find(b => b.label === 'insert').click();
+        [...element.shadowRoot.querySelectorAll('lightning-button')].find(b => b.label === 'Insert').click();
         await flush();
 
         expect(seen).toHaveLength(1);

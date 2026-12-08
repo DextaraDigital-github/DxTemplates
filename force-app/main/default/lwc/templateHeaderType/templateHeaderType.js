@@ -2,7 +2,7 @@ import { LightningElement, wire, api, track } from 'lwc';
 import getContentVersions from '@salesforce/apex/FooterClass.getContentVersions';
 import getSearchedContentVersions from '@salesforce/apex/FooterClass.getSearchedContentVersions';
 import { copyText } from 'c/dxClipboard';
-import { upgradeEditorFonts, EDITOR_FONT_OPTIONS, EDITOR_SIZE_OPTIONS, applyEditorFormat, currentSelection, formatSelection } from 'c/dxPdfFonts';
+import { upgradeEditorFonts, EDITOR_FONT_OPTIONS, EDITOR_SIZE_OPTIONS, applyEditorFormat, currentSelection, formatSelection, insertAtCursor } from 'c/dxPdfFonts';
 import LightningPrompt from 'lightning/prompt';
 
 export default class TemplateHeaderType extends LightningElement {
@@ -119,18 +119,22 @@ export default class TemplateHeaderType extends LightningElement {
         this.showmergefield = false;
     }
 
-    getMergeField() {
+    async getMergeField() {
         const mergeField = this.template.querySelector('c-dx-lookup-fields-displaycmp').getMergeField();
         if (mergeField != undefined) {
            // this.mergefieldname = '{!' + this.documenttemplaterecord.DxCPQ__Related_To_Type__c + '.' + mergeField + '}';
             this.mergefieldname = '{!' + this.objectName + '.' + mergeField + '}'
 
-            this.richtextVal += this.mergefieldname;
+            this.template.querySelector('c-modal').hide();
+            this.showmergefield = false;
+            const range = this.savedRange;
+            this.richtextVal = range ? await insertAtCursor(this.template.querySelector('lightning-input-rich-text'), range, this.mergefieldname, this.richtextVal) : this.richtextVal + this.mergefieldname;
             this.selectedMergefields.push(this.mergefieldname);
             this.notifyHeader();
+        } else {
+            this.template.querySelector('c-modal').hide();
+            this.showmergefield = false;
         }
-        this.template.querySelector('c-modal').hide();
-        this.showmergefield = false;
     }
 
     handleImage() {
@@ -146,17 +150,17 @@ export default class TemplateHeaderType extends LightningElement {
     //     this.objectName = objName;
     // }
 
-    handleselectedImage(event) {
+    async handleselectedImage(event) {
         this.selectedimageid = event.currentTarget.dataset.id;
         this.isModalOpen = false;
         this.imageselected = true;
         this.selectedimageurl = '/sfc/servlet.shepherd/version/download/' + this.selectedimageid;
         this.imagebuttonlabel = 'Change Image';
         this.showImage = true;
-        this.richtextVal = this.richtextVal + '<img src="' + this.selectedimageurl + '"/>';
-        this.notifyHeader();
         this.template.querySelector('c-modal').hide();
-        this.isModalOpen = false;
+        const range = this.savedRange;
+        this.richtextVal = range ? await insertAtCursor(this.template.querySelector('lightning-input-rich-text'), range, '<img src="' + this.selectedimageurl + '"/>', this.richtextVal) : this.richtextVal + '<img src="' + this.selectedimageurl + '"/>';
+        this.notifyHeader();
     }
 
     @wire(getContentVersions) wiredcontentversions({ error, data }) {

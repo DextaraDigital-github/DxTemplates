@@ -872,7 +872,8 @@ public with sharing class DxcCanvasController {
             if (!entry.isActive()) { continue; }
             Choice choice = new Choice();
             choice.value = entry.getValue();
-            choice.label = entry.getLabel();
+            // Knowledge is listed under its technical name in the picklist
+            choice.label = entry.getLabel().removeEnd('__kav');
             choices.add(choice);
         }
         return choices;

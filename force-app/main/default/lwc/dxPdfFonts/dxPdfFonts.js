@@ -79,3 +79,28 @@ export function upgradeLegacyFontFamily(value) {
     }
     return LEGACY_FONT_FAMILIES[value.trim()] || value;
 }
+
+const INSERT_MARK = '[[dx-insert]]';
+
+/**
+ * Puts html (a picture or a merge field) where the cursor was and gives back the new text; the end of the text when
+ * there was no cursor. The editor can only insert plain text, so a mark goes in at the cursor and is then replaced.
+ */
+export async function insertAtCursor(editor, range, html, current) {
+    const atEnd = (current || '') + html;
+    if (!editor || !range || !editor.insertTextAtCursor) {
+        return atEnd;
+    }
+    // A closing dialog gives the focus back to the button that opened it: wait for that before returning to the text.
+    await new Promise(resolve => { setTimeout(resolve, 400); }); // eslint-disable-line @lwc/lwc/no-async-operation
+    editor.focus();
+    await pause();
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    await pause();
+    editor.insertTextAtCursor(INSERT_MARK);
+    await pause();
+    const value = String(editor.value || '');
+    return value.includes(INSERT_MARK) ? value.replace(INSERT_MARK, () => html) : atEnd;
+}
