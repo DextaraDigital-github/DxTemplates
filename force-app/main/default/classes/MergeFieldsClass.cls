@@ -1094,7 +1094,9 @@ public with sharing class MergeFieldsClass {
         if (renderChart) {
             String requestedCategory = chartSpec.get('categoryField') == null ? '' : String.valueOf(chartSpec.get('categoryField')).trim();
             Schema.SObjectField categoryField = childFields.get(requestedCategory.toLowerCase());
-            if (categoryField == null || !categoryField.getDescribe().isAccessible()) {
+            if (categoryField == null && requestedCategory == '' && 'gauge' == String.valueOf(chartSpec.get('type'))) {
+                chartCategoryField = '';   // a gauge shows one total and needs no category
+            } else if (categoryField == null || !categoryField.getDescribe().isAccessible()) {
                 System.debug(LoggingLevel.WARN, 'MergeFieldsClass.expandDynamicTable: chart category field is unavailable; chart omitted.');
                 renderChart = false;
             } else {
@@ -1222,7 +1224,7 @@ public with sharing class MergeFieldsClass {
     ) {
         Map<String, Map<String, Decimal>> groupedValues = new Map<String, Map<String, Decimal>>();
         for (SObject row : rows) {
-            String category = row.get(categoryField) == null ? 'Other' : String.valueOf(row.get(categoryField));
+            String category = categoryField == '' ? 'Total' : row.get(categoryField) == null ? 'Other' : String.valueOf(row.get(categoryField));
             if (!groupedValues.containsKey(category)) { groupedValues.put(category, new Map<String, Decimal>()); }
             Map<String, Decimal> values = groupedValues.get(category);
             for (String configuredField : seriesFields.keySet()) {

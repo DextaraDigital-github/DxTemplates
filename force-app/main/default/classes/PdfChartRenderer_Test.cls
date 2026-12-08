@@ -37,7 +37,7 @@ private class PdfChartRenderer_Test {
         List<PdfChartRenderer.Point> points = new List<PdfChartRenderer.Point>{
             new PdfChartRenderer.Point('A', new Map<String, Decimal>{ 'Amount' => 10 })
         };
-        for (String typeName : new List<String>{ 'line', 'area', 'gauge' }) {
+        for (String typeName : new List<String>{ 'area', 'radar' }) {
             spec.put('type', typeName);
             System.assertEquals('', PdfChartRenderer.render(spec, points, false), typeName + ' must not be faked as a bar chart.');
         }

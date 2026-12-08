@@ -937,9 +937,10 @@ export default class DxcTableEditor extends LightningElement {
     get chartSummary() {
         const spec = this.chartSpec;
         const type = {
-            horizontalBar: 'Bar', verticalBar: 'Column', stackedBar: 'Stacked column', donut: 'Donut', pie: 'Pie'
+            horizontalBar: 'Bar', verticalBar: 'Column', stackedBar: 'Stacked column', donut: 'Donut', pie: 'Pie', line: 'Line', gauge: 'Gauge'
         }[spec.type || 'verticalBar'] || spec.type;
-        const ready = spec.categoryField && Array.isArray(spec.series) && spec.series.length;
+        const grouping = spec.type === 'gauge' ? Number(spec.target) > 0 : spec.categoryField;
+        const ready = grouping && Array.isArray(spec.series) && spec.series.length;
         return `${type} chart: ${spec.title || 'Chart'}${ready ? '' : ' (choose the data in Chart settings)'}`;
     }
 

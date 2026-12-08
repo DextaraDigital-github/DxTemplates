@@ -28,7 +28,9 @@ public with sharing class PdfChartRenderer {
 
         String chartType = spec.get('type') == null ? 'verticalBar' : String.valueOf(spec.get('type'));
         Boolean round = chartType == 'pie' || chartType == 'donut';
-        if (!round && !new Set<String>{ 'verticalBar', 'horizontalBar', 'stackedBar' }.contains(chartType)) { return ''; }
+        if (chartType == 'gauge') { return gauge(spec, points, series[0].get('field'), pageBreak); }
+        if (!round && !new Set<String>{ 'verticalBar', 'horizontalBar', 'stackedBar', 'line' }.contains(chartType)) { return ''; }
+        if (chartType == 'line') { return line(spec, points, series, pageBreak); }
         points = arrange(spec, points, series[0].get('field'), round);
         if (points.isEmpty()) { return empty(spec); }
         if (round) { return placeholder(spec, points, series[0].get('field'), chartType, pageBreak); }
@@ -267,6 +269,97 @@ public with sharing class PdfChartRenderer {
         return '<div class="dx-chart" data-dx-chart="' + encoded + '">' + block(chart, preview(chart)) + '</div>';
     }
 
+    // What every image chart carries from its settings to the drawing step.
+    private static Map<String, Object> common(Map<String, Object> spec, String chartType, Boolean pageBreak) {
+        return new Map<String, Object>{
+            'type' => chartType, 'title' => setting(spec, 'title', 'Chart'), 'subtitle' => setting(spec, 'subtitle', ''),
+            'footer' => setting(spec, 'footer', ''), 'showValues' => flag(spec, 'showValueLabels'),
+            'showPercentages' => flag(spec, 'showPercentages'), 'showLegend' => flag(spec, 'showLegend'),
+            'legendPosition' => setting(spec, 'legendPosition', 'bottom'), 'size' => setting(spec, 'size', 'medium'),
+            'symbol' => setting(spec, 'currencySymbol', ''), 'pageBreak' => pageBreak == true
+        };
+    }
+
+    private static String wrap(Map<String, Object> chart) {
+        String encoded = EncodingUtil.urlEncode(JSON.serialize(chart), 'UTF-8');
+        return '<div class="dx-chart" data-dx-chart="' + encoded + '">' + block(chart, preview(chart)) + '</div>';
+    }
+
+    private static String colorAt(Map<String, Object> spec, Integer index, String fallback) {
+        List<Object> colors = spec.get('colors') instanceof List<Object> ? (List<Object>) spec.get('colors') : new List<Object>();
+        String color = index < colors.size() ? String.valueOf(colors[index]) : fallback;
+        return Pattern.matches('#[0-9a-fA-F]{6}', color) ? color : fallback;
+    }
+
+    // One number (the total of the value field) against the target set in the designer.
+    private static String gauge(Map<String, Object> spec, List<Point> points, String field, Boolean pageBreak) {
+        Decimal target = 0;
+        try {
+            target = Decimal.valueOf(setting(spec, 'target', '0'));
+        } catch (Exception ignored) {
+            target = 0;
+        }
+        if (target <= 0) {
+            return '<p style="text-align:center"><b>' + escapeText(setting(spec, 'title', '')) + '</b><br/><i>No target set</i></p>';
+        }
+        Decimal total = 0;
+        for (Point point : points) {
+            Decimal value = point.values.get(field);
+            total += value == null ? 0 : value;
+        }
+        Map<String, Object> chart = common(spec, 'gauge', pageBreak);
+        chart.put('value', total);
+        chart.put('target', target);
+        chart.put('colors', new List<Object>{ colorAt(spec, 0, '#007CBA') });
+        return wrap(chart);
+    }
+
+    // Up to four lines over up to twelve categories.
+    private static String line(Map<String, Object> spec, List<Point> points, List<Map<String, String>> series, Boolean pageBreak) {
+        Map<String, Object> limited = new Map<String, Object>(spec);
+        Integer most = 0;
+        try {
+            most = Integer.valueOf(setting(spec, 'maxGroups', '0'));
+        } catch (Exception ignored) {
+            most = 0;
+        }
+        limited.put('maxGroups', most > 0 && most < 12 ? most : 12);
+        List<Point> kept = arrange(limited, points, series[0].get('field'), false);
+        List<Object> names = new List<Object>();
+        for (Point point : kept) { names.add(point.category); }
+        List<Object> lines = new List<Object>();
+        List<Object> colors = new List<Object>();
+        List<Object> keys = new List<Object>();
+        for (Integer i = 0; i < Math.min(4, series.size()); i++) {
+            List<Object> values = new List<Object>();
+            for (Point point : kept) {
+                Decimal value = point.values.get(series[i].get('field'));
+                values.add(value == null ? 0 : value);
+            }
+            lines.add(values);
+            colors.add(series[i].get('color'));
+            keys.add(series[i].get('label'));
+        }
+        Map<String, Object> chart = common(spec, 'line', pageBreak);
+        chart.put('labels', names);
+        chart.put('lines', lines);
+        chart.put('keys', keys);
+        chart.put('colors', colors);
+        return wrap(chart);
+    }
+
+    private static List<List<Decimal>> lineValues(Map<String, Object> chart) {
+        List<List<Decimal>> result = new List<List<Decimal>>();
+        for (Object line : (List<Object>) chart.get('lines')) {
+            result.add(numbers(new Map<String, Object>{ 'values' => line }));
+        }
+        return result;
+    }
+
+    private static Decimal gaugeShare(Map<String, Object> chart) {
+        return Decimal.valueOf(String.valueOf(chart.get('value'))) / Decimal.valueOf(String.valueOf(chart.get('target')));
+    }
+
     private static List<Decimal> numbers(Map<String, Object> chart) {
         List<Decimal> values = new List<Decimal>();
         for (Object value : (List<Object>) chart.get('values')) { values.add(Decimal.valueOf(String.valueOf(value))); }
@@ -297,6 +390,27 @@ public with sharing class PdfChartRenderer {
 
     /** The PNG of a placeholder's chart. */
     public static Blob image(Map<String, Object> chart) {
+        String symbol = setting(chart, 'symbol', '');
+        if (setting(chart, 'type', '') == 'gauge') {
+            Decimal value = Decimal.valueOf(String.valueOf(chart.get('value')));
+            Boolean showValues = flag(chart, 'showValues');
+            return PdfChartImage.gauge(
+                gaugeShare(chart), strings(chart.get('colors'))[0],
+                flag(chart, 'showPercentages') ? String.valueOf((gaugeShare(chart) * 100).round()) + '%' : null,
+                showValues ? (value < 0 ? '-' : '') + compact(value.abs(), symbol) : null,
+                showValues ? new List<String>{ '0', compact(Decimal.valueOf(String.valueOf(chart.get('target'))), symbol) } : null
+            );
+        }
+        if (setting(chart, 'type', '') == 'line') {
+            List<List<Decimal>> lines = lineValues(chart);
+            List<String> texts;
+            // Numbers on the points are only readable with a single line.
+            if (flag(chart, 'showValues') && lines.size() == 1) {
+                texts = new List<String>();
+                for (Decimal value : lines[0]) { texts.add((value < 0 ? '-' : '') + compact(value.abs(), symbol)); }
+            }
+            return PdfChartImage.lines(lines, strings(chart.get('colors')), texts);
+        }
         List<Decimal> values = numbers(chart);
         Decimal total = sum(values);
         String centre = flag(chart, 'showTotal') ? compact(total, setting(chart, 'symbol', '')) : null;
@@ -320,7 +434,27 @@ public with sharing class PdfChartRenderer {
         result += '<b style="font-size:13px">' + escapeText(setting(chart, 'title', '')) + '</b>';
         if (String.isNotBlank(setting(chart, 'subtitle', ''))) { result += '<br/>' + escapeText(setting(chart, 'subtitle', '')); }
         String legend = '';
-        if (flag(chart, 'showLegend')) {
+        Boolean large = setting(chart, 'size', '') == 'large';
+        if (setting(chart, 'type', '') == 'line') {
+            List<String> names = strings(chart.get('labels'));
+            // Equal columns as wide as the picture, so each name sits under its point.
+            String row = '<table width="' + (large ? '460' : '320') + '" border="0" cellpadding="0" cellspacing="0" align="center" style="border:none;'
+                + 'table-layout:fixed;margin:0 auto;width:' + (large ? '460' : '320') + 'px"><tr>';
+            for (String name : names) {
+                row += '<td style="border:none;background-color:#ffffff;padding:0;text-align:center;font-size:8px;word-wrap:break-word;width:'
+                    + String.valueOf(100 / Decimal.valueOf(names.size()).setScale(0)) + '%">' + escapeText(name) + '</td>';
+            }
+            picture += row + '</tr></table>';
+            if (flag(chart, 'showLegend')) {
+                List<String> keys = strings(chart.get('keys'));
+                List<String> colors = strings(chart.get('colors'));
+                legend = '<table border="0" cellpadding="2" cellspacing="0" align="center">';
+                for (Integer i = 0; i < keys.size(); i++) {
+                    legend += '<tr><td style="width:10px;background-color:' + colors[i] + '">&nbsp;</td><td style="text-align:left">' + escapeText(keys[i]) + '</td></tr>';
+                }
+                legend = plain(legend + '</table>');
+            }
+        } else if (flag(chart, 'showLegend') && setting(chart, 'type', '') != 'gauge') {
             List<Decimal> values = numbers(chart);
             Decimal total = sum(values);
             List<String> labels = strings(chart.get('labels'));
@@ -352,11 +486,42 @@ public with sharing class PdfChartRenderer {
 
     // On screen only: the same slices as an inline SVG, which PDF engines cannot draw (the image replaces it).
     private static String preview(Map<String, Object> chart) {
+        Boolean wide = setting(chart, 'size', '') == 'large';
+        String open = '<svg viewBox="0 0 600 360" width="' + (wide ? '460' : '320') + '" height="' + (wide ? '276' : '192') + '">';
+        if (setting(chart, 'type', '') == 'gauge') {
+            Double share = (Double) Math.max(0, Math.min(1, gaugeShare(chart)));
+            Double length = Math.PI * 181;
+            String arc = '<path d="M 119 280 A 181 181 0 0 1 481 280" fill="none" stroke-width="78" ';
+            return open + arc + 'stroke="#888888"></path>' + arc + 'stroke="' + strings(chart.get('colors'))[0] + '" stroke-dasharray="'
+                + String.valueOf(share * length) + ' ' + String.valueOf(length) + '"></path><text x="300" y="260" font-size="40" text-anchor="middle">'
+                + String.valueOf((gaugeShare(chart) * 100).round()) + '%</text></svg>';
+        }
+        if (setting(chart, 'type', '') == 'line') {
+            List<List<Decimal>> lines = lineValues(chart);
+            Decimal low = 0;
+            Decimal high = 0;
+            for (List<Decimal> line : lines) {
+                for (Decimal value : line) {
+                    low = Math.min(low, value);
+                    high = Math.max(high, value);
+                }
+            }
+            Decimal range = high - low == 0 ? 1 : high - low;
+            String shapes = '';
+            for (Integer i = 0; i < lines.size(); i++) {
+                List<String> corners = new List<String>();
+                for (Integer p = 0; p < lines[i].size(); p++) {
+                    corners.add(String.valueOf(((p + 0.5) * 600 / lines[i].size()).setScale(1)) + ','
+                        + String.valueOf((340 - (lines[i][p] - low) * 290 / range).setScale(1)));
+                }
+                shapes += '<polyline fill="none" stroke-width="6" stroke="' + strings(chart.get('colors'))[i] + '" points="' + String.join(corners, ' ') + '"></polyline>';
+            }
+            return open + shapes + '</svg>';
+        }
         List<Decimal> values = numbers(chart);
         Decimal total = sum(values);
         List<String> colors = strings(chart.get('colors'));
-        Boolean large = setting(chart, 'size', '') == 'large';
-        String svg = '<svg viewBox="0 0 600 360" width="' + (large ? '460' : '320') + '" height="' + (large ? '276' : '192') + '">';
+        String svg = open;
         Double before = 0;
         for (Integer i = 0; i < values.size(); i++) {
             Double share = (Double) (values[i] / total);

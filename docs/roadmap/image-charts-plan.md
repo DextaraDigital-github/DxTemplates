@@ -1,6 +1,6 @@
 # Image charts (donut and pie first): plan and test results
 
-Status on 2026-12-07: **owner approved all steps**; build in order, report after each. Still ask before enabling Digital Experiences or deleting test data.
+Status on 2026-12-08: **steps 1 to 5 built and tested**. Owner approved all steps on 2026-12-07.
 
 ## Steps
 1. **Chart settings window** (canvas): icons for Bar, Column, Stacked column, Donut, Pie; value, sliced by, sort, max groups, values, percentages, combine small groups, total in donut centre, legend and position, title, subtitle, footer, colours, medium or large; live sample preview. The classic designer must not erase new settings.
@@ -11,8 +11,22 @@ Status on 2026-12-07: **owner approved all steps**; build in order, report after
 
 Do not release between steps 2 and 3. The canvas designer is not packaged today.
 
-## To confirm with approval of step 1
-Medium and large only; temporary images as Attachments on the Document record; currencies $, EUR, GBP, INR first; gauge stays in step 5.
+## As built
+| Step | Result |
+|---|---|
+| 1 Settings window | Seven types with icons and a sample preview |
+| 2 Generate PDF and designer Preview PDF | Images saved between saving the document and rendering, then removed. A failing chart prints "Chart unavailable"; an empty one "No data" |
+| 3 Flow and bulk | `sendEmailAutomation` draws, queues itself once, renders. 1, 20 and 200 records passed (200 as 8 calls of 25) |
+| 4 Access | Standard User with `Dx_Template_User_Access` passed. `PdfChartService` added to both permission sets. Community user: tested with the community work |
+| 5 Gauge and line | Gauge: total of one field against a target typed in the designer. Line: up to 4 lines and 12 points; point values only with one line |
+
+Choices: medium and large only; temporary images are Attachments on the Document record; currency symbols $, EUR, GBP, INR; Related Objects sections keep bar charts only.
+
+## Limits found
+- One Flow call with Multiple PDFs spends about 3 queries per record on the template's dynamic tables, so this test template fails above about 30 records in a call. Present before charts.
+- The Flow action ignores calls for more than one record at a time (a record-triggered flow updating many records). Present before charts.
+- In multi-record single-PDF runs over 100,000 characters, a chart split across two stored parts is not drawn.
+- The designer's on-screen preview of pie slices has no labels on the slices (the legend has the numbers).
 
 ## Pre-test results (2026-12-07, admin user, default Visualforce PDF engine)
 | Test | Result |
@@ -22,8 +36,6 @@ Medium and large only; temporary images as Attachments on the Document record; c
 | Column chart, manual and Flow | Same output. Each value prints twice (inside and below the bar), inside text is dark on blue, and the chart inherits the table's grid borders. Fix in step 2 |
 | Eight labelled donut or pie images in one transaction, no debug log | 4.4 s CPU (about 0.55 s each); synchronous limit 10 s, so draw about 6 per call |
 
-Not tested: restricted user, community user, 200 records, line labels, other currency symbols.
-
-Seen in a hand-built test table: dynamic rows repeated the first row although `data-rowvalue="1"` was on the second. Recheck with a designer-built table.
+Still not tested: Blob.toPdf engine with charts, multi-currency orgs, line labels in other currencies.
 
 Test data: template `ZZ Two Call Chart Test`, Account `ZZ Chart PoC Demo Account 20261207113902`.

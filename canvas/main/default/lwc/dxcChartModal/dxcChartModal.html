@@ -24,15 +24,23 @@
                                 <template lwc:if={type.isPie}>
                                     <path d="M11 4a9 9 0 1 0 9 9h-9z M13 2v9h9a9 9 0 0 0-9-9z"></path>
                                 </template>
+                                <template lwc:if={type.isLine}>
+                                    <path d="M3 17l5-7 5 4 6-9 2 1.4-7.6 11.4-5-4-3.4 5z"></path>
+                                </template>
+                                <template lwc:if={type.isGauge}>
+                                    <path d="M2 18a10 10 0 0 1 20 0h-4.5a5.5 5.5 0 0 0-11 0z"></path>
+                                </template>
                             </svg>
                             <span>{type.label}</span>
                         </button>
                     </template>
                 </div>
 
-                <lightning-combobox label={categoryLabel} value={settings.categoryField} options={categoryOptions}
-                    disabled={readOnly} data-key="categoryField" onchange={handleChange}></lightning-combobox>
-                <template lwc:if={round}>
+                <template lwc:if={grouped}>
+                    <lightning-combobox label={categoryLabel} value={settings.categoryField} options={categoryOptions}
+                        disabled={readOnly} data-key="categoryField" onchange={handleChange}></lightning-combobox>
+                </template>
+                <template lwc:if={oneValue}>
                     <lightning-combobox class="single-value" label="Value" value={singleValue} options={valueOptions}
                         disabled={readOnly} onchange={handleValues}></lightning-combobox>
                 </template>
@@ -48,34 +56,52 @@
                     </template>
                 </template>
 
-                <lightning-combobox label="Sort by" value={settings.sortBy} options={sortOptions} disabled={readOnly}
-                    data-key="sortBy" onchange={handleChange}></lightning-combobox>
+                <template lwc:if={isGauge}>
+                    <lightning-input class="target" type="number" label="Target (the full arc)" value={settings.target} min="0" step="any"
+                        disabled={readOnly} data-key="target" onchange={handleChange}></lightning-input>
+                    <label class="series-color">
+                        <input type="color" value={gaugeColor} title="Colour of the filled arc" aria-label="Colour of the filled arc"
+                            disabled={readOnly} data-index="0" onchange={handleSliceColor} />
+                        <span>Arc colour</span>
+                    </label>
+                </template>
+                <template lwc:if={grouped}>
+                    <lightning-combobox label="Sort by" value={settings.sortBy} options={sortOptions} disabled={readOnly}
+                        data-key="sortBy" onchange={handleChange}></lightning-combobox>
+                </template>
                 <template lwc:if={round}>
                     <lightning-combobox label="Maximum slices" value={sliceLimit} options={sliceLimitOptions} disabled={readOnly}
                         data-key="maxGroups" onchange={handleChange}></lightning-combobox>
                     <lightning-input type="checkbox" label="Combine small groups (3% or less) into Others" checked={settings.combineSmall}
                         disabled={readOnly} data-key="combineSmall" onchange={handleChange}></lightning-input>
                 </template>
-                <template lwc:else>
-                    <lightning-input type="number" label="Maximum groups (blank for all)" value={settings.maxGroups} min="1" step="1"
+                <template lwc:elseif={grouped}>
+                    <lightning-input type="number" label={groupLimitLabel} value={settings.maxGroups} min="1" step="1"
                         disabled={readOnly} data-key="maxGroups" onchange={handleChange}></lightning-input>
                 </template>
 
                 <p class="group">Labels</p>
                 <lightning-input type="checkbox" label="Show values" checked={settings.showValueLabels} disabled={readOnly}
                     data-key="showValueLabels" onchange={handleChange}></lightning-input>
-                <template lwc:if={round}>
+                <template lwc:if={oneValue}>
                     <lightning-input type="checkbox" label="Show percentages" checked={settings.showPercentages} disabled={readOnly}
                         data-key="showPercentages" onchange={handleChange}></lightning-input>
+                </template>
+                <template lwc:if={round}>
                     <p class="help">Slices show the percentage, or the value when percentages are off. The legend shows both.</p>
+                </template>
+                <template lwc:if={isLine}>
+                    <p class="help">Values are written on the points when the chart has one line. Up to four lines.</p>
                 </template>
                 <template lwc:if={isDonut}>
                     <lightning-input type="checkbox" label="Show total in the centre" checked={settings.showTotal} disabled={readOnly}
                         data-key="showTotal" onchange={handleChange}></lightning-input>
                 </template>
-                <lightning-input type="checkbox" label="Show legend" checked={settings.showLegend} disabled={readOnly}
-                    data-key="showLegend" onchange={handleChange}></lightning-input>
-                <template lwc:if={settings.showLegend}>
+                <template lwc:if={showLegendOptions}>
+                    <lightning-input type="checkbox" label="Show legend" checked={settings.showLegend} disabled={readOnly}
+                        data-key="showLegend" onchange={handleChange}></lightning-input>
+                </template>
+                <template lwc:if={hasLegend}>
                     <lightning-combobox label="Legend position" value={settings.legendPosition} options={legendPositionOptions}
                         disabled={readOnly} data-key="legendPosition" onchange={handleChange}></lightning-combobox>
                 </template>
@@ -113,6 +139,25 @@
                                 </g>
                             </template>
                             <text class="total" x="300" y="180" text-anchor="middle" dominant-baseline="central">{centreTotal}</text>
+                            <template for:each={gaugePreview} for:item="dial">
+                                <g key={dial.key} class="dial">
+                                    <path d={dial.track} fill="none" stroke="#888888" stroke-width="78"></path>
+                                    <path class="filled" d={dial.fill} fill="none" stroke={dial.color} stroke-width="78"></path>
+                                    <text class="percent" x="300" y="250" text-anchor="middle">{dial.percent}</text>
+                                    <text x="300" y="328" text-anchor="middle">{dial.value}</text>
+                                    <text x="119" y="328" text-anchor="middle">{dial.low}</text>
+                                    <text x="481" y="328" text-anchor="middle">{dial.high}</text>
+                                </g>
+                            </template>
+                            <template for:each={linePreview.paths} for:item="path">
+                                <polyline key={path.key} points={path.points} fill="none" stroke={path.color} stroke-width="6"></polyline>
+                            </template>
+                            <template for:each={linePreview.labels} for:item="label">
+                                <text key={label.key} x={label.x} y={label.y} text-anchor="middle">{label.text}</text>
+                            </template>
+                            <template for:each={linePreview.names} for:item="name">
+                                <text key={name.key} class="name" x={name.x} y={name.y} text-anchor="middle">{name.text}</text>
+                            </template>
                             <template for:each={barPreview.marks} for:item="mark">
                                 <g key={mark.key}>
                                     <rect x={mark.x} y={mark.y} width={mark.width} height={mark.height} fill={mark.color}></rect>
@@ -123,7 +168,7 @@
                                 <text key={name.key} class="name" x={name.x} y={name.y} text-anchor={name.anchor} dominant-baseline="central">{name.text}</text>
                             </template>
                         </svg>
-                        <template lwc:if={settings.showLegend}>
+                        <template lwc:if={hasLegend}>
                             <ul class="legend">
                                 <template for:each={legendItems} for:item="item">
                                     <li key={item.key}>
@@ -138,7 +183,7 @@
                     <p class="preview-footer">{settings.footer}</p>
                 </div>
                 <template lwc:if={incomplete}>
-                    <p class="warning" role="status">Choose what to slice or group by and a value, or no chart will print.</p>
+                    <p class="warning" role="status">{incompleteText}</p>
                 </template>
             </div>
         </div>

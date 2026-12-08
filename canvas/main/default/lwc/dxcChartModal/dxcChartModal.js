@@ -1,6 +1,8 @@
 import { api } from 'lwc';
 import LightningModal from 'lightning/modal';
-import { CHART_TYPES, SERIES_COLORS, bars, compact, isRound, readSettings, slices, writeSettings } from './chartModel';
+import {
+    CHART_TYPES, LINE_POINTS, SERIES_COLORS, bars, compact, gauge, isRound, lines, readSettings, slices, writeSettings
+} from './chartModel';
 
 const CHECKS = ['combineSmall', 'showValueLabels', 'showPercentages', 'showTotal', 'showLegend', 'pageBreak'];
 
@@ -26,7 +28,9 @@ export default class DxcChartModal extends LightningModal {
             isColumn: item.value === 'verticalBar',
             isStacked: item.value === 'stackedBar',
             isDonut: item.value === 'donut',
-            isPie: item.value === 'pie'
+            isPie: item.value === 'pie',
+            isLine: item.value === 'line',
+            isGauge: item.value === 'gauge'
         }));
     }
 
@@ -36,6 +40,26 @@ export default class DxcChartModal extends LightningModal {
 
     get isDonut() {
         return this.settings.type === 'donut';
+    }
+
+    get isGauge() {
+        return this.settings.type === 'gauge';
+    }
+
+    get isLine() {
+        return this.settings.type === 'line';
+    }
+
+    get oneValue() {
+        return this.round || this.isGauge;
+    }
+
+    get grouped() {
+        return !this.isGauge;
+    }
+
+    get groupLimitLabel() {
+        return this.isLine ? `Maximum points (up to ${LINE_POINTS})` : 'Maximum groups (blank for all)';
     }
 
     get categoryLabel() {
@@ -92,7 +116,35 @@ export default class DxcChartModal extends LightningModal {
     }
 
     get incomplete() {
+        if (this.isGauge) {
+            return !this.settings.series.length || !(Number(this.settings.target) > 0);
+        }
         return !this.settings.categoryField || !this.settings.series.length;
+    }
+
+    get incompleteText() {
+        return this.isGauge ? 'Choose a value and a target, or no chart will print.'
+            : 'Choose what to slice or group by and a value, or no chart will print.';
+    }
+
+    get gaugePreview() {
+        return this.isGauge ? [{ key: 'gauge', ...gauge(this.settings) }] : [];
+    }
+
+    get linePreview() {
+        return this.isLine ? lines(this.settings) : { paths: [], labels: [], names: [], legend: [] };
+    }
+
+    get showLegendOptions() {
+        return !this.isGauge;
+    }
+
+    get hasLegend() {
+        return !this.isGauge && this.settings.showLegend;
+    }
+
+    get gaugeColor() {
+        return String(this.settings.colors[0]).toLowerCase();
     }
 
     get roundSlices() {
@@ -100,7 +152,7 @@ export default class DxcChartModal extends LightningModal {
     }
 
     get barPreview() {
-        return this.round ? { marks: [], names: [], legend: [] } : bars(this.settings);
+        return this.round || this.isGauge || this.isLine ? { marks: [], names: [], legend: [] } : bars(this.settings);
     }
 
     get centreTotal() {
@@ -109,6 +161,9 @@ export default class DxcChartModal extends LightningModal {
     }
 
     get legendItems() {
+        if (this.isLine) {
+            return this.linePreview.legend;
+        }
         return this.round ? this.roundSlices : this.barPreview.legend;
     }
 

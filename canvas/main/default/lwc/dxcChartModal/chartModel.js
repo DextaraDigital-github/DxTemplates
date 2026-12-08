@@ -7,8 +7,14 @@ export const CHART_TYPES = [
     { value: 'verticalBar', label: 'Column' },
     { value: 'stackedBar', label: 'Stacked column' },
     { value: 'donut', label: 'Donut' },
-    { value: 'pie', label: 'Pie' }
+    { value: 'pie', label: 'Pie' },
+    { value: 'line', label: 'Line' },
+    { value: 'gauge', label: 'Gauge' }
 ];
+
+// The PDF image has room for twelve points and four lines.
+export const LINE_POINTS = 12;
+export const LINE_SERIES = 4;
 
 export const isRound = type => type === 'pie' || type === 'donut';
 
@@ -27,6 +33,7 @@ export function readSettings(spec = {}) {
         series: (Array.isArray(spec.series) ? spec.series : []).filter(item => item && item.field).map(item => ({ ...item })),
         sortBy: spec.sortBy || 'category',
         maxGroups: spec.maxGroups || null,
+        target: spec.target || null,
         combineSmall: spec.combineSmall !== false,
         showValueLabels: spec.showValueLabels !== false,
         showPercentages: spec.showPercentages !== false,
@@ -45,6 +52,12 @@ export function writeSettings(previous, settings) {
     if (isRound(settings.type)) {
         next.series = settings.series.slice(0, 1);
         next.maxGroups = Math.min(6, Math.max(2, Number(settings.maxGroups) || 6));
+    } else if (settings.type === 'gauge') {
+        next.series = settings.series.slice(0, 1);
+        next.target = Number(settings.target) > 0 ? Number(settings.target) : null;
+    } else if (settings.type === 'line') {
+        next.series = settings.series.slice(0, LINE_SERIES);
+        next.maxGroups = Number(settings.maxGroups) > 0 ? Math.min(LINE_POINTS, Math.floor(Number(settings.maxGroups))) : null;
     } else {
         next.maxGroups = Number(settings.maxGroups) > 0 ? Math.floor(Number(settings.maxGroups)) : null;
     }
@@ -139,6 +152,48 @@ export function slices(settings) {
             total
         };
     });
+}
+
+// Sample total of the gauge preview, against the target typed (or a sample one).
+export function gauge(settings) {
+    const total = SAMPLE.reduce((sum, item) => sum + item[1], 0);
+    const target = Number(settings.target) > 0 ? Number(settings.target) : 125000;
+    const share = total / target;
+    const angle = Math.PI * Math.min(1, share);
+    const end = [300 - 181 * Math.cos(angle), 280 - 181 * Math.sin(angle)];
+    return {
+        track: 'M 119 280 A 181 181 0 0 1 481 280',
+        fill: `M 119 280 A 181 181 0 0 1 ${at(end)}`,
+        color: settings.colors[0],
+        percent: settings.showPercentages ? `${Math.round(share * 100)}%` : '',
+        value: settings.showValueLabels ? compact(total) : '',
+        low: settings.showValueLabels ? '0' : '',
+        high: settings.showValueLabels ? compact(target) : ''
+    };
+}
+
+export function lines(settings) {
+    const groups = sampleGroups(settings).slice(0, LINE_POINTS);
+    const series = (settings.series.length ? settings.series : [{ field: 'sample', label: 'Value' }])
+        .slice(0, LINE_SERIES)
+        .map((item, index) => ({ ...item, color: item.color || SERIES_COLORS[index % SERIES_COLORS.length] }));
+    const column = 600 / groups.length;
+    const largest = Math.max(...groups.map(group => group.value), 1);
+    const x = index => (index + 0.5) * column;
+    const y = value => 320 - (value / largest) * 270;
+    const valueOf = (group, index) => group.value * [1, 0.6, 0.4, 0.3][index];
+    return {
+        paths: series.map((item, index) => ({
+            key: item.field,
+            color: item.color,
+            points: groups.map((group, i) => `${x(i).toFixed(1)},${y(valueOf(group, index)).toFixed(1)}`).join(' ')
+        })),
+        labels: settings.showValueLabels && series.length === 1
+            ? groups.map((group, i) => ({ key: group.label, x: x(i), y: y(group.value) - 18, text: compact(group.value) }))
+            : [],
+        names: groups.map((group, i) => ({ key: group.label, text: group.label, x: x(i), y: 346 })),
+        legend: series.map(item => ({ key: item.field, label: item.label || item.field, swatch: `background-color: ${item.color}`, detail: '' }))
+    };
 }
 
 export function bars(settings) {

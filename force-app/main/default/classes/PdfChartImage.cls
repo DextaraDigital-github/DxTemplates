@@ -1,5 +1,5 @@
 /**
- * Draws pie and donut charts as PNG images in pure Apex (no outside service), 600 x 360 pixels.
+ * Draws pie, donut, gauge and line charts as PNG images in pure Apex (no outside service), 600 x 360 pixels.
  * Blob.toPdf and Visualforce PDFs cannot draw SVG, and show an image only when it was saved in an earlier transaction.
  */
 public with sharing class PdfChartImage {
@@ -72,14 +72,146 @@ public with sharing class PdfChartImage {
             }
             encoder.writeRow(row);
         }
-        encoder.finish();
+        return png(encoder);
+    }
 
+    private static Blob png(Deflater encoder) {
+        encoder.finish();
         String pngHex = '89504e470d0a1a0a';
-        pngHex += chunk('IHDR', wordHex(width) + wordHex(height) + '0803000000');
+        pngHex += chunk('IHDR', wordHex(600) + wordHex(360) + '0803000000');
         pngHex += chunk('PLTE', paletteHex);
         pngHex += chunk('IDAT', '7801' + encoder.outputHex + wordHex(encoder.adler()));
         pngHex += chunk('IEND', '');
         return EncodingUtil.convertFromHex(pngHex);
+    }
+
+    /**
+     * A half-circle gauge.
+     * @param share how far the arc is filled, 0 to 1
+     * @param color #rrggbb of the filled part
+     * @param centre text inside the arc, or null
+     * @param under text below the arc, or null
+     * @param ends labels under the left and right end of the arc, or null
+     */
+    public static Blob gauge(Decimal share, String color, String centre, String under, List<String> ends) {
+        paletteHex = buildPalette(new List<String>{ color }, new List<List<String>>());
+        List<PdfChartGlyphs.Label> labels = new List<PdfChartGlyphs.Label>();
+        if (String.isNotEmpty(centre)) { labels.add(new PdfChartGlyphs.Label(300, 250, centre)); }
+        if (String.isNotEmpty(under)) { labels.add(new PdfChartGlyphs.Label(300, 320, under)); }
+        if (ends != null) {
+            labels.add(new PdfChartGlyphs.Label(119, 320, ends[0]));
+            labels.add(new PdfChartGlyphs.Label(481, 320, ends[1]));
+        }
+        Double filled = doubleValue(Math.max(0, Math.min(1, share == null ? 0 : share)));
+        // Pixels left of this direction (seen from the centre) are filled. Angle 0 is the left end, pi the right end.
+        Double turn = filled * Math.PI;
+        Integer centreY = 280;
+        Deflater encoder = new Deflater();
+        for (Integer y = 0; y < 360; y++) {
+            String row = repeatByte(0, 600);
+            Double dy = centreY - (y + 0.5);
+            if (dy >= 0 && dy < 220) {
+                Double outerHalf = Math.sqrt(220.0 * 220.0 - dy * dy);
+                Double innerHalf = dy < 142 ? Math.sqrt(142.0 * 142.0 - dy * dy) : 0;
+                Integer split = filled >= 1 ? 600 : filled <= 0 ? 0 : dy < 0.001 ? 300
+                    : ceilToInt(300 - dy * Math.cos(turn) / Math.max(Math.sin(turn), 0.000001) - 0.5);
+                if (innerHalf > 0) {
+                    row = band(row, ceilToInt(300 - outerHalf - 0.5), ceilToInt(300 - innerHalf - 0.5), split);
+                    row = band(row, floorToInt(300 + innerHalf - 0.5) + 1, floorToInt(300 + outerHalf - 0.5) + 1, split);
+                } else {
+                    row = band(row, ceilToInt(300 - outerHalf - 0.5), floorToInt(300 + outerHalf - 0.5) + 1, split);
+                }
+            }
+            if (!labels.isEmpty()) { row = PdfChartGlyphs.paint(row, y, labels); }
+            encoder.writeRow(row);
+        }
+        return png(encoder);
+    }
+
+    private static String band(String row, Integer first, Integer finish, Integer split) {
+        Integer middle = Math.max(first, Math.min(finish, split));
+        return paintSpan(paintSpan(row, first, middle, 2), middle, finish, 1);
+    }
+
+    /**
+     * Lines over equally wide columns: point i sits in the middle of column i, so names printed below in equal columns line up.
+     * @param series one list of values per line (at most six lines, all of the same length)
+     * @param colors one #rrggbb per line
+     * @param texts a label above each point of the first line, or null
+     */
+    public static Blob lines(List<List<Decimal>> series, List<String> colors, List<String> texts) {
+        paletteHex = buildPalette(colors, new List<List<String>>());
+        Integer count = series[0].size();
+        Decimal low = 0;
+        Decimal high = 0;
+        for (List<Decimal> line : series) {
+            for (Decimal value : line) {
+                low = Math.min(low, value);
+                high = Math.max(high, value);
+            }
+        }
+        Decimal range = high - low == 0 ? 1 : high - low;
+        Double column = 600.0 / count;
+        List<List<Integer>> xs = new List<List<Integer>>();
+        List<List<Integer>> ys = new List<List<Integer>>();
+        for (List<Decimal> line : series) {
+            List<Integer> x = new List<Integer>();
+            List<Integer> y = new List<Integer>();
+            for (Integer i = 0; i < count; i++) {
+                x.add(floorToInt((i + 0.5) * column));
+                y.add(340 - floorToInt(doubleValue((line[i] - low) / range) * 290));
+            }
+            xs.add(x);
+            ys.add(y);
+        }
+        List<PdfChartGlyphs.Label> labels = new List<PdfChartGlyphs.Label>();
+        if (texts != null) {
+            Integer widest = 0;
+            for (String text : texts) { widest = Math.max(widest, PdfChartGlyphs.width(text)); }
+            // Crowded points get a label on every second (or third) point rather than overlapping text.
+            Integer step = Math.max(1, ceilToInt((widest + 4) / column));
+            for (Integer i = 0; i < count; i += step) {
+                Integer half = PdfChartGlyphs.width(texts[i]) / 2;
+                labels.add(new PdfChartGlyphs.Label(Math.max(half, Math.min(600 - half, xs[0][i])), ys[0][i] - 28, texts[i]));
+            }
+        }
+        Integer zeroRow = 340 - floorToInt(doubleValue((0 - low) / range) * 290);
+        Set<Integer> grid = new Set<Integer>();
+        for (Integer quarter = 1; quarter <= 4; quarter++) { grid.add(340 - quarter * 290 / 4); }
+
+        Deflater encoder = new Deflater();
+        for (Integer y = 0; y < 360; y++) {
+            String row = y == zeroRow ? repeatByte(1, 600) : grid.contains(y) ? repeatByte(14, 600) : repeatByte(0, 600);
+            for (Integer line = series.size() - 1; line >= 0; line--) {
+                Integer shade = 2 + Math.mod(line, 6);
+                for (Integer i = 0; i + 1 < count; i++) {
+                    Integer x0 = xs[line][i];
+                    Integer x1 = xs[line][i + 1];
+                    Integer y0 = ys[line][i];
+                    Integer y1 = ys[line][i + 1];
+                    if (y < Math.min(y0, y1) - 3 || y > Math.max(y0, y1) + 3) { continue; }
+                    Integer dx = x1 - x0;
+                    Integer dy = y1 - y0;
+                    if (dy == 0) {
+                        row = paintSpan(row, x0, x1, shade);
+                        continue;
+                    }
+                    Double middle = x0 + (y - y0) * doubleValue(dx) / doubleValue(dy);
+                    Double half = 3.0 * Math.sqrt(doubleValue(dx * dx + dy * dy)) / Math.abs(doubleValue(dy));
+                    row = paintSpan(row, Math.max(x0, floorToInt(middle - half)), Math.min(x1, ceilToInt(middle + half)), shade);
+                }
+                for (Integer i = 0; i < count; i++) {
+                    Integer away = y - ys[line][i];
+                    if (Math.abs(away) <= 7) {
+                        Integer extent = floorToInt(Math.sqrt(49.0 - away * away));
+                        row = paintSpan(row, xs[line][i] - extent, xs[line][i] + extent + 1, shade);
+                    }
+                }
+            }
+            if (!labels.isEmpty()) { row = PdfChartGlyphs.paint(row, y, labels); }
+            encoder.writeRow(row);
+        }
+        return png(encoder);
     }
 
     // 0 white, 1 grey, 2-7 slices, 8-13 slice edges, 14-16 text greys, 17-34 text on each slice.

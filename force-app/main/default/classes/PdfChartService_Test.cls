@@ -70,6 +70,36 @@ private class PdfChartService_Test {
     }
 
     @IsTest
+    static void drawsGaugeAndLineCharts() {
+        List<PdfChartRenderer.Point> points = new List<PdfChartRenderer.Point>();
+        for (Integer i = 0; i < 14; i++) {
+            points.add(new PdfChartRenderer.Point('M' + i, new Map<String, Decimal>{ 'Amount' => i * 1000 - 2000, 'Cost' => i * 500 }));
+        }
+        Map<String, Object> spec = new Map<String, Object>{
+            'type' => 'gauge', 'target' => 100000, 'currencySymbol' => '$', 'title' => 'Goal',
+            'series' => new List<Object>{ new Map<String, Object>{ 'field' => 'Amount' }, new Map<String, Object>{ 'field' => 'Cost' } }
+        };
+        String gauge = PdfChartRenderer.render(spec, points, false);
+        System.assert(gauge.contains('data-dx-chart') && gauge.contains('63%'), gauge);
+        spec.remove('target');
+        System.assert(PdfChartRenderer.render(spec, points, false).contains('No target set'));
+        spec.put('type', 'line');
+        String two = PdfChartRenderer.render(spec, points, false);
+        System.assert(two.contains('polyline') && two.contains('>M11<') && !two.contains('>M12<'), two);
+        spec.put('series', new List<Object>{ new Map<String, Object>{ 'field' => 'Amount' } });
+        spec.put('legendPosition', 'right');
+        spec.put('size', 'large');
+        String one = PdfChartRenderer.render(spec, points, false);
+
+        Id documentId = saveDocument(gauge + two + one);
+        Test.startTest();
+        PdfChartService.Result result = PdfChartService.drawCharts(documentId);
+        Test.stopTest();
+        System.assertEquals(3, result.drawn, 'gauge, two lines, one line');
+        System.assertEquals(0, result.failed);
+    }
+
+    @IsTest
     static void aBrokenChartPrintsAsUnavailable() {
         Id documentId = saveDocument('<div class="dx-chart" data-dx-chart="not-json">x</div><p>kept</p>');
         PdfChartService.Result result = PdfChartService.drawCharts(documentId);
