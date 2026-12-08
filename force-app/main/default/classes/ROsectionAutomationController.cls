@@ -11,6 +11,8 @@ public with sharing class ROsectionAutomationController {
 
     /* User Selected Styles from Template Builder */
     public static String dateFormat;
+    // set when part of a related list could not be built: automation then makes no PDF rather than a wrong one
+    public static String sectionFailure;
     public static String timeFormat;
     public static String numberFormat;
     public static String currencyFormat;
@@ -31,6 +33,9 @@ public with sharing class ROsectionAutomationController {
 
         try {
             Document_Template_Section__c relatedObjectSection = [select id,Section_Content__c,Section_Details__c from Document_Template_Section__c where id=:templatesectionid WITH SECURITY_ENFORCED];
+            if (String.isBlank(relatedObjectSection.Section_Content__c)) {
+                return ''; // never set up: nothing to print, and not a failed document
+            }
             Map<string,Object> contentAndStylingMap = (Map<string,Object>)JSON.deserializeUntyped(relatedObjectSection.Section_Content__c);
             Map<String, Object> sectionDetails = String.isBlank(relatedObjectSection.Section_Details__c)
                 ? new Map<String, Object>()
@@ -280,7 +285,7 @@ public with sharing class ROsectionAutomationController {
             return ROHtmlContent;
         }
         catch(Exception ex) {
-            System.debug('No Values to assign ' + ex.getLineNumber());
+            sectionFailure = 'A related list could not be generated: ' + ex.getMessage();
             LogHandler.createLog((Id) templatesectionid,'ROsectionAutomationController.getsectionData()','Template Id- '+ relatedObjectSectionID + ' ' + ex.getLineNumber() + ex.getStackTraceString() + ex.getCause(),ex.getMessage(),'Exception');   
         }
         return '';
@@ -478,6 +483,7 @@ public with sharing class ROsectionAutomationController {
             }
         }
         catch(Exception ex) {
+            sectionFailure = 'A related list row could not be generated: ' + ex.getMessage();
             if(errorTypeCaught==null) {
                 errorTypeCaught = ex.getTypeName();
                 System.debug(errorTypeCaught);
@@ -612,6 +618,7 @@ public with sharing class ROsectionAutomationController {
         }
         catch(Exception ex)  {
             LogHandler.createLog((Id) null,'ROsectionAutomationController.getHeaderContent()','Template Id- '+ ROTemplateSectionId + ' ' + ex.getLineNumber() + ex.getStackTraceString() + ex.getCause(),ex.getMessage(),'Exception');   
+            sectionFailure = 'The header row of a related list could not be read: ' + ex.getMessage();
             return '<p> Error while querying header Content through Automation - Log is generated </p>';
         }
     }

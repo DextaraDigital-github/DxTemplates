@@ -304,7 +304,7 @@ public with sharing class SaveDocumentTemplatesection {
            
         }
         catch(Exception e) {
-            
+            LogHandler.error('SaveDocumentTemplatesection.CloneTemplateSection', null, e, null);
         }
         if(Recorddetails.Id != null){
                 return Recorddetails;

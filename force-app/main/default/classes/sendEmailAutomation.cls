@@ -123,6 +123,12 @@ global class sendEmailAutomation implements Queueable,Database.AllowsCallouts{
 
     public void execute(QueueableContext context) {
         try {
+            // a limit error (CPU, memory, queries) cannot be caught here; the finalizer runs afterwards and records it
+            System.attachFinalizer(new DxPdfJobFinalizer(documentRecordInserted, attachmentParentId));
+        } catch (Exception ex) {
+            System.debug('No finalizer: ' + ex.getMessage()); // execute() was called directly, outside a job
+        }
+        try {
             if (drawChartsFirst()) { return; }
             List<String> errorList;
             Id insertedAttachmentId;
@@ -174,7 +180,7 @@ global class sendEmailAutomation implements Queueable,Database.AllowsCallouts{
             }
         }
         catch(Exception ex) {
-            LogHandler.createLog((Id) null,'sendEmailAutomation.execute() Queueable Class','Document Id- '+ documentRecordInserted + ' ' + ex.getLineNumber() + ex.getStackTraceString() + ex.getCause(),ex.getMessage(),'Exception');
+            LogHandler.error('sendEmailAutomation.execute', attachmentParentId, ex, 'Document Id- ' + documentRecordInserted);
         }
     }
 }
