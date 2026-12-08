@@ -39,3 +39,8 @@ Choices: medium and large only; temporary images are Attachments on the Document
 Still not tested: Blob.toPdf engine with charts, multi-currency orgs, line labels in other currencies.
 
 Test data: template `ZZ Two Call Chart Test`, Account `ZZ Chart PoC Demo Account 20261207113902`.
+
+## Colour palettes (2026-12-08, approved by the owner)
+Chart settings has one "Colours" group for every chart type: DxTemplates (the earlier colours), Default, Brand, Gray, Colour safe, Custom. Default, Brand and Colour safe follow the owner's Salesforce screenshots; Gray is our own. A chart stores the colour codes themselves, so the drawing code did not change; existing charts open as DxTemplates or Custom with the same colours.
+
+Tested: Brand chosen and saved in the real settings window; Brand donut, Default pie, Colour safe column, Gray gauge and a custom line colour printed correctly in an automated PDF; component tests 671 of 671. Manual generation was not repeated for palettes.

@@ -47,23 +47,11 @@
                 <template lwc:else>
                     <lightning-dual-listbox label="Values" source-label="Available numeric fields" selected-label="In the chart"
                         value={selectedValues} options={valueOptions} disabled={readOnly} onchange={handleValues}></lightning-dual-listbox>
-                    <template for:each={seriesColorRows} for:item="row">
-                        <label key={row.field} class="series-color">
-                            <input type="color" value={row.color} title={row.title} aria-label={row.title} disabled={readOnly}
-                                data-field={row.field} onchange={handleSeriesColor} />
-                            <span>{row.label}</span>
-                        </label>
-                    </template>
                 </template>
 
                 <template lwc:if={isGauge}>
                     <lightning-input class="target" type="number" label="Target (the full arc)" value={settings.target} min="0" step="any"
                         disabled={readOnly} data-key="target" onchange={handleChange}></lightning-input>
-                    <label class="series-color">
-                        <input type="color" value={gaugeColor} title="Colour of the filled arc" aria-label="Colour of the filled arc"
-                            disabled={readOnly} data-index="0" onchange={handleSliceColor} />
-                        <span>Arc colour</span>
-                    </label>
                 </template>
                 <template lwc:if={grouped}>
                     <lightning-combobox label="Sort by" value={settings.sortBy} options={sortOptions} disabled={readOnly}
@@ -105,14 +93,35 @@
                     <lightning-combobox label="Legend position" value={settings.legendPosition} options={legendPositionOptions}
                         disabled={readOnly} data-key="legendPosition" onchange={handleChange}></lightning-combobox>
                 </template>
+                <p class="group">Colours</p>
+                <lightning-combobox class="palette" label="Palette" value={settings.palette} options={paletteOptions} disabled={readOnly}
+                    field-level-help="Pick a ready set of colours. Changing any colour below makes it Custom." onchange={handlePalette}></lightning-combobox>
                 <template lwc:if={round}>
-                    <p class="group">Slice colours</p>
                     <div class="swatches">
                         <template for:each={sliceColorRows} for:item="row">
                             <input key={row.index} type="color" value={row.color} title={row.title} aria-label={row.title}
                                 disabled={readOnly} data-index={row.index} onchange={handleSliceColor} />
                         </template>
                     </div>
+                </template>
+                <template lwc:if={isGauge}>
+                    <label class="series-color">
+                        <input class="arc-color" type="color" value={gaugeColor} title="Colour of the filled arc" aria-label="Colour of the filled arc"
+                            disabled={readOnly} data-index="0" onchange={handleSliceColor} />
+                        <span>Arc colour</span>
+                    </label>
+                </template>
+                <template lwc:if={seriesColors}>
+                    <template for:each={seriesColorRows} for:item="row">
+                        <label key={row.field} class="series-color">
+                            <input type="color" value={row.color} title={row.title} aria-label={row.title} disabled={readOnly}
+                                data-field={row.field} onchange={handleSeriesColor} />
+                            <span>{row.label}</span>
+                        </label>
+                    </template>
+                    <template lwc:if={noSeries}>
+                        <p class="help">Choose a value to see its colour.</p>
+                    </template>
                 </template>
 
                 <p class="group">Layout</p>

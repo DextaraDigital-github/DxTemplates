@@ -1,7 +1,8 @@
 import { api } from 'lwc';
 import LightningModal from 'lightning/modal';
 import {
-    CHART_TYPES, LINE_POINTS, SERIES_COLORS, bars, compact, gauge, isRound, lines, readSettings, slices, writeSettings
+    CHART_TYPES, CUSTOM_PALETTE, LINE_POINTS, PALETTES, SERIES_COLORS, applyPalette, bars, compact, gauge, isRound, lines,
+    readSettings, slices, writeSettings
 } from './chartModel';
 
 const CHECKS = ['combineSmall', 'showValueLabels', 'showPercentages', 'showTotal', 'showLegend', 'pageBreak'];
@@ -98,6 +99,18 @@ export default class DxcChartModal extends LightningModal {
         return this.settings.series.map(item => item.field);
     }
 
+    get paletteOptions() {
+        return [...PALETTES.map(({ label, value }) => ({ label, value })), { label: 'Custom', value: CUSTOM_PALETTE }];
+    }
+
+    get seriesColors() {
+        return !this.oneValue;
+    }
+
+    get noSeries() {
+        return !this.settings.series.length;
+    }
+
     get seriesColorRows() {
         return this.settings.series.map((item, index) => ({
             field: item.field,
@@ -187,11 +200,17 @@ export default class DxcChartModal extends LightningModal {
     handleValues(event) {
         const wanted = [].concat(event.detail.value || []).filter(Boolean);
         const known = new Map(this.settings.series.map(item => [item.field, item]));
-        this.settings = {
+        const next = {
             ...this.settings,
             series: wanted.map((field, index) => known.get(field) ||
                 { field, label: field, color: SERIES_COLORS[index % SERIES_COLORS.length] })
         };
+        // A ready palette colours the values in their order; a custom mix keeps what each value had.
+        this.settings = next.palette === CUSTOM_PALETTE ? next : applyPalette(next, next.palette);
+    }
+
+    handlePalette(event) {
+        this.settings = applyPalette(this.settings, event.detail.value);
     }
 
     handleSeriesColor(event) {
@@ -199,6 +218,7 @@ export default class DxcChartModal extends LightningModal {
         const color = event.target.value;
         this.settings = {
             ...this.settings,
+            palette: CUSTOM_PALETTE,
             series: this.settings.series.map(item => (item.field === field ? { ...item, color } : item))
         };
     }
@@ -206,7 +226,11 @@ export default class DxcChartModal extends LightningModal {
     handleSliceColor(event) {
         const index = Number(event.target.dataset.index);
         const color = event.target.value;
-        this.settings = { ...this.settings, colors: this.settings.colors.map((old, i) => (i === index ? color : old)) };
+        this.settings = {
+            ...this.settings,
+            palette: CUSTOM_PALETTE,
+            colors: this.settings.colors.map((old, i) => (i === index ? color : old))
+        };
     }
 
     handleCancel() {

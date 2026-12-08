@@ -1,6 +1,6 @@
 import { createElement } from 'lwc';
 import DxcChartModal from 'c/dxcChartModal';
-import { readSettings, sampleGroups, slices, writeSettings } from '../chartModel';
+import { PALETTES, applyPalette, readSettings, sampleGroups, slices, writeSettings } from '../chartModel';
 
 const flush = () => Promise.resolve();
 
@@ -29,11 +29,67 @@ describe('chart settings model', () => {
     });
 });
 
+describe('chart colour palettes', () => {
+    const brand = PALETTES.find(item => item.value === 'brand');
+
+    it('offers the palettes and leaves an existing chart as it was', () => {
+        expect(PALETTES.map(item => item.label)).toEqual(['DxTemplates', 'Default', 'Brand', 'Gray', 'Colour safe']);
+        PALETTES.forEach(item => [...item.slices, ...item.series].forEach(color => expect(color).toMatch(/^#[0-9A-F]{6}$/)));
+        expect(readSettings({ type: 'pie' }).palette).toBe('dxtemplates');
+        const own = { type: 'verticalBar', series: [{ field: 'A', color: '#123456' }] };
+        expect(readSettings(own).palette).toBe('custom');
+        expect(writeSettings(own, readSettings(own)).series).toEqual(own.series);
+    });
+
+    it('saves the colour codes of the palette for slices and values', () => {
+        const spec = { type: 'verticalBar', series: [{ field: 'A' }, { field: 'B' }] };
+        const next = writeSettings(spec, applyPalette(readSettings(spec), 'brand'));
+        expect(next.colors).toEqual(brand.slices);
+        expect(next.series.map(item => item.color)).toEqual(brand.series.slice(0, 2));
+        expect(readSettings(next).palette).toBe('brand');
+        expect(applyPalette(readSettings(next), 'custom').colors).toEqual(brand.slices);
+    });
+});
+
 describe('c-dxc-chart-modal', () => {
     afterEach(() => {
         while (document.body.firstChild) {
             document.body.removeChild(document.body.firstChild);
         }
+    });
+
+    it('colours every chart type from the palette and turns Custom when a colour is changed', async () => {
+        const element = createElement('c-dxc-chart-modal', { is: DxcChartModal });
+        Object.assign(element, {
+            spec: { type: 'donut', categoryField: 'Family', series: [{ field: 'Amount' }] },
+            categoryOptions: [{ label: 'Family', value: 'Family' }],
+            valueOptions: [{ label: 'Amount', value: 'Amount' }]
+        });
+        document.body.appendChild(element);
+        await flush();
+        const root = element.shadowRoot;
+        const picker = () => root.querySelector('lightning-combobox.palette');
+        const brand = PALETTES.find(item => item.value === 'brand');
+
+        picker().dispatchEvent(new CustomEvent('change', { detail: { value: 'brand' } }));
+        await flush();
+        expect(picker().value).toBe('brand');
+        expect(root.querySelector('path.slice').getAttribute('fill')).toBe(brand.slices[0]);
+
+        root.querySelector('button[data-type="gauge"]').click();
+        await flush();
+        expect(root.querySelector('path.filled').getAttribute('stroke')).toBe(brand.slices[0]);
+
+        root.querySelector('button[data-type="verticalBar"]').click();
+        await flush();
+        expect(root.querySelector('svg.chart rect').getAttribute('fill')).toBe(brand.series[0]);
+
+        const swatch = root.querySelector('input[data-field="Amount"]');
+        swatch.value = '#123456';
+        swatch.dispatchEvent(new CustomEvent('change'));
+        await flush();
+        expect(picker().value).toBe('custom');
+        expect(root.querySelector('svg.chart rect').getAttribute('fill')).toBe('#123456');
     });
 
     it('shows seven chart types, switches settings and previews the choice', async () => {

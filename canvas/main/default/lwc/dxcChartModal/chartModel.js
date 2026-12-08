@@ -2,6 +2,44 @@
 export const SLICE_COLORS = ['#007CBA', '#C23934', '#61BD4F', '#EFB21E', '#9050E9', '#FF5B00'];
 export const SERIES_COLORS = ['#007CBA', '#F28E2B', '#59A14F', '#E15759', '#B07AA1'];
 
+// Ready colour sets. A chart saves the colour codes themselves, so the preview and the PDF always use the same ones.
+const palette = (value, label, sliceColors, seriesColors = sliceColors) => ({ value, label, slices: sliceColors, series: seriesColors });
+export const PALETTES = [
+    palette('dxtemplates', 'DxTemplates', SLICE_COLORS, SERIES_COLORS),
+    palette('default', 'Default', ['#1B96FF', '#16325C', '#76DED9', '#E69F00', '#E2CE7D', '#08A69E']),
+    palette('brand', 'Brand', ['#2A76CA', '#0E2F56', '#89AEF8', '#1F5DA0', '#08182F', '#17457A']),
+    palette('gray', 'Gray', ['#3E3E3C', '#969492', '#5C5A58', '#C9C7C5', '#201F1E', '#B0ADAB']),
+    palette('colorSafe', 'Colour safe', ['#FF800E', '#006BA4', '#ABABAB', '#595959', '#5F9ED1', '#C85200'])
+];
+export const CUSTOM_PALETTE = 'custom';
+
+const sameColor = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
+const uses = (set, colors, series) => colors.every((color, index) => sameColor(color, set.slices[index])) &&
+    series.every((item, index) => !item.color || sameColor(item.color, set.series[index % set.series.length]));
+
+// The palette the saved colours belong to; anything else is the customer's own mix.
+function paletteName(saved, colors, series) {
+    if (saved === CUSTOM_PALETTE) {
+        return saved;
+    }
+    const match = PALETTES.find(set => set.value === saved && uses(set, colors, series)) ||
+        PALETTES.find(set => uses(set, colors, series));
+    return match ? match.value : CUSTOM_PALETTE;
+}
+
+export function applyPalette(settings, value) {
+    const set = PALETTES.find(item => item.value === value);
+    if (!set) {
+        return { ...settings, palette: CUSTOM_PALETTE };
+    }
+    return {
+        ...settings,
+        palette: value,
+        colors: [...set.slices],
+        series: settings.series.map((item, index) => ({ ...item, color: set.series[index % set.series.length] }))
+    };
+}
+
 export const CHART_TYPES = [
     { value: 'horizontalBar', label: 'Bar' },
     { value: 'verticalBar', label: 'Column' },
@@ -23,14 +61,16 @@ export const chartTypeLabel = type => (CHART_TYPES.find(item => item.value === t
 // Missing keys keep the behaviour charts had before these settings existed.
 export function readSettings(spec = {}) {
     const type = spec.type || 'verticalBar';
-    const colors = Array.isArray(spec.colors) ? spec.colors : [];
+    const saved = Array.isArray(spec.colors) ? spec.colors : [];
+    const colors = SLICE_COLORS.map((color, index) => saved[index] || color);
+    const series = (Array.isArray(spec.series) ? spec.series : []).filter(item => item && item.field).map(item => ({ ...item }));
     return {
         type,
         title: spec.title === undefined ? 'Chart' : spec.title,
         subtitle: spec.subtitle || '',
         footer: spec.footer || '',
         categoryField: spec.categoryField || '',
-        series: (Array.isArray(spec.series) ? spec.series : []).filter(item => item && item.field).map(item => ({ ...item })),
+        series,
         sortBy: spec.sortBy || 'category',
         maxGroups: spec.maxGroups || null,
         target: spec.target || null,
@@ -40,7 +80,8 @@ export function readSettings(spec = {}) {
         showTotal: spec.showTotal !== false,
         showLegend: spec.showLegend !== false,
         legendPosition: spec.legendPosition || 'bottom',
-        colors: SLICE_COLORS.map((color, index) => colors[index] || color),
+        colors,
+        palette: paletteName(spec.palette, colors, series),
         size: spec.size === 'large' ? 'large' : 'medium',
         pageBreak: Boolean(spec.pageBreak)
     };

@@ -81,3 +81,6 @@ Improve chart labelling a lot: values and names on slices, axes and points, not 
 
 ## Open item (2026-12-07): community (Experience Cloud) compatibility for the entire app (owner)
 Every feature, including PDF generation with image charts, must work for community / portal users. Check object and file access, image URLs under a site path prefix, and Generate / Preview screens.
+
+## Open item (2026-12-08): saving the PDF from a portal when the user can only read the record (owner, needs more discussion)
+Save as Attachment fails for such a user ("insufficient access rights on cross-reference id"); a classic Attachment needs edit access. Proposed, not agreed: save a File linked to the record in that case, no change for internal users. Do not build before the discussion. See docs/testing/community-site-test-log.md (S8).
