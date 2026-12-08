@@ -263,7 +263,7 @@ describe('import of translations from a CSV file', () => {
         jest.clearAllMocks();
     });
 
-    const wait = () => new Promise(resolve => setTimeout(resolve, 60));
+    const wait = () => new Promise(resolve => setTimeout(resolve, 300));
 
     async function openImport() {
         const element = createElement('c-template-designer-c-m-p', { is: TemplateDesignerCMP });
