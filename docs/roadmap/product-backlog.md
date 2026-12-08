@@ -87,3 +87,10 @@ Save as Attachment fails for such a user ("insufficient access rights on cross-r
 
 ## Open item (2026-12-08): sharing template pictures with portal users on activation (owner, to discuss)
 Activating a template shares the pictures it prints with everyone who can see the template. Built and pushed in commit 33f88e8 (`TemplatePictureSharing`, trigger `DocumentTemplateActivation`), then marked open by the owner: treat the behaviour as not final, and do not release it before the discussion. See docs/testing/community-site-test-log.md.
+
+Points to revisit, all open (owner, 2026-12-08):
+1. Sharing on activation: a template's pictures become visible to everyone who can see the template.
+2. Which files are shared: only image files the activating user can already see.
+3. Templates that were already active must be deactivated and activated once.
+4. A picture changed in a clause or translation of an active template is shared only after the same deactivate and activate.
+5. Testing: portal access to a new picture was checked; no new portal PDF was generated with it.
