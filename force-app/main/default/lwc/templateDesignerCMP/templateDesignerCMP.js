@@ -1,4 +1,5 @@
 import { LightningElement, track, wire, api } from 'lwc';
+import { logError } from 'c/dxError';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import { NavigationMixin } from 'lightning/navigation';
 import saveDocumentTemplateSectionSequences from '@salesforce/apex/SaveDocumentTemplatesection.saveDocumentTemplateSectionSequences';
@@ -17,7 +18,6 @@ import WATERMARKDATA_FIELD from '@salesforce/schema/Document_Template__c.Waterma
 import { getDomainUrl as getSFDomainBaseURL, getClassNames, getFlowNames, getPDFLinks, getAllUserLanguages } from 'c/dxApexCache';
 import { refreshPage } from 'c/dxPageRefresh';
 import getDocumentTemplateData from '@salesforce/apex/DisplayPDFController.getDocumentTemplateData';
-import createLog from '@salesforce/apex/LogHandler.createLog';
 import updateTemplateDetails from '@salesforce/apex/SaveDocumentTemplate.updateTemplateDetails';
 import gettemplatedata from '@salesforce/apex/SaveDocumentTemplate.gettemplatedata';
 import getOriginalImageCVID from '@salesforce/apex/ProductSetupCtrl.getOriginalImageCVID';
@@ -753,9 +753,7 @@ export default class TemplateDesignerCMP extends NavigationMixin(LightningElemen
         return { label: option.label, value: option.value };
         });
       }).catch(error=>{
-        let errorMessage = error.message || 'Unknown error message';
-        let tempError = error.toString();
-        createLog({ recordId: '', className: 'TemplateContentDetails LWC Component - connectedCallback()', exceptionMessage: errorMessage, logData: tempError, logType: 'Exception' });
+        logError('templateDesignerCMP', 'loadLookups', error);
       });
     //get PDFlinks from custom metdata
     getPDFLinks()
@@ -959,9 +957,7 @@ export default class TemplateDesignerCMP extends NavigationMixin(LightningElemen
           if (requestId === this.sectionsRequestId) {
             this.isLoaded2 = false;
           }
-          let tempError = error.toString();
-          let errorMessage = error.message || 'Unknown error message';
-          createLog({ recordId: '', className: 'templateDesignerCMP LWC Component - connectedCallback()', exceptionMessage: errorMessage, logData: tempError, logType: 'Exception' });
+          logError('templateDesignerCMP', 'refreshSections', error);
         })
     } else if (this.isconnectedcalledonLoad == true) {
       this.sections = this.optionsList;
@@ -1335,9 +1331,8 @@ export default class TemplateDesignerCMP extends NavigationMixin(LightningElemen
       this.template.querySelector('c-modal').hide();
     }).catch(error => {
       console.log('error handleDeleteTemplateHandler', JSON.stringify(error));
-      let tempError = error.toString();
-      let errorMessage = error.message || 'Unknown error message';
-      createLog({ recordId: '', className: 'templateDesignerCMP LWC Component - permanantDeleteHandler()', exceptionMessage: errorMessage, logData: tempError, logType: 'Exception' });
+      const reasonText = logError('templateDesignerCMP', 'permanantDeleteHandler', error);
+      this.dispatchEvent(new ShowToastEvent({ title: 'Error', message: `The template was not deleted. ${reasonText}`, variant: 'error' }));
     })
   }
 
@@ -1371,9 +1366,8 @@ export default class TemplateDesignerCMP extends NavigationMixin(LightningElemen
       })
       .catch(error => {
         this.isLoaded = false;
-        let tempError = error.toString();
-        let errorMessage = error.message || 'Unknown error message';
-        createLog({ recordId: '', className: 'templateDesignerCMP LWC Component - handleSubmit()', exceptionMessage: errorMessage, logData: tempError, logType: 'Exception' });
+        const reasonText = logError('templateDesignerCMP', 'handleSubmit', error);
+        this.dispatchEvent(new ShowToastEvent({ title: 'Error', message: `The new order of the sections was not saved. ${reasonText}`, variant: 'error' }));
       })
   }
 
@@ -2019,9 +2013,7 @@ this.resetImageWatermarkFields();
       })
       .catch(error => {
         console.log('Error--',error.message);
-        let errorMessage = error.message || 'Unknown error message';
-        let tempError = error.toString();
-        createLog({ recordId: '', className: 'TemplateContentDetails LWC Component - connectedCallback()', exceptionMessage: errorMessage, logData: tempError, logType: 'Exception' });
+        logError('templateDesignerCMP', 'handleTranslate', error);
       });
   }
 
@@ -2077,9 +2069,7 @@ this.resetImageWatermarkFields();
             }
           })
           .catch(error => {
-            let errorMessage = error.message || 'Unknown error message';
-            let tempError = error.toString();
-            createLog({ recordId: '', className: 'TemplateContentDetails LWC Component - connectedCallback()', exceptionMessage: errorMessage, logData: tempError, logType: 'Exception' });
+            logError('templateDesignerCMP', 'transRecordsRetrive', error);
           });
   }
 
@@ -2110,9 +2100,7 @@ this.resetImageWatermarkFields();
             }    
           }).catch(error => {
             this.showToast('Error', 'An error occurred while deliting the record', 'error');   
-            let errorMessage = error.message || 'Unknown error message';
-            let tempError = error.toString();
-            createLog({ recordId: '', className: 'TemplateContentDetails LWC Component - connectedCallback()', exceptionMessage: errorMessage, logData: tempError, logType: 'Exception' });
+            logError('templateDesignerCMP', 'handleRemoveRow', error);
           });
       }else{
           removeFromLists();
@@ -2203,9 +2191,7 @@ this.resetImageWatermarkFields();
     })
     .catch(error => {
       this.showToast('Error', 'An error occurred while saving the record', 'error');
-      let errorMessage = error.message || 'Unknown error message';
-      let tempError = error.toString();
-      createLog({ recordId: '', className: 'TemplateContentDetails LWC Component - connectedCallback()', exceptionMessage: errorMessage, logData: tempError, logType: 'Exception' });
+      logError('templateDesignerCMP', 'handleSave', error);
     });
   }
 

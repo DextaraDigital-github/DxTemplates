@@ -1,11 +1,11 @@
 import { LightningElement, track, api, wire } from 'lwc';
+import { logError } from 'c/dxError';
 import saveDocumentTemplateSectionDetails from '@salesforce/apex/SaveDocumentTemplatesection.saveDocumentTemplateSectionDetails';
 import ClauseBody from '@salesforce/apex/SaveDocumentTemplatesection.ClauseBody';
 import deletetemplate from '@salesforce/apex/SaveDocumentTemplatesection.deletetemplate';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import { NavigationMixin } from 'lightning/navigation';
 import gettemplatesectiondata from '@salesforce/apex/SaveDocumentTemplatesection.gettemplatesectiondata';
-import createLog from '@salesforce/apex/LogHandler.createLog';
 import getSObjectListFiltering from '@salesforce/apex/RelatedObjectsClass.getSObjectListFiltering';
 import createRuleCondition from '@salesforce/apex/RelatedObjectsClass.createRuleCondition';
 import getConditions from '@salesforce/apex/RelatedObjectsClass.getExistingConditions';
@@ -215,7 +215,7 @@ export default class TemplateContentDetails extends NavigationMixin(LightningEle
         }
       })
       .catch(error => {
-        console.log('error while retrieving domain base url ---> ' , error);
+        logError('templateContentDetails', 'getDomainUrl', error);
       })
     this.handleRuleWrapperMaking();
     // The clause lookup keeps the filter the class starts with (active clauses only); an old line here replaced it with undefined.
@@ -265,7 +265,8 @@ export default class TemplateContentDetails extends NavigationMixin(LightningEle
               this.getExistingConditions(event);
           })
           .catch(error => {
-              console.log('Error -> createRuleCondition' + JSON.stringify(error));
+              const reasonText = logError('templateContentDetails', 'create rule', error, { sectionId: this.sectionrecordid });
+              this.dispatchEvent(new ShowToastEvent({ title: 'Error', message: `The rule was not saved. ${reasonText}`, variant: 'error' }));
           });
       this.template.querySelector('[data-id="filter"]').hide();
   }
@@ -426,9 +427,7 @@ export default class TemplateContentDetails extends NavigationMixin(LightningEle
         }
       })
       .catch(error => {
-        let errorMessage = error.message || 'Unknown error message';
-          let tempError = error.toString();
-          createLog({ recordId: '', className: 'TemplateContentDetails LWC Component - connectedCallback()', exceptionMessage: errorMessage, logData: tempError, logType: 'Exception' });
+          logError('templateContentDetails', 'handleClauseSelection', error);
         });
   }
 
@@ -554,16 +553,18 @@ export default class TemplateContentDetails extends NavigationMixin(LightningEle
                 this.translateEnabled = false;
               })
               .catch(error =>{
-                console.log('Error in updatingContentVersions() ' + JSON.stringify(error));
+                const reasonText = logError('templateContentDetails', 'update section images', error, { sectionId: this.sectionrecordid });
+                this.dispatchEvent(new ShowToastEvent({ title: 'Error', message: `The images of the section were not updated. ${reasonText}`, variant: 'error' }));
               });
             
+          } else {
+            this.dispatchEvent(new ShowToastEvent({ title: 'Error', message: 'The section was not saved. An administrator can find the reason in the Transaction Logs.', variant: 'error' }));
           }
           return undefined;
         })
         .catch(error => {
-          let errorMessage = error.message || 'Unknown error message';
-          let tempError = error.toString();
-          createLog({ recordId: '', className: 'TemplateContentDetails LWC Component - connectedCallback()', exceptionMessage: errorMessage, logData: tempError, logType: 'Exception' });
+          const reasonText = logError('templateContentDetails', 'handlesectionsave', error);
+          this.dispatchEvent(new ShowToastEvent({ title: 'Error', message: `The section was not saved. ${reasonText}`, variant: 'error' }));
         });
     }
     else {
@@ -696,9 +697,8 @@ export default class TemplateContentDetails extends NavigationMixin(LightningEle
           }
         })
         .catch(error => {
-          let errorMessage = error.message || 'Unknown error message';
-          let tempError = error.toString();
-          createLog({ recordId: '', className: 'TemplateContentDetails LWC Component - connectedCallback()', exceptionMessage: errorMessage, logData: tempError, logType: 'Exception' });
+          const reasonText = logError('templateContentDetails', 'handlesectionDelete', error);
+          this.dispatchEvent(new ShowToastEvent({ title: 'Error', message: `The section was not deleted. ${reasonText}`, variant: 'error' }));
         });
     }
   }
@@ -864,9 +864,7 @@ export default class TemplateContentDetails extends NavigationMixin(LightningEle
       })
       .catch(error => {
         this.isLoaded = false;
-        let errorMessage = error.message || 'Unknown error message';
-        let tempError = error.toString();
-        createLog({ recordId: '', className: 'TemplateContentDetails LWC Component - connectedCallback()', exceptionMessage: errorMessage, logData: tempError, logType: 'Exception' });
+        logError('templateContentDetails', 'loadsectionsectionvaluesforedit', error);
       });
   }
 

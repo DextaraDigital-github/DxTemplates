@@ -1,4 +1,5 @@
 import { LightningElement, track, wire, api } from 'lwc';
+import { logError } from 'c/dxError';
 import getDocumentTemplates from '@salesforce/apex/SaveDocumentTemplate.getDocumentTemplates';
 import createDocumentTemplate from '@salesforce/apex/SaveDocumentTemplate.createDocumentTemplate';
 import getRelatedToTypeOptions from '@salesforce/apex/SaveDocumentTemplate.getRelatedToTypeOptions';
@@ -16,7 +17,6 @@ import WATERMARKDATA_FIELD from '@salesforce/schema/Document_Template__c.Waterma
 import { getDomainUrl as getSFDomainBaseURL, getClassNames, getFlowNames } from 'c/dxApexCache';
 import { refreshPage } from 'c/dxPageRefresh';
 import { copyText } from 'c/dxClipboard';
-import createLog from '@salesforce/apex/LogHandler.createLog';
 
 export default class DxTemplateSetup extends LightningElement {
   //variables added by Bhavya for watermark starts here
@@ -413,9 +413,8 @@ export default class DxTemplateSetup extends LightningElement {
                 this.isBundled=false;
             }
         }).catch(error => {
-            let tempError = error.toString();
-            let errorMessage = error.message || 'Unknown error message';
-            createLog({recordId:'', className:'templateSetup LWC Component - handleCreateSubmit()', exceptionMessage:errorMessage, logData:tempError, logType:'Exception'});
+            const reasonText = logError('dxTemplateSetup', 'handleCreateSubmit', error);
+            this.dispatchEvent(new ShowToastEvent({ title: 'Error', message: `The template was not created. ${reasonText}`, variant: 'error' }));
         })
     }
 

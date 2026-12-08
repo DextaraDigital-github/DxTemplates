@@ -85,3 +85,34 @@ describe('c-display-related-objects-data', () => {
         expect(element.shadowRoot.querySelector('table.page-break')).toBeNull();
     });
 });
+
+// A list that cannot be built used to leave a silent gap in the document.
+describe('c-display-related-objects-data when the list cannot be built', () => {
+    afterEach(() => {
+        while (document.body.firstChild) {
+            document.body.removeChild(document.body.firstChild);
+        }
+        jest.restoreAllMocks();
+        jest.clearAllMocks();
+    });
+
+    it.each([
+        ['the server answers with nothing', () => getsectionData.mockResolvedValue('')],
+        ['the call fails', () => getsectionData.mockRejectedValue({ body: { message: 'No access to Amount' } })]
+    ])('puts a visible note in the document when %s', async (name, arrange) => {
+        jest.spyOn(console, 'error').mockImplementation(() => {});
+        arrange();
+        const element = createElement('c-display-related-objects-data', { is: DisplayRelatedObjectsData });
+        element.parentrecordid = '001ACCOUNT';
+        element.templatesectionid = 'a01SECTION';
+        element.index = 3;
+        const content = jest.fn();
+        element.addEventListener('childcontent', content);
+        document.body.appendChild(element);
+        await flush();
+
+        expect(content).toHaveBeenCalled();
+        expect(content.mock.calls[0][0].detail.content.textContent).toContain('This section could not be generated');
+        expect(console.error.mock.calls[0][0]).toContain('displayRelatedObjectsData | load related list failed');
+    });
+});

@@ -1,4 +1,5 @@
 import { LightningElement, wire, api, track } from 'lwc';
+import { logError } from 'c/dxError';
 import getContentVersions from '@salesforce/apex/FooterClass.getContentVersions';
 import saveDocumentTemplateSectionDetails from '@salesforce/apex/SaveDocumentTemplatesection.saveDocumentTemplateSectionDetails';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
@@ -285,10 +286,13 @@ export default class TemplateFooter extends NavigationMixin(LightningElement) {
             var firecustomevent = new CustomEvent('savesectiondata', { detail: this.savedRecordID });
             this.dispatchEvent(firecustomevent);
             this.emitDataSaved(true);
+          } else {
+            this.dispatchEvent(new ShowToastEvent({ title: 'Error', message: 'The footer was not saved. An administrator can find the reason in the Transaction Logs.', variant: 'error' }));
           }
         })
         .catch(error => {
-          console.log('Footer Saving Error' + JSON.stringify(error));
+          const reasonText = logError('templateFooter', 'save', error, { sectionId: this.sectionrecordid });
+          this.dispatchEvent(new ShowToastEvent({ title: 'Error', message: `The footer was not saved. ${reasonText}`, variant: 'error' }));
         })
     }
     else {

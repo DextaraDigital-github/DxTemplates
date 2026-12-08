@@ -1,4 +1,5 @@
 import { LightningElement, api,wire,track} from 'lwc';
+import { logError } from 'c/dxError';
 import getTemplateSections from '@salesforce/apex/DisplayPDFController.getTemplateSections';
 import generateDocument from '@salesforce/apex/DisplayPDFController.generateDocument';
 import generatePDFAttachment from '@salesforce/apex/DisplayPDFController.generatePDFAttachment';
@@ -350,6 +351,7 @@ export default class DxShowSelectedTemplate extends LightningElement {
 
     // Tell the user and the page that no PDF was made (before this the spinner stayed on and nothing was said).
     reportGenerationFailure(err) {
+        logError('dxShowSelectedTemplate', 'generate PDF', err, { recordId: this.objectRecordId, templateId: this.templateId });
         const detail = err && err.body && err.body.message ? err.body.message : 'The document may be too large. Try fewer records or a shorter template.';
         this.dispatchEvent(new ShowToastEvent({ title: 'PDF was not generated', message: detail, variant: 'error' }));
         this.dispatchEvent(new CustomEvent('pdfgenerationfailed', { bubbles: true, composed: true }));

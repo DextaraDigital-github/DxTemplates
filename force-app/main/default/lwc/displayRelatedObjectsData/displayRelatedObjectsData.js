@@ -1,7 +1,7 @@
 import { LightningElement, api, track } from 'lwc';
 import getsectionData from '@salesforce/apex/DisplayRelatedObjects.getsectionData';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
-import createLog from '@salesforce/apex/LogHandler.createLog';
+import { logError } from 'c/dxError';
 
 export default class DisplayRelatedObjectsData extends LightningElement {
 
@@ -12,6 +12,7 @@ export default class DisplayRelatedObjectsData extends LightningElement {
     recordDataFontFamily = 'Sans-Serif';
 
     showtablecontent = false;
+    failed = false; // the list could not be generated: a note takes its place in the document
     tableheaders = [];
     tablerows = [];
     tablefooter = [];
@@ -51,7 +52,7 @@ export default class DisplayRelatedObjectsData extends LightningElement {
     connectedCallback() {
         getsectionData({ recordid: this.parentrecordid, templatesectionid: this.templatesectionid })
             .then(result => {
-                if (result != null) {
+                if (result) {
                     var parsedjson = JSON.parse(result);
                     this.showslno = parsedjson.showSlNo;
                     this.dateFormatStr = parsedjson.dateFormat;
@@ -189,15 +190,16 @@ export default class DisplayRelatedObjectsData extends LightningElement {
                     if(parsedjson.newPage) {
                         setTimeout(()=> {this.className = 'newPagetableMainClass';});
                     }
+                } else {
+                    // the server answers with nothing when it could not build the list (it records the reason)
+                    throw new Error('The related list could not be generated');
                 }
             })
             .catch(error => {
-                console.log('error-', (error));
-                this.showSpinner = false;               
-                let tempError = error.toString();
-                createLog({recordId:this.templatesectionid, className:'displayRelatedObjectsData LWC Component', exceptionMessage:error.message, LogData:tempError, logType:'Exception'})
-                .then(result => {console.log('Log is generated');})
-                .catch(error => {console.log('Log is not generated ' + JSON.stringify(error));})
+                this.showSpinner = false;
+                this.failed = true;
+                const reasonText = logError('displayRelatedObjectsData', 'load related list', error,
+                    { sectionId: this.templatesectionid, recordId: this.parentrecordid });
 
                 if (error.exceptionType == "System.NullPointerException" && error.message.includes('Cannot read values of null')) {
                     const errEvt = new ShowToastEvent({
@@ -210,7 +212,7 @@ export default class DisplayRelatedObjectsData extends LightningElement {
                 else {
                     const errEvt = new ShowToastEvent({
                         title: 'Error',
-                        message: error.message + '. The PDF preview can\'t be generated. Please contact the System Administrator.',
+                        message: reasonText + '. A section is missing from the document. Please contact the System Administrator.',
                         variant: 'error',
                     });
                     this.dispatchEvent(errEvt);

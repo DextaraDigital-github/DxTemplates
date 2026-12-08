@@ -1,4 +1,5 @@
 import { LightningElement, wire, api } from 'lwc';
+import { logError } from 'c/dxError';
 import saveDocumentTemplateSectionDetails from '@salesforce/apex/SaveDocumentTemplatesection.saveDocumentTemplateSectionDetails';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import gettemplatesectiondata from '@salesforce/apex/SaveDocumentTemplatesection.gettemplatesectiondata';
@@ -426,10 +427,13 @@ export default class TemplateHeader extends NavigationMixin(LightningElement) {
             var firecustomevent = new CustomEvent('savesectiondata', { detail: this.savedRecordID });
             this.dispatchEvent(firecustomevent);
             this.translateEnabled = false;
+          } else {
+            this.dispatchEvent(new ShowToastEvent({ title: 'Error', message: 'The header was not saved. An administrator can find the reason in the Transaction Logs.', variant: 'error' }));
           }
         })
         .catch(error => {
-          console.log('Header Save Event Error', JSON.stringify(error));
+          const reasonText = logError('templateHeader', 'save', error, { sectionId: this.sectionrecordid });
+          this.dispatchEvent(new ShowToastEvent({ title: 'Error', message: `The header was not saved. ${reasonText}`, variant: 'error' }));
         })
     }
     //this.template.querySelector('c-template-designer-cmp').showPreview = true;

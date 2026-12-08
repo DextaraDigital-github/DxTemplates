@@ -1,4 +1,5 @@
 import { LightningElement, track, api, wire } from 'lwc';
+import { logError } from 'c/dxError';
 import { loadStyle } from 'lightning/platformResourceLoader';
 import rte_tbl from '@salesforce/resourceUrl/rte_tbl';
 import dexcpqcartstylesCSS from '@salesforce/resourceUrl/dexcpqcartstyles';
@@ -298,7 +299,8 @@ export default class TemplateTableDetails extends NavigationMixin(LightningEleme
                 this.getExistingConditions(event);
             })
             .catch(error => {
-                console.log('Error -> createRuleCondition' + JSON.stringify(error));
+                const reasonText = logError('templateTableDetails', 'create rule', error, { sectionId: this.sectionrecordid });
+                this.dispatchEvent(new ShowToastEvent({ title: 'Error', message: `The rule was not saved. ${reasonText}`, variant: 'error' }));
             });
         this.template.querySelector('c-modal').hide();
     }
@@ -355,7 +357,8 @@ export default class TemplateTableDetails extends NavigationMixin(LightningEleme
 
                 })
                 .catch(error => {
-                    console.log('createRuleCondition error occurred' + JSON.stringify(error));
+                    const reasonText = logError('templateTableDetails', 'update rule', error, { sectionId: this.sectionrecordid });
+                    this.dispatchEvent(new ShowToastEvent({ title: 'Error', message: `The rule was not saved. ${reasonText}`, variant: 'error' }));
 
                 });
         }
@@ -387,8 +390,7 @@ export default class TemplateTableDetails extends NavigationMixin(LightningEleme
 
             })
             .catch(error => {
-                console.log('Apex Call getExistingConditions Erroneous');
-                console.log(error);
+                logError('templateTableDetails', 'load rule conditions', error, { ruleId: this.ruleIdCreated });
             })
     }
     removeDeletedConditions(listOfConditions, receivedConditions) {
@@ -431,7 +433,8 @@ export default class TemplateTableDetails extends NavigationMixin(LightningEleme
                 }
             })
             .catch(error => {
-                console.log('reset Rules error occurred' + JSON.stringify(error));
+                const reasonText = logError('templateTableDetails', 'reset rule', error, { ruleId: this.ruleIdCreated });
+                this.dispatchEvent(new ShowToastEvent({ title: 'Error', message: `The rule was not removed. ${reasonText}`, variant: 'error' }));
             });
 
         this.ruleCondition = false;
@@ -1202,7 +1205,8 @@ export default class TemplateTableDetails extends NavigationMixin(LightningEleme
                     }
                 })
                 .catch(error => {
-                    console.log('Error while deleting the Template' + JSON.stringify(error));
+                    const reasonText = logError('templateTableDetails', 'delete section', error, { sectionId: this.sectionrecordid });
+                    this.dispatchEvent(new ShowToastEvent({ title: 'Error', message: `The section was not deleted. ${reasonText}`, variant: 'error' }));
                 })
         }
     }

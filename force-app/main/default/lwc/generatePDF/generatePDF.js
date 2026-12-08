@@ -1,8 +1,8 @@
 import { LightningElement,api } from 'lwc';
+import { logError } from 'c/dxError';
 import { NavigationMixin } from 'lightning/navigation';
 import pdfObjectdetails from '@salesforce/apex/PdfDisplay.getObjectDetails';
 import { getDomainUrl } from 'c/dxApexCache';
-import createLog from '@salesforce/apex/LogHandler.createLog';
 export default class GeneratePDF extends  NavigationMixin(LightningElement)  {
 
     @api recordId;
@@ -32,9 +32,7 @@ export default class GeneratePDF extends  NavigationMixin(LightningElement)  {
                 }
             })
             .catch(error => {
-                let tempError = error.toString();
-                let errorMessage = error.message || 'Unknown error message';
-                createLog({recordId:'', className:'generatePDF LWC Component', exceptionMessage:errorMessage, logData:tempError, logType:'Exception'});
+                logError('generatePDF', 'getDomainBaseURL', error);
             });
     }
 

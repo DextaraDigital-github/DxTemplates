@@ -8,6 +8,12 @@
 		</div>
 	</template>
 
+	<template if:true={failed}>
+		<div data-id={index} hidden>
+			<p style="color:#c00000; border:1px solid #c00000; padding:6px;">This section could not be generated. Please contact your administrator.</p>
+		</div>
+	</template>
+
 	<template if:true={showtablecontent}>
 		<div data-id={index} hidden style="page-break-after: always">
 			<table class={className} data-id="Arrowtabledata"

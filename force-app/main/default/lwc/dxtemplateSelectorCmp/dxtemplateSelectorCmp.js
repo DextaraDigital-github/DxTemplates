@@ -1,4 +1,5 @@
 import rte_tbl from '@salesforce/resourceUrl/rte_tbl';
+import { logError } from 'c/dxError';
 import { api, LightningElement, track } from 'lwc';
 import {loadStyle } from 'lightning/platformResourceLoader';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
@@ -162,7 +163,7 @@ export default class DxtemplateSelectorCmp extends LightningElement {
         })
         .catch((error) => {
             this.dispatchEvent(new ShowToastEvent({ title: 'Error', message: `PDF couldn't be saved as an Attachment, Please contact System Administrator.`, variant: 'error'}));
-            console.log('Attachment saving failed! ', JSON.stringify(error));
+            logError('dxtemplateSelectorCmp', 'save PDF as attachment', error, { recordId: this.recordId, documentId: this.pdfdocumentid });
         });
     }
 

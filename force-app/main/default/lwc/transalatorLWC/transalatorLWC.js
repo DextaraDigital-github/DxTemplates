@@ -1,6 +1,6 @@
 import { LightningElement, track, wire } from 'lwc';
+import { logError } from 'c/dxError';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
-import createLog from '@salesforce/apex/LogHandler.createLog';
 import selectedLangMethod from '@salesforce/apex/LanguageTranslatorClass.selectedLangMethod';
 
 export default class TransalatorLWC extends LightningElement {
@@ -16,9 +16,7 @@ export default class TransalatorLWC extends LightningElement {
                 this.translatedRecords = data;
             }
             else if(error){
-                    let tempError = error.toString();
-                    let errorMessage = error.message || 'Unknown error message';
-                    createLog({ recordId: '', className: 'TransalatorLWC LWC Component - connectedCallback()', exceptionMessage: errorMessage, logData: tempError, logType: 'Exception' });
+                    logError('transalatorLWC', 'selectedLangMethod', error);
             }
         }
 

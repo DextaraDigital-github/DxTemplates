@@ -1,4 +1,5 @@
 import { LightningElement, track, api } from 'lwc';
+import { logError } from 'c/dxError';
 import { NavigationMixin } from 'lightning/navigation';
 import { loadStyle } from 'lightning/platformResourceLoader';
 import { createRuleConditionHierarcy } from 'c/conditionUtil';
@@ -592,7 +593,8 @@ export default class TemplateRelatedObjects extends NavigationMixin(LightningEle
                   }
               })
               .catch(error => {
-                  console.log('Error while deleting the Template' + error);
+                  const reasonText = logError('templateRelatedObjects', 'delete section', error, { sectionId: this.sectionrecordid });
+                  this.dispatchEvent(new ShowToastEvent({ title: 'Error', message: `The section was not deleted. ${reasonText}`, variant: 'error' }));
               })
       }
   }
@@ -863,7 +865,7 @@ export default class TemplateRelatedObjects extends NavigationMixin(LightningEle
                           }
                           return this.restoreAddedFields(parsedJson);
                       }).catch(error => {
-                          console.log(error);
+                          logError('templateRelatedObjects', 'restore chosen fields', error, { sectionId: this.sectionrecordid });
                       });
 
                       this.selectchildpicklist = parsedJson.grouping;
@@ -941,7 +943,7 @@ export default class TemplateRelatedObjects extends NavigationMixin(LightningEle
               }
           })
           .catch(error => {
-              console.log('Error - gettemplatesectiondetails' + error);
+              logError('templateRelatedObjects', 'load section', error, { sectionId: this.sectionrecordid });
               this.isLoaded = false;
           })
   }

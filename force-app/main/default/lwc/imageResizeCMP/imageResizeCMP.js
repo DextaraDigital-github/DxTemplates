@@ -1,4 +1,6 @@
 import { LightningElement, track, api } from 'lwc';
+import { logError } from 'c/dxError';
+import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 //import saveImage from '@salesforce/apex/ScreenshotController.saveImage';
 import getImageBase64 from '@salesforce/apex/ScreenshotController.getImageBase64';
 import saveImageBase64 from '@salesforce/apex/ScreenshotController.saveImageBase64';
@@ -105,8 +107,7 @@ export default class Poc_RTA extends LightningElement {
             this.height = this.selectedImage.height;
             this.adjustCanvasSize(this.selectedImage.width, this.selectedImage.height).then(() => {
                 console.log('canvas size adjusted inside image click');
-                getImageBase64({ cvId: this.selectedImage.cvId })
-                    .then(dataURL => {
+                this.withImage(dataURL => {
                         this.base64Data = dataURL;
                         this.imageUrl = 'data:image/png;base64,' + dataURL;
                         this.drawImageOnCanvas2(this.imageUrl, this.selectedImage.width, this.selectedImage.height);
@@ -349,11 +350,20 @@ export default class Poc_RTA extends LightningElement {
         });
     }
 
+    // Runs the step with the picture of the chosen image; says so when it cannot be loaded.
+    withImage(step) {
+        const cvId = this.selectedImage.cvId;
+        return getImageBase64({ cvId }).then(step).catch(error => {
+            this.isLoaded = false;
+            const reasonText = logError('imageResizeCMP', 'load image', error, { contentVersionId: cvId });
+            this.dispatchEvent(new ShowToastEvent({ title: 'Error', message: `The image could not be loaded. ${reasonText}`, variant: 'error' }));
+        });
+    }
+
     renderedCallback() {
         if (this.selectedImage && this.isLoaded) {
             //this.drawImageOnCanvas(this.selectedImage.URL, this.selectedImage.width, this.selectedImage.height);
-            getImageBase64({ cvId: this.selectedImage.cvId })
-                .then(dataURL => {
+            this.withImage(dataURL => {
                     this.base64Data = dataURL;
                     this.imageUrl = 'data:image/png;base64,' + dataURL;
                      this.cvStyle =  `width: ${this.selectedImage.width}px; height: ${this.selectedImage.height}px; border: 1px solid black;`;
@@ -509,8 +519,7 @@ export default class Poc_RTA extends LightningElement {
         this.selectedImage = this.imageLst.find(img => img.id == imageId);
         this.adjustCanvasSize(this.selectedImage.width, this.selectedImage.height).then(() => {
             console.log('canvas size adjusted inside tick click');
-            getImageBase64({ cvId: this.selectedImage.cvId })
-                .then(dataURL => {
+            this.withImage(dataURL => {
                     this.base64Data = dataURL;
                     this.imageUrl = 'data:image/png;base64,' + dataURL;
                     this.drawImageOnCanvas2(this.imageUrl, this.selectedImage.width, this.selectedImage.height).then(() => {
@@ -594,8 +603,7 @@ export default class Poc_RTA extends LightningElement {
             this.updateImagesJSON(this.selectedImage).then(() => {
                 this.cvStyle =  `width: ${this.selectedImage.width}px; height: ${this.selectedImage.height}px; border: 1px solid black;`;
                 this.adjustCanvasSize(this.selectedImage.width, this.selectedImage.height).then(() => {
-                    getImageBase64({ cvId: this.selectedImage.cvId })
-                    .then(dataURL => {
+                    this.withImage(dataURL => {
                         this.base64Data = dataURL;
                         this.imageUrl = 'data:image/png;base64,' + dataURL;
                         this.drawImageOnCanvas2(this.imageUrl, this.selectedImage.width, this.selectedImage.height).then(() => {
@@ -644,8 +652,7 @@ export default class Poc_RTA extends LightningElement {
         this.selectedImage = this.imageLst.find(img => img.id == imageId);
         this.adjustCanvasSize(this.selectedImage.width, this.selectedImage.height).then(() => {
             console.log('canvas size adjusted inside tick click');
-            getImageBase64({ cvId: this.selectedImage.cvId })
-                .then(dataURL => {
+            this.withImage(dataURL => {
                     this.base64Data = dataURL;
                     this.imageUrl = 'data:image/png;base64,' + dataURL;
                     this.drawImageOnCanvas(this.imageUrl, this.selectedImage.width, this.selectedImage.height).then(() => {

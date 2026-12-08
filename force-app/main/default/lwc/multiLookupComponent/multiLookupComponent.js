@@ -1,6 +1,6 @@
 import { LightningElement, api, track } from 'lwc';
 import retrieveRecords from '@salesforce/apex/MultiSelectLookupController.retrieveRecords';
-import createLog from '@salesforce/apex/LogHandler.createLog';
+import { logError } from 'c/dxError';
 
 export default class DxMultiLookupComponent extends LightningElement {
     //code added by Bhavya for default template
@@ -132,15 +132,7 @@ export default class DxMultiLookupComponent extends LightningElement {
                         this.error = error;
                         this.lstResult = undefined;
                         this.isDialogDisplay = false;
-                        createLog({
-                            recordId: this.templatesectionid,
-                            className: 'multiLookupComponent LWC Component',
-                            exceptionMessage: error.body.message,
-                            LogData: error.body.exceptionType,
-                            logType: 'Exception'
-                        })
-                        .then(result => { console.log('Log is generated'); })
-                        .catch(error => { console.log('Log is not generated ' + JSON.stringify(error)); });
+                        logError('multiLookupComponent', 'search', error, { sectionId: this.templatesectionid });
     
                         reject(error);  // Ensure promise rejects if there is an error
                     });

@@ -16,7 +16,12 @@ export default class DxcTemplateNew extends LightningModal {
     busy = false;
 
     @wire(getRelatedToChoices)
-    wiredChoices({ data }) {
+    wiredChoices({ data, error }) {
+        if (error) {
+            // eslint-disable-next-line no-console
+            console.error('[DxTemplates] dxcTemplateNew | load object choices failed', JSON.stringify(error));
+            this.error = `The object list could not be loaded. ${(error.body && error.body.message) || ''}`.trim();
+        }
         if (data) {
             this.options = data.map(c => ({ value: c.value, label: c.label }));
         }
