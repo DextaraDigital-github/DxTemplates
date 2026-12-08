@@ -165,6 +165,23 @@ public with sharing class LanguageTranslatorClass {
  	* @description    Retrieves the selected language from the custom Metadata
  	* @return         String selected language setting from Custom Metadata
  	*/
+    // The language of several records of one object, read in one query. Records without a language are not in the map.
+    public static Map<Id, String> getLanguages(List<Id> recordIds) {
+        Map<Id, String> languages = new Map<Id, String>();
+        String objectName = recordIds[0].getSObjectType().getDescribe().getName();
+        List<DxCPQ__Document_Translation__mdt> settings = [SELECT Field_API_Name__c FROM DxCPQ__Document_Translation__mdt WHERE Object_API_Name__c = :objectName];
+        if (settings.isEmpty()) { return languages; }
+        String field = settings[0].Field_API_Name__c;
+        try {
+            for (SObject record : Database.query('SELECT ' + field + ' FROM ' + objectName + ' WHERE Id IN :recordIds')) {
+                if (record.get(field) != null) { languages.put(record.Id, (String) record.get(field)); }
+            }
+        } catch (Exception e) {
+            System.debug('Error querying record: ' + e.getMessage());
+        }
+        return languages;
+    }
+
     @AuraEnabled(cacheable=true)
     public static String getLanguageSelected(Id recordId){  
         Schema.SObjectType objectType = recordId.getSObjectType();

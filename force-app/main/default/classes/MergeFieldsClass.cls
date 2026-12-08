@@ -22,8 +22,7 @@ public with sharing class MergeFieldsClass {
      * @param          userLanguage      language of the running user
      * @return         List<String> language keys, a later one overrides an earlier one
      */
-    @TestVisible
-    private static List<String> translationLocales(String documentLanguage, String userLanguage) {
+    public static List<String> translationLocales(String documentLanguage, String userLanguage) {
         if (String.isNotBlank(documentLanguage)) { return new List<String>{ documentLanguage.trim() }; }
         List<String> locales = new List<String>{ 'en_US' };
         if (String.isNotBlank(userLanguage) && userLanguage != 'en_US') { locales.add(userLanguage); }
@@ -44,7 +43,7 @@ public with sharing class MergeFieldsClass {
             String mainstr;
             templateSectionId = selectedTemplateContents[0].Id;
             Id  docTemplate = [Select id,Document_Template__c from Document_Template_Section__c where Id =: templateSectionId].Document_Template__c;
-            Map<String, String> nameTransValueMap = new map<String, String>();
+            Map<String, String> nameTransValueMap;
             //getting Document Language from the Custom Metadata
             List<String> locales = translationLocales(LanguageTranslatorClass.getLanguageSelected(recordId), UserInfo.getLanguage());
             
@@ -52,31 +51,12 @@ public with sharing class MergeFieldsClass {
             List<Translator__c> ordered = new List<Translator__c>();
             for (String locale : locales) {
                 for (Translator__c transRec : translatorList) {
-                    if (transRec.Language__c == locale && String.isNotBlank(transRec.Translated_Value__c)) { ordered.add(transRec); }
+                    if (transRec.Language__c == locale) { ordered.add(transRec); }
                 }
             }
-            for(Translator__c transRec: ordered){
-                string value;
-                if(transRec.Translated_Value__c != null  && transRec.Translated_Value__c.contains('<') && transRec.Translated_Value__c.contains('>')){
-                   value = transRec.Translated_Value__c.replaceAll('<[^>]+>', '');
-                }else{
-                    value = transRec.Translated_Value__c;
-                }
-                if(transRec.DxCPQ__FieldValue__c != null){
-                    nameTransValueMap.put(transRec.DxCPQ__FieldValue__c, value);
-                }
-                else{
-                    nameTransValueMap.put(transRec.Name, value);
-                }
-            }
+            nameTransValueMap = MultiRecordSections.translationMap(ordered);
             for (Document_Template_Section__c sec : selectedTemplateContents) {
-                String sectionContent = sec.Section_Content__c;
-                for(String str : nameTransValueMap.keySet()){
-                    if(nameTransValueMap.get(str)!=null){
-                      sectionContent = sectionContent.replace('&lt;&lt;' + str + '&gt;&gt;', nameTransValueMap.get(str));  
-                    }
-                }
-                sec.Section_Content__c = sectionContent;
+                sec.Section_Content__c = MultiRecordSections.translate(sec.Section_Content__c, nameTransValueMap);
             }
             String mainObject=objectName;
             // A table placed inside another section with ##Section name## is embedded first (tables of this template only), then the
@@ -250,10 +230,12 @@ public with sharing class MergeFieldsClass {
 					}
 				}
 				String mainObject = objectName;
-				Map<String, String> tokenToFieldPath = collectMergeTokens(mainstr == null ? '' : mainstr, mainObject);
+				MultiRecordSections perRecord = new MultiRecordSections(selectedTemplateContents, recordIds);
+				Map<String, String> tokenToFieldPath = collectMergeTokens((mainstr == null ? '' : mainstr) + perRecord.translatedText(), mainObject);
 				String mainfields = buildSoqlFields(mainObject, tokenToFieldPath);
 				if (mainfields == null) {
-					return selectedTemplateContents;
+					if (!perRecord.isNeeded()) { return selectedTemplateContents; }
+					mainfields = 'Id';
 				}
             Integer executeHeadFoot = 0;
             	string mainSOQL='Select '+String.escapeSingleQuotes(mainfields)+' from '+String.escapeSingleQuotes(mainObject)+' where Id IN :recordIds WITH SECURITY_ENFORCED';
@@ -261,8 +243,7 @@ public with sharing class MergeFieldsClass {
                     
                     Boolean executeVar = false;
                         Map<String, Object> mainMap = (Map<String, Object>) JSON.deserializeUntyped(JSON.serialize(qrec));
-                        for(Document_Template_Section__c sec: selectedTemplateContents) {
-                            Document_Template_Section__c tempSec = (Document_Template_Section__c) JSON.deserialize(JSON.serialize(sec), Document_Template_Section__c.class);
+                        for(Document_Template_Section__c tempSec: perRecord.forRecord(copySections(selectedTemplateContents), qrec.Id)) {
                             if(executeHeadFoot == 0){
                                 executeVar = true;
                             } else{
@@ -310,18 +291,19 @@ public with sharing class MergeFieldsClass {
                 }
             }
             String mainObject = objectName;
-            Map<String, String> tokenToFieldPath = collectMergeTokens(mainstr == null ? '' : mainstr, mainObject);
+            MultiRecordSections perRecord = new MultiRecordSections(selectedTemplateContents, recordIds);
+            Map<String, String> tokenToFieldPath = collectMergeTokens((mainstr == null ? '' : mainstr) + perRecord.translatedText(), mainObject);
             String mainfields = buildSoqlFields(mainObject, tokenToFieldPath);
             if (mainfields == null) {
-                return docsTempLstMap;
+                if (!perRecord.isNeeded()) { return docsTempLstMap; }
+                mainfields = 'Id';
             }
             Integer executeHeadFoot = 0;
             string mainSOQL='Select '+String.escapeSingleQuotes(mainfields)+' from '+String.escapeSingleQuotes(mainObject)+' where Id IN :recordIds WITH SECURITY_ENFORCED';
             for(Sobject qrec : Database.query(mainSOQL)){
                 Boolean executeVar = false;
                     Map<String, Object> mainMap = (Map<String, Object>) JSON.deserializeUntyped(JSON.serialize(qrec));
-                    for(Document_Template_Section__c sec: selectedTemplateContents) {
-                        Document_Template_Section__c tempSec = (Document_Template_Section__c) JSON.deserialize(JSON.serialize(sec), Document_Template_Section__c.class);
+                    for(Document_Template_Section__c tempSec: perRecord.forRecord(copySections(selectedTemplateContents), qrec.Id)) {
                         if(executeHeadFoot == 0){
                             executeVar = true;
                         } else{
@@ -971,13 +953,14 @@ public with sharing class MergeFieldsClass {
         String mainObject = ((Id) recordIds[0]).getSObjectType().getDescribe().getName();
         String combined = '';
         for (Document_Template_Section__c section : sourceSections) { combined += section.Section_Content__c; }
-        Map<String, String> parentTokens = collectMergeTokens(combined, mainObject);
+        MultiRecordSections perRecord = new MultiRecordSections(sourceSections, recordIds);
+        Map<String, String> parentTokens = collectMergeTokens(combined + perRecord.translatedText(), mainObject);
         String fields = buildSoqlFields(mainObject, parentTokens);
         String query = 'SELECT ' + (String.isBlank(fields) ? 'Id' : fields) + ' FROM ' + mainObject
             + ' WHERE Id IN :recordIds WITH SECURITY_ENFORCED';
         Integer recordIndex = 0;
         for (SObject parentRecord : Database.query(query)) {
-            List<Document_Template_Section__c> rendered = renderDynamicSectionsForRecord(sourceSections, parentRecord, mainObject, parentTokens);
+            List<Document_Template_Section__c> rendered = renderDynamicSectionsForRecord(sourceSections, parentRecord, mainObject, parentTokens, perRecord);
             for (Document_Template_Section__c section : rendered) {
                 if (recordIndex == 0 || (section.Type__c != 'Header' && section.Type__c != 'Footer')) {
                     output.add(section);
@@ -997,12 +980,13 @@ public with sharing class MergeFieldsClass {
         String mainObject = ((Id) recordIds[0]).getSObjectType().getDescribe().getName();
         String combined = '';
         for (Document_Template_Section__c section : sourceSections) { combined += section.Section_Content__c; }
-        Map<String, String> parentTokens = collectMergeTokens(combined, mainObject);
+        MultiRecordSections perRecord = new MultiRecordSections(sourceSections, recordIds);
+        Map<String, String> parentTokens = collectMergeTokens(combined + perRecord.translatedText(), mainObject);
         String fields = buildSoqlFields(mainObject, parentTokens);
         String query = 'SELECT ' + (String.isBlank(fields) ? 'Id' : fields) + ' FROM ' + mainObject
             + ' WHERE Id IN :recordIds WITH SECURITY_ENFORCED';
         for (SObject parentRecord : Database.query(query)) {
-            output.put(parentRecord.Id, renderDynamicSectionsForRecord(sourceSections, parentRecord, mainObject, parentTokens));
+            output.put(parentRecord.Id, renderDynamicSectionsForRecord(sourceSections, parentRecord, mainObject, parentTokens, perRecord));
         }
         return output;
     }
@@ -1011,11 +995,12 @@ public with sharing class MergeFieldsClass {
         List<Document_Template_Section__c> sourceSections,
         SObject parentRecord,
         String mainObject,
-        Map<String, String> parentTokens
+        Map<String, String> parentTokens,
+        MultiRecordSections perRecord
     ) {
         List<Document_Template_Section__c> sections = copySections(sourceSections);
         expandDynamicTables(sections, parentRecord.Id);
-        sections = withoutEmbeddedTables(sections, embedTables(sections));
+        sections = perRecord.forRecord(withoutEmbeddedTables(sections, embedTables(sections)), parentRecord.Id);
         for (Document_Template_Section__c section : sections) {
             section.Section_Content__c = customLogic(new Map<String, Object>(), section.Section_Content__c);
         }
