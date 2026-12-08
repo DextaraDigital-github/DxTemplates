@@ -16,6 +16,8 @@ export default class DxcTableImage extends LightningModal {
     height = '200';
     loading = true;
     errorMessage = '';
+    heightTyped = false;
+    shapes = {}; // height divided by width of every picture shown, by id
 
     connectedCallback() {
         getContentVersions()
@@ -90,6 +92,7 @@ export default class DxcTableImage extends LightningModal {
         const selectedImageId = event.currentTarget.dataset.imageId;
         if (selectedImageId !== this.selectedImageId) {
             this.selectedImageId = selectedImageId;
+            this.keepShape();
         }
     }
 
@@ -98,8 +101,25 @@ export default class DxcTableImage extends LightningModal {
         const value = event.currentTarget.value;
         if (field === 'width' && value !== this.width) {
             this.width = value;
+            this.keepShape();
         } else if (field === 'height' && value !== this.height) {
             this.height = value;
+            this.heightTyped = true;
+        }
+    }
+
+    handleImageLoad(event) {
+        const { naturalWidth, naturalHeight } = event.currentTarget;
+        if (naturalWidth > 0 && naturalHeight > 0) {
+            this.shapes[event.currentTarget.dataset.imageId] = naturalHeight / naturalWidth;
+        }
+    }
+
+    // until a height is typed it follows the width, so the picture is not stretched
+    keepShape() {
+        const shape = this.shapes[this.selectedImageId];
+        if (shape && !this.heightTyped && Number(this.width) > 0) {
+            this.height = String(Math.max(1, Math.round(Number(this.width) * shape)));
         }
     }
 

@@ -253,7 +253,7 @@ describe('c-dxc-table-editor', () => {
         DxcTableImage.lastOpen.whenInsert({ id: '068NEW000000001', width: 200, height: 100 });
         await flush();
 
-        expect(normalizeCellHtml(editor.innerHTML)).toContain('<img height="100px" width="200px" src="/sfc/servlet.shepherd/version/download/068NEW000000001" />');
+        expect(normalizeCellHtml(editor.innerHTML)).toContain('<img height="100px" width="200px" src="/sfc/servlet.shepherd/version/download/068NEW000000001" style="width: 200px; height: 100px;" />');
         const nameInput = el.shadowRoot.querySelector('lightning-input.section-name');
         nameInput.value = 'Images';
         nameInput.dispatchEvent(new CustomEvent('change', { detail: { value: 'Images' } }));
@@ -589,7 +589,26 @@ describe('c-dxc-table-editor', () => {
         expect(el.shadowRoot.querySelectorAll('thead')).toHaveLength(0);
     });
 
+    // the buttons format selected text; jsdom has no selection, so one is faked
+    const selectCellText = () => jest.spyOn(window, 'getSelection').mockReturnValue({ toString: () => 'text', rangeCount: 0, removeAllRanges: jest.fn(), addRange: jest.fn() });
+
+    it('formats the whole cell when no text is selected', async () => {
+        const el = mountEditor();
+        el.resetvaluesonchildcmp();
+        await flush();
+        el.shadowRoot.querySelector('.cell-editor[data-row="0"][data-col="0"]').dispatchEvent(new CustomEvent('mousedown', { bubbles: true }));
+        await flush();
+        const cellStyle = () => el.shadowRoot.querySelector('.table-cell[data-row="0"][data-col="0"]').getAttribute('style');
+        el.shadowRoot.querySelector('c-dxc-icon-button[data-action="italic"]').click();
+        await flush();
+        expect(cellStyle()).toContain('font-style: italic');
+        el.shadowRoot.querySelector('c-dxc-icon-button[data-action="italic"]').click();
+        await flush();
+        expect(cellStyle()).not.toContain('font-style: italic');
+    });
+
     it('calls document.execCommand for character formatting actions', async () => {
+        selectCellText();
         const el = mountEditor();
         el.resetvaluesonchildcmp();
         await flush();
@@ -937,6 +956,7 @@ describe('c-dxc-table-editor', () => {
         await flush();
 
         // Step 2: Simulate Ctrl+A + Bold button via document.execCommand wrapping text in <b>
+        selectCellText();
         document.execCommand = jest.fn(cmd => {
             if (cmd === 'bold') {
                 const active = el.shadowRoot.querySelector(targetSelector);
@@ -985,6 +1005,7 @@ describe('c-dxc-table-editor', () => {
     });
 
     it('updates anchorCell on focusin and flushes unsynced DOM html before structural commits', async () => {
+        selectCellText();
         const el = mountEditor();
         el.resetvaluesonchildcmp();
         await flush();
@@ -1222,7 +1243,7 @@ describe('c-dxc-table-editor', () => {
         await flush();
 
         const fontFamily = el.shadowRoot.querySelector('lightning-combobox.design-font-family');
-        fontFamily.dispatchEvent(new CustomEvent('change', { detail: { value: 'Verdana, sans-serif' } }));
+        fontFamily.dispatchEvent(new CustomEvent('change', { detail: { value: 'sans-serif' } }));
         const color = el.shadowRoot.querySelector('input[data-design-key="headerFont"]');
         color.value = '#000000';
         color.dispatchEvent(new CustomEvent('change'));

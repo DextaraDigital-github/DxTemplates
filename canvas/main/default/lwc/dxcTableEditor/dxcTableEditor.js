@@ -68,14 +68,21 @@ function normalizeHexColor(color, fallback = '') {
     return fallback;
 }
 
+// the same three fonts as the text editors: only these look different in the PDF
 const FONT_FAMILY_OPTIONS = [
-    { label: 'Verdana', value: 'Verdana, sans-serif' },
-    { label: 'Sans-serif', value: 'sans-serif' },
-    { label: 'Serif', value: 'serif' },
-    { label: 'Courier', value: 'courier, monospace' },
-    { label: 'Arial', value: 'Arial, sans-serif' },
-    { label: 'Georgia', value: 'Georgia, serif' }
+    { label: 'Arial', value: 'sans-serif' },
+    { label: 'Times New Roman', value: 'serif' },
+    { label: 'Courier', value: 'courier, monospace' }
 ];
+
+// tables saved earlier name other fonts (Verdana, Georgia): the box shows what the PDF prints for them
+function printedFont(family) {
+    const name = String(family || '').toLowerCase();
+    if (/courier|monospace/.test(name)) {
+        return 'courier, monospace';
+    }
+    return /sans-serif|verdana|arial/.test(name) || !/serif|times|georgia/.test(name) ? 'sans-serif' : 'serif';
+}
 
 const FONT_SIZE_OPTIONS = [
     { label: '10px', value: '10px' },
@@ -350,6 +357,27 @@ export default class DxcTableEditor extends LightningElement {
         this.clearTypingTimer();
     }
 
+    // The handles above the table are not part of it, so they take their widths from the columns as drawn.
+    alignColumnGrips() {
+        const slots = this.template.querySelectorAll('.col-grip-slot');
+        const corner = this.template.querySelector('.col-grip-corner');
+        const cells = [...this.template.querySelectorAll('.table-cell')];
+        const widths = [...slots].map((slot, col) => {
+            const cell = cells.find(el => Number(el.dataset.col) === col && !(el.colSpan > 1));
+            return cell ? cell.offsetWidth : 0;
+        });
+        // a column that exists only inside merged cells has no width of its own: keep the even spacing
+        const measured = widths.every(width => width > 0);
+        slots.forEach((slot, col) => {
+            slot.style.flex = measured ? `0 0 ${widths[col]}px` : '';
+        });
+        const first = cells.find(el => Number(el.dataset.col) === 0);
+        if (corner) {
+            const lead = measured && first ? first.getBoundingClientRect().left - corner.getBoundingClientRect().left : 0;
+            corner.style.width = lead > 0 ? `${lead}px` : '';
+        }
+    }
+
     renderedCallback() {
         const htmlByKey = new Map();
         this.model.rows.forEach((row, rIdx) => {
@@ -378,6 +406,7 @@ export default class DxcTableEditor extends LightningElement {
             }
         });
         this._forceSyncCellHtml = false;
+        this.alignColumnGrips();
 
         if (this._pendingFocusCell) {
             const { row, col } = this._pendingFocusCell;
@@ -670,7 +699,7 @@ export default class DxcTableEditor extends LightningElement {
     }
 
     get tableFontFamily() {
-        return this.model.table.fontFamily || 'Verdana, sans-serif';
+        return printedFont(this.model.table.fontFamily);
     }
 
     get tableFontSize() {
@@ -973,7 +1002,7 @@ export default class DxcTableEditor extends LightningElement {
 
     get currentFontFamily() {
         const cell = this.anchorModelCell;
-        return (cell && cell.style.fontFamily) || this.model.table.fontFamily || 'Verdana, sans-serif';
+        return printedFont((cell && cell.style.fontFamily) || this.model.table.fontFamily);
     }
 
     get currentFontSize() {
@@ -1506,6 +1535,7 @@ export default class DxcTableEditor extends LightningElement {
 
     handleCellInput(event) {
         const el = event.currentTarget;
+        this.alignColumnGrips(); // automatic column widths follow the text while it is typed
         const row = Number(el.dataset.row);
         const col = Number(el.dataset.col);
         if (!Number.isNaN(row) && !Number.isNaN(col) && (this.anchorCell.row !== row || this.anchorCell.col !== col)) {
@@ -1762,6 +1792,8 @@ export default class DxcTableEditor extends LightningElement {
             img.setAttribute('height', `${image.height}px`);
             img.setAttribute('width', `${image.width}px`);
             img.setAttribute('src', `/sfc/servlet.shepherd/version/download/${image.id}`);
+            // the screen otherwise keeps the picture's own proportions and shows another shape than the PDF prints
+            img.setAttribute('style', `width: ${image.width}px; height: ${image.height}px;`);
             return img;
         });
     };
@@ -2036,20 +2068,38 @@ export default class DxcTableEditor extends LightningElement {
         }
     }
 
+    // Selected text is formatted on its own; without a text selection the button works on the selected cell or cells.
+    applyTextStyle(command, key) {
+        if (this.isDisabled) {
+            return;
+        }
+        const { startRow, startCol, endRow, endCol } = this.selectedRange;
+        const selection = window.getSelection();
+        // isCollapsed is not reliable inside a shadow tree, the selected text is
+        if (startRow === endRow && startCol === endCol && selection && String(selection).length > 0) {
+            this.applyExecCommand(command);
+            return;
+        }
+        this.syncActiveCellsToModel();
+        const cell = this.model.rows[this.anchorCell.row] && this.model.rows[this.anchorCell.row].cells[this.anchorCell.col];
+        const on = !(cell && cell.style[key]);
+        this.commitTransform(m => setCellStyle(m, this.selectedRange, { [key]: on }));
+    }
+
     handleBoldClick = () => {
-        this.applyExecCommand('bold');
+        this.applyTextStyle('bold', 'bold');
     };
 
     handleItalicClick = () => {
-        this.applyExecCommand('italic');
+        this.applyTextStyle('italic', 'italic');
     };
 
     handleUnderlineClick = () => {
-        this.applyExecCommand('underline');
+        this.applyTextStyle('underline', 'underline');
     };
 
     handleStrikeClick = () => {
-        this.applyExecCommand('strikeThrough');
+        this.applyTextStyle('strikeThrough', 'strike');
     };
 
     handleFontFamilyChange(event) {

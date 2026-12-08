@@ -2234,4 +2234,15 @@ private class DisplayPDFController_Test {
         }
     }
     
+    // A new section arrives either without an Id (canvas) or with an empty one (classic designer); both must be inserted.
+    @IsTest
+    static void aNewSectionWithoutAnIdIsInserted() {
+        Document_Template__c template = new Document_Template__c(Name = 'New section', Related_To_Type__c = 'Account');
+        insert template;
+        Document_Template_Section__c saved = SaveDocumentTemplatesection.saveDocumentTemplateSectionDetails(new Document_Template_Section__c(
+            Name = 'Table', Document_Template__c = template.Id, Type__c = 'Table', Sequence__c = 1, Section_Content__c = '<table></table>'));
+        System.assertNotEquals(null, saved, 'the section is saved');
+        System.assertNotEquals(null, saved.Id);
+        System.assertEquals(1, [SELECT COUNT() FROM Document_Template_Section__c WHERE Document_Template__c = :template.Id]);
+    }
 }

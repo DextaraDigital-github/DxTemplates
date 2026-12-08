@@ -68,7 +68,7 @@ public with sharing class SaveDocumentTemplatesection {
                 Recorddetails.Document_Clause__c=arrOfStr[1];
             }
         
-            if(recordId !='' ){
+            if(String.isNotBlank(recordId)){
                 DocTempsec.ID = Recorddetails.Id;
                 DocTempsec.Name = Recorddetails.Name;
                 DocTempsec.Section_Content__c = Recorddetails.Section_Content__c;

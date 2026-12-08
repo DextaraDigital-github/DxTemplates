@@ -795,6 +795,7 @@ export function newTable(bodyRows = 2, colCount = 2, options = {}) {
         headerRow,
         tableLayout: 'auto',
         tableWidth: '100%',
+        fontFamily: 'sans-serif',
         ...options
     });
     const cols = Array.from({ length: cCount }, (_, c) => ({ id: `Header ${c + 1}`, width: '' }));

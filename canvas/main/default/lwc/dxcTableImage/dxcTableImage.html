@@ -25,7 +25,7 @@
                             aria-label={image.title}
                             aria-selected={image.selected}
                             onclick={handleImageSelect}>
-                            <img src={image.url} alt={image.title} onerror={handleLoadError} />
+                            <img src={image.url} alt={image.title} data-image-id={image.id} onload={handleImageLoad} onerror={handleLoadError} />
                             <span>{image.title}</span>
                         </button>
                     </template>

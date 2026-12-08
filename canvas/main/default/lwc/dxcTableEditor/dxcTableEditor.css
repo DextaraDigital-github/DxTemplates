@@ -248,6 +248,11 @@
     border-collapse: collapse;
 }
 
+/* the size the page view and the PDF give the serial numbers */
+.editor-table .serialNumber {
+    font-size: 9px;
+}
+
 .table-cell {
     position: relative;
     padding: 4px 6px;
@@ -272,6 +277,8 @@
 
 .cell-editor {
     min-height: 20px;
+    /* editing only: an empty column of an automatic-width table stays wide enough to click into */
+    min-width: 48px;
     outline: none;
     word-break: break-word;
 }
@@ -714,7 +721,7 @@
 
 .col-plus-end {
     left: auto;
-    right: -8px;
+    right: -6px;
 }
 
 .row-plus-handle {
