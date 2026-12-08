@@ -96,3 +96,9 @@ Points to revisit, all open (owner, 2026-12-08):
 3. Templates that were already active must be deactivated and activated once.
 4. A picture changed in a clause or translation of an active template is shared only after the same deactivate and activate.
 5. Testing: portal access to a new picture was checked; no new portal PDF was generated with it.
+
+## Quality and polish (2026-12-08)
+- Done: PDF regression run (`docs/tools/pdf-regression`), footer Border Weight, review of the Copilot classic edits, template list actions, right-click Merge.
+- Open: remaining table editor browser checks (see canvas-ui-test-log), speed with heavy templates, accessibility review.
+- Waiting for owner approval: undo and redo plus keyboard shortcuts on the page canvas.
+- Open for decision: the older Apex methods `generateDocument(templateId, recordIds, name[, email])` save no PDF (their job constructors are empty).
