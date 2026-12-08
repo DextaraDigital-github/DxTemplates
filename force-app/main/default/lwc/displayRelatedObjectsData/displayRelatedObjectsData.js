@@ -272,7 +272,8 @@ export default class DisplayRelatedObjectsData extends LightningElement {
         let index = this.tableheaders.indexOf(this.selGraphvalue);
         for (let i = 0; i < this.subtotalLabel.length; i++) {
             let percent = (Number(this.subtotalVal[i][index]) / this.grandTotalVals[index]) * 100;
-            let chartVal = { 'label': this.subtotalLabel[i], 'percent': Math.round(percent, 2) + '%', 'height': 'height :' + Number(Number(Math.round(percent, 2)) + Number(6)) + `%; background : ${this.barChartColor}`, 'width': 'width : ' + (95) / this.subtotalLabel.length + '%;', 'value': Math.round(Number(this.subtotalVal[i][index])) };
+            // the labels above a bar need room too: a taller bar runs out of the chart into the next section
+            let chartVal = { 'label': this.subtotalLabel[i], 'percent': Math.round(percent, 2) + '%', 'height': 'height :' + Math.min(Number(Math.round(percent, 2)) + 6, 88) + `%; background : ${this.barChartColor}`, 'width': 'width : ' + (95) / this.subtotalLabel.length + '%;', 'value': Math.round(Number(this.subtotalVal[i][index])) };
             this.chartList.push(chartVal);
         }
     }

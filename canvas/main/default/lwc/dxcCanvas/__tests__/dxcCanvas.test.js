@@ -75,8 +75,8 @@ const canvas = names => ({
     ]
 });
 
-async function openTemplate(names = ['Intro', 'Prices']) {
-    getCanvas.mockResolvedValue(canvas(names));
+async function openTemplate(names = ['Intro', 'Prices'], data = canvas(names)) {
+    getCanvas.mockResolvedValue(data);
     const element = createElement('c-dxc-canvas', { is: DxcCanvas });
     document.body.appendChild(element);
     getTemplates.emit([{ id: 'T1', name: 'Grant', relatedTo: 'Account', versionNumber: 1 }]);
@@ -355,6 +355,19 @@ describe('c-dxc-canvas: editing sections in page (U3)', () => {
         expect(editorView(element).newType).toBe('Footer');
         expect(editorView(element).section).toBeUndefined();
         expect(editorChild(element, 'c-template-footer')).not.toBeNull();
+    });
+
+    it('offers nothing to add on a locked template', async () => {
+        const data = canvas(['Intro']);
+        data.template = { ...data.template, active: true };
+        const element = await openTemplate(['Intro'], data);
+        expect(find(element, '.strip.header-strip').textContent).toContain('View header');
+        expect(find(element, '.strip.footer-strip')).toBeNull();
+        for (const name of ['add', 'add-text', 'add-pin']) {
+            const button = find(element, 'c-dxc-icon-button.' + name);
+            expect(button.disabled).toBe(true);
+            expect(button.tooltip).toContain('Make a new version first');
+        }
     });
 
     it('offers to add a header when the template has none', async () => {
@@ -661,9 +674,9 @@ describe('c-dxc-canvas: editing sections in page (U3)', () => {
         await flush();
         element.shadowRoot.querySelector('lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
         await flush();
-        clickIcon(element, 'c-dxc-icon-button.add-text');
-        await flush();
-        expect(find(element, 'lightning-button.save-layout').disabled).toBe(true);
+        expect(find(element, 'c-dxc-icon-button.add-text').disabled).toBe(true);
+        const save = find(element, 'lightning-button.save-layout');
+        expect(!save || save.disabled).toBe(true);
     });
 
     it('does not open an editor or show a hide icon for a text block that exists only on the canvas', async () => {

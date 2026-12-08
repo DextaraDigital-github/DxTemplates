@@ -101,6 +101,8 @@ const scrollIfNotVisible = (el, container) => {
     container.scrollTop = Math.max(0, top);
 };
 
+const LOCKED_NOTE = 'A template that is or was active cannot be changed. Make a new version first.';
+
 export default class DxcCanvas extends LightningElement {
     templates = [];
     templateId;
@@ -1440,7 +1442,26 @@ export default class DxcCanvas extends LightningElement {
     }
     // the strips beside the page: edit the header or footer, or add it when the template has none
     get headerStripLabel() {
-        return this.model.page.headerSection ? 'Edit header' : 'Add header';
+        if (!this.model.page.headerSection) {
+            return 'Add header';
+        }
+        return this.layoutLocked ? 'View header' : 'Edit header';
+    }
+    // a locked template has nothing to add, so only an existing header or footer gets its strip
+    get showHeaderStrip() {
+        return !this.layoutLocked || !!this.model.page.headerSection;
+    }
+    get showFooterStrip() {
+        return !this.layoutLocked || !!this.model.page.footerSection;
+    }
+    get addTextTooltip() {
+        return this.layoutLocked ? LOCKED_NOTE : 'Add a text block to the page';
+    }
+    get addPinTooltip() {
+        return this.layoutLocked ? LOCKED_NOTE : 'Add a pinned text or image that you can place anywhere';
+    }
+    get addSectionTooltip() {
+        return this.layoutLocked ? LOCKED_NOTE : 'Add a section to the template (text, table, related list, clause...)';
     }
     get headerModeNote() {
         return this.model.page.headerSection ? HEADER_MODE_NOTES[this.model.page.headerMode || 'all'] : null;
@@ -1466,7 +1487,10 @@ export default class DxcCanvas extends LightningElement {
         }
     }
     get footerStripLabel() {
-        return this.model.page.footerSection ? 'Edit footer' : 'Add footer';
+        if (!this.model.page.footerSection) {
+            return 'Add footer';
+        }
+        return this.layoutLocked ? 'View footer' : 'Edit footer';
     }
     handleHeaderStrip() {
         return this.model.page.headerSection ? this.handleEditHeader() : this.openEditor({ newType: 'Header', position: -1 });
@@ -1572,7 +1596,7 @@ export default class DxcCanvas extends LightningElement {
         return !!this.data.template.active || !!this.data.template.previouslyActive;
     }
     get layoutTitle() {
-        return this.layoutLocked ? 'A template that is or was active cannot be changed. Make a new version first.' : 'Save the text blocks, the pinned items and the order of the sections in the template';
+        return this.layoutLocked ? LOCKED_NOTE : 'Save the text blocks, the pinned items and the order of the sections in the template';
     }
     async handleSaveLayout() {
         this.busy = true;

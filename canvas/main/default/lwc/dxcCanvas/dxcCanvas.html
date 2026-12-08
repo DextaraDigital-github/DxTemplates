@@ -74,10 +74,10 @@
                 <!-- left: add and outline -->
                 <div class="left">
                     <div class="add-row">
-                        <c-dxc-icon-button class="add-text" icon="utility:text" label="Add text" tooltip="Add a text block to the page" variant="border" size="small" when-click={handleAddText}></c-dxc-icon-button>
-                        <c-dxc-icon-button class="add-pin" icon="utility:pin" label="Add pin" tooltip="Add a pinned text or image that you can place anywhere" variant="border" size="small" when-click={handleAddPin}></c-dxc-icon-button>
+                        <c-dxc-icon-button class="add-text" icon="utility:text" label="Add text" tooltip={addTextTooltip} disabled={layoutLocked} variant="border" size="small" when-click={handleAddText}></c-dxc-icon-button>
+                        <c-dxc-icon-button class="add-pin" icon="utility:pin" label="Add pin" tooltip={addPinTooltip} disabled={layoutLocked} variant="border" size="small" when-click={handleAddPin}></c-dxc-icon-button>
                         <div class="add-menu-wrap">
-                            <c-dxc-icon-button class="add" icon="utility:add" label="Add section" tooltip="Add a section to the template (text, table, related list, clause...)" variant="border" size="small" when-click={handleToggleAddMenu}></c-dxc-icon-button>
+                            <c-dxc-icon-button class="add" icon="utility:add" label="Add section" tooltip={addSectionTooltip} disabled={layoutLocked} variant="border" size="small" when-click={handleToggleAddMenu}></c-dxc-icon-button>
                             <template lwc:if={addMenuOpen}>
                                 <div class="slds-dropdown slds-dropdown_left add-dropdown" role="menu">
                                     <ul class="slds-dropdown__list" role="presentation">
@@ -128,9 +128,11 @@
                     <template lwc:elseif={isContentView}>
                         <div class="holder">
                         <!-- beside the page, outside it: they do not change what the page looks like -->
-                        <div class="strip header-strip" style={stripStyle} onclick={handleHeaderStrip} title="Header of every page">
-                            <lightning-icon icon-name="utility:topic2" size="xx-small" alternative-text="Header"></lightning-icon> {headerStripLabel}
-                        </div>
+                        <template lwc:if={showHeaderStrip}>
+                            <div class="strip header-strip" style={stripStyle} onclick={handleHeaderStrip} title="Header of every page">
+                                <lightning-icon icon-name="utility:topic2" size="xx-small" alternative-text="Header"></lightning-icon> {headerStripLabel}
+                            </div>
+                        </template>
                         <template lwc:if={headerModeNote}>
                             <div class="strip-note header-mode-note" style={stripStyle}>{headerModeNote}</div>
                         </template>
@@ -273,9 +275,11 @@
                                 </div>
                             </template>
                         </div>
-                        <div class="strip footer-strip" style={stripStyle} onclick={handleFooterStrip} title="Footer of every page">
-                            <lightning-icon icon-name="utility:topic2" size="xx-small" alternative-text="Footer"></lightning-icon> {footerStripLabel}
-                        </div>
+                        <template lwc:if={showFooterStrip}>
+                            <div class="strip footer-strip" style={stripStyle} onclick={handleFooterStrip} title="Footer of every page">
+                                <lightning-icon icon-name="utility:topic2" size="xx-small" alternative-text="Footer"></lightning-icon> {footerStripLabel}
+                            </div>
+                        </template>
                     </div>
                     </template>
                     <template lwc:else>

@@ -72,6 +72,13 @@ describe('c-display-related-objects-data', () => {
         expect(shares).toEqual(['100%']);
     });
 
+    // a bar of 100% plus its labels ran out of the chart into the next section of the PDF
+    it('leaves room for the labels above a bar that holds the whole total', async () => {
+        const element = await mount(sectionJson());
+
+        expect(element.shadowRoot.querySelector('.itembar').getAttribute('style')).toContain('height :88%');
+    });
+
     it('draws no chart when the section has none', async () => {
         const element = await mount(sectionJson({ displayChart: false }));
 
