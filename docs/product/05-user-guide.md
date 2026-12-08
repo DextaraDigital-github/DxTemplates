@@ -34,7 +34,7 @@ Build a template once, then create a PDF from any matching record.
 A PDF is made of your sections, from top to bottom. Add **Context** (text), **Related Objects**, **Clause** or **Table** sections, plus one header and one footer. Drag sections to reorder them. Give each a clear name and save it.
 
 * **New Page:** starts the section on a new page.
-* **Custom CSS** (Text, Clause, Table): select an example (shaded box, border, space inside, centre, text colour) or type your own. Mistakes are shown and must be fixed before saving.
+* **Custom CSS** (Text, Clause, Table): select an example (shaded box, border, space inside, centre, text colour) or type your own. Mistakes are shown and must be fixed before saving. After closing the CSS window, **save the section** as well, or the style is lost.
 
 > [Screenshot U-03: sections list]
 
@@ -203,6 +203,9 @@ The PDF uses the language set on the record; if there is none, your own language
 | Cannot edit a template | It has been active; clone it as a new version |
 | Template not in the list on a record | Activate it; check its Related To Type |
 | Section missing from the PDF | Check its visibility rule against the record |
+| The PDF says "This section could not be generated" | A related list could not be built. Check that the section was set up and saved; otherwise tell your admin |
+| "... was not saved" or "was not deleted" message | Try again; if it repeats, send your admin the message text |
+| "PDF was not generated" message | Read the message; try a shorter template, then tell your admin |
 | A `{!...}` value is blank | The record has no value, or you cannot see that field |
 | Font or effect differs from the screen | The PDF engine supports a limited set of fonts and styles |
 | Still stuck | Ask your admin to check Transaction Logs |

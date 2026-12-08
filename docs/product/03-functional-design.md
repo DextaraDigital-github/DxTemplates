@@ -98,6 +98,7 @@ A designer picks a Document Clause (maintained in the Document Clause tab) and i
 
 Choose a child object and fields (with order), group by a category, filter records, number rows, format dates, times, numbers and currency, show subtotals and totals, set colours and font, add a bar chart (vertical, horizontal, stacked; optional new page, value labels, legend).
 **Known difference:** the same section looks slightly different when generated on screen and by automation.
+**If the list cannot be built:** on screen the document shows "This section could not be generated. Please contact your administrator." in its place; automation makes no PDF.
 
 ## F9 Charts
 
@@ -165,6 +166,17 @@ The new layout is in the canvas; the classic dialog keeps the older fields.
 
 Generate one PDF, one PDF per record, or one combined PDF from Flow or Apex; optionally call a customer class afterwards (for example to e-mail the file). The package sends no e-mail itself.
 
+Two Flow actions are offered. "Generate PDF Document through Flow." returns nothing. "Generate PDF Document (returns the result)" returns Success and a Message so the Flow can react.
+
+| Rule | Behaviour |
+|---|---|
+| Success | The document was built and the PDF job started. It does not prove the PDF was saved |
+| A related list cannot be built | No PDF; nothing incomplete is saved or sent |
+| A chart fails | The PDF is made and says "Chart unavailable" |
+| One PDF per record, some records fail | PDFs for the others; the result says how many |
+| Combined PDF, a related list fails | No PDF |
+| Job stops on a Salesforce limit | No PDF; a Transaction Log records it |
+
 | Case | Limit today |
 |---|---|
 | One PDF per record | 50 records per call |
@@ -172,7 +184,7 @@ Generate one PDF, one PDF per record, or one combined PDF from Flow or Apex; opt
 | Templates with repeating tables | Can fail above about 30 records |
 | Flow processing many records at once (record-triggered) | No PDF is produced |
 
-Failures appear in Transaction Logs; the Flow itself may report success.
+Failures appear in Transaction Logs. With the older action the Flow reports success even when no PDF is made.
 
 ## F18 PDF output
 
@@ -193,7 +205,8 @@ Designers, users and portal users get different permission sets. Merge fields re
 
 ## F22 Install, logging, housekeeping
 
-Sample content on install; Transaction Logs for errors; a monthly job removes old working PDFs.
+Sample content on install; Transaction Logs for errors; a monthly job removes old working PDFs. Old log rows are not deleted automatically yet.
+When saving, deleting or a rule fails in a section editor, a message says so, and support details appear in the browser console.
 
 ## Test focus list
 
@@ -204,5 +217,6 @@ Sample content on install; Transaction Logs for errors; a monthly job removes ol
 | Pages | Each paper size and orientation, headers on first and other pages, page numbers |
 | Access | User and portal permission sets, import/export as a non-admin |
 | Bulk | The limits above |
+| Failures | Broken related list on screen and by automation; both Flow actions; wrong template id; missing record id |
 
 Open defects: [full test log](../testing/full-test-2026-12-08.md).

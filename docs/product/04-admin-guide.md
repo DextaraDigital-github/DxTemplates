@@ -70,7 +70,12 @@ The package includes a record for Account that names a field `DxCPQ__Document_La
 
 ## 6. Automate with Flow
 
-Add the action **Generate PDF Document through Flow.** to your flow.
+Two actions are available, with the same inputs:
+
+| Action | Use it when |
+|---|---|
+| **Generate PDF Document (returns the result)** | Recommended for new flows: the flow learns whether it worked |
+| **Generate PDF Document through Flow.** | Existing flows; it returns nothing |
 
 | Input (all required) | Example |
 |---|---|
@@ -81,12 +86,22 @@ Add the action **Generate PDF Document through Flow.** to your flow.
 | docOrientation | `Portrait` |
 | multiplePdf | With several records: True = one PDF each, False = one combined PDF |
 
+The newer action also returns:
+
+| Output | Meaning |
+|---|---|
+| Success | True when the document was built and the PDF is being made |
+| Message | Why no PDF is made; empty on success |
+
+Add a **Decision** element on **Success** and handle the False branch, for example by notifying someone with the Message. A failure does not raise a flow fault. Success does not prove the PDF was saved: a problem in the background step is written to Transaction Logs. With one PDF per record, Success is False if any record failed, even though the other PDFs are made.
+
 The PDF is produced in the background a moment after the flow runs. One PDF per record is attached to that record. A combined PDF is saved as a file and handed to your follow-up class (section 8).
 
 Important limits:
 * Give the action one request at a time. A flow that runs for many records at once (for example a record-triggered flow during a data load) produces no PDF.
 * Up to 50 records per call. Templates with repeating table rows may fail above about 30.
 * A successful flow does not guarantee a PDF. Check **Transaction Logs**.
+* If a related list cannot be built, no PDF is made, so that nothing incomplete is saved or sent.
 
 > [Screenshot A-04: the action in Flow Builder]
 
@@ -97,7 +112,7 @@ DxCPQ.documentAutomationController.generateDocument(
     templateId, new List<String>{ recordId }, 'Quote summary');
 ```
 
-The PDF is produced in the background. This method does **not** attach it to the record: it saves it as a new file and passes it to your follow-up class (section 8). To attach PDFs to records, use the Flow action. Test in a sandbox first.
+The PDF is produced in the background. This method does **not** attach it to the record: it saves it as a new file and passes it to your follow-up class (section 8). To attach PDFs to records, use the Flow action. Always pass a document name (without one the file is called `null.pdf`). Test in a sandbox first.
 
 ## 8. Run your own code after an automated PDF (optional)
 
@@ -150,7 +165,8 @@ On the template list use **Export** in the source org and **Import** in the targ
 
 ## 12. Maintenance and troubleshooting
 
-* **Transaction Logs** tab: errors and information from generation.
+* **Transaction Logs** tab: errors and information. **Process Name** says where it happened and **Record Id** which record, when known; **Log Data** and **Log Message** hold the error text and technical details. Not every failure leaves a row. Old rows are not deleted automatically.
+* For support about a screen error: open the browser's developer tools (F12), go to **Console**, filter on `DxTemplates` and copy the lines.
 * **Attachments Clearence** job: on the last day of each month it removes the files of the 500 oldest generation records. It does not check their age. Remove or reschedule it under **Setup → Scheduled Jobs** if you want to keep them.
 
 | Problem | Check |
@@ -158,7 +174,9 @@ On the template list use **Export** in the source org and **Import** in the targ
 | No template is offered on a record | Template is active and its object matches the record |
 | Merge field prints blank | The user can read the field; the record has a value |
 | Language not applied | Section 5.1 |
-| Flow succeeded, no PDF | One request per call, record limits, Transaction Logs |
+| Flow succeeded, no PDF | One request per call, record limits, Transaction Logs (for example "The PDF job stopped before it finished") |
+| New Flow action returns False | Read the Message output and Transaction Logs |
+| PDF shows "This section could not be generated" | A related list failed on screen: check its object, fields and filter, the user's access, and Transaction Logs |
 | Pictures missing for portal users | Reactivate the template |
 | New screens not showing after an upgrade | Reload the page with Ctrl+F5 |
 

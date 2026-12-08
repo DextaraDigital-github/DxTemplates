@@ -250,7 +250,19 @@ JSON on the template record (`Watermark_Data__c`, `PDF_Page_Properties__c`), rea
 Component "DXTemplates PDF Generator" for app, home, record, quick action and Experience pages.
 
 ### F17 Automation
-Invocable action and global Apex methods, followed by a Queueable. The package itself sends no e-mail; a customer's handler class can.
+Two invocable actions and global Apex methods, followed by a Queueable. The package itself sends no e-mail; a customer's handler class can.
+
+Failure policy: automation does not save or send a document with a broken related list. If one cannot be built, no PDF is made for that document; the screen instead prints a visible note in its place. This rule covers related lists only: a failed chart prints "Chart unavailable", and a merge error is logged while the document continues. The newer Flow action returns whether the PDF is on its way. A finalizer on the PDF job records jobs that stop on a limit.
+
+```mermaid
+flowchart TB
+    A[Flow or Apex call] --> B{Document built?}
+    B -- no --> C[No PDF<br/>log row<br/>new action returns the reason]
+    B -- yes --> D[Job queued<br/>new action returns success]
+    D --> E{Job finishes?}
+    E -- yes --> F[PDF saved]
+    E -- no --> G[No PDF<br/>log row written]
+```
 
 ### F18 PDF rendering
 
@@ -276,13 +288,14 @@ Only the generator is meant for portal users. The designers are internal tools. 
 Three permission sets (full, user, portal). Template records follow org sharing. Activating a template shares the pictures it prints with all users (trigger `DocumentTemplateActivation`; this behaviour is awaiting the owner's confirmation before release).
 
 ### F22 Install, logging, housekeeping
-A post-install script loads sample templates and schedules a monthly cleanup. Errors are written to `TransactionLog__c`.
+A post-install script loads sample templates and schedules a monthly cleanup. Errors are written to `TransactionLog__c` by a logger that never throws; components also print one support line in the browser console. A log row written in a transaction that is then rolled back is lost, and old rows are not deleted automatically.
 
 ## E. Quality attributes and known limits
 
 | Topic | State |
 |---|---|
 | Bulk | One PDF per record: up to 50 records in one Flow call (51 fails, queueable limit). Combined PDF: up to 50 (100 and more fails on query limits). Templates with repeating tables can fail above about 30. A Flow call carrying more than one request produces no PDF. Parked by the owner. |
+| Failures | Automation stops a document with a broken related list; the screen marks the missing part. Some failures that must throw still leave no log row |
 | Screen versus automation | Two renderers for Related Objects and two rule evaluators must be kept in step |
 | Fonts and CSS | Limited by the platform PDF engine |
 | Packaging | The canvas designer is not in a package |

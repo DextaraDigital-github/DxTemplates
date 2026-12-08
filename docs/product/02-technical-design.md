@@ -7,7 +7,7 @@ Audience: developers. State of the code: 2026-12-08. Feature numbers match the [
 * Namespace `DxCPQ`, API version 61.0. In package installs, field and component names carry the `DxCPQ__` prefix; stored section JSON also does.
 * Product code: `force-app/main/default`. Canvas: `canvas/main/default`.
 * Tests: Apex `*_Test` classes; Jest for components (`npx jest`); lint with `ESLINT_USE_FLAT_CONFIG=false`.
-* Errors are logged with `LogHandler.createLog` into `TransactionLog__c`.
+* Errors go to `TransactionLog__c`. In Apex use `LogHandler.error('Class.method', recordId, ex, context)`; `createLog` remains for existing callers. In components use `c/dxError` (F22).
 * Browser testing notes: [playbook](../testing/browser-testing-playbook.md).
 
 ## F1 Template management and versions
@@ -86,6 +86,7 @@ Shared component `dxSectionCss` (classic and canvas) for Text, Clause and Table.
 * Editor `templateRelatedObjects`; Apex `RelatedObjectsClass` (`getRelatedObjects`, `getFields`, `getGroupingValues`, `getSObjectListFiltering`, `createRuleCondition`, `getExistingConditions`, `handleTemplateRuleResetCondition`).
 * Section content is JSON (object, fields, labels, styles, formats, serial numbers, grouping, subtotals, chart). Data filter rule in `RuleId__c`, visibility rule in `Section_Visibility_Rule__c`.
 * Screen rendering: `displayRelatedObjectsData` with `DisplayRelatedObjects.getsectionData`. Automation rendering: `ROsectionAutomationController`. **Change both together.**
+* On screen, if `getsectionData` returns nothing the document gets the line "This section could not be generated. Please contact your administrator." and a message is shown. From reading the code, a list that was never set up takes this path too, although automation skips it.
 
 ## F9 Charts
 
@@ -171,7 +172,14 @@ public with sharing class MyDocumentValues implements DxCPQ.DXHandlerInterface {
 
 ## F17 Automation
 
-Invocable **Generate PDF Document through Flow.** (`documentAutomationController`). All inputs are required:
+Two invocable actions with the same inputs:
+
+| Action | Class | Returns |
+|---|---|---|
+| Generate PDF Document through Flow. | `documentAutomationController` | Nothing |
+| Generate PDF Document (returns the result) | `DxGeneratePdfAction` | `isSuccess` ("Success") and `message` ("Message") |
+
+Inputs:
 
 | Input | Meaning |
 |---|---|
@@ -181,7 +189,13 @@ Invocable **Generate PDF Document through Flow.** (`documentAutomationController
 | `docOrientation`, `docSize` | For example Portrait, A4 |
 | `multiplePdf` | With a list: true = one PDF per record, false = one combined PDF |
 
-* Only one request per call is processed.
+* Only one request per call is processed. The newer action returns that as a failure message.
+* `documentAutomationController.generate(request)` does the work for both actions, never throws and returns null or the reason. A blank template or record id is now logged and reported.
+* The newer action also checks that the template exists. Success means the document was built and the PDF job queued, not that the PDF exists.
+* One PDF per record: records that fail are skipped and logged, the rest are queued; the newer action then reports failure with "PDFs are being made for N of M records".
+* `ROsectionAutomationController.sectionFailure` is set when a related list, a row or its header row cannot be built; no document is saved for it (a combined PDF is not made at all). A related list that was never set up is skipped. The global Apex methods queue nothing when no document was built.
+* `sendEmailAutomation` attaches `DxPdfJobFinalizer`, which writes a log row when the job ends with an unhandled exception such as a governor limit.
+* A call without a document name saves the file as `null.pdf` (open item F42).
 * Single record or one-each: the PDF is attached to the record. Combined: saved as a new file (`ContentVersion`) and passed to the handler; it is not attached to a record.
 * Global Apex: `generateDocument(Id templateId, List<String> recordIds, String name)`, which saves the PDF as a new file for the handler rather than attaching it to a record; `generateDocument(methodName, inputMap)` with keys `templateId`, `recordIds`, `documentNameAfterGeneration`, `orientation`, `pageSize`, `emailStructure`, `isSpecificToFox`; a `multipleRecords` variant; and a deprecated overload with an e-mail argument kept for existing customers. In the map form no parent record id is set in the code path read for this document, so verify where the PDF lands before documenting it to customers.
 * Chaining: if `DXTemplates_HandlerClass__mdt` has a record labelled `HandlerClass`, the named `DXHandlerInterface` class is called after the PDF with `recordId`, `attachmentId`, `attachmentName`, `documentId`.
@@ -216,6 +230,15 @@ Invocable **Generate PDF Document through Flow.** (`documentAutomationController
 `TemplateMigration`, `ImportExportData` and `ScreenshotController` have screen methods but are not in these permission sets' class lists (not tested with a non-admin). Object and field checks are centralised in `Safely` and `CanTheUser`.
 
 ## F22 Install, logging, housekeeping
+
+### Logging
+
+* `LogHandler` cuts values to the field length and never throws. `error()` puts the message in `LogData__c`, and type, line, stack and context in `LogMessage__c`. Pass record ids only, never field values.
+* `c/dxError`: `logError(component, action, error, ids)` prints `[DxTemplates] component | action failed: message` with details in the browser console, writes a log row with a second call (the row of the failed call is rolled back) and returns the message for a toast.
+* Not every component or Apex path uses these yet; canvas classes write no log rows. There is no platform event, so a row written before an uncaught throw is lost. Plan: [error handling audit](../roadmap/error-handling-audit.md).
+* Automatic deletion of old log rows (90 days by default) is decided but not built.
+
+### Install and jobs
 
 * `PostInstallDataCreation` (first install only): schedules "Attachments Clearence" (`0 0 23 L * ?`, `AttachmentDeletionBatch`), loads sample templates, clauses and logo from the `TemplatesAndSectionData` static resource, e-mails the installer.
 * `AttachmentDeletionBatch` deletes the attachments of the 500 oldest `Document__c` records. It has no age filter.
