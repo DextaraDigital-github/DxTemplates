@@ -115,6 +115,12 @@ export default class DxcCanvas extends LightningElement {
     recordId; // the record of the last preview
     languageOptions = [];
     previewLanguage = 'en_US';
+
+    // the box is narrow, so hovering shows the whole language name
+    get previewLanguageTitle() {
+        const option = (this.languageOptions || []).find(item => item.value === this.previewLanguage);
+        return `Preview language: ${option ? option.label : this.previewLanguage}`;
+    }
     error;
     busy = false;
     activePinPopover;

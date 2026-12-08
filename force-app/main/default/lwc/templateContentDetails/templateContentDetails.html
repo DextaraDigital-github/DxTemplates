@@ -53,18 +53,26 @@
 			</div>
 		</div>
 		<div class="slds-col slds-size_12-of-12">
-			<lightning-input-rich-text value={richtextVal} class='imageUpdateCheck'  data-id="dev-richtext" id={key} formats={formats} lwc:if={reload}  onchange={handleRichTextArea} onmouseup={handleMouseUp} onfocus={handleRTAClick} onkeyup={handleKeyUp} aria-placeholder="Enter Text here" disabled={isDisabled}>
+			<lightning-input-rich-text value={richtextVal} class='imageUpdateCheck'  data-id="dev-richtext" id={key} formats={formats} disabled-categories="FORMAT_FONT,INSERT_CONTENT" lwc:if={reload}  onchange={handleRichTextArea} onmouseup={handleShowFormat} onfocus={handleRTAClick} onkeyup={handleShowFormat} aria-placeholder="Enter Text here" disabled={isDisabled}>
 				<lightning-rich-text-toolbar-button-group slot="toolbar" aria-label="Template Button Group"
 					style="order: -9;float: left; display: inline-block;">
 					<!------------Code added by Bhavya to have custom font-family list---------------->
-					<select name="font" id="font" onchange={handleFontFamilySelection} style="width: 130px;border-radius: 4px;padding: 5px;" disabled = {isDisabled}>
-						<template for:each={fontFamilies} for:item="item" for:index="index">
-							<option value={item.value} key={item.label}  >{item.label}</option>
-						</template>
-					</select>
+					<select name="font" class="toolbar-font" title="Font" aria-label="Font" onchange={handleFontFamilySelection} style="width: 140px;border-radius: 4px;padding: 5px;" disabled={isDisabled}>
+					<option value="">Font</option>
+					<template for:each={fontFamilies} for:item="item">
+						<option value={item.value} key={item.label}>{item.label}</option>
+					</template>
+				</select>
+				<select name="size" title="Font size" aria-label="Font size" onchange={handleFontSizeSelection} style="width: 70px;border-radius: 4px;padding: 5px;margin-left: 4px;" disabled={isDisabled}>
+					<option value="">Size</option>
+					<template for:each={fontSizes} for:item="item">
+						<option value={item.value} key={item.value}>{item.label}</option>
+					</template>
+				</select>
 				</lightning-rich-text-toolbar-button-group>
 				<lightning-rich-text-toolbar-button-group slot="toolbar" aria-label="Template Button Group">
-					<lightning-rich-text-toolbar-button icon-name="utility:merge"
+					<lightning-rich-text-toolbar-button icon-name="utility:link" icon-alternative-text="Add Link" onclick={handleAddLink} disabled={isDisabled}></lightning-rich-text-toolbar-button>
+				<lightning-rich-text-toolbar-button icon-name="utility:merge"
 						icon-alternative-text="Add Merge Field" onclick={handlemergefieldadd} disabled={isDisabled}>
 					</lightning-rich-text-toolbar-button>
 					<!-----Code added by Bhavya starts here------>

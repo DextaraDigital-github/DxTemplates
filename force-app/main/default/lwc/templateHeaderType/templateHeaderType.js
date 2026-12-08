@@ -2,7 +2,8 @@ import { LightningElement, wire, api, track } from 'lwc';
 import getContentVersions from '@salesforce/apex/FooterClass.getContentVersions';
 import getSearchedContentVersions from '@salesforce/apex/FooterClass.getSearchedContentVersions';
 import { copyText } from 'c/dxClipboard';
-import { upgradeEditorFonts } from 'c/dxPdfFonts';
+import { upgradeEditorFonts, EDITOR_FONT_OPTIONS, EDITOR_SIZE_OPTIONS, applyEditorFormat, editorFormatAtCursor } from 'c/dxPdfFonts';
+import LightningPrompt from 'lightning/prompt';
 
 export default class TemplateHeaderType extends LightningElement {
     imageUrls = [];
@@ -200,21 +201,38 @@ export default class TemplateHeaderType extends LightningElement {
 
     //code added by Bhavya for Custom Font Family in Rich Text Area
     get fontFamilies() {
-        return [
-            { label: 'Times New Roman', value: 'serif' },
-            { label: 'Arial', value: 'sans-serif' },
-            { label: 'serif', value: 'serif' },
-            // The editor only accepts its own font names; the PDF-safe stack is written when the text is sent (notifyHeader).
-            { label: 'Courier', value: 'courier' },
-        ];
+        return EDITOR_FONT_OPTIONS;
     }
-    
-    handleFontFamilySelection(event){
-        let applySelectedFormats = {
-            font: event.target.value,
-        };
-        let selection = window.getSelection().toString();
-        let editor = this.template.querySelector('lightning-input-rich-text');
-        editor.setFormat(applySelectedFormats);
+
+    get fontSizes() {
+        return EDITOR_SIZE_OPTIONS;
+    }
+
+    handleFontFamilySelection(event) {
+        applyEditorFormat(this.template.querySelector('lightning-input-rich-text'), 'font', event.target.value);
+    }
+
+    handleFontSizeSelection(event) {
+        applyEditorFormat(this.template.querySelector('lightning-input-rich-text'), 'size', event.target.value);
+    }
+
+    // The two boxes show the font and size of the text at the cursor.
+    handleShowFormat() {
+        const format = editorFormatAtCursor(this.template.querySelector('lightning-input-rich-text'));
+        ['font', 'size'].forEach(name => {
+            const box = this.template.querySelector(`select[name="${name}"]`);
+            if (box) {
+                box.value = format[name];
+            }
+        });
+    }
+
+    async handleAddLink() {
+        const address = await LightningPrompt.open({ label: 'Add link', message: 'Web address for the selected text' });
+        const link = (address || '').trim();
+        if (link) {
+            const url = /^(https?:|mailto:|tel:|[/]|[{]!)/i.test(link) ? link : 'https://' + link;
+            this.template.querySelector('lightning-input-rich-text').setFormat({ link: url });
+        }
     }
 }

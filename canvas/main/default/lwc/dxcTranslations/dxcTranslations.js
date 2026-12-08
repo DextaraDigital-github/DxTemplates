@@ -55,6 +55,7 @@ export default class DxcTranslations extends LightningModal {
     languages = [];
     language;
     rows = [];
+    removedIds = []; // saved words deleted on this screen; they are removed when the translations are saved
     busy = false;
     error;
     success;
@@ -90,6 +91,7 @@ export default class DxcTranslations extends LightningModal {
         this.busy = true;
         this.error = undefined;
         this.rows = [];
+        this.removedIds = [];
         try {
             const saved = await getCanvasTranslations({ templateId: this.templateId, language: this.language });
             const rowsByValue = new Map((saved || []).map(row => [row.fieldValue, { ...row, key: row.id || `saved-${++nextKey}` }]));
@@ -111,7 +113,22 @@ export default class DxcTranslations extends LightningModal {
     }
 
     get saveDisabled() {
-        return this.busy || !this.rows.length || this.rows.some(row => !row.fieldValue || !row.fieldValue.trim());
+        return this.busy || (!this.rows.length && !this.removedIds.length) || this.rows.some(row => !row.fieldValue || !row.fieldValue.trim());
+    }
+
+    handleDeleteRow(event) {
+        const key = event.currentTarget.dataset.key;
+        const row = this.rows.find(item => item.key === key);
+        if (!row) {
+            return;
+        }
+        this.rows = this.rows.filter(item => item.key !== key);
+        if (row.id) {
+            this.removedIds = [...this.removedIds, row.id];
+        }
+        const stillUsed = (this.sourceWords || []).includes(row.fieldValue);
+        this.error = undefined;
+        this.success = `${row.name || row.fieldValue || 'Row'} removed. Save to apply, or Cancel to keep it.${stillUsed ? ' The template still uses this word, so it will be listed again without a translation.' : ''}`;
     }
 
     handleLanguageChange(event) {
@@ -251,7 +268,10 @@ export default class DxcTranslations extends LightningModal {
             await saveCanvasTranslations({
                 templateId: this.templateId,
                 language: this.language,
-                rowsJson: JSON.stringify(this.rows.map(({ id, name, fieldValue, translatedValue }) => ({ id, name, fieldValue, translatedValue })))
+                rowsJson: JSON.stringify([
+                    ...this.removedIds.map(id => ({ id, deleted: true })),
+                    ...this.rows.map(({ id, name, fieldValue, translatedValue }) => ({ id, name, fieldValue, translatedValue }))
+                ])
             });
             this.close({ language: this.language, saved: true });
         } catch (error) {

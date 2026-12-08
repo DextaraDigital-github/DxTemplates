@@ -430,7 +430,8 @@ export function updatePropertiesFromJSON(thisObj, jsonString) {
             margintop: 'margins.topMargin',
             marginright: 'margins.rightMargin',
             marginleft: 'margins.leftMargin',
-            height: 'height'
+            height: 'height',
+            bgColor: 'bgColor'
         };
 
         const pageMarginsKeyMap = {

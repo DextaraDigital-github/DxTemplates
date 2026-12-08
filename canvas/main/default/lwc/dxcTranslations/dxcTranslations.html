@@ -10,7 +10,6 @@
                 onchange={handleLanguageChange}
                 disabled={languageDisabled}>
             </lightning-combobox>
-            <lightning-button label="Pick merge field" title="Add a template merge-field token" onclick={handleLoadFields}></lightning-button>
             <template lwc:if={fieldOptions.length}>
                 <lightning-combobox
                     class="field"
@@ -21,12 +20,18 @@
                 </lightning-combobox>
                 <lightning-button label="Add field" title="Add this merge-field token to the translation list" onclick={handleAddField}></lightning-button>
             </template>
-            <lightning-input type="file" label="Import CSV" accept=".csv,text/csv" onchange={handleFileChange}></lightning-input>
-            <lightning-button label="Download CSV" title="Download these words as a CSV file to fill in and import again" onclick={handleDownload}></lightning-button>
+            <template lwc:else>
+                <lightning-button label="Pick merge field" title="Add a template merge-field token" onclick={handleLoadFields}></lightning-button>
+            </template>
+            <div class="csv">
+                <span class="csv-label">Import CSV</span>
+                <lightning-input type="file" label="Import CSV" variant="label-hidden" accept=".csv,text/csv" onchange={handleFileChange}></lightning-input>
+                <lightning-button label="Download CSV" title="Download these words as a CSV file to fill in and import again" onclick={handleDownload}></lightning-button>
+            </div>
         </div>
         <p class="slds-text-body_small slds-m-bottom_small">
-            The PDF uses the record language configured for the template, or en_US when that language is blank or unavailable.
-            This selector sets the canvas preview language.
+            The PDF uses the record's language. If the record has none, it uses your language, with English (en_US) for words your language
+            does not have. The list above also sets the canvas preview language.
         </p>
         <template lwc:if={busy}>
             <lightning-spinner alternative-text="Loading translations" size="small"></lightning-spinner>
@@ -38,12 +43,13 @@
             <div class="slds-text-color_success slds-m-bottom_small" role="status">{success}</div>
         </template>
         <div class="rows">
-            <table class="slds-table slds-table_bordered slds-table_cell-buffer">
+            <table class="slds-table slds-table_bordered slds-table_cell-buffer slds-table_fixed-layout">
                 <thead>
                     <tr>
                         <th scope="col">Word / token</th>
                         <th scope="col">Source value</th>
                         <th scope="col">Translated value</th>
+                        <th scope="col" class="remove"><span class="slds-assistive-text">Delete</span></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -78,6 +84,16 @@
                                     data-field="translatedValue"
                                     onchange={handleRowChange}>
                                 </lightning-textarea>
+                            </td>
+                            <td class="remove">
+                                <lightning-button-icon
+                                    class="delete-row"
+                                    icon-name="utility:delete"
+                                    alternative-text="Delete this word"
+                                    title="Delete this word"
+                                    data-key={row.key}
+                                    onclick={handleDeleteRow}>
+                                </lightning-button-icon>
                             </td>
                         </tr>
                     </template>

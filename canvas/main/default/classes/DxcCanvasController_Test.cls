@@ -88,6 +88,16 @@ private class DxcCanvasController_Test {
         } catch (AuraHandledException e) {
             System.assert(true);
         }
+
+        updated[0].deleted = true;
+        try {
+            DxcCanvasController.saveCanvasTranslations(other.Id, 'fr', JSON.serialize(updated));
+            System.assert(false, 'another template cannot delete this translation');
+        } catch (AuraHandledException e) {
+            System.assert(true);
+        }
+        System.assertEquals(1, DxcCanvasController.getCanvasTranslations(t.Id, 'fr').size());
+        System.assertEquals(0, DxcCanvasController.saveCanvasTranslations(t.Id, 'fr', JSON.serialize(updated)).size(), 'the deleted word is gone');
     }
 
     @IsTest

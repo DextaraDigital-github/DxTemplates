@@ -1,20 +1,28 @@
 <template>
 	<div if:true={showText}>
 		{headerAlign}
-		<lightning-input-rich-text value={richtextVal} formats={formats} onchange={handleRichTextArea}
+		<lightning-input-rich-text value={richtextVal} formats={formats} disabled-categories="FORMAT_FONT,INSERT_CONTENT" onmouseup={handleShowFormat} onkeyup={handleShowFormat} onchange={handleRichTextArea}
 			aria-placeholder="Enter Text here" disabled={isDisabled}>
 			<lightning-rich-text-toolbar-button-group slot="toolbar" aria-label="Template Button Group" style="order: -9;float: left; display: inline-block;">
 				<!------------Code added by Bhavya to have custom font-family list---------------->
-				<select name="font" id="font" onchange={handleFontFamilySelection} style="width: 130px;border-radius: 4px;padding: 5px;">
-					<template for:each={fontFamilies} for:item="item" for:index="index">
-						<option value={item.value} key={item.label}  >{item.label}</option>
+				<select name="font" class="toolbar-font" title="Font" aria-label="Font" onchange={handleFontFamilySelection} style="width: 140px;border-radius: 4px;padding: 5px;" disabled={isDisabled}>
+					<option value="">Font</option>
+					<template for:each={fontFamilies} for:item="item">
+						<option value={item.value} key={item.label}>{item.label}</option>
+					</template>
+				</select>
+				<select name="size" title="Font size" aria-label="Font size" onchange={handleFontSizeSelection} style="width: 70px;border-radius: 4px;padding: 5px;margin-left: 4px;" disabled={isDisabled}>
+					<option value="">Size</option>
+					<template for:each={fontSizes} for:item="item">
+						<option value={item.value} key={item.value}>{item.label}</option>
 					</template>
 				</select>
 			</lightning-rich-text-toolbar-button-group>
 			<lightning-rich-text-toolbar-button-group slot="toolbar" aria-label="Template Button Group">
 
 				<!-- Commented by Rahul - Merge Fields -->
-				 <lightning-rich-text-toolbar-button icon-name="utility:merge" icon-alternative-text="Add Merge Field"
+				 <lightning-rich-text-toolbar-button icon-name="utility:link" icon-alternative-text="Add Link" onclick={handleAddLink} disabled={isDisabled}></lightning-rich-text-toolbar-button>
+				<lightning-rich-text-toolbar-button icon-name="utility:merge" icon-alternative-text="Add Merge Field"
 					onclick={handlemergefieldadd} disabled={isDisabled}>
 				</lightning-rich-text-toolbar-button> 
 				

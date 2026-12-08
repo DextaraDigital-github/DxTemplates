@@ -1,22 +1,44 @@
 .toolbar {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(12rem, 1fr));
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
     gap: 0.75rem;
-    align-items: end;
-    margin-bottom: 1rem;
+    margin-bottom: 0.75rem;
 }
 
-.rows {
-    max-height: 48vh;
-    overflow: auto;
+.language,
+.field {
+    width: 16rem;
+}
+
+/* the CSV tools sit together at the right, on the same line as the fields */
+.csv {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-left: auto;
+}
+
+.csv-label {
+    font-size: 0.8125rem;
+    color: #444444;
+}
+
+th.remove,
+td.remove {
+    width: 3.5rem;
+    text-align: center;
+}
+
+/* inputs and the taller translation box start on the same line */
+td {
+    vertical-align: top;
+}
+
+td.remove {
+    padding-top: 0.75rem;
 }
 
 .add-row {
     margin-top: 0.75rem;
-}
-
-@media (max-width: 48rem) {
-    .toolbar {
-        grid-template-columns: 1fr;
-    }
 }

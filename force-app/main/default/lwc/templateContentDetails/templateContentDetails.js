@@ -10,7 +10,8 @@ import getSObjectListFiltering from '@salesforce/apex/RelatedObjectsClass.getSOb
 import createRuleCondition from '@salesforce/apex/RelatedObjectsClass.createRuleCondition';
 import getConditions from '@salesforce/apex/RelatedObjectsClass.getExistingConditions';
 import { getDomainUrl } from 'c/dxApexCache';
-import { upgradeEditorFonts } from 'c/dxPdfFonts';
+import { upgradeEditorFonts, EDITOR_FONT_OPTIONS, EDITOR_SIZE_OPTIONS, applyEditorFormat, editorFormatAtCursor } from 'c/dxPdfFonts';
+import LightningPrompt from 'lightning/prompt';
 import deleteContentVersions from '@salesforce/apex/ScreenshotController.deleteContentVersions';
 import getOriginalImageIds from '@salesforce/apex/ScreenshotController.getOriginalImageIds';
 import getSearchedContentVersions from '@salesforce/apex/FooterClass.getSearchedContentVersions';
@@ -889,23 +890,40 @@ export default class TemplateContentDetails extends NavigationMixin(LightningEle
   
   //code added by Bhavya for adding Custom Font-family list - compatible with VF PDF generation
   get fontFamilies() {
-    return [
-        { label: 'Times New Roman', value: 'serif' },
-        { label: 'Arial', value: 'sans-serif' },
-        { label: 'Serif', value: 'serif' },
-        // The editor only accepts its own font names; the PDF-safe stack is written when the section is saved (upgradeEditorFonts).
-        { label: 'Courier', value: 'courier' },
-    ];
-  }
+        return EDITOR_FONT_OPTIONS;
+    }
 
-  handleFontFamilySelection(event){
-    let applySelectedFormats = {
-        font: event.target.value,
-    };
-    let selection = window.getSelection().toString();
-    let editor = this.template.querySelector('lightning-input-rich-text');
-    editor.setFormat(applySelectedFormats);
-  }
+    get fontSizes() {
+        return EDITOR_SIZE_OPTIONS;
+    }
+
+    handleFontFamilySelection(event) {
+        applyEditorFormat(this.template.querySelector('lightning-input-rich-text'), 'font', event.target.value);
+    }
+
+    handleFontSizeSelection(event) {
+        applyEditorFormat(this.template.querySelector('lightning-input-rich-text'), 'size', event.target.value);
+    }
+
+    // The two boxes show the font and size of the text at the cursor.
+    handleShowFormat() {
+        const format = editorFormatAtCursor(this.template.querySelector('lightning-input-rich-text'));
+        ['font', 'size'].forEach(name => {
+            const box = this.template.querySelector(`select[name="${name}"]`);
+            if (box) {
+                box.value = format[name];
+            }
+        });
+    }
+
+    async handleAddLink() {
+        const address = await LightningPrompt.open({ label: 'Add link', message: 'Web address for the selected text' });
+        const link = (address || '').trim();
+        if (link) {
+            const url = /^(https?:|mailto:|tel:|[/]|[{]!)/i.test(link) ? link : 'https://' + link;
+            this.template.querySelector('lightning-input-rich-text').setFormat({ link: url });
+        }
+    }
 
   //code added by Bhavya for images in Rich Text Area
   handleAddImage() {

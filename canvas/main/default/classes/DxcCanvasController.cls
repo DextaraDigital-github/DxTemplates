@@ -64,6 +64,7 @@ public with sharing class DxcCanvasController {
         @AuraEnabled public String name;
         @AuraEnabled public String fieldValue;
         @AuraEnabled public String translatedValue;
+        @AuraEnabled public Boolean deleted;
     }
 
     @AuraEnabled(cacheable=true)
@@ -103,7 +104,16 @@ public with sharing class DxcCanvasController {
         ]);
         List<Translator__c> records = new List<Translator__c>();
         Set<String> seenValues = new Set<String>();
+        List<Translator__c> removed = new List<Translator__c>();
         for (TranslationRow row : rows) {
+            if (row != null && row.deleted == true) {
+                Translator__c gone = existing.get(row.id);
+                if (gone == null) {
+                    throw handled('A translation row does not belong to this template and language.');
+                }
+                removed.add(gone);
+                continue;
+            }
             if (row == null || String.isBlank(row.fieldValue)) {
                 throw handled('Every translation needs a source word or token.');
             }
@@ -132,6 +142,9 @@ public with sharing class DxcCanvasController {
                 translation.Id = rowId;
             }
             records.add(translation);
+        }
+        if (!removed.isEmpty()) {
+            delete as user removed;
         }
         if (!records.isEmpty()) {
             upsert as user records;

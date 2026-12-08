@@ -47,8 +47,25 @@ describe('c-dxc-translations', () => {
 
         expect(getCanvasTranslations).toHaveBeenCalledWith({ templateId: 'T1', language: 'en_US' });
         expect(element.shadowRoot.querySelectorAll('tbody tr')).toHaveLength(2);
-        expect(element.shadowRoot.textContent).toContain('The PDF uses the record language');
+        expect(element.shadowRoot.textContent).toContain("The PDF uses the record's language");
         expect(find(element, 'lightning-input[data-field="fieldValue"]')).not.toBeNull();
+    });
+
+    it('deletes a saved word only when the translations are saved', async () => {
+        const element = open({ sourceWords: [] });
+        await flush();
+        await flush();
+
+        find(element, 'lightning-button-icon.delete-row').click();
+        await flush();
+        expect(element.shadowRoot.querySelectorAll('tbody tr')).toHaveLength(0);
+        expect(saveCanvasTranslations).not.toHaveBeenCalled();
+
+        const save = find(element, 'lightning-button.save');
+        expect(save.disabled).toBe(false);
+        save.click();
+        await flush();
+        expect(JSON.parse(saveCanvasTranslations.mock.calls[0][0].rowsJson)).toEqual([{ id: 'a0T000000000001AAA', deleted: true }]);
     });
 
     it('reloads words for a changed language and saves edits against the same template', async () => {

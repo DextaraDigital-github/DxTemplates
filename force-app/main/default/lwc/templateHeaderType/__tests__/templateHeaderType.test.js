@@ -1,3 +1,4 @@
+import LightningPrompt from 'lightning/prompt';
 import { createElement } from 'lwc';
 import TemplateHeaderType from 'c/templateHeaderType';
 import getContentVersions from '@salesforce/apex/FooterClass.getContentVersions';
@@ -136,5 +137,55 @@ describe('c-template-header-type', () => {
 
         expect(seen).toHaveLength(1);
         expect(seen[0].value).toContain('<img src="/sfc/servlet.shepherd/version/download/068IMAGE"');
+    });
+});
+
+describe('c-template-header-type toolbar', () => {
+    afterEach(() => {
+        while (document.body.firstChild) {
+            document.body.removeChild(document.body.firstChild);
+        }
+        jest.clearAllMocks();
+    });
+
+    it('offers one font box and switches off the built-in font and picture buttons', async () => {
+        const element = mount();
+        await flush();
+
+        expect(element.shadowRoot.querySelectorAll('select[name="font"]')).toHaveLength(1);
+        expect(richText(element).disabledCategories).toBe('FORMAT_FONT,INSERT_CONTENT');
+        expect(fontOptions(element).map(o => o.label)).toEqual(['Font', 'Arial', 'Times New Roman', 'Courier']);
+        expect(toolbarButton(element, 'Add Image')).toBeTruthy();
+        expect(toolbarButton(element, 'Add Link')).toBeTruthy();
+    });
+
+    it('applies the chosen size and shows the font and size at the cursor', async () => {
+        const element = mount();
+        await flush();
+        const editor = richText(element);
+        editor.setFormat = jest.fn();
+        editor.getFormat = jest.fn(() => ({ font: 'courier', size: '24px' }));
+        const size = element.shadowRoot.querySelector('select[name="size"]');
+
+        size.value = '18';
+        size.dispatchEvent(new CustomEvent('change'));
+        expect(editor.setFormat).toHaveBeenCalledWith({ size: 18 });
+
+        editor.dispatchEvent(new CustomEvent('mouseup'));
+        expect(size.value).toBe('24');
+        expect(element.shadowRoot.querySelector('select[name="font"]').value).toBe('courier');
+    });
+
+    it('adds the typed web address as a link', async () => {
+        const element = mount();
+        await flush();
+        const editor = richText(element);
+        editor.setFormat = jest.fn();
+        LightningPrompt.open = jest.fn().mockResolvedValue(' example.com/a ');
+
+        toolbarButton(element, 'Add Link').click();
+        await flush();
+
+        expect(editor.setFormat).toHaveBeenCalledWith({ link: 'https://example.com/a' });
     });
 });

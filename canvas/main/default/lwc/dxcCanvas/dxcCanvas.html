@@ -13,20 +13,26 @@
                         <c-dxc-icon-button icon="utility:list" label="List" mode="chip" tooltip="List view: see the sections and their properties" variant={listViewVariant} data-view="list" when-click={handleViewList}></c-dxc-icon-button>
                     </div>
                     <template lwc:if={showZoomControls}>
-                        <c-dxc-icon-button icon="utility:dash" label="Zoom out" tooltip="Zoom out" data-step="-0.1" when-click={handleZoomOut}></c-dxc-icon-button>
-                        <span class="percent">{zoomLabel}</span>
-                        <c-dxc-icon-button icon="utility:add" label="Zoom in" tooltip="Zoom in" data-step="0.1" when-click={handleZoomIn}></c-dxc-icon-button>
+                        <span class="zoom-steps">
+                            <c-dxc-icon-button icon="utility:dash" label="Zoom out" tooltip="Zoom out" data-step="-0.1" when-click={handleZoomOut}></c-dxc-icon-button>
+                            <span class="percent">{zoomLabel}</span>
+                            <c-dxc-icon-button icon="utility:add" label="Zoom in" tooltip="Zoom in" data-step="0.1" when-click={handleZoomIn}></c-dxc-icon-button>
+                        </span>
                         <c-dxc-icon-button class="fit-width" icon="utility:full_width_view" label="Fit width" tooltip="Fit the page to the width" when-click={handleZoomFit}></c-dxc-icon-button>
                     </template>
                     <span class="page-setup-label" title="Paper size and orientation: change it in Template > Page settings">{pageSetupLabel}</span>
                     <c-dxc-icon-button class="full-screen" icon={fullScreenIcon} label={fullScreenLabel} tooltip={fullScreenLabel} when-click={handleFullScreen}></c-dxc-icon-button>
-                    <lightning-combobox
-                        class="preview-language"
-                        label="Preview language"
-                        value={previewLanguage}
-                        options={languageOptions}
-                        onchange={handlePreviewLanguageChange}>
-                    </lightning-combobox>
+                    <div class="preview-language-wrap" title={previewLanguageTitle}>
+                        <lightning-icon icon-name="utility:world" size="x-small" alternative-text="Preview language"></lightning-icon>
+                        <lightning-combobox
+                            class="preview-language"
+                            label="Preview language"
+                            variant="label-hidden"
+                            value={previewLanguage}
+                            options={languageOptions}
+                            onchange={handlePreviewLanguageChange}>
+                        </lightning-combobox>
+                    </div>
                     <div class="live-data-wrap">
                         <c-dxc-icon-button class="live-data" icon="utility:record_lookup" label="Live data" tooltip="Show real values from a record instead of merge fields" variant={liveDataVariant} when-click={handleToggleLivePopover}></c-dxc-icon-button>
                         <template lwc:if={liveBusy}>

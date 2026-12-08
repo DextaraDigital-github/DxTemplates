@@ -141,3 +141,14 @@ describe('page properties: saving and loading', () => {
         expect(d.showToast).toHaveBeenCalledWith('Error', 'An error occurred - Error: no access', 'error');
     });
 });
+
+describe('header background colour', () => {
+    it('is read back from the saved settings, so saving again does not reset it', () => {
+        const dialog = designer();
+        updatePropertiesFromJSON(dialog, JSON.stringify({
+            headerProperties: { normalHeaders: { bgColor: '#FFCC00' }, firstPageHeaders: { bgColor: '#112233' } }
+        }));
+        expect(dialog.secondHeaderProperties.bgColor.value).toBe('#FFCC00');
+        expect(dialog.firstHeaderProperties.bgColor.value).toBe('#112233');
+    });
+});
