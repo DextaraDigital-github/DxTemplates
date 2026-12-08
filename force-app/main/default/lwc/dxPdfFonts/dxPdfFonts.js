@@ -29,11 +29,46 @@ export const EDITOR_FONT_OPTIONS = [
 
 export const EDITOR_SIZE_OPTIONS = [8, 9, 10, 11, 12, 14, 16, 18, 20, 22, 24, 26, 28, 36, 48, 72].map(size => ({ label: String(size), value: String(size) }));
 
-/** Applies the choice of a toolbar dropdown to the selected text. */
-export function applyEditorFormat(editor, name, value) {
-    if (editor && value) {
-        editor.setFormat({ [name]: name === 'size' ? Number(value) : value });
+/**
+ * The browser's current selection as a range, or null. The editor forgets its selection when the focus moves to a
+ * toolbar box or a dialog (it then formats another line), so the toolbar remembers it before that happens.
+ * Lightning's security sandbox does not give the nodes of the range, so callers must know it is in the text.
+ */
+export function currentSelection() {
+    const selection = window.getSelection();
+    return selection && selection.rangeCount ? selection.getRangeAt(0).cloneRange() : null;
+}
+
+const pause = () => new Promise(resolve => {
+    setTimeout(resolve, 50); // eslint-disable-line @lwc/lwc/no-async-operation
+});
+
+/** Formats the remembered selection: focus back to the editor, select the text again, then apply. */
+export async function formatSelection(editor, range, formats) {
+    editor.focus();
+    if (range) {
+        await pause();
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        await pause();
     }
+    editor.setFormat(formats);
+}
+
+/** Applies the choice of a toolbar dropdown to the remembered selection. */
+export async function applyEditorFormat(editor, name, value, range) {
+    if (editor && value) {
+        await formatSelection(editor, range, { [name]: name === 'size' ? Number(value) : value });
+    }
+}
+
+/**
+ * True for a click or key press in the text itself. Reading the format (editorFormatAtCursor) moves the focus to the
+ * text, so it must not happen for the toolbar's own boxes: typing a colour code would then go into the document.
+ */
+export function isFromEditorText(event) {
+    return event.composedPath().some(node => node.classList && node.classList.contains('ql-editor'));
 }
 
 /** The font and size at the cursor, as values of the two dropdowns ('' when the list does not have them). */

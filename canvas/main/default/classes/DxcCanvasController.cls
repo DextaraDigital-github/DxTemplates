@@ -67,7 +67,8 @@ public with sharing class DxcCanvasController {
         @AuraEnabled public Boolean deleted;
     }
 
-    @AuraEnabled(cacheable=true)
+    // Not cacheable: the dialog reads this again right after saving or deleting.
+    @AuraEnabled
     public static List<TranslationRow> getCanvasTranslations(Id templateId, String language) {
         requireTranslationScope(templateId, language);
         List<TranslationRow> result = new List<TranslationRow>();

@@ -5,13 +5,13 @@
 			aria-placeholder="Enter Text here" disabled={isDisabled}>
 			<lightning-rich-text-toolbar-button-group slot="toolbar" aria-label="Template Button Group" style="order: -9;float: left; display: inline-block;">
 				<!------------Code added by Bhavya to have custom font-family list---------------->
-				<select name="font" class="toolbar-font" title="Font" aria-label="Font" onchange={handleFontFamilySelection} style="width: 140px;border-radius: 4px;padding: 5px;" disabled={isDisabled}>
+				<select name="font" onmousedown={handleRememberSelection} class="toolbar-font" title="Font" aria-label="Font" onchange={handleFontFamilySelection} style="width: 140px;border-radius: 4px;padding: 5px;" disabled={isDisabled}>
 					<option value="">Font</option>
 					<template for:each={fontFamilies} for:item="item">
 						<option value={item.value} key={item.label}>{item.label}</option>
 					</template>
 				</select>
-				<select name="size" title="Font size" aria-label="Font size" onchange={handleFontSizeSelection} style="width: 70px;border-radius: 4px;padding: 5px;margin-left: 4px;" disabled={isDisabled}>
+				<select name="size" onmousedown={handleRememberSelection} title="Font size" aria-label="Font size" onchange={handleFontSizeSelection} style="width: 70px;border-radius: 4px;padding: 5px;margin-left: 4px;" disabled={isDisabled}>
 					<option value="">Size</option>
 					<template for:each={fontSizes} for:item="item">
 						<option value={item.value} key={item.value}>{item.label}</option>

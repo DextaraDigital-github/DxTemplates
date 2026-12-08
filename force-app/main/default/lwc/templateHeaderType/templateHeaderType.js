@@ -2,7 +2,7 @@ import { LightningElement, wire, api, track } from 'lwc';
 import getContentVersions from '@salesforce/apex/FooterClass.getContentVersions';
 import getSearchedContentVersions from '@salesforce/apex/FooterClass.getSearchedContentVersions';
 import { copyText } from 'c/dxClipboard';
-import { upgradeEditorFonts, EDITOR_FONT_OPTIONS, EDITOR_SIZE_OPTIONS, applyEditorFormat, editorFormatAtCursor } from 'c/dxPdfFonts';
+import { upgradeEditorFonts, EDITOR_FONT_OPTIONS, EDITOR_SIZE_OPTIONS, applyEditorFormat, editorFormatAtCursor, isFromEditorText, currentSelection, formatSelection } from 'c/dxPdfFonts';
 import LightningPrompt from 'lightning/prompt';
 
 export default class TemplateHeaderType extends LightningElement {
@@ -209,15 +209,28 @@ export default class TemplateHeaderType extends LightningElement {
     }
 
     handleFontFamilySelection(event) {
-        applyEditorFormat(this.template.querySelector('lightning-input-rich-text'), 'font', event.target.value);
+        applyEditorFormat(this.template.querySelector('lightning-input-rich-text'), 'font', event.target.value, this.savedRange);
     }
 
     handleFontSizeSelection(event) {
-        applyEditorFormat(this.template.querySelector('lightning-input-rich-text'), 'size', event.target.value);
+        applyEditorFormat(this.template.querySelector('lightning-input-rich-text'), 'size', event.target.value, this.savedRange);
+    }
+
+    // Called before a toolbar box takes the focus away from the text.
+    handleRememberSelection() {
+        const now = currentSelection();
+        // Only a selection of some text replaces the one remembered from the last click or key in the text.
+        if (now && String(now)) {
+            this.savedRange = now;
+        }
     }
 
     // The two boxes show the font and size of the text at the cursor.
-    handleShowFormat() {
+    handleShowFormat(event) {
+        if (!isFromEditorText(event)) {
+            return;
+        }
+        this.savedRange = currentSelection();
         const format = editorFormatAtCursor(this.template.querySelector('lightning-input-rich-text'));
         ['font', 'size'].forEach(name => {
             const box = this.template.querySelector(`select[name="${name}"]`);
@@ -228,11 +241,16 @@ export default class TemplateHeaderType extends LightningElement {
     }
 
     async handleAddLink() {
+        this.handleRememberSelection();
+        const range = this.savedRange;
         const address = await LightningPrompt.open({ label: 'Add link', message: 'Web address for the selected text' });
         const link = (address || '').trim();
         if (link) {
             const url = /^(https?:|mailto:|tel:|[/]|[{]!)/i.test(link) ? link : 'https://' + link;
-            this.template.querySelector('lightning-input-rich-text').setFormat({ link: url });
+            const editor = this.template.querySelector('lightning-input-rich-text');
+            // The closing prompt gives the focus back to its button: wait for that before returning to the text.
+            await new Promise(resolve => { setTimeout(resolve, 500); }); // eslint-disable-line @lwc/lwc/no-async-operation
+            await formatSelection(this.template.querySelector('lightning-input-rich-text'), range, { link: url });
         }
     }
 }
