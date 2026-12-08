@@ -1,7 +1,7 @@
 <template>
 	<div if:true={showText}>
 		{footerAlign}
-		<lightning-input-rich-text value={richtextVal} formats={formats} disabled-categories="FORMAT_FONT,INSERT_CONTENT" onmouseup={handleShowFormat} onkeyup={handleShowFormat} onchange={handleRichTextArea}
+		<lightning-input-rich-text value={richtextVal} formats={formats} disabled-categories="FORMAT_FONT,INSERT_CONTENT" onchange={handleRichTextArea}
 			aria-placeholder="Enter Text here" disabled={isDisabled}>
 			<lightning-rich-text-toolbar-button-group slot="toolbar" aria-label="Template Button Group" style="order: -9;float: left; display: inline-block;">
 				<!------------Code added by Bhavya to have custom font-family list---------------->

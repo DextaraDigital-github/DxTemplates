@@ -63,29 +63,6 @@ export async function applyEditorFormat(editor, name, value, range) {
     }
 }
 
-/**
- * True for a click or key press in the text itself. Reading the format (editorFormatAtCursor) moves the focus to the
- * text, so it must not happen for the toolbar's own boxes: typing a colour code would then go into the document.
- */
-export function isFromEditorText(event) {
-    return event.composedPath().some(node => node.classList && node.classList.contains('ql-editor'));
-}
-
-/** The font and size at the cursor, as values of the two dropdowns ('' when the list does not have them). */
-export function editorFormatAtCursor(editor) {
-    const format = (editor && editor.getFormat && editor.getFormat()) || {};
-    const font = String(format.font || '').toLowerCase();
-    let fontValue = '';
-    if (font.startsWith('courier')) {
-        fontValue = 'courier';
-    } else if (font === 'serif' || font.startsWith('times')) {
-        fontValue = 'serif';
-    } else if (font === 'sans-serif' || font.startsWith('arial') || font.startsWith('verdana')) {
-        fontValue = 'sans-serif';
-    }
-    const size = String(format.size || '').replace(/(px|pt)$/, '');
-    return { font: fontValue, size: EDITOR_SIZE_OPTIONS.some(option => option.value === size) ? size : '' };
-}
 
 /** Turns `font-family: courier` and `font-family: verdana` written by the rich text editor into stacks the PDF can print. */
 export function upgradeEditorFonts(html) {

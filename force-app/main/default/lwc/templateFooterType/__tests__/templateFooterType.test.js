@@ -155,27 +155,18 @@ describe('c-template-footer-type toolbar', () => {
         expect(toolbarButton(element, 'Add Link')).toBeTruthy();
     });
 
-    it('applies the chosen size and shows the font and size at the cursor', async () => {
+    it('applies the chosen size and resets the box', async () => {
         const element = mount();
         await flush();
         const editor = richText(element);
         editor.setFormat = jest.fn();
-        editor.getFormat = jest.fn(() => ({ font: 'courier', size: '24px' }));
         const size = element.shadowRoot.querySelector('select[name="size"]');
 
         size.value = '18';
         size.dispatchEvent(new CustomEvent('change'));
         expect(editor.setFormat).toHaveBeenCalledWith({ size: 18 });
 
-        // A click in the toolbar or the colour picker must not read the format (that moves the focus to the text).
-        editor.dispatchEvent(new CustomEvent('mouseup'));
-        expect(editor.getFormat).not.toHaveBeenCalled();
-
-        const click = new CustomEvent('mouseup');
-        click.composedPath = () => [{ classList: { contains: name => name === 'ql-editor' } }];
-        editor.dispatchEvent(click);
-        expect(size.value).toBe('24');
-        expect(element.shadowRoot.querySelector('select[name="font"]').value).toBe('courier');
+        expect(size.value).toBe('');
     });
 
     it('adds the typed web address as a link', async () => {

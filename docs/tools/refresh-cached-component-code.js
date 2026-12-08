@@ -11,6 +11,9 @@
 // AFTER `sf project deploy`, then reload the page normally. Pass the top-level components the page loads in `names`:
 //   DxTemplates tab (designer and all section editors): 'dxTemplateSetup'
 //   Generate PDF page:                                  'dxShowSelectedTemplate'   (check the network log for the exact name)
+// DX Canvas tab: the editors' code is also embedded in the canvas's top-level definitions, so refresh the whole list
+// 'dxcCanvas', 'dxcSectionEditor', 'dxcSectionEditorView', plus every changed component, then remove the localStorage
+// keys starting with 'LSS' and reload. Refreshing only the changed component keeps running the old code (2026-12-08).
 // It builds the addresses from the page's own requests, so no parameter is hard-coded. With the browser automation
 // tool, paste the body with top-level `await` instead of the async wrapper so that the result is returned.
 // Measured effect (2026-10-31): deploy a change, reload plainly: old code; run this, reload plainly: new code.
