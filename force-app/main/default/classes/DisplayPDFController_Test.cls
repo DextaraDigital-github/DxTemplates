@@ -1,6 +1,18 @@
 @IsTest
 private class DisplayPDFController_Test {
-    @IsTest 
+    @IsTest
+    static void pageSettingUnitsAndLineSpacing() {
+        System.assertEquals('113px', DisplayPDFController.asPx('30mm'));
+        System.assertEquals('96px', DisplayPDFController.asPx('1inch'));
+        System.assertEquals('100px', DisplayPDFController.asPx('100px'));
+        System.assertEquals('NaNpx', DisplayPDFController.asPx('NaNpx'));
+        System.assertEquals('{"a":"2in"} inches', DisplayPDFController.cssUnits('{"a":"2inch"} inches'));
+        System.assertEquals('<p>x</p>', DisplayPDFController.withLineSpacing('<p>x</p>', null));
+        System.assertEquals('<p>x</p>', DisplayPDFController.withLineSpacing('<p>x</p>', '1">'));
+        System.assertEquals('<div style="line-height:1.5;"><p>x</p></div>', DisplayPDFController.withLineSpacing('<p>x</p>', '1.5'));
+    }
+
+    @IsTest
     static void testGetTemplateSections() {
         Test.startTest();
         User us = DexUtilTestDataFactory.CreateTestUser();

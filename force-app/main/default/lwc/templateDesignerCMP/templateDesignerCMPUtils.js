@@ -1,5 +1,6 @@
 import saveTemplateData from '@salesforce/apex/SaveDocumentTemplatesection.saveTemplateData';
 import { defaultPageProperties } from './templateDesignerCMPDefaults';
+import { applySpacing, readSpacing } from 'c/dxLineSpacing';
 
 
 function sanitizeCss(cssString) {
@@ -388,6 +389,7 @@ export function savingPageProperties(thisObj) {
         footerJSONVal : footerJSON
     };
     console.log('templateData --> ', templateData); 
+    applySpacing(templateData, tempThisObj.lineSpacing);
     saveTemplateData({ templateId: tempThisObj.recordId, jsonData: JSON.stringify(templateData) })
     .then(result => {
         if (result.startsWith('Success')) {
@@ -418,6 +420,7 @@ export function updatePropertiesFromJSON(thisObj, jsonString) {
         // Start from the defaults, so a template without (readable) saved properties does not show the values of the template opened before.
         Object.assign(tempThisObj, defaultPageProperties());
         const data = JSON.parse(jsonString);
+        tempThisObj.lineSpacing = readSpacing(data);
         const keyMap = {
             borderWeight: 'borderWeight',
             borderOpacity: 'borderOpacity',

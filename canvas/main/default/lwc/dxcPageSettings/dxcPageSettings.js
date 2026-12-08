@@ -6,6 +6,7 @@ import { api, track } from 'lwc';
 import LightningModal from 'lightning/modal';
 import { savingPageProperties, updatePropertiesFromJSON } from './pageSettingsUtils';
 import { defaultPageProperties } from './pageSettingsDefaults';
+import { SPACING_OPTIONS } from 'c/dxLineSpacing';
 
 export default class DxcPageSettings extends LightningModal {
     @api templateInfo; // id, active, previouslyActive, pageProperties (the saved JSON)
@@ -56,25 +57,10 @@ export default class DxcPageSettings extends LightningModal {
     @track pageOrientation = 'Portrait';
     @track pageMargins = defaultPageProperties().pageMargins;
 
-    // Header Properties
-    @track headerProperties = {
-        height: { value: 50, unit: 'mm' },
-        margins: {
-            left: { value: 10, unit: 'mm' },
-            right: { value: 10, unit: 'mm' },
-            top: { value: 10, unit: 'mm' },
-            bottom: { value: 10, unit: 'mm' }
-        },
-        lineHeight: { value: 10, unit: 'px' },
-        borderColor: '#000000',
-        // borderRadius: { value: 0, unit: 'mm' },
-        borderOpacity: 1,
-        borderWeight: { value: 1, unit: 'px' },
-        separateBorders: []
-    };
-
-    // Footer Properties
     @track footerProperties = defaultPageProperties().footerProperties;
+    @track firstHeaderProperties = defaultPageProperties().firstHeaderProperties;
+    @track secondHeaderProperties = defaultPageProperties().secondHeaderProperties;
+    spacingOptions = SPACING_OPTIONS;
 
     // Options
     get pageTypeOptions() {
@@ -97,206 +83,135 @@ export default class DxcPageSettings extends LightningModal {
       ];
     }
 
+    // "in" is what CSS calls an inch; "inch" was ignored by the PDF
     get unitOptions() {
-      return [
-        { label: 'px', value: 'px' },
-        { label: 'mm', value: 'mm' },
-        { label: 'cm', value: 'cm' },
-        { label: 'inch', value: 'inch' },
-        { label: '%', value: '%' }
-      ];
+        return [
+            { label: 'px', value: 'px' },
+            { label: 'mm', value: 'mm' },
+            { label: 'cm', value: 'cm' },
+            { label: 'inch', value: 'in' },
+            { label: '%', value: '%' }
+        ];
     }
 
-    get borderOptions() {
-      return [
-        { label: 'Top', value: 'top' },
-        { label: 'Right', value: 'right' },
-        { label: 'Bottom', value: 'bottom' },
-        { label: 'Left', value: 'left' }
-      ];
-    }
-
-    //JS code to store data of Page Settings
-
-    handleUserInputChange(event) {
-      const field = event.target.dataset.id;
-      const value = event.target.value;
-      const isUnitChange = field.includes('Unit');
-      const marginType = field.replace('Unit', '').replace('Val', '');
-      if (isUnitChange) {
-          this.pageMargins[marginType].unit = value;
-      } else {
-          this.pageMargins[marginType].value = parseFloat(value);
-      }
-      console.log('pageMargins map after val changing --> ', this.pageMargins);
-    }
-
-    handleFooterInputChange(event) {
-      const { value, dataset, name, type } = event.target;
-      const propertyType = dataset.id || dataset.footer;
-      let propName;
-      let targetObject;
-
-      if (propertyType.includes('Margin') || propertyType.includes('height') || propertyType === 'lineHeightVal' || propertyType.includes('borderWeight')) {
-          if (propertyType.includes('Margin')) {
-              propName = propertyType.replace('Val', '').replace('Unit', '');
-              targetObject = this.footerProperties.margins[propName];
-          } else if (propertyType === 'lineHeightVal') {
-              targetObject = this.footerProperties.margins.lineHeight;
-          } else {
-              propName = propertyType.replace('Val', '').replace('Unit', '');
-              // 'borderWeight' keeps its capital; lower-casing it made the typed value go nowhere.
-              propName = propName === 'borderWeight' ? propName : propName.toLowerCase();
-              targetObject = this.footerProperties[propName];
-          }
-      } else if (propertyType === 'borderColor') {
-          this.footerProperties.borderColor.value = value;
-          return;
-      } else if (propertyType === 'borderOpacity') {
-          this.footerProperties.borderOpacity = parseFloat(value);
-          return;
-      }
-       else if (propertyType === 'borderWeight') {
-          this.footerProperties.borderWeight = parseFloat(value);
-          return;
-      }
-      if (targetObject) {
-          if (name === 'unit') {
-              targetObject.unit = value;
-          } else {
-              targetObject.value = type === 'number' ? parseFloat(value) : value;
-          }
-      }
-      console.log('footerProperties --> ', this.footerProperties);
-  }
-
-    @track firstHeaderProperties = defaultPageProperties().firstHeaderProperties;
-
-    @track secondHeaderProperties = defaultPageProperties().secondHeaderProperties;
-
-    // unitOptions = [
-    //   { label: 'px', value: 'px' },
-    //   { label: '%', value: '%' },
-    // ];
-
-  handlePropertyChange(event, targetProperties) {
-    const { value, dataset, name, type } = event.target;
-    const propertyType = dataset.id;
-    let propName;
-    let targetObject;
-
-    if (propertyType.includes('Margin') || propertyType.includes('height')  || propertyType.includes('borderRadius') ||  propertyType.includes('borderWeight') || propertyType.includes('Padding')) {
-        propName = propertyType.replace('Val', '').replace('Unit', '');
-        if(propertyType.includes('Margin')){
-          targetObject = targetProperties.margins[propName];
+    // The screen is drawn from this list. A "path" says which saved value a field edits: <group>.<property>...
+    get tabs() {
+        const headers = [this.headerPanel('header', 'Header', this.secondHeaderProperties)];
+        if (this.showFirstHeaderProperties) {
+            headers[0].title = 'Other pages';
+            headers.unshift(this.headerPanel('firstHeader', 'First page', this.firstHeaderProperties));
         }
-        else if(propertyType.includes('Padding')){
-          targetObject = targetProperties.paddings[propName];
-        }
-        else if(propertyType.includes('height') || propertyType.includes('borderRadius') || propertyType.includes('borderWeight') ){
-          targetObject = targetProperties[propName];
-        }
-    } else if (propertyType === 'lineHeight') {
-        targetObject = targetProperties.lineHeight;
-    } else if (propertyType === 'borderWeight') {
-        targetObject = targetProperties.borderWeight;
-    } else if (propertyType === 'borderColor') {
-        targetProperties.borderColor.value = value;
-        return;
-    } else if (propertyType === 'bgColor') {
-      targetProperties.bgColor.value = value;
-      return;
-    } else if (propertyType === 'borderOpacity') {
-        targetProperties.borderOpacity = parseFloat(value);
-        return;
-    } else {
-        propName = propertyType.toLowerCase();
-        targetObject = targetProperties[propName];
+        return [
+            { key: 'page', label: 'Page Properties', isPage: true, panels: [this.pagePanel()] },
+            { key: 'header', label: 'Header Properties', panels: headers },
+            { key: 'footer', label: 'Footer Properties', panels: [this.footerPanel()] }
+        ];
     }
 
-    if (targetObject) {
-        if (name === 'unit') {
-            targetObject.unit = value;
-        } else if (name === 'value') {
-            targetObject.value = type === 'number' ? parseFloat(value) : value;
+    field(path, label, setting) {
+        return { key: path, path, label, unitLabel: label + ' unit', value: setting.value, unit: setting.unit };
+    }
+
+    // one row of four cells; a side without a setting shows a dash
+    sides(path, settings, kind, help, without = []) {
+        return {
+            key: path + kind,
+            label: kind,
+            help,
+            cells: ['top', 'right', 'bottom', 'left'].map(side => {
+                if (without.includes(side)) {
+                    return { key: path + kind + side };
+                }
+                const name = side + kind;
+                const label = side.charAt(0).toUpperCase() + side.slice(1) + ' ' + kind;
+                return this.field(path + '.' + name, label, settings[name]);
+            })
+        };
+    }
+
+    pagePanel() {
+        return {
+            key: 'page',
+            spacing: { path: 'page.lineSpacing', value: this.pageMargins.lineSpacing || '' },
+            rows: [this.sides('page', this.pageMargins, 'Margin', 'Space at the edges of the page. The top margin is used on pages without a header')]
+        };
+    }
+
+    band(group, title, properties, rows) {
+        return {
+            key: group,
+            title: '',
+            spacing: { path: group + '.lineSpacing', value: properties.lineSpacing || '' },
+            line: {
+                colourLabel: title,
+                colour: properties.borderColor.value,
+                colourPath: group + '.borderColor',
+                weight: properties.borderWeight.value,
+                weightPath: group + '.borderWeight'
+            },
+            rows
+        };
+    }
+
+    headerPanel(group, title, properties) {
+        const panel = this.band(group, 'Colour of line under header', properties, [
+            this.sides(group + '.margins', properties.margins, 'Margin', 'Space outside the header content and its line'),
+            this.sides(group + '.paddings', properties.paddings, 'Padding', 'Space around the text. Left and right are never less than 10px')
+        ]);
+        panel.title = this.showFirstHeaderProperties ? title : '';
+        panel.size = {
+            ...this.field(group + '.height', 'Header Height', properties.height),
+            caption: 'Header height',
+            help: 'Space kept at the top of the page; pictures in the header are not taller than this'
+        };
+        panel.background = { path: group + '.bgColor', value: properties.bgColor.value };
+        return panel;
+    }
+
+    footerPanel() {
+        const properties = this.footerProperties;
+        const panel = this.band('footer', 'Colour of line above footer', properties, [
+            this.sides('footer.margins', properties.margins, 'Margin', 'Space outside the footer content and its line', ['bottom']),
+            this.sides('footer.paddings', properties.paddings, 'Padding', 'Space around the text. Left and right are never less than 10px', ['bottom'])
+        ]);
+        panel.size = {
+            ...this.field('footer.height', 'Picture height limit', properties.height),
+            caption: 'Picture height limit',
+            help: "Pictures in the footer are not taller than this. The footer's space is the page's bottom margin"
+        };
+        return panel;
+    }
+
+    handleChange(event) {
+        const { path, part } = event.currentTarget.dataset;
+        const groups = {
+            page: this.pageMargins,
+            header: this.secondHeaderProperties,
+            firstHeader: this.firstHeaderProperties,
+            footer: this.footerProperties
+        };
+        const [group, ...keys] = path.split('.');
+        const last = keys.pop();
+        const target = keys.reduce((object, key) => object[key], groups[group]);
+        const value = event.detail && event.detail.value !== undefined ? event.detail.value : event.target.value;
+        if (part === 'plain') {
+            target[last] = value;
+        } else if (part === 'unit') {
+            target[last].unit = value;
+        } else if (part === 'text') {
+            target[last].value = value;
+        } else {
+            const number = parseFloat(value);
+            target[last].value = Number.isFinite(number) ? number : 0;
         }
     }
 
-    console.log(`${JSON.stringify(targetProperties, null, 2)}`);
-}
-
-handleFirstHeaderPropertiesChange(event) {
-    this.handlePropertyChange(event, this.firstHeaderProperties);
-    console.log('firstHeaderProperties --> ', this.firstHeaderProperties);
-}
-
-handleSecondHeaderPropertiesChange(event) {
-    this.handlePropertyChange(event, this.secondHeaderProperties);
-    console.log('secondHeaderProperties --> ', this.secondHeaderProperties);
-}
-  
     handlePageTypeChange(event) {
         this.pageType = event.detail.value;
     }
 
     handlePageOrientationChange(event) {
         this.pageOrientation = event.detail.value;
-    }
-
-    handleMarginChange(event) {
-        const margin = event.target.dataset.margin;
-        this.pageMargins[margin].value = event.target.value;
-    }
-
-    handleMarginUnitChange(event) {
-        const margin = event.target.dataset.margin;
-        this.pageMargins[margin].unit = event.detail.value;
-    }
-
-    handleHeaderChange(event) {
-        const field = event.target.dataset.header;
-        const value = event.target.value;
-        if (field.startsWith('border')) {
-            this.headerProperties[field] = value;
-        } else if (field === 'border-color') {
-            this.headerProperties.borderColor = value;
-        } else if (field.includes('margin')) {
-            this.headerProperties.margins[field.replace('margin-', '')].value = value;
-        } else {
-            this.headerProperties[field].value = value;
-        }
-    }
-
-    handleHeaderUnitChange(event) {
-        const field = event.target.dataset.header;
-        this.headerProperties[field].unit = event.detail.value;
-    }
-
-    handleHeaderBorderChange(event) {
-        this.headerProperties.separateBorders = event.detail.value;
-    }
-
-    handleFooterChange(event) {
-        const field = event.target.dataset.footer;
-        const value = event.target.value;
-        if (field.startsWith('border')) {
-            this.footerProperties[field] = value;
-        } else if (field === 'border-color') {
-            this.footerProperties.borderColor = value;
-        } else if (field.includes('margin')) {
-            this.footerProperties.margins[field.replace('margin-', '')].value = value;
-        } else {
-            this.footerProperties[field].value = value;
-        }
-    }
-
-    handleFooterUnitChange(event) {
-        const field = event.target.dataset.footer;
-        this.footerProperties[field].unit = event.detail.value;
-    }
-
-    handleFooterBorderChange(event) {
-        this.footerProperties.separateBorders = event.detail.value;
     }
 
     combineValueAndUnit(valueObj) {

@@ -65,10 +65,8 @@ describe('c-dxc-page-settings', () => {
     it('saves a typed footer border weight', async () => {
         const element = open();
         await flush();
-        const weight = [...element.shadowRoot.querySelectorAll('lightning-input[data-id="borderWeightVal"]')].pop();
+        const weight = [...element.shadowRoot.querySelectorAll('lightning-input[data-path="footer.borderWeight"]')].pop();
         weight.value = '3';
-        weight.type = 'number';
-        weight.name = 'value';
         weight.dispatchEvent(new CustomEvent('change'));
         find(element, 'lightning-button.save').click();
         await flush();
@@ -87,7 +85,7 @@ describe('c-dxc-page-settings', () => {
     it('lets every number field take decimals', () => {
         const html = fs.readFileSync(path.join(__dirname, '..', 'dxcPageSettings.html'), 'utf8');
         const numberFields = html.match(/<lightning-input\b[^>]*type="number"[^>]*>/g);
-        expect(numberFields.length).toBeGreaterThan(30);
+        expect(numberFields.length).toBeGreaterThan(2);
         expect(numberFields.filter(tag => !/step=/.test(tag))).toEqual([]);
     });
 
@@ -124,5 +122,53 @@ describe('c-dxc-page-settings', () => {
         await flush();
         expect(find(locked, 'lightning-combobox.page-size').disabled).toBe(true);
         expect(find(locked, 'lightning-combobox.page-orientation').disabled).toBe(true);
+    });
+
+    const savedWith = async (properties, edit) => {
+        const element = open({ templateInfo: { ...template, pageProperties: properties }, hasFirstHeader: true });
+        await flush();
+        edit(element);
+        find(element, 'lightning-button.save').click();
+        await flush();
+        return JSON.parse(saveTemplateData.mock.calls.pop()[0].jsonData);
+    };
+    const change = (element, path, part, value) => {
+        const field = find(element, `[data-path="${path}"][data-part="${part}"]`);
+        field.dispatchEvent(new CustomEvent('change', { detail: { value } }));
+    };
+
+    it('changes the units of the first page header top margin and padding', async () => {
+        const json = await savedWith(null, element => {
+            change(element, 'firstHeader.margins.topMargin', 'unit', 'mm');
+            change(element, 'firstHeader.paddings.topPadding', 'unit', 'cm');
+        });
+        expect(json.headerProperties.firstPageHeaders.margintop).toBe('0mm');
+        expect(json.headerProperties.firstPageHeaders.paddingtop).toBe('0cm');
+    });
+
+    it('prints a chosen line spacing, keeps it when reopened and adds none when not chosen', async () => {
+        const plain = await savedWith(null, () => {});
+        expect(JSON.stringify(plain)).not.toMatch(/line-spacing|lineSpacing|line-height: /);
+
+        const json = await savedWith(null, element => {
+            change(element, 'page.lineSpacing', 'plain', '1.5');
+            change(element, 'header.lineSpacing', 'plain', '1.15');
+            change(element, 'footer.lineSpacing', 'plain', '2');
+        });
+        expect(json.pageMargins['line-spacing']).toBe('1.5');
+        expect(json.headerJSONVal.header_left).toMatch(/line-height: 1\.15; \}$/);
+        expect(json.headerJSONVal.first_header_left).not.toContain('line-height');
+        expect(json.footerJSONVal.footer_right).toMatch(/line-height: 2; \}$/);
+
+        const again = await savedWith(JSON.stringify(json), () => {});
+        expect(again.pageMargins['line-spacing']).toBe('1.5');
+        expect(again.footerJSONVal.footer_right.match(/line-height/g)).toHaveLength(1);
+    });
+
+    it('turns a saved "inch" into the unit the PDF understands', async () => {
+        const first = await savedWith(null, () => {});
+        first.pageMargins['margin-right'] = '2inch';
+        const json = await savedWith(JSON.stringify(first), () => {});
+        expect(json.pageMargins['margin-right']).toBe('2in');
     });
 });

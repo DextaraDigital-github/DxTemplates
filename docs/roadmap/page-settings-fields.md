@@ -3,6 +3,8 @@
 For the owner's decision (2026-12-08). 16 fields in Page settings are saved but changed nothing in the PDF. Two of them started working with today's
 header fix. "Tested" means a PDF was printed with a non-default value.
 
+**Decided and built 2026-12-08:** new compact layout in the canvas dialog; fields that do nothing are no longer shown (their saved values are kept); line spacing works.
+
 ## Works since today's header fix
 
 | Field | What it does |

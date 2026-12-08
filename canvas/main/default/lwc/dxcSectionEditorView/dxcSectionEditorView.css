@@ -44,3 +44,12 @@
     display: flex;
     flex-direction: column;
 }
+
+/* the classic editors are written for normal page flow: stretched as a column, their grid cells grew and left large gaps (header screen, more in full screen) */
+.editor-body c-template-header[data-editor],
+.editor-body c-template-footer[data-editor],
+.editor-body c-template-related-objects[data-editor],
+.editor-body c-template-content-details[data-editor] {
+    display: block;
+    flex: none;
+}

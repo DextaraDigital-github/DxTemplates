@@ -3,6 +3,7 @@
 /* eslint-disable no-prototype-builtins, no-unused-vars */
 import saveTemplateData from '@salesforce/apex/SaveDocumentTemplatesection.saveTemplateData';
 import { defaultPageProperties } from './pageSettingsDefaults';
+import { applySpacing, readSpacing } from 'c/dxLineSpacing';
 
 
 function sanitizeCss(cssString) {
@@ -376,6 +377,12 @@ export function savingPageProperties(thisObj) {
         footerJSONVal : footerJSON
     };
     console.log('templateData --> ', templateData); 
+    applySpacing(templateData, {
+        page: tempThisObj.pageMargins.lineSpacing,
+        header: tempThisObj.secondHeaderProperties.lineSpacing,
+        firstHeader: tempThisObj.firstHeaderProperties.lineSpacing,
+        footer: tempThisObj.footerProperties.lineSpacing
+    });
     saveTemplateData({ templateId: tempThisObj.recordId, jsonData: JSON.stringify(templateData) })
     .then(result => {
         if (result.startsWith('Success')) {
@@ -439,6 +446,12 @@ export function updatePropertiesFromJSON(thisObj, jsonString) {
         updateMappedProperties(data.headerProperties.firstPageHeaders, tempThisObj.firstHeaderProperties, keyMap);
         updateMappedProperties(data.headerProperties.normalHeaders, tempThisObj.secondHeaderProperties, keyMap);
 
+        const spacing = readSpacing(data);
+        tempThisObj.pageMargins.lineSpacing = spacing.page;
+        tempThisObj.secondHeaderProperties.lineSpacing = spacing.header;
+        tempThisObj.firstHeaderProperties.lineSpacing = spacing.firstHeader;
+        tempThisObj.footerProperties.lineSpacing = spacing.footer;
+
         // Update each map with the corresponding properties
         //updateFooterProperties(data.pageMargins, tempThisObj.pageMargins);
         // updateFooterProperties(data.footerProperties, tempThisObj.footerProperties );
@@ -489,7 +502,7 @@ export function updatePropertiesFromJSON(thisObj, jsonString) {
         const match = valueWithUnit.match(/^(-?\d+(?:\.\d+)?)\s*(.*)$/);
         return {
             value: match ? parseFloat(match[1]) : valueWithUnit,
-            unit: match ? match[2] : ''
+            unit: match ? match[2].replace(/^inch$/, 'in') : ''
         };
     }
 

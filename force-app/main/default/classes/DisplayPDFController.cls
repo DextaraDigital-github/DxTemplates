@@ -262,15 +262,38 @@ global with sharing class DisplayPDFController
         if (raw == null) {
             return null;
         }
-        String s = String.valueOf(raw).replaceAll('(?i)px', '').trim();
-        if (String.isBlank(s)) {
+        Matcher parts = LENGTH_PATTERN.matcher(String.valueOf(raw));
+        if (!parts.matches()) {
             return null;
         }
-        try {
-            return Decimal.valueOf(s).intValue();
-        } catch (Exception e) {
-            return null;
-        }
+        String unit = parts.group(2) == null ? 'px' : parts.group(2).toLowerCase();
+        return (Decimal.valueOf(parts.group(1)) * PX_PER_UNIT.get(unit)).intValue();
+    }
+
+    private static final Pattern LENGTH_PATTERN = Pattern.compile('(?i)^\\s*(-?\\d+(?:\\.\\d+)?)\\s*(px|mm|cm|inch|in|%)?\\s*$');
+    // CSS pixels per unit; a percentage is taken of the height of an A4 page
+    private static final Map<String, Decimal> PX_PER_UNIT = new Map<String, Decimal>{
+        'px' => 1, 'mm' => 3.7795275, 'cm' => 37.795275, 'in' => 96, 'inch' => 96, '%' => 11.23
+    };
+
+    // a header height in any unit as whole pixels (the layout adds to it); anything unreadable is returned as it is
+    @TestVisible
+    private static String asPx(String length) {
+        Integer px = parsePx(length);
+        return px == null ? length : px + 'px';
+    }
+
+    // CSS calls an inch "in"; the page settings saved "inch", which the PDF ignored
+    @TestVisible
+    private static String cssUnits(String properties) {
+        return properties.replaceAll('(\\d)inch\\b', '$1in');
+    }
+
+    // the chosen line spacing of the page body (nothing when it was never chosen)
+    @TestVisible
+    private static String withLineSpacing(String body, Object spacing) {
+        String value = String.valueOf(spacing);
+        return spacing == null || !Pattern.matches('\\d+(\\.\\d+)?', value) ? body : '<div style="line-height:' + value + ';">' + body + '</div>';
     }
 
     /**
@@ -460,6 +483,7 @@ global with sharing class DisplayPDFController
             //System.debug('docrec -->'+ docrec);
             // a template without saved Page Properties (never opened in the designer) uses the designer's defaults
             String savedProperties = docrec.Document_Template__r.PDF_Page_Properties__c;
+            savedProperties = String.isBlank(savedProperties) ? savedProperties : cssUnits(savedProperties);
             Map<String, Object> m =  (Map<String, Object>) JSON.deserializeUntyped(String.isBlank(savedProperties) ? DefaultPageProperties.JSON_TEXT : savedProperties);
             Map<String,Object> m1 = (Map<String,Object>) JSON.deserializeUntyped(JSON.serialize(m.get('pagePropCSS')));
             Map<String,Object> pageProperries = (Map<String,Object>) JSON.deserializeUntyped(JSON.serialize(m.get('pageMargins'))); 
@@ -469,8 +493,8 @@ global with sharing class DisplayPDFController
             Map<String, Object> normalHeaders = (Map<String, Object>) headerPropertiesLst.get('normalHeaders');
             Map<String, Object> firstPageHeaders = (Map<String, Object>) headerPropertiesLst.get('firstPageHeaders');
             Map<String,Object> footerPropertiesLst = (Map<String,Object>) JSON.deserializeUntyped(JSON.serialize(m.get('footerProperties')));
-            String height = (String) normalHeaders.get('height');
-            String firstPageHeight = (String) firstPageHeaders.get('height');
+            String height = asPx((String) normalHeaders.get('height'));
+            String firstPageHeight = asPx((String) firstPageHeaders.get('height'));
             String normalBandHeight = bandImageHeight(normalHeaders);
             String firstBandHeight = bandImageHeight(firstPageHeaders);
             String footerBandHeight = bandImageHeight(footerPropertiesLst);
@@ -695,7 +719,7 @@ global with sharing class DisplayPDFController
             leftfootertext = uniqueHtmlParts[6];
             centerfootertext = uniqueHtmlParts[7];
             rightfootertext = uniqueHtmlParts[8];
-            displayText = uniqueHtmlParts[9];
+            displayText = withLineSpacing(uniqueHtmlParts[9], pageProperries.get('line-spacing'));
             if (marPadList == null) {
                 marPadList = new Map<String, String>();
             }

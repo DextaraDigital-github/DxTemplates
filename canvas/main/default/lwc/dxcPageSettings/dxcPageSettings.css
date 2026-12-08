@@ -1,1 +1,13 @@
 .pageSettings { max-height: calc(100vh - 16rem); min-height: 12rem; overflow-y: auto; }
+.line { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1rem; margin-bottom: 0.75rem; }
+.wide { flex: 1 1 14rem; }
+.panel + .panel { border-top: 1px solid #e5e5e5; padding-top: 0.75rem; margin-top: 0.75rem; }
+.panel h3 { margin-bottom: 0.5rem; }
+.field { display: flex; flex-direction: column; }
+.caption { font-size: 0.75rem; color: #444444; }
+.colour, .spacing { width: 10rem; }
+.pair { display: flex; align-items: center; gap: 0.25rem; min-width: 0; }
+.number { width: 4.5rem; }
+.unit { width: 4.75rem; }
+.sides { display: grid; grid-template-columns: 4rem repeat(4, minmax(0, 1fr)); align-items: center; gap: 0.5rem; }
+.none { color: #939393; padding-left: 1.5rem; }
