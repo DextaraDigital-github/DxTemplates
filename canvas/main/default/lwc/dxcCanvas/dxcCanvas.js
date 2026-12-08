@@ -1769,6 +1769,9 @@ export default class DxcCanvas extends LightningElement {
             }
             return this.loadTemplate(id);
         },
+        whenListed: list => {
+            this.templates = [...list];
+        },
         whenDeleted: id => {
             if (this.templateId === id) {
                 this.templateId = undefined;

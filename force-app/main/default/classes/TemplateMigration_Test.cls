@@ -307,4 +307,27 @@ private class TemplateMigration_Test {
         ];
         System.assertEquals(layout, importedPin.Layout_Details__c, 'export/import must preserve Layout_Details__c');
     }
+
+    // A pinned picture is named twice: in the printed HTML and in the designer's layout. Both must point to the new file.
+    @IsTest
+    static void aPinnedPictureIsExportedAndRewrittenInTheDesignerLayout() {
+        ContentVersion picture = makeFile('Stamp');
+        Document_Template__c template = new Document_Template__c(Name = 'Pinned', Related_To_Type__c = 'Account');
+        insert template;
+        // only the layout names the picture, so the export has to look there too
+        insert new Document_Template_Section__c(Name = 'Canvas Pin (first)', Document_Template__c = template.Id, Type__c = 'Context', Sequence__c = 0,
+            Layout_Details__c = '{"kind":"pinned","imageId":"' + picture.Id + '"}');
+        insert new Document_Template_Section__c(Name = 'Lines', Document_Template__c = template.Id, Type__c = 'Table', Sequence__c = 1,
+            Section_Details__c = '{"dxTableV1":{"repeat":{"enabled":true,"relationship":"ZZ_Gone__r"}}}');
+
+        String file = TemplateMigration.exportData(new List<String>{ template.Id });
+        System.assert(file.contains('"Files":[{'), 'the pinned picture travels with the file');
+        Map<String, Object> result = TemplateMigration.importData(file);
+
+        Id copy = (Id) ((Map<String, Object>) ((List<Object>) result.get('templates'))[0]).get('id');
+        Document_Template_Section__c pin = [SELECT Layout_Details__c FROM Document_Template_Section__c WHERE Document_Template__c = :copy AND Type__c = 'Context'];
+        System.assert(!pin.Layout_Details__c.contains(picture.Id), 'the old file id is gone: ' + pin.Layout_Details__c);
+        System.assert(pin.Layout_Details__c.contains('"imageId":"068'), pin.Layout_Details__c);
+        System.assert(String.join((List<String>) result.get('warnings'), ' ').contains('ZZ_Gone__r'), 'a missing relationship is reported');
+    }
 }

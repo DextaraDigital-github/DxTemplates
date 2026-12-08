@@ -1,7 +1,7 @@
 import { api } from 'lwc';
 import LightningModal from 'lightning/modal';
 import LightningConfirm from 'lightning/confirm';
-import getTemplates from '@salesforce/apex/DxcCanvasController.getTemplates';
+import getCurrentTemplates from '@salesforce/apex/DxcCanvasController.getCurrentTemplates';
 import getCanvas from '@salesforce/apex/DxcCanvasController.getCanvas';
 import getRelatedToChoices from '@salesforce/apex/DxcCanvasController.getRelatedToChoices';
 import deleteTemplate from '@salesforce/apex/SaveDocumentTemplate.deleteTemplate';
@@ -14,6 +14,7 @@ const reason = (error, fallback) => (error && error.body && error.body.message) 
 export default class DxcTemplateHome extends LightningModal {
     @api whenOpen;
     @api whenDeleted;
+    @api whenListed;
 
     templates = [];
     searchText = '';
@@ -91,8 +92,11 @@ export default class DxcTemplateHome extends LightningModal {
         this.loading = true;
         this.error = undefined;
         try {
-            this.templates = await getTemplates();
+            this.templates = await getCurrentTemplates();
             this.selectedIds = this.selectedIds.filter(id => this.templates.some(template => template.id === id));
+            if (typeof this.whenListed === 'function') {
+                this.whenListed(this.templates);
+            }
         } catch (e) {
             this.error = reason(e, 'The template list could not be loaded.');
         } finally {

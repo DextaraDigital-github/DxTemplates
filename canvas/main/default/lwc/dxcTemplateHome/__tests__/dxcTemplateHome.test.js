@@ -1,6 +1,6 @@
 import { createElement } from 'lwc';
 import DxcTemplateHome from 'c/dxcTemplateHome';
-import getTemplates from '@salesforce/apex/DxcCanvasController.getTemplates';
+import getCurrentTemplates from '@salesforce/apex/DxcCanvasController.getCurrentTemplates';
 import getCanvas from '@salesforce/apex/DxcCanvasController.getCanvas';
 import getRelatedToChoices from '@salesforce/apex/DxcCanvasController.getRelatedToChoices';
 import deleteTemplate from '@salesforce/apex/SaveDocumentTemplate.deleteTemplate';
@@ -9,7 +9,7 @@ import importData from '@salesforce/apex/TemplateMigration.importData';
 import LightningConfirm from 'lightning/confirm';
 import DxcTemplateClone from 'c/dxcTemplateClone';
 
-jest.mock('@salesforce/apex/DxcCanvasController.getTemplates', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/DxcCanvasController.getCurrentTemplates', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/DxcCanvasController.getCanvas', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/DxcCanvasController.getRelatedToChoices', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/SaveDocumentTemplate.deleteTemplate', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
@@ -29,8 +29,9 @@ const find = (element, selector) => element.shadowRoot.querySelector(selector);
 const findAll = (element, selector) => [...element.shadowRoot.querySelectorAll(selector)];
 
 async function openHome(rows = templates) {
-    getTemplates.mockResolvedValue(rows);
+    getCurrentTemplates.mockResolvedValue(rows);
     const element = createElement('c-dxc-template-home', { is: DxcTemplateHome });
+    element.whenListed = jest.fn();
     document.body.appendChild(element);
     await flush();
     return element;
@@ -114,7 +115,7 @@ describe('c-dxc-template-home', () => {
         const whenOpen = jest.fn();
         const element = createElement('c-dxc-template-home', { is: DxcTemplateHome });
         element.whenOpen = whenOpen;
-        getTemplates.mockResolvedValue(templates);
+        getCurrentTemplates.mockResolvedValue(templates);
         document.body.appendChild(element);
         await flush();
         chooseAction(element, 'T2', 'open');
@@ -125,7 +126,7 @@ describe('c-dxc-template-home', () => {
         const whenOpen = jest.fn();
         const element = createElement('c-dxc-template-home', { is: DxcTemplateHome });
         element.whenOpen = whenOpen;
-        getTemplates.mockResolvedValue(templates);
+        getCurrentTemplates.mockResolvedValue(templates);
         getCanvas.mockResolvedValue({ template: templateInfo });
         DxcTemplateClone.open.mockResolvedValue(undefined);
         document.body.appendChild(element);
@@ -144,7 +145,7 @@ describe('c-dxc-template-home', () => {
         const whenDeleted = jest.fn();
         const element = createElement('c-dxc-template-home', { is: DxcTemplateHome });
         element.whenDeleted = whenDeleted;
-        getTemplates.mockResolvedValue(templates);
+        getCurrentTemplates.mockResolvedValue(templates);
         LightningConfirm.open.mockResolvedValue(true);
         deleteTemplate.mockResolvedValue(undefined);
         document.body.appendChild(element);
@@ -185,7 +186,7 @@ describe('c-dxc-template-home', () => {
             sections: 1, rules: 2, conditions: 3, clauses: 4, translations: 5, files: 6,
             warnings: ['Review imported files']
         });
-        getTemplates.mockResolvedValueOnce(templates).mockResolvedValueOnce([...templates, { id: 'T9', name: 'Imported', relatedTo: 'Account', versionNumber: 1 }]);
+        getCurrentTemplates.mockResolvedValueOnce([...templates, { id: 'T9', name: 'Imported', relatedTo: 'Account', versionNumber: 1 }]);
         uploadJson(element, JSON.stringify({ Templates: [{ Name: 'Imported', DxCPQ__Related_To_Type__c: 'Account' }] }));
         await flush();
 
@@ -194,7 +195,9 @@ describe('c-dxc-template-home', () => {
         expect(find(element, '.import-summary').textContent).toContain('1 section, 2 rules, 3 conditions, 4 clauses, 5 translations, 6 files');
         expect(find(element, '.warning').textContent).toBe('Review imported files');
         expect(find(element, '.open-imported')).not.toBeNull();
-        expect(getTemplates).toHaveBeenCalledTimes(2);
+        expect(getCurrentTemplates).toHaveBeenCalledTimes(2);
+        // the canvas template picker is told about the new list
+        expect(element.whenListed).toHaveBeenLastCalledWith(expect.arrayContaining([expect.objectContaining({ id: 'T9' })]));
     });
 
     it('shows inline errors for invalid JSON, invalid object values, and import failures', async () => {

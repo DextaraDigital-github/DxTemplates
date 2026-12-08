@@ -113,3 +113,23 @@ Two product defects found while checking how families are made (Apex probe with 
 Existing data keeps its old shape: "ZZ Clone Ctx" in the source org still has "ZZ Clip Test" as parent (made before the fix), so it migrates into a family keyed by the Clip Test id. Templates created before the fix may need their parent corrected once.
 
 Also visible in the target org: the two first, faulty imports (before the redesign) have no parent and are not part of any family.
+
+## Canvas Templates home: org-to-org retest (2026-12-08)
+
+Source `dxtemplates-canvas-30d`, target `dxtemplates-community-30d` (clean org, created from `config/community-scratch-def.json`, Digital Experiences on). Templates: "ZZ Canvas Edit Test" (header, footer, pins, visibility rule, Related Objects, text and image watermark, one translation) and "ZZ Two Call Chart Test" (image charts).
+
+| # | Test | Result |
+|---|---|---|
+| C1 | Import into the empty org with the canvas **Import** button | Pass: 18 sections, 1 rule, 1 condition, 1 translation, 4 files; warning about the template's Apex class or flow |
+| C2 | Compare every section field with the source | Pass: identical apart from record ids; the rule is on the same two sections; watermark names the new files |
+| C3 | Real PDF from both imported templates | Pass: merge fields, pinned pictures, watermark, related contacts, pie, donut, column, gauge and line charts |
+| C4 | **Export selected** button | Pass: produces `ExportedTemplates_d_m_yyyy.json` (download stopped in the page by a hook; content taken from the same Apex method) |
+| C5 | Import on top of existing templates, twice | Pass: version 2, then version 3, nothing blocked |
+
+| # | Defect found | Status |
+|---|---|---|
+| C-1 | A picture pinned on the canvas was not carried over: its file id is in `Layout_Details__c`, which export and import did not look at | FIXED in `TemplateMigration` (test written first) |
+| C-2 | A table that repeats over a relationship the target org does not have was imported without any notice | FIXED: now a warning |
+| C-3 | After an import the Templates home still showed the old list (and the canvas template picker too), because the list call is cached by the browser | FIXED: `getCurrentTemplates` (uncached) and the picker is told the new list |
+
+Browser tool notes: in this session Edge screenshots timed out, so the page was driven with `find`, element refs, `form_input` and `javascript_tool` (walk `shadowRoot` to read the dialog text).

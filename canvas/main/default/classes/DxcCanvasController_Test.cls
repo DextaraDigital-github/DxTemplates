@@ -33,6 +33,7 @@ private class DxcCanvasController_Test {
         System.assertEquals('Header', data.sections[0].type, 'in sequence order');
         System.assertEquals(1, data.versions.size());
         System.assert(DxcCanvasController.getTemplates().size() >= 1);
+        System.assertEquals(DxcCanvasController.getTemplates().size(), DxcCanvasController.getCurrentTemplates().size());
     }
 
     @IsTest

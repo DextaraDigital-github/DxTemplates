@@ -74,6 +74,7 @@ public with sharing class TemplateMigration {
                 collectFileIds(section.Section_Content__c, fileIds);
                 collectFileIds(section.Section_Details__c, fileIds);
                 collectFileIds(section.Header_Content__c, fileIds);
+                collectFileIds(section.Layout_Details__c, fileIds);   // pinned pictures of the canvas designer
             }
 
             List<Map<String, Object>> files = new List<Map<String, Object>>();
@@ -249,6 +250,7 @@ public with sharing class TemplateMigration {
             section.Section_Content__c = rewrite(section.Section_Content__c, newFileId);
             section.Section_Details__c = rewrite(section.Section_Details__c, newFileId);
             section.Header_Content__c = rewrite(section.Header_Content__c, newFileId);
+            section.Layout_Details__c = rewrite(section.Layout_Details__c, newFileId);
             section.Document_Clause__c = clauseBySourceId.get((String) value(source, 'Document_Clause__c'));
             section.RuleId__c = ruleBySourceId.get((String) value(source, 'RuleId__c'));
             section.Section_Visibility_Rule__c = ruleBySourceId.get((String) value(source, 'Section_Visibility_Rule__c'));
@@ -256,6 +258,7 @@ public with sharing class TemplateMigration {
             sectionSourceIds.add((String) source.get('Id'));
             sectionParents.add((String) value(source, 'Parent_Section__c'));
             warnMissingObjects(section, warnings);
+            warnMissingRelationship(section, template.Related_To_Type__c, warnings);
         }
         if (skipped > 0) { warnings.add(skipped + ' section(s) in the file belong to a template that is not in the file and were left out.'); }
         insert as user sections;
@@ -441,6 +444,24 @@ public with sharing class TemplateMigration {
                     warnings.add('Section "' + section.Name + '" uses the object "' + objectName + '", which does not exist in this org.');
                 }
             }
+        } catch (Exception e) {
+            // details in another shape: nothing to check
+        }
+    }
+
+    // A table can repeat over a child relationship of the template's object; warn when this org does not have it.
+    private static void warnMissingRelationship(Document_Template_Section__c section, String objectName, List<String> warnings) {
+        if (String.isBlank(section.Section_Details__c) || String.isBlank(objectName) || !section.Section_Details__c.contains('"dxTableV1"')) { return; }
+        try {
+            Map<String, Object> details = (Map<String, Object>) JSON.deserializeUntyped(section.Section_Details__c);
+            Map<String, Object> repeat = (Map<String, Object>) ((Map<String, Object>) details.get('dxTableV1')).get('repeat');
+            String wanted = repeat == null || repeat.get('enabled') != true ? null : (String) repeat.get('relationship');
+            Schema.SObjectType type = Schema.getGlobalDescribe().get(objectName);
+            if (String.isBlank(wanted) || type == null) { return; }
+            for (Schema.ChildRelationship child : type.getDescribe().getChildRelationships()) {
+                if (wanted.equalsIgnoreCase(child.getRelationshipName())) { return; }
+            }
+            warnings.add('Section "' + section.Name + '" repeats rows over "' + wanted + '", which ' + objectName + ' does not have in this org.');
         } catch (Exception e) {
             // details in another shape: nothing to check
         }

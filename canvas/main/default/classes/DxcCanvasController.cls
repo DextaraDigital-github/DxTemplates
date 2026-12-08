@@ -152,6 +152,12 @@ public with sharing class DxcCanvasController {
         }
     }
 
+    /** The same list, never from the browser's cache: for the screens that have just imported, copied or deleted templates. */
+    @AuraEnabled
+    public static List<TemplateInfo> getCurrentTemplates() {
+        return getTemplates();
+    }
+
     @AuraEnabled(cacheable=true)
     public static List<TemplateInfo> getTemplates() {
         List<TemplateInfo> result = new List<TemplateInfo>();
