@@ -504,7 +504,8 @@ export default class TemplateContentDetails extends NavigationMixin(LightningEle
     if (this.richtextVal != '' && this.richtextVal != null) {
       let content = this.richtextVal;
       if (this.sectioncssval) {
-        content = `<div style="${this.sectioncssval}">` + content + `</div>`;
+        // a double quote would end the style attribute early
+        content = `<div style="${this.sectioncssval.replace(/"/g, "'")}">` + content + `</div>`;
       }
       if (this.newpage) {
         content = "<div style=\"page-break-before : always;\">" + content + "</div>";
@@ -1320,6 +1321,7 @@ this.modifyRichTextVal();
             this.sectioncssval = wrapped.css;
             this.cssPrefilled = true;
         }
+        this.cssBeforeEdit = this.sectioncssval;
         this.showSectionCss = true;
         this.isModalOpen = false;
         this.template.querySelector('c-modal[data-id="images"]').show();
@@ -1337,8 +1339,8 @@ this.modifyRichTextVal();
     }
 
     handleSecCSSCancel(event){
-        console.log('inside handleSecCSSCancel sectioncssval --> ', this.sectioncssval);
-        this.sectioncssval = '';
+        // Cancel keeps the CSS the section had when the window was opened
+        this.sectioncssval = this.cssBeforeEdit;
         this.template.querySelector('c-modal[data-id="images"]').hide();
     }
 

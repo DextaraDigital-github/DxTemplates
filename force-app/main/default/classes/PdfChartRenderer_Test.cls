@@ -129,5 +129,12 @@ private class PdfChartRenderer_Test {
         System.assert(output.contains('Revenue') && output.contains('bgcolor="#123456"'), output);
         System.assert(!output.contains('calc(') && !output.contains('linear-gradient') && !output.contains('writing-mode') && !output.contains('transform'), output);
         System.assert(!output.contains('page-break-before:always'), output);
+
+        // saved with the old chart tick and no chart settings: this lost every row of the list
+        section.Section_Details__c = null;
+        update section;
+        String legacy = ROsectionAutomationController.getSectionDataAsHTML(String.valueOf(parent.Id), String.valueOf(section.Id));
+        System.assert(legacy.contains('Prospecting') && legacy.contains('Legacy title'), legacy);
+        System.assert(!legacy.contains('ZZ Related Chart Title'), 'the list made before is not repeated');
     }
 }

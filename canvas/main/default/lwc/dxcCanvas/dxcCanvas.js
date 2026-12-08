@@ -25,7 +25,7 @@ import deleteItem from '@salesforce/apex/DxcCanvasLayoutController.deleteItem';
 import saveBandPins from '@salesforce/apex/DxcCanvasLayoutController.saveBandPins';
 import saveSequences from '@salesforce/apex/SaveDocumentTemplatesection.saveDocumentTemplateSectionSequences';
 import {
-    PAPER, MM_PX, SIZE, sheetPinBounds, pageBodyBounds, buildModel, refreshSections, layoutSignature, savePlan, orderedSectionIds, moveBlock, addTextBlock, removeBlock, updateBlock, addPinned, updatePinned, movePinOnSheet, findTargetBlock, syncPinsToSheet, resolvePinsForSave, setPinImage, sizeAfterChange, resetPinSize, removePinned, previewPayload,
+    PAPER, MM_PX, SIZE, sheetPinBounds, pageBodyBounds, buildModel, refreshSections, layoutSignature, savePlan, orderedSectionIds, moveBlock, SPACE, spaceBlock, addSpaceBlock, addTextBlock, removeBlock, updateBlock, addPinned, updatePinned, movePinOnSheet, findTargetBlock, syncPinsToSheet, resolvePinsForSave, setPinImage, sizeAfterChange, resetPinSize, removePinned, previewPayload,
     startsNewPage, zoomFor, stepZoom, pinStyle, draggedTo, watermarkView, mergedBandCellMap
 } from './canvasModel';
 
@@ -380,10 +380,13 @@ export default class DxcCanvas extends LightningElement {
                 index,
                 selected: b.key === this.selectedKey,
                 isText: b.type === 'Text',
+                isSpace: b.type === 'Space',
+                spaceStyle: b.type === 'Space' ? `height: ${b.heightMm * MM_PX}px;` : '',
+                spaceLabel: b.type === 'Space' ? `Space ${b.heightMm} mm` : '',
                 isEditingText,
                 showLiveText: b.type === 'Text' && !!live && !isEditingText && live.texts[b.key] !== undefined,
                 liveHidden,
-                canEdit: !!b.sectionId && b.type !== 'Text',
+                canEdit: !!b.sectionId && b.type !== 'Text' && b.type !== 'Space',
                 canHide: !!b.sectionId,
                 hideLabel: b.hidden ? 'Show' : 'Hide',
                 hideTitle: b.hidden ? 'Show this section in the preview again' : 'Leave this section out of the preview',
@@ -449,7 +452,7 @@ export default class DxcCanvas extends LightningElement {
             details: b.type === 'Related Objects' ? (b.relatedObject || '') : '',
             isBlock: true,
             isPin: false,
-            canEdit: !!b.sectionId && !b.isText,
+            canEdit: !!b.sectionId && !b.isText && !b.isSpace,
             css: b.key === this.selectedKey
                 ? (b.key === this.highlightKey ? 'list-row selected follow' : 'list-row selected')
                 : 'list-row',
@@ -883,7 +886,7 @@ export default class DxcCanvas extends LightningElement {
         return this.model && this.model.pinned.find(p => p.key === this.selectedKey);
     }
     get selectedBlockIsSection() {
-        return !!this.selectedBlock && !!this.selectedBlock.sectionId && this.selectedBlock.type !== 'Text';
+        return !!this.selectedBlock && !!this.selectedBlock.sectionId && !['Text', 'Space'].includes(this.selectedBlock.type);
     }
     get pinToolbarCss() {
         return this.pinToolbarBelow ? 'pin-toolbar below' : 'pin-toolbar';
@@ -1042,6 +1045,35 @@ export default class DxcCanvas extends LightningElement {
             return undefined;
         }
         return Math.max(SIZE.min, Math.min(SIZE.max, Math.round(this.selectedPin.widthMm / ratio)));
+    }
+
+    handleAddSpace = () => {
+        const afterKey = this.selectedBlock ? this.selectedKey : null;
+        const at = afterKey ? this.model.blocks.findIndex(b => b.key === afterKey) : -1;
+        this.model = addSpaceBlock(this.model, afterKey);
+        const added = this.model.blocks[at < 0 ? this.model.blocks.length - 1 : at + 1];
+        this.selectedKey = added.key;
+        this.followKey(added.key);
+        this.activePinPopover = undefined;
+    };
+
+    handleSpaceHeight = detail => {
+        const block = this.selectedBlock;
+        if (this.layoutLocked || !block || block.type !== 'Space') {
+            return;
+        }
+        const { heightMm, name } = spaceBlock(detail.value);
+        this.model = updateBlock(this.model, block.key, { heightMm, name });
+    };
+
+    get spaceMin() {
+        return SPACE.min;
+    }
+    get spaceMax() {
+        return SPACE.max;
+    }
+    get addSpaceTooltip() {
+        return this.layoutLocked ? LOCKED_NOTE : 'Add space between sections';
     }
 
     handleAddText = () => {
@@ -1402,6 +1434,10 @@ export default class DxcCanvas extends LightningElement {
     };
     handleBlockDouble(event) {
         const block = this.model.blocks.find(b => b.key === event.currentTarget.dataset.key);
+        if (block && block.type === 'Space') {
+            this.selectedKey = block.key;
+            return undefined;
+        }
         if (block && block.type === 'Text') {
             this.selectedKey = block.key;
             if (!this.layoutLocked) {

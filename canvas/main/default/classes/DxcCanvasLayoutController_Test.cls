@@ -824,4 +824,18 @@ private class DxcCanvasLayoutController_Test {
         }), firstSec.Id);
         System.assertEquals('Canvas Pin (section)', [SELECT Name FROM Document_Template_Section__c WHERE Id = :firstId].Name);
     }
+
+    @IsTest
+    static void aSpaceIsSavedAsEmptyRoomOfItsHeight() {
+        Document_Template__c template = new Document_Template__c(Name = 'Space test', Related_To_Type__c = 'Account');
+        insert template;
+        Id sectionId = DxcCanvasLayoutController.saveItem(template.Id, '{"kind":"space","heightMm":12}', null);
+        Document_Template_Section__c saved = [SELECT Name, Type__c, Section_Content__c, Layout_Details__c FROM Document_Template_Section__c WHERE Id = :sectionId];
+        System.assertEquals('Space', saved.Name);
+        System.assertEquals('Context', saved.Type__c);
+        System.assert(saved.Section_Content__c.contains('height:12mm'), saved.Section_Content__c);
+        System.assert(saved.Layout_Details__c.contains('"kind":"space"'), saved.Layout_Details__c);
+        System.assert(DxcCanvasLayoutController.spaceHtml(500).contains('height:100mm'), 'the height is limited');
+        System.assert(DxcCanvasLayoutController.spaceHtml(null).contains('height:5mm'), 'a missing height is 5 mm');
+    }
 }

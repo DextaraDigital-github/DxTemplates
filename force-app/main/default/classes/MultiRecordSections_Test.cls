@@ -61,4 +61,27 @@ private class MultiRecordSections_Test {
     static void theSameWithRepeatingTableRows() {
         check(true);
     }
+
+    // Two related lists used to ask for a second record that was not there (no PDF), and the lists of a combined
+    // document were matched to the records in another order than the text around them.
+    @IsTest
+    static void twoRelatedListsAndTheGivenRecordOrder() {
+        Account one = new Account(Name = 'Order One');
+        Account two = new Account(Name = 'Order Two');
+        insert new List<Account>{ one, two };
+        Document_Template__c template = new Document_Template__c(Name = 'Two lists', Related_To_Type__c = 'Account');
+        insert template;
+        insert new List<Document_Template_Section__c>{
+            new Document_Template_Section__c(Document_Template__c = template.Id, Name = 'text', Type__c = 'Context', Sequence__c = 0, Section_Content__c = '<p>{!Account.Name}</p>'),
+            new Document_Template_Section__c(Document_Template__c = template.Id, Name = 'list 1', Type__c = 'Related Objects', Sequence__c = 1),
+            new Document_Template_Section__c(Document_Template__c = template.Id, Name = 'list 2', Type__c = 'Related Objects', Sequence__c = 2)
+        };
+        List<String> reversed = new List<String>{ two.Id, one.Id };
+        List<Document_Template_Section__c> sections = DisplayPDFController.getTemplateSectionsMulRecords(template.Id, reversed, null);
+        System.assertEquals(6, sections.size());
+        System.assert(sections[0].Section_Content__c.contains('Order Two'), sections[0].Section_Content__c);
+
+        documentAutomationController.generateDocument(template.Id, new List<String>{ one.Id }, 'Two lists');
+        System.assertEquals(1, [SELECT COUNT() FROM Document__c WHERE Document_Template__c = :template.Id], 'the document is made');
+    }
 }

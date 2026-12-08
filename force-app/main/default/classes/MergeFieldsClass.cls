@@ -212,6 +212,14 @@ public with sharing class MergeFieldsClass {
      * @param          recordIds                  List of Ids of the records from which fields will be merged
      * @return         List<Document_Template_Section__c> The modified template contents with merged fields
      */
+    // A related list prints once for each record, so the sections have to be repeated for each record even without merge fields.
+    private static Boolean hasRelatedList(List<Document_Template_Section__c> sections) {
+        for (Document_Template_Section__c section : sections) {
+            if (section.Type__c == 'Related Objects') { return true; }
+        }
+        return false;
+    }
+
     public static List<Document_Template_Section__c> mergefieldsMethodMultiple(List<Document_Template_Section__c> selectedTemplateContents, List<String> recordIds) {   
         try{
             if (hasDynamicTables(selectedTemplateContents)) {
@@ -234,12 +242,16 @@ public with sharing class MergeFieldsClass {
 				Map<String, String> tokenToFieldPath = collectMergeTokens((mainstr == null ? '' : mainstr) + perRecord.translatedText(), mainObject);
 				String mainfields = buildSoqlFields(mainObject, tokenToFieldPath);
 				if (mainfields == null) {
-					if (!perRecord.isNeeded()) { return selectedTemplateContents; }
+					if (!perRecord.isNeeded() && !hasRelatedList(selectedTemplateContents)) { return selectedTemplateContents; }
 					mainfields = 'Id';
 				}
             Integer executeHeadFoot = 0;
             	string mainSOQL='Select '+String.escapeSingleQuotes(mainfields)+' from '+String.escapeSingleQuotes(mainObject)+' where Id IN :recordIds WITH SECURITY_ENFORCED';
-            for(Sobject qrec : Database.query(mainSOQL)){
+            // in the order the records were given: the related lists of a combined document are matched to them in that order
+            Map<Id, SObject> found = new Map<Id, SObject>(Database.query(mainSOQL));
+            for (String chosen : recordIds) {
+                SObject qrec = found.remove((Id) chosen);
+                if (qrec == null) { continue; }
                     
                     Boolean executeVar = false;
                         Map<String, Object> mainMap = (Map<String, Object>) JSON.deserializeUntyped(JSON.serialize(qrec));

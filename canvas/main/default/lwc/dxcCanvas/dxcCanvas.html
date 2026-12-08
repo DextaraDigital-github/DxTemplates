@@ -92,6 +92,7 @@
                                 </div>
                             </template>
                         </div>
+                        <c-dxc-icon-button class="add-space" icon="utility:row_height" label="Add space" tooltip={addSpaceTooltip} disabled={layoutLocked} variant="border" size="small" when-click={handleAddSpace}></c-dxc-icon-button>
                     </div>
                     <template lwc:if={layoutChanged}>
                         <lightning-button class="save-layout slds-m-bottom_x-small" label="Save layout" variant="brand" onclick={handleSaveLayout} disabled={layoutLocked}
@@ -212,6 +213,16 @@
                                                         <template lwc:else>
                                                             <div class="text"><p>{b.text}</p></div>
                                                         </template>
+                                                    </template>
+                                                    <template lwc:elseif={b.isSpace}>
+                                                        <div class="space" style={b.spaceStyle} title="Empty room in the PDF">
+                                                            <span class="space-label">{b.spaceLabel}</span>
+                                                            <template lwc:if={b.selected}>
+                                                                <div class="space-height" onclick={stopToolbarBubble}>
+                                                                    <c-dxc-number-stepper class="space-mm" label="Height (mm)" value={b.heightMm} min={spaceMin} max={spaceMax} disabled={layoutLocked} when-change={handleSpaceHeight}></c-dxc-number-stepper>
+                                                                </div>
+                                                            </template>
+                                                        </div>
                                                     </template>
                                                     <template lwc:else>
                                                         <div class="html" data-key={b.key} lwc:dom="manual"></div>

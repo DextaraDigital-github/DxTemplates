@@ -288,6 +288,22 @@ describe('c-template-content-details', () => {
         expect(savedContent()).toBe('<div style="color: blue;"><p>Hi</p></div>');
     });
 
+    // Cancel in the dialog emptied the CSS, so the next save of the section lost it.
+    it('keeps the saved custom CSS when the dialog is cancelled', async () => {
+        const element = await openSavedSection('<div style="color: red;"><p>Hi</p></div>');
+        element.shadowRoot.querySelector('lightning-button-icon[title="Custom Section CSS"]').click();
+        await flush();
+        const textarea = element.shadowRoot.querySelector('lightning-textarea');
+        textarea.value = 'color: blue;';
+        textarea.dispatchEvent(new CustomEvent('change'));
+        element.shadowRoot.querySelector('lightning-button[title="cancel"]').click();
+
+        button(element, 'Save').click();
+        await flush();
+
+        expect(savedContent()).toBe('<div style="color: red;"><p>Hi</p></div>');
+    });
+
     it('takes the wrapper off when the custom CSS is cleared in the dialog', async () => {
         const element = await openSavedSection('<div style="color: red;"><p>Hi</p></div>');
         element.shadowRoot.querySelector('lightning-button-icon[title="Custom Section CSS"]').click();

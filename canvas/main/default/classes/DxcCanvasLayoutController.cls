@@ -53,14 +53,14 @@ public with sharing class DxcCanvasLayoutController {
         Integer xMm = number(item.get('xMm'));
         Integer yMm = number(item.get('yMm'));
         Integer widthMm = number(item.get('widthMm'));
-        Integer heightMm = kind == 'pinned' ? validateHeight(item.get('heightMm')) : null;
+        Integer heightMm = kind == 'pinned' ? validateHeight(item.get('heightMm')) : kind == 'space' ? spaceHeight(item.get('heightMm')) : null;
         Boolean keepRatio = item.get('keepRatio') == null ? true : item.get('keepRatio') == true;
         String text = (String) item.get('text');
         String imageIdStr = (String) item.get('imageId');
         Boolean newPage = item.get('newPage') == true;
         String customName = (String) item.get('name');
 
-        if (kind != 'pinned' && kind != 'text') {
+        if (kind != 'pinned' && kind != 'text' && kind != 'space') {
             throw handled('Unsupported canvas item kind: ' + kind);
         }
         if (kind == 'pinned' && attach != 'first' && attach != 'every' && attach != 'section') {
@@ -117,7 +117,7 @@ public with sharing class DxcCanvasLayoutController {
         if (String.isNotBlank(customName)) {
             sec.Name = customName;
         } else if (sectionId == null) {
-            sec.Name = kind == 'pinned' ? 'Canvas Pin (' + attach + ')' : 'Canvas Text';
+            sec.Name = kind == 'pinned' ? 'Canvas Pin (' + attach + ')' : kind == 'space' ? 'Space' : 'Canvas Text';
         } else if (kind == 'pinned') {
             Document_Template_Section__c existing = byId.get(sectionId);
             if (existing != null && existing.Name != null && existing.Name.startsWith('Canvas Pin (')) {
@@ -428,6 +428,9 @@ public with sharing class DxcCanvasLayoutController {
 
     // Matches DxcCanvasController.pinnedHtml / createPreview HTML output so saved Context sections render identically.
     private static String buildHtml(String kind, String attach, Integer xMm, Integer yMm, Integer widthMm, Integer heightMm, String text, Id imageId, Boolean newPage) {
+        if (kind == 'space') {
+            return spaceHtml(heightMm);
+        }
         if (kind == 'text') {
             String innerHtml = '<div><p>' + toHtml(text) + '</p></div>';
             return newPage == true ? '<div style="page-break-before: always;">' + innerHtml + '</div>' : innerHtml;
@@ -448,6 +451,16 @@ public with sharing class DxcCanvasLayoutController {
         String innerDiv = '<div style="position:' + position + '; left:' + xMm + 'mm;' + inset + ' top:' + yMm + 'mm; width:' + widthMm + 'mm;">'
             + body + '</div>';
         return attach == 'every' ? innerDiv : '<div style="position:relative; height:0;">' + innerDiv + '</div>';
+    }
+
+    // Empty room between two sections, 1 to 100 mm. The non-breaking space keeps the PDF engine from dropping the box.
+    public static String spaceHtml(Object heightMm) {
+        return '<div style="height:' + spaceHeight(heightMm) + 'mm; font-size:0; line-height:0;">&#160;</div>';
+    }
+
+    private static Integer spaceHeight(Object value) {
+        Integer mm = value == null || String.isBlank(String.valueOf(value)) ? 5 : Decimal.valueOf(String.valueOf(value)).round().intValue();
+        return Math.max(1, Math.min(100, mm));
     }
 
     private static String toHtml(String text) {

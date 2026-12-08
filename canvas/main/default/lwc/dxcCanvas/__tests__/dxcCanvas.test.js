@@ -363,11 +363,29 @@ describe('c-dxc-canvas: editing sections in page (U3)', () => {
         const element = await openTemplate(['Intro'], data);
         expect(find(element, '.strip.header-strip').textContent).toContain('View header');
         expect(find(element, '.strip.footer-strip')).toBeNull();
-        for (const name of ['add', 'add-text', 'add-pin']) {
+        for (const name of ['add', 'add-text', 'add-pin', 'add-space']) {
             const button = find(element, 'c-dxc-icon-button.' + name);
             expect(button.disabled).toBe(true);
             expect(button.tooltip).toContain('Make a new version first');
         }
+    });
+
+    it('adds a space between sections, saved as its own item', async () => {
+        const element = await openTemplate();
+        clickIcon(element, 'c-dxc-icon-button.add-space');
+        await flush();
+        expect(find(element, '.space-label').textContent).toBe('Space 5 mm');
+
+        find(element, 'c-dxc-number-stepper.space-mm').whenChange({ value: 12 });
+        await flush();
+        expect(find(element, '.space-label').textContent).toBe('Space 12 mm');
+
+        saveItem.mockResolvedValue('S_SPACE');
+        saveSequences.mockResolvedValue();
+        find(element, '.save-layout').click();
+        await flush();
+        const sent = saveItem.mock.calls.map(c => JSON.parse(c[0].itemJson));
+        expect(sent).toContainEqual({ kind: 'space', heightMm: 12 });
     });
 
     it('offers to add a header when the template has none', async () => {
@@ -2598,7 +2616,7 @@ describe('c-dxc-canvas: icon buttons (U6)', () => {
         expect(preview.label).toBe('Preview PDF');
 
         const leftIcons = findAll(element, '.left .add-row c-dxc-icon-button');
-        expect(leftIcons.map(b => b.className)).toEqual(['add-text', 'add-pin', 'add']);
+        expect(leftIcons.map(b => b.className)).toEqual(['add-text', 'add-pin', 'add', 'add-space']);
         leftIcons.forEach(btn => expect(btn.mode).toBe('expand'));
     });
 

@@ -254,7 +254,7 @@ function layoutOf(section) {
         return null;
     }
     const layout = parseJson(section.layoutDetails);
-    return layout.kind === 'text' || layout.kind === 'pinned' ? layout : null;
+    return ['text', 'pinned', 'space'].includes(layout.kind) ? layout : null;
 }
 
 export function buildModel(sections, setupJson) {
@@ -266,9 +266,12 @@ export function buildModel(sections, setupJson) {
     const body = ordered.filter(s => s.type !== 'Header' && s.type !== 'Footer');
     const items = new Map(body.map(s => [s.id, layoutOf(s)]));
     const blocks = body
-        .filter(s => !items.get(s.id) || items.get(s.id).kind === 'text')
+        .filter(s => !items.get(s.id) || items.get(s.id).kind !== 'pinned')
         .map(s => {
             const item = items.get(s.id);
+            if (item && item.kind === 'space') {
+                return { ...spaceBlock(item.heightMm), key: newKey('b'), sectionId: s.id, sequence: s.sequence, hasFilter: !!s.hasFilter, filterExpression: s.filterExpression || '' };
+            }
             return {
                 key: newKey('b'),
                 sectionId: s.id,
@@ -326,8 +329,8 @@ export function refreshSections(model, sections, setupJson) {
     const fresh = buildModel(sections.filter(s => !layoutOf(s)), setupJson);
     const bySection = new Map(fresh.blocks.map(b => [b.sectionId, b]));
     const known = new Set(model.blocks.map(b => b.sectionId).filter(Boolean));    const kept = model.blocks
-        .filter(b => b.sectionId === null || b.type === 'Text' || bySection.has(b.sectionId))
-        .map(b => (b.sectionId === null || b.type === 'Text' ? b : { ...bySection.get(b.sectionId), key: b.key }));
+        .filter(b => b.sectionId === null || isCanvasItem(b) || bySection.has(b.sectionId))
+        .map(b => (b.sectionId === null || isCanvasItem(b) ? b : { ...bySection.get(b.sectionId), key: b.key }));
     const blocks = [...kept];
     fresh.blocks.forEach((added, index) => {
         if (known.has(added.sectionId)) {
@@ -357,6 +360,22 @@ export function addTextBlock(model, afterKey) {
     const at = model.blocks.findIndex(b => b.key === afterKey);
     const blocks = [...model.blocks];
     blocks.splice(at < 0 ? blocks.length : at + 1, 0, block);
+    return { ...model, blocks };
+}
+
+// A space block is empty room between two sections. Its name is its height, so the outline reads "Space 5 mm".
+export const SPACE = { min: 1, max: 100, initial: 5 };
+const isCanvasItem = b => b.type === 'Text' || b.type === 'Space';
+
+export function spaceBlock(height) {
+    const heightMm = limit(Math.round(Number(height)) || SPACE.initial, SPACE.min, SPACE.max);
+    return { sectionId: null, name: `${heightMm} mm`, type: 'Space', heightMm, newPage: false, text: null, html: '' };
+}
+
+export function addSpaceBlock(model, afterKey) {
+    const at = model.blocks.findIndex(b => b.key === afterKey);
+    const blocks = [...model.blocks];
+    blocks.splice(at < 0 ? blocks.length : at + 1, 0, { key: newKey('b'), ...spaceBlock() });
     return { ...model, blocks };
 }
 
@@ -678,7 +697,7 @@ export function resetPinSize(model, key) {
 
 // Everything that is saved, as a string: the order of the blocks, the text blocks, the pinned items. The canvas compares it with the one taken when it was loaded or saved.
 export function layoutSignature(model) {
-    const blocks = model.blocks.map(b => [b.sectionId, b.type === 'Text' ? b.text : null, b.newPage]);
+    const blocks = model.blocks.map(b => [b.sectionId, b.type === 'Text' ? b.text : b.type === 'Space' ? b.heightMm : null, b.newPage]);
     const pins = model.pinned.map(p => [
         p.sectionId,
         p.text,
@@ -708,6 +727,9 @@ export function savePlan(model, savedItemIds) {
     const texts = model.blocks
         .filter(b => b.type === 'Text')
         .map(b => ({ key: b.key, targetKey: null, json: { ...itemJson(b, 'text'), text: b.text, newPage: !!b.newPage } }));
+    const spaces = model.blocks
+        .filter(b => b.type === 'Space')
+        .map(b => ({ key: b.key, targetKey: null, json: { ...itemJson(b, 'space'), heightMm: b.heightMm } }));
     const pins = bodyPins.map(p => ({
         key: p.key,
         targetKey: p.attach === 'section' ? p.blockKey : null,
@@ -715,7 +737,7 @@ export function savePlan(model, savedItemIds) {
     }));
     return {
         remove: savedItemIds.filter(id => !present.has(id)),
-        saves: [...texts, ...pins],
+        saves: [...texts, ...spaces, ...pins],
         headerPins: model.pinned.filter(p => p.attach === 'header').map(bandPinJson),
         footerPins: model.pinned.filter(p => p.attach === 'footer').map(bandPinJson)
     };
@@ -736,7 +758,9 @@ export function orderedSectionIds(model, ids) {
 // A text block is always sent as text (its edited text), never as the section saved for it.
 export function previewPayload(model) {
     return {
-        blocks: model.blocks.filter(b => !b.hidden).map(b => ({ key: b.key, sectionId: b.type === 'Text' ? null : b.sectionId, text: b.text, newPage: b.newPage })),
+        blocks: model.blocks.filter(b => !b.hidden).map(b => (b.type === 'Space'
+            ? { key: b.key, sectionId: null, spaceMm: b.heightMm }
+            : { key: b.key, sectionId: b.type === 'Text' ? null : b.sectionId, text: b.text, newPage: b.newPage })),
         pinned: model.pinned.filter(p => !isBandPin(p))
     };
 }

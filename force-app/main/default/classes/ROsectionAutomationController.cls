@@ -25,6 +25,7 @@ public with sharing class ROsectionAutomationController {
 
     /* Function that returns the HTML Version of the Related Object section content */
     public static string getSectionDataAsHTML(String recordid,String templatesectionid)  {
+        ROHtmlContent = '<tbody>'; // every list starts empty, or it would repeat the lists made before it in this transaction
         relatedObjectSectionID = templatesectionid;                
         List<sObject> relatedObjectQueriedRecords = new List<sObject>();
 
@@ -249,7 +250,7 @@ public with sharing class ROsectionAutomationController {
                 Map<String, Object> chartSpec = sectionDetails.get('dxChartV1') instanceof Map<String, Object>
                     ? (Map<String, Object>) sectionDetails.get('dxChartV1')
                     : new Map<String, Object>();
-                if (!Boolean.valueOf(String.valueOf(chartSpec.get('enabled')))) {
+                if (String.valueOf(chartSpec.get('enabled')) != 'true') { // also when a section saved with the old chart tick has no chart settings at all
                     chartSpec = new Map<String, Object>{
                         'version' => 1,
                         'enabled' => true,

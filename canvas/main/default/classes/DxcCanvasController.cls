@@ -332,7 +332,9 @@ public with sharing class DxcCanvasController {
             Map<String, Object> block = (Map<String, Object>) item;
             String content;
             String sectionId = (String) block.get('sectionId');
-            if (sectionId == null) {
+            if (sectionId == null && block.get('spaceMm') != null) {
+                content = DxcCanvasLayoutController.spaceHtml(block.get('spaceMm'));
+            } else if (sectionId == null) {
                 content = '<div><p>' + mergeFields(toHtml((String) block.get('text')), anchor, recordId, processValues, previewTranslations) + '</p></div>';
             } else {
                 Document_Template_Section__c section = merged.get(sectionId);

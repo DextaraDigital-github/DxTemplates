@@ -151,3 +151,8 @@
 .live-banner-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .live-hidden-chip { display: inline-block; margin-bottom: 4px; padding: 1px 6px; border-radius: 10px; background: #f3f3f3; border: 1px solid #c9c9c9; color: #444; font: 11px sans-serif; }
 .text-editor { display: block; width: 100%; }
+
+/* empty room between sections: drawn at its true height, the label and the height box float over it so they add none */
+.space { position: relative; box-sizing: border-box; min-height: 2px; border-top: 1px dashed #9aa6b8; border-bottom: 1px dashed #9aa6b8; background: rgba(1, 118, 211, 0.05); }
+.space-label { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font: 11px sans-serif; color: #5c6b7f; white-space: nowrap; pointer-events: none; }
+.space-height { position: absolute; left: 0; top: 100%; z-index: 20; padding: 6px 8px; background: #ffffff; border: 1px solid #d8dde6; border-radius: 4px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15); }

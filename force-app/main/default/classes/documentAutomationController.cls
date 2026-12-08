@@ -120,13 +120,20 @@ global with sharing class documentAutomationController {
         }
     }
 
+    // Each related list counts its own records, so a template can hold more than one list.
+    private static Id nextRecord(Map<Id, Integer> listsPrinted, Id sectionId, List<Id> recordIds) {
+        Integer index = listsPrinted.containsKey(sectionId) ? listsPrinted.get(sectionId) : 0;
+        listsPrinted.put(sectionId, index + 1);
+        return recordIds[index];
+    }
+
     private static Id documentGenerationForAutomationContext(Id templateId,List<Id> recordIds){
         Id insertedDocumentId;
         try{
             String documentContent = '';
             Document__c sectionContentRecord = new Document__c();
             Map<String,String> headerFooterSectionMap = new Map<String,String> {};
-            Integer recordPointer = 0;
+            Map<Id, Integer> listsPrinted = new Map<Id, Integer>();
 
             for(Document_Template_Section__c singleDataSection : DisplayPDFController.getTemplateSectionsMulRecords(templateId, recordIds , null) ) {
                 if(singleDataSection.Type__c == 'Header') {
@@ -141,7 +148,7 @@ global with sharing class documentAutomationController {
                     } else {
                         documentContent = documentContent + '<table class="tableMainClass">' + ROsectionAutomationController.getHeaderContent(singleDataSection.Id).replace('<table>','').replace('</table>','');
                     }                    
-                    documentContent = documentContent + ROsectionAutomationController.getSectionDataAsHTML(recordIds[recordPointer++], singleDataSection.Id) + '</table>';
+                    documentContent = documentContent + ROsectionAutomationController.getSectionDataAsHTML(nextRecord(listsPrinted, singleDataSection.Id, recordIds), singleDataSection.Id) + '</table>';
                 }
             }
             
@@ -224,7 +231,7 @@ global with sharing class documentAutomationController {
             String documentContent = '';
             //Document__c sectionContentRecord = new Document__c();
             Map<String,String> headerFooterSectionMap = new Map<String,String> {};
-            Integer recordPointer = 0;
+            Map<Id, Integer> listsPrinted = new Map<Id, Integer>();
             for(Document_Template_Section__c singleDataSection : DisplayPDFController.getTemplateSectionsMulRecords(templateId, recordIds , null) ) {
                 if(singleDataSection.Type__c == 'Header') {
                     headerFooterSectionMap.put('\"header\"',singleDataSection.Section_Content__c);
@@ -238,7 +245,7 @@ global with sharing class documentAutomationController {
                     } else {
                         documentContent = documentContent + '<table class="tableMainClass">' + ROsectionAutomationController.getHeaderContent(singleDataSection.Id).replace('<table>','').replace('</table>','');
                     }                    
-                    documentContent = documentContent + ROsectionAutomationController.getSectionDataAsHTML(recordIds[recordPointer++], singleDataSection.Id) + '</table>';
+                    documentContent = documentContent + ROsectionAutomationController.getSectionDataAsHTML(nextRecord(listsPrinted, singleDataSection.Id, recordIds), singleDataSection.Id) + '</table>';
                 }
             }
             System.debug(documentContent.length());
@@ -300,7 +307,6 @@ global with sharing class documentAutomationController {
                 List<Document__c> docList = new List<Document__c>();
                 //Document__c sectionContentRecord = new Document__c();
                 Map<String,String> headerFooterSectionMap = new Map<String,String> {};
-                Integer recordPointer = 0;
                 Map<Id,List<Document_Template_Section__c>> sectionsMap = DisplayPDFController.getTemplateSectionsMulRecordsPDFs(templateId, recordIds , null);
                 List<Id> keyList = new List<Id>(sectionsMap.keySet());
                 for(Id recordId : sectionsMap.keySet()) {
@@ -319,7 +325,7 @@ global with sharing class documentAutomationController {
                             } else {
                                 documentContent = documentContent + '<table class="tableMainClass">' + ROsectionAutomationController.getHeaderContent(singleDataSection.Id).replace('<table>','').replace('</table>','');
                             }                    
-                            documentContent = documentContent + ROsectionAutomationController.getSectionDataAsHTML(recordIds[recordPointer++], singleDataSection.Id) + '</table>';
+                            documentContent = documentContent + ROsectionAutomationController.getSectionDataAsHTML(recordId, singleDataSection.Id) + '</table>';
                         }
                     }
                     /* Document__c record Formation */
