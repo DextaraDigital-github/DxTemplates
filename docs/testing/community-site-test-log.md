@@ -40,7 +40,7 @@ Not tested: Customer Community (high volume) licence, guest users, LWR sites, ch
 
 ## Decisions (owner, 2026-12-08)
 
-1. **Pictures for portal users: approved and built.** Activating a template links each picture it prints to the template, visible to all users (`TemplatePictureSharing`, trigger `DocumentTemplateActivation`). Only image files the activating user can already see are linked. Checked with the portal user: no access to a new private picture before activation, access after it.
+1. **Pictures for portal users: built, now an open item (owner wants to discuss it before release).** Activating a template links each picture it prints to the template, visible to all users (`TemplatePictureSharing`, trigger `DocumentTemplateActivation`). Only image files the activating user can already see are linked. Checked with the portal user: no access to a new private picture before activation, access after it.
    - Templates that were already active before this change need to be deactivated and activated once.
    - The same applies after changing a picture in a clause or translation of an active template.
 2. **Saving the PDF: open item, needs more discussion** (see docs/roadmap/product-backlog.md).

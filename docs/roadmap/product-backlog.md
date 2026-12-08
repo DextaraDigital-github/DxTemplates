@@ -84,3 +84,6 @@ Every feature, including PDF generation with image charts, must work for communi
 
 ## Open item (2026-12-08): saving the PDF from a portal when the user can only read the record (owner, needs more discussion)
 Save as Attachment fails for such a user ("insufficient access rights on cross-reference id"); a classic Attachment needs edit access. Proposed, not agreed: save a File linked to the record in that case, no change for internal users. Do not build before the discussion. See docs/testing/community-site-test-log.md (S8).
+
+## Open item (2026-12-08): sharing template pictures with portal users on activation (owner, to discuss)
+Activating a template shares the pictures it prints with everyone who can see the template. Built and pushed in commit 33f88e8 (`TemplatePictureSharing`, trigger `DocumentTemplateActivation`), then marked open by the owner: treat the behaviour as not final, and do not release it before the discussion. See docs/testing/community-site-test-log.md.
