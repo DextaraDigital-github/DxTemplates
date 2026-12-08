@@ -8,7 +8,9 @@ import deleteContentVersions from '@salesforce/apex/ScreenshotController.deleteC
 import getOriginalImageIds from '@salesforce/apex/ScreenshotController.getOriginalImageIds';
 import getImageBase64 from '@salesforce/apex/ScreenshotController.getImageBase64';
 import getSObjectListFiltering from '@salesforce/apex/RelatedObjectsClass.getSObjectListFiltering';
+import DxSectionCss from 'c/dxSectionCss';
 
+jest.mock('c/dxSectionCss', () => ({ __esModule: true, default: { open: jest.fn() } }));
 jest.mock('c/dxApexCache', () => ({ getDomainUrl: jest.fn() }));
 
 // The runner's own ShowToastEvent stub drops the title and message; this one keeps them in `detail`.
@@ -234,14 +236,30 @@ describe('c-template-content-details', () => {
         expect(savedContent().match(/\.Name\}/g)).toHaveLength(1);
     });
 
+    // answers the CSS window: a text is saved with that CSS, undefined is Cancel
+    async function chooseCss(element, css) {
+        DxSectionCss.open.mockResolvedValueOnce(css === undefined ? undefined : { css });
+        element.shadowRoot.querySelector('lightning-button-icon[title="Custom Section CSS"]').click();
+        await flush();
+    }
+
+    // an emptied CSS came back from the wrapper still in the editor when the window was opened again
+    it('does not bring cleared custom CSS back when the window is opened again', async () => {
+        const element = await openSavedSection('<div style="color: red;"><p>Hi</p></div>');
+        await chooseCss(element, '');
+        await chooseCss(element, undefined);
+
+        button(element, 'Save').click();
+        await flush();
+
+        expect(DxSectionCss.open.mock.calls[1][0].css).toBe('');
+        expect(savedContent()).toBe('<p>Hi</p>');
+    });
+
     // C-D2: the custom CSS wrapper was written as <div style="...> without the closing quote.
     it('closes the style attribute of the custom section CSS wrapper', async () => {
         const element = await openSavedSection('<p>Hi</p>');
-        element.shadowRoot.querySelector('lightning-button-icon[title="Custom Section CSS"]').click();
-        await flush();
-        const textarea = element.shadowRoot.querySelector('lightning-textarea');
-        textarea.value = 'color: red;';
-        textarea.dispatchEvent(new CustomEvent('change'));
+        await chooseCss(element, 'color: red;');
 
         button(element, 'Save').click();
         await flush();
@@ -253,11 +271,7 @@ describe('c-template-content-details', () => {
     // next section, so the next section was saved with the first section's wrapper.
     it('does not carry the custom CSS of one section into the next section that is saved', async () => {
         const element = await openSavedSection('<p>Hi</p>');
-        element.shadowRoot.querySelector('lightning-button-icon[title="Custom Section CSS"]').click();
-        await flush();
-        const textarea = element.shadowRoot.querySelector('lightning-textarea');
-        textarea.value = 'color: red;';
-        textarea.dispatchEvent(new CustomEvent('change'));
+        await chooseCss(element, 'color: red;');
 
         element.resetvaluesonchildcmp();
         gettemplatesectiondata.mockResolvedValue({ ...SECTION, DxCPQ__Section_Content__c: '<p>Other</p>' });
@@ -275,12 +289,8 @@ describe('c-template-content-details', () => {
     // it once more, and the dialog started empty although the section had CSS.
     it('shows the saved custom CSS in the dialog and replaces the wrapper instead of nesting it', async () => {
         const element = await openSavedSection('<div style="color: red;"><p>Hi</p></div>');
-        element.shadowRoot.querySelector('lightning-button-icon[title="Custom Section CSS"]').click();
-        await flush();
-        const textarea = element.shadowRoot.querySelector('lightning-textarea');
-        expect(textarea.value).toBe('color: red;');
-        textarea.value = 'color: blue;';
-        textarea.dispatchEvent(new CustomEvent('change'));
+        await chooseCss(element, 'color: blue;');
+        expect(DxSectionCss.open.mock.calls[0][0].css).toBe('color: red;');
 
         button(element, 'Save').click();
         await flush();
@@ -291,12 +301,7 @@ describe('c-template-content-details', () => {
     // Cancel in the dialog emptied the CSS, so the next save of the section lost it.
     it('keeps the saved custom CSS when the dialog is cancelled', async () => {
         const element = await openSavedSection('<div style="color: red;"><p>Hi</p></div>');
-        element.shadowRoot.querySelector('lightning-button-icon[title="Custom Section CSS"]').click();
-        await flush();
-        const textarea = element.shadowRoot.querySelector('lightning-textarea');
-        textarea.value = 'color: blue;';
-        textarea.dispatchEvent(new CustomEvent('change'));
-        element.shadowRoot.querySelector('lightning-button[title="cancel"]').click();
+        await chooseCss(element, undefined);
 
         button(element, 'Save').click();
         await flush();
@@ -306,11 +311,7 @@ describe('c-template-content-details', () => {
 
     it('takes the wrapper off when the custom CSS is cleared in the dialog', async () => {
         const element = await openSavedSection('<div style="color: red;"><p>Hi</p></div>');
-        element.shadowRoot.querySelector('lightning-button-icon[title="Custom Section CSS"]').click();
-        await flush();
-        const textarea = element.shadowRoot.querySelector('lightning-textarea');
-        textarea.value = '';
-        textarea.dispatchEvent(new CustomEvent('change'));
+        await chooseCss(element, '');
 
         button(element, 'Save').click();
         await flush();
@@ -336,9 +337,8 @@ describe('c-template-content-details', () => {
     it('keeps both the custom CSS and the page break when New Page is ticked, and reopens without nesting', async () => {
         const stored = '<div style="page-break-before : always;"><div style="color: red;"><p>Hi</p></div></div>';
         const element = await openSavedSection(stored, { DxCPQ__New_Page__c: true });
-        element.shadowRoot.querySelector('lightning-button-icon[title="Custom Section CSS"]').click();
-        await flush();
-        expect(element.shadowRoot.querySelector('lightning-textarea').value).toBe('color: red;');
+        await chooseCss(element, undefined);
+        expect(DxSectionCss.open.mock.calls[0][0].css).toBe('color: red;');
 
         button(element, 'Save').click();
         await flush();

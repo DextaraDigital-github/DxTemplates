@@ -24,6 +24,10 @@
 					class="slds-col slds-size_1-of-1 slds-medium-size_2-of-12 slds-large-size_2-of-12 slds-p-left_small slds-text-align_right">
 					<div>
 						<lightning-button-group>
+							<lightning-button-icon class="section-css slds-m-top_x-small slds-p-top_xx-small"
+								icon-name="utility:insert_tag_field" alternative-text="Custom CSS for the table section"
+								title="Custom Section CSS" size="large" onclick={handleSectionCss}>
+							</lightning-button-icon>
 							<lightning-button-icon lwc:if={showVisibilityFilter} class="slds-m-top_x-small slds-p-top_xx-small"
 								icon-name="utility:filter_criteria_rule" alternative-text="Settings"
 								title="Apply Filter(s)" label="Apply Filter(s)" size="large" onclick={handleFiltering}>

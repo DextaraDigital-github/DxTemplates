@@ -96,6 +96,8 @@ jest.mock(
     { virtual: true }
 );
 
+import DxSectionCss from 'c/dxSectionCss';
+
 const flush = () => Promise.resolve().then(() => Promise.resolve());
 
 function mountEditor(props = {}) {
@@ -1633,5 +1635,24 @@ describe('c-dxc-table-editor', () => {
         c02.dispatchEvent(singlePaste);
         await flush();
         expect(normalizeCellHtml(el.shadowRoot.querySelector('.cell-editor[data-row="0"][data-col="2"]').innerHTML)).toBe('Plain Only');
+    });
+
+    it('sets the custom CSS of the whole table from the CSS window and saves it around the table', async () => {
+        const open = jest.spyOn(DxSectionCss, 'open').mockResolvedValue({ css: 'padding: 10px;' });
+        saveDocumentTemplateSectionDetails.mockResolvedValue({ Id: 'SEC1' });
+        mockExistingSection();
+        const el = mountEditor();
+        el.loadsectionsectionvaluesforedit('SEC1');
+        await flush();
+
+        el.shadowRoot.querySelector('c-dxc-icon-button[data-action="section-css"]').click();
+        await flush();
+        expect(el.dirty).toBe(true);
+        await el.save();
+
+        expect(open).toHaveBeenCalledTimes(1);
+        expect(saveDocumentTemplateSectionDetails.mock.calls[0][0].Recorddetails.DxCPQ__Section_Content__c)
+            .toMatch(/^<div style="padding: 10px;"><table/);
+        open.mockRestore();
     });
 });

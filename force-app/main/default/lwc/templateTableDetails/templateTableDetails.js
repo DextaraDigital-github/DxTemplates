@@ -15,6 +15,7 @@ import getConditions from '@salesforce/apex/RelatedObjectsClass.getExistingCondi
 import { createRuleConditionHierarcy } from 'c/conditionUtil';
 import resetRulesForTemplate from '@salesforce/apex/RelatedObjectsClass.handleTemplateRuleResetCondition';
 import { NavigationMixin } from 'lightning/navigation';
+import DxSectionCss from 'c/dxSectionCss';
 
 export default class TemplateTableDetails extends NavigationMixin(LightningElement) {
     imagesJSON = [];
@@ -1217,6 +1218,7 @@ export default class TemplateTableDetails extends NavigationMixin(LightningEleme
         this.tableDisplayed = false;
         this.showtablecontent = false;
         this.newPage = false;
+        this.sectioncssval = '';
 
         this.isLoaded = true;
         this.documenttemplaterecordid = '';
@@ -1310,6 +1312,20 @@ export default class TemplateTableDetails extends NavigationMixin(LightningEleme
     * Method to load section data from the section content of the database  
     */
 
+    // the custom CSS is the style of the div around the saved table; the page break there belongs to New Page
+    savedSectionCss(content) {
+        const wrapper = /^\s*<div style="([^"]*)"/.exec(content || '');
+        return wrapper ? wrapper[1].replace(/page-break-before\s*:\s*always\s*;?/gi, '').trim() : '';
+    }
+
+    async handleSectionCss() {
+        const result = await DxSectionCss.open({ size: 'small', css: this.sectioncssval, readOnly: this.isDisabled });
+        if (result) {
+            this.sectioncssval = result.css;
+            this._dirty = true;
+        }
+    }
+
     @api loadsectionsectionvaluesforedit(recordID) {
         this._dirty = false;
         this.isExistingTable = true;
@@ -1321,6 +1337,7 @@ export default class TemplateTableDetails extends NavigationMixin(LightningEleme
         this.selectedBBgcolor = '#FFFFFF';
         this.selectedHbgColor = '#FFFFFF';
         this.cellsWithOwnColour.clear();
+        this.sectioncssval = '';
 
         this.template.querySelectorAll('lightning-input-rich-text').forEach(element => {
             element.value = '';
@@ -1362,6 +1379,7 @@ export default class TemplateTableDetails extends NavigationMixin(LightningEleme
             .then(result => {
                 if (result != null) {
                     this.Recorddetailsnew = { ...this.Recorddetailsnew, ...result };
+                    this.sectioncssval = this.savedSectionCss(result.DxCPQ__Section_Content__c);
                     this.Recorddetailsnew.DxCPQ__Section_Visibility_Rule__c = result.DxCPQ__Section_Visibility_Rule__c;
                     this.Recorddetailsnew.DxCPQ__Resized_Images_Data__c = result.DxCPQ__Resized_Images_Data__c;
                     if (this.Recorddetailsnew.DxCPQ__Resized_Images_Data__c != '' || this.Recorddetailsnew.DxCPQ__Resized_Images_Data__c != null) {

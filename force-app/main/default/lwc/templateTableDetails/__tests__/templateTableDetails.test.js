@@ -34,6 +34,8 @@ const flush = async () => {
     }
 };
 
+import DxSectionCss from 'c/dxSectionCss';
+
 function mount(props = {}) {
     const element = createElement('c-template-table-details', { is: TemplateTableDetails });
     // The designer always passes a string for sectionrecordid ('<Type>NotSaved' for a new section).
@@ -897,5 +899,35 @@ describe('c-template-table-details', () => {
         await flush();
 
         expect(element.dirty).toBe(false);
+    });
+
+    // a table with custom CSS (set in the canvas) lost it when it was saved again here
+    it('keeps the custom CSS of a saved table and lets the CSS window change it', async () => {
+        const open = jest.spyOn(DxSectionCss, 'open').mockResolvedValueOnce(undefined);
+        gettemplatesectiondata.mockResolvedValue({
+            Name: 'Prices', DxCPQ__Document_Template__c: 'a00TEMPLATE', DxCPQ__Sequence__c: 4, DxCPQ__Type__c: 'Table',
+            DxCPQ__Section_Visibility_Rule__c: null, DxCPQ__Resized_Images_Data__c: '',
+            DxCPQ__Section_Content__c: '<div style="page-break-before: always;padding: 10px;"><table></table></div>',
+            DxCPQ__Section_Details__c: JSON.stringify({
+                rownumber: 2, colnumber: 3, serialNumberColumn: false, headersIncluded: true, colWidthChanged: false,
+                headerFont: '#000000', bodyFont: '#000000', headbackground: '#ffffff', bodybackground: '#ffffff',
+                fontsize: '12px', fontfamily: 'Verdana', borderstyle: '', bordercolor: '', newPage: false, sectionInfo: []
+            })
+        });
+        const element = mount({ sectionrecordid: 'a02SECTION' });
+        await flush();
+        element.loadsectionsectionvaluesforedit('a02SECTION');
+        await flush();
+        jest.runOnlyPendingTimers();
+        await flush();
+
+        element.shadowRoot.querySelector('lightning-button-icon[title="Custom Section CSS"]').click();
+        await flush();
+        expect(open.mock.calls[0][0].css).toBe('padding: 10px;');
+        button(element, 'Update').click();
+        await flush();
+
+        expect(saveDocumentTemplateSectionDetails.mock.calls[0][0].Recorddetails.DxCPQ__Section_Content__c)
+            .toMatch(/^<div style="[^"]*padding: 10px;">/);
     });
 });

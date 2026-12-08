@@ -5,6 +5,7 @@ import DxcTableMergeField from 'c/dxcTableMergeField';
 import DxcTableFilterModal from 'c/dxcTableFilterModal';
 import DxcChartModal from 'c/dxcChartModal';
 import DxcTableImage from 'c/dxcTableImage';
+import DxSectionCss from 'c/dxSectionCss';
 import gettemplatesectiondata from '@salesforce/apex/SaveDocumentTemplatesection.gettemplatesectiondata';
 import saveDocumentTemplateSectionDetails from '@salesforce/apex/SaveDocumentTemplatesection.saveDocumentTemplateSectionDetails';
 import getTableFilterFields from '@salesforce/apex/RelatedObjectsClass.getTableFilterFields';
@@ -1385,6 +1386,13 @@ export default class DxcTableEditor extends LightningElement {
         }
         this.commitTransform(m => ({ ...m, newPage: checked }));
     }
+
+    handleSectionCss = async () => {
+        const result = await DxSectionCss.open({ size: 'small', css: this.model.wrapperStyle, readOnly: this.isDisabled });
+        if (result && result.css !== (this.model.wrapperStyle || '')) {
+            this.commitTransform(m => ({ ...m, wrapperStyle: result.css }));
+        }
+    };
 
     handleRepeatRowsChange(event) {
         const key = event.currentTarget.dataset.repeatKey;

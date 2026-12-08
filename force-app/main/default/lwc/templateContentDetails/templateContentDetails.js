@@ -19,8 +19,8 @@ import { createRuleConditionHierarcy } from 'c/conditionUtil';
 import resetRulesForTemplate from '@salesforce/apex/RelatedObjectsClass.handleTemplateRuleResetCondition';
 import getContentVersions from '@salesforce/apex/FooterClass.getContentVersions';
 import { copyText } from 'c/dxClipboard';
+import DxSectionCss from 'c/dxSectionCss';
 export default class TemplateContentDetails extends NavigationMixin(LightningElement) {
-  @track showSectionCss = false;
   sectioncssval = '';
   cssPrefilled = false;
   clauseGone = false;
@@ -1314,35 +1314,18 @@ this.modifyRichTextVal();
   }
 
 
-    handleSectionCss(event){
+    async handleSectionCss(){
         // A saved section reopens with its CSS wrapper in the editor: show that CSS and replace the wrapper on save.
-        const wrapped = this.sectioncssval ? null : this.readCssWrapper(this.removePageBreakWrappers(this.richtextVal));
+        const wrapped = this.sectioncssval || this.cssPrefilled ? null : this.readCssWrapper(this.removePageBreakWrappers(this.richtextVal));
         if (wrapped) {
             this.sectioncssval = wrapped.css;
             this.cssPrefilled = true;
         }
-        this.cssBeforeEdit = this.sectioncssval;
-        this.showSectionCss = true;
-        this.isModalOpen = false;
-        this.template.querySelector('c-modal[data-id="images"]').show();
-        
+        // nothing comes back on Cancel, so the section keeps its CSS
+        const result = await DxSectionCss.open({ size: 'small', css: this.sectioncssval, readOnly: this.isDisabled });
+        if (result) {
+            this.sectioncssval = result.css;
+        }
     }
-
-    handleSectionCSSInput(event){
-        this.sectioncssval = event.target.value;
-        console.log('section css --> ', this.sectioncssval);
-    }
-
-    handleSecCSSSave(event){
-        console.log('inside handleSecCSSSave sectioncssval --> ', this.sectioncssval);
-        this.template.querySelector('c-modal[data-id="images"]').hide();
-    }
-
-    handleSecCSSCancel(event){
-        // Cancel keeps the CSS the section had when the window was opened
-        this.sectioncssval = this.cssBeforeEdit;
-        this.template.querySelector('c-modal[data-id="images"]').hide();
-    }
-
 
 }

@@ -1,0 +1,26 @@
+<template>
+    <lightning-modal-header label="Section Custom CSS"></lightning-modal-header>
+    <lightning-modal-body>
+        <p class="slds-m-bottom_x-small">Styles the whole section as one box. Write one "property: value;" per line.</p>
+        <div class="examples slds-m-bottom_x-small">
+            <span class="slds-m-right_x-small">Add an example:</span>
+            <template for:each={examples} for:item="example">
+                <lightning-button key={example.label} class="example slds-m-right_x-small" variant="base" label={example.label}
+                    title={example.line} data-line={example.line} disabled={readOnly} onclick={handleExample}></lightning-button>
+            </template>
+        </div>
+        <lightning-textarea label="Section CSS" value={value} disabled={readOnly} onchange={handleInput}></lightning-textarea>
+        <ul class="messages slds-m-top_x-small" aria-live="polite">
+            <template for:each={errors} for:item="error">
+                <li key={error} class="slds-text-color_error">✖ {error}</li>
+            </template>
+            <template for:each={warnings} for:item="warning">
+                <li key={warning} class="warning">⚠ {warning}</li>
+            </template>
+        </ul>
+    </lightning-modal-body>
+    <lightning-modal-footer>
+        <lightning-button class="cancel slds-m-right_x-small" label="Cancel" title="Close without changing the CSS" onclick={handleCancel}></lightning-button>
+        <lightning-button class="save" variant="brand" label="Save" title="Use this CSS, then save the section" disabled={saveDisabled} onclick={handleSave}></lightning-button>
+    </lightning-modal-footer>
+</template>
