@@ -1000,6 +1000,11 @@ export default class DxcTableEditor extends LightningElement {
         return row ? row.cells[this.anchorCell.col] : null;
     }
 
+    get tableClass() {
+        const everyCellBordered = ['AllBorders', 'ThickOutsideAllBorders'].includes(this.model.table.borders);
+        return everyCellBordered ? 'mytable editor-table' : 'mytable editor-table cell-guides';
+    }
+
     get tableStyle() {
         const t = this.model.table;
         const parts = [

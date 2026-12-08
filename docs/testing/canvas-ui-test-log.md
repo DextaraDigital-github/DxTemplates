@@ -279,6 +279,29 @@ Not tried: CSV upload and download in the browser, saving a dynamic table / filt
 | Footer Border Weight | Could not be changed in either designer. Fixed; covered by a component test, not re-checked in a PDF |
 | Generation routes | New `docs/tools/pdf-regression`: 4 of 4 pass. It found that multi-record runs skipped translations and section visibility rules; fixed |
 
-Still unchecked in the browser: hover insert handles, row and column grip menus, column drag and widths, paste from Excel, table design presets against the PDF, the merge field, image, section link and Help pop-ups.
+The checks left open here were done in the next round (below). Correction: table design presets did not need one, they had already passed against the PDF on 2026-12-05 (`table-design-pdf-parity.md`).
 
 Not measured or built: speed with heavy templates, a full accessibility review, undo and redo on the page canvas (the table editor has them).
+
+## PDF and table editor checks (2026-12-08)
+
+Org `dxtemplates-canvas-30d`, Edge. For manual generation a throwaway record page (`ZZ_Account_PDF`, PDF Generator on Account) was added to that org; it is not in the repository.
+
+| Check | Result |
+|---|---|
+| Manual generation: five chart colour choices | Pass |
+| Manual generation: translation, section visibility rule, footer merge field (two accounts) | Pass |
+| Footer border colour and weight, set in the canvas, in the PDF | Pass |
+| Column drag, in the PDF | FAIL: saved in pixels, 70% on screen printed as 64%. Fixed (saved as a percentage), printed 70% |
+| Saving a classic table in the new editor | FAIL: the grey header and rows printed white. Fixed (colours never chosen stay unset), checked in the PDF |
+| Header text alignment, canvas against PDF | FAIL: canvas centred, PDF left. Fixed in the canvas |
+| Template details | Showed an outdated note that translations were not in the canvas. Removed |
+| Table editor grid | FAIL: solid borders looked dotted under the cell guides. Guides now show only where cells have no border |
+| Insert handles, row and column grip menus | Pass |
+| Paste of Excel rows (a paste event with tab separated text, not the system clipboard) | Pass |
+| Merge field, image and section table inserts, with Undo | Pass |
+| Help pop-up | FAIL: ran past the right edge. Fixed |
+
+A classic table with the font Verdana prints in a serif font until it is saved in the new editor, which adds a sans-serif fallback. Left as it is.
+
+Component tests: 675 of 675.

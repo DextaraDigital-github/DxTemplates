@@ -608,7 +608,7 @@
                 </template>
             </div>
 
-            <table class="mytable editor-table" data-id="mytab" style={tableStyle} oncontextmenu={handleTableContextMenu} onpaste={handleTablePaste}>
+            <table class={tableClass} data-id="mytab" style={tableStyle} oncontextmenu={handleTableContextMenu} onpaste={handleTablePaste}>
                 <template lwc:if={headerRowChecked}>
                     <thead>
                         <template for:each={headerRows} for:item="row">

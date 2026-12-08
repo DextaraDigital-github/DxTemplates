@@ -251,6 +251,10 @@
 .table-cell {
     position: relative;
     padding: 4px 6px;
+}
+
+/* guides for cells with no printed border; over a real border they would make it look dotted */
+.cell-guides .table-cell {
     outline: 1px dashed #e2e8f0;
     outline-offset: -1px;
 }
@@ -326,6 +330,13 @@
 .popover-panel {
     top: calc(100% + 4px);
     left: 0;
+}
+
+/* these buttons sit at the right end of the toolbar */
+.popover-panel.help-popover,
+.popover-panel.section-picker {
+    left: auto;
+    right: 0;
 }
 
 .col-widths-popover {
