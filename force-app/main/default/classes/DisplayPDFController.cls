@@ -547,6 +547,8 @@ global with sharing class DisplayPDFController
                     headerDisplayMode = headerModeFromMap(headerMap);
                     headersectionsCount = Integer.valueOf(headerMap.get('sectionsCount'));
                     headerfirstsectionsCount = Integer.valueOf(headerMap.get('sectionsFirstCount'));
+                    joinBandColumns(sanitizedHeaderJSON, 'header', headersectionsCount);
+                    joinBandColumns(sanitizedHeaderJSON, 'first_header', headerfirstsectionsCount);
                     headerListObject = (List<Object>) headerMap.get('sectionsContent'); 
 
                     if(!headerListObject.isEmpty()){
@@ -605,6 +607,7 @@ global with sharing class DisplayPDFController
                     List<Object> footerListObject = new List<Object>();
                     Map<String, Object> footerMap = (Map<String, Object>) mapjson.get('footer');
                     footersectionsCount = Integer.valueOf(footerMap.get('sectionsCount'));
+                    joinBandColumns(sanitizedHeaderJSON, 'footer', footersectionsCount);
                     displaypagesequence = (Boolean) footerMap.get('displaypagesequence');
                     footerListObject = (List<Object>) footerMap.get('sectionsContent');
                    
@@ -1326,6 +1329,47 @@ global with sharing class DisplayPDFController
     // wider than its column and right-aligned text slides off the page. Without it the cell takes the column width including its padding.
     private static String removeFullWidth(String css) {
         return css == null ? null : css.replaceAll('(?i)([;{]\\s*)width\\s*:\\s*100%\\s*;?', '$1');
+    }
+
+    // Left and right margins of a header (footer) belong to the band as a whole. Between two columns they are turned into padding: the text stays
+    // where it is, and the line and background of the band are not broken by a gap.
+    @TestVisible
+    private static void joinBandColumns(Map<String, String> styles, String band, Integer count) {
+        if (count == null || count < 2) {
+            return;
+        }
+        List<String> columns = new List<String>{ 'left', 'center', 'right' };
+        Integer used = Math.min(count, 3);
+        for (String key : new List<String>(styles.keySet())) {
+            String css = styles.get(key);
+            for (Integer i = 0; css != null && i < used; i++) {
+                if (!Pattern.compile('^div\\.' + band + '_' + columns[i] + '\\s*\\{').matcher(css).find()) {
+                    continue;
+                }
+                if (i > 0) {
+                    css = marginToPadding(css, 'left');
+                }
+                if (i < used - 1) {
+                    css = marginToPadding(css, 'right');
+                }
+                styles.put(key, css);
+                break;
+            }
+        }
+    }
+
+    private static String marginToPadding(String css, String side) {
+        Matcher margin = Pattern.compile('(?i)[;{]\\s*margin-' + side + '\\s*:\\s*(\\d+(?:\\.\\d+)?)px').matcher(css);
+        if (!margin.find() || Decimal.valueOf(margin.group(1)) == 0) {
+            return css;
+        }
+        Decimal width = Decimal.valueOf(margin.group(1));
+        String moved = css.substring(0, margin.start(1)) + '0' + css.substring(margin.end(1));
+        Matcher padding = Pattern.compile('(?i)[;{]\\s*padding-' + side + '\\s*:\\s*(\\d+(?:\\.\\d+)?)px').matcher(moved);
+        if (!padding.find()) {
+            return css; // a "padding:" shorthand written by hand: leave the cell as it is
+        }
+        return moved.substring(0, padding.start(1)) + (Decimal.valueOf(padding.group(1)) + width).toPlainString() + moved.substring(padding.end(1));
     }
 
     public static Map<String, String> getSanitizedHeaderJSON(Map<String, String> headerProperties) {

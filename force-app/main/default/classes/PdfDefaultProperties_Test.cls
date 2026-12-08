@@ -95,4 +95,23 @@ private class PdfDefaultProperties_Test {
         System.assert(result.get('header_left').contains('width: 40%'), 'Another width is kept');
         System.assertEquals('table { width: 100%; }', result.get('Table'));
     }
+
+    @IsTest
+    static void marginsBetweenTwoColumnsBecomePaddingSoThatTheLineIsNotBroken() {
+        String cell = '{ margin-left: 10px; margin-right: 10px; padding-left: 5px; padding-right: 20px; }';
+        Map<String, String> styles = new Map<String, String>{
+            'header_left' => 'div.header_left ' + cell,
+            'header_center' => 'div.header_center ' + cell,
+            'first_header_left' => 'div.first_header_left ' + cell,
+            'footer_left' => 'div.footer_left ' + cell
+        };
+        DisplayPDFController.joinBandColumns(styles, 'header', 2);
+        DisplayPDFController.joinBandColumns(styles, 'first_header', 1);
+        DisplayPDFController.joinBandColumns(styles, 'footer', null);
+        // outer edges keep their margin, inner edges turn it into padding
+        System.assertEquals('div.header_left { margin-left: 10px; margin-right: 0px; padding-left: 5px; padding-right: 30px; }', styles.get('header_left'));
+        System.assertEquals('div.header_center { margin-left: 0px; margin-right: 10px; padding-left: 15px; padding-right: 20px; }', styles.get('header_center'));
+        System.assertEquals('div.first_header_left ' + cell, styles.get('first_header_left'));
+        System.assertEquals('div.footer_left ' + cell, styles.get('footer_left'));
+    }
 }

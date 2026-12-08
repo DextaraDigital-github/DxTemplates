@@ -5,23 +5,23 @@ export function defaultPageProperties() {
         pageType: 'A4',
         pageOrientation: 'Portrait',
         pageMargins: {
-            leftMargin: { value: 10, unit: 'px' },
-            rightMargin: { value: 10, unit: 'px' },
-            topMargin: { value: 10, unit: 'px' },
-            bottomMargin: { value: 10, unit: 'px' },
+            leftMargin: { value: 0, unit: 'px' },
+            rightMargin: { value: 0, unit: 'px' },
+            topMargin: { value: 0, unit: 'px' },
+            bottomMargin: { value: 80, unit: 'px' },
             lineheight: { value: 1.2, unit: 'px' }
         },
         footerProperties: {
             height: { value: 80, unit: 'px' },
             margins: {
-                leftMargin: { value: 10, unit: 'px' },
-                rightMargin: { value: 10, unit: 'px' },
-                topMargin: { value: 10, unit: 'px' },
-                bottomMargin: { value: 10, unit: 'px' },
+                leftMargin: { value: 0, unit: 'px' },
+                rightMargin: { value: 0, unit: 'px' },
+                topMargin: { value: 0, unit: 'px' },
+                bottomMargin: { value: 0, unit: 'px' },
                 lineHeight: { value: 1.2 }
             },
             paddings: {
-                topPadding: { value: 10, unit: 'px' },
+                topPadding: { value: 0, unit: 'px' },
                 bottomPadding: { value: 10, unit: 'px' },
                 leftPadding: { value: 10, unit: 'px' },
                 rightPadding: { value: 10, unit: 'px' }
@@ -39,16 +39,16 @@ export function defaultPageProperties() {
 
 function headerDefaults() {
     return {
-        height: { value: '80', unit: 'px' },
+        height: { value: '100', unit: 'px' },
         margins: {
-            leftMargin: { value: '10', unit: 'px' },
-            rightMargin: { value: '10', unit: 'px' },
-            topMargin: { value: '10', unit: 'px' },
-            bottomMargin: { value: '10', unit: 'px' }
+            leftMargin: { value: '0', unit: 'px' },
+            rightMargin: { value: '0', unit: 'px' },
+            topMargin: { value: '0', unit: 'px' },
+            bottomMargin: { value: '0', unit: 'px' }
         },
         paddings: {
-            topPadding: { value: 10, unit: 'px' },
-            bottomPadding: { value: 10, unit: 'px' },
+            topPadding: { value: 0, unit: 'px' },
+            bottomPadding: { value: 0, unit: 'px' },
             leftPadding: { value: 10, unit: 'px' },
             rightPadding: { value: 10, unit: 'px' }
         },
