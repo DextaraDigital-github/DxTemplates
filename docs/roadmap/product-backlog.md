@@ -101,4 +101,4 @@ Points to revisit, all open (owner, 2026-12-08):
 - Done: PDF regression run (`docs/tools/pdf-regression`), footer Border Weight, review of the Copilot classic edits, template list actions, right-click Merge.
 - Open: remaining table editor browser checks (see canvas-ui-test-log), speed with heavy templates, accessibility review.
 - Waiting for owner approval: undo and redo plus keyboard shortcuts on the page canvas.
-- Open for decision: the older Apex methods `generateDocument(templateId, recordIds, name[, email])` save no PDF (their job constructors are empty).
+- Decided by the owner (2026-12-08): leave `generateDocument(templateId, recordIds, name[, email])` as they are, existing customers may call them. They save no PDF today (their job constructors are empty).
