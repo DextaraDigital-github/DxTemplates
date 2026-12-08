@@ -62,6 +62,21 @@ describe('c-dxc-page-settings', () => {
         expect(closed).toHaveBeenCalled();
     });
 
+    it('saves a typed footer border weight', async () => {
+        const element = open();
+        await flush();
+        const weight = [...element.shadowRoot.querySelectorAll('lightning-input[data-id="borderWeightVal"]')].pop();
+        weight.value = '3';
+        weight.type = 'number';
+        weight.name = 'value';
+        weight.dispatchEvent(new CustomEvent('change'));
+        find(element, 'lightning-button.save').click();
+        await flush();
+        const footer = JSON.parse(saveTemplateData.mock.calls[0][0].jsonData).footerProperties;
+        expect(footer.borderWeight).toBe('3px');
+        expect(footer.borderTop.startsWith('3px solid')).toBe(true);
+    });
+
     it('does not offer a save for a template that was active', async () => {
         const element = open({ templateInfo: { ...template, previouslyActive: true } });
         await flush();

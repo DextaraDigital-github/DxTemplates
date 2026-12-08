@@ -52,6 +52,8 @@ Task file in `docs/handover/tasks/` with measured facts, tests first, Gemini bui
 ## Open item (2026-12-05): review Copilot edits to classic components
 Copilot (commit 7a65c57, table filters) edited two classic components outside the canvas: `force-app/main/default/lwc/conditioncmp/conditioncmp.js` (+3 lines) and `conditionRowcmp/conditionRowcmp.js` (1 line). Review that classic condition editing still behaves as before (visibility rules, Related Objects filters) or revert the edits.
 
+Closed 2026-12-08 by code review: both edits only skip a missing value (a change event without a row index, an empty object name). Kept.
+
 ## Open item (2026-12-05): rich charts (line/pie/donut/gauge/area) blocked
 Spike result in `docs/testing/charts-rich.md`: Apex-generated PNG works only if the File is committed in an earlier transaction; same-transaction Blob.toPdf shows a placeholder. Needs a two-stage (async/staged) generation flow, ~80 KB File per chart. Alternative to evaluate later: CSS-2.1 approximations (e.g. horizontal "gauge" bar, pie as segmented bar). Bars (vertical/horizontal/stacked) are done.
 

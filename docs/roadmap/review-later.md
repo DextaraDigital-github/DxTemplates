@@ -10,7 +10,7 @@ Items the owner asked to keep on a list and look at later. Add new ones at the t
 - **Canvas:** fixed in `dxcSectionEditor` (it passes the flag as false and locks the editor once by the call). Jest test added; **browser re-test passed 2026-12-02 (Edge)**.
 - **Current designer:** the same editors are used with the real flag, so it may have the same loop. Not tried. **Owner decision 2026-12-02: fix it.** Checked in the browser: it does NOT freeze in the current designer (no long tasks, no DOM changes over 3 s). G7 (Gemini) hardened both editors anyway: they lock once per record+section+object instead of on every render (Jest 351 passed, designer re-checked). The canvas keeps its own workaround; it can be removed later.
 - **Open items agreed 2026-12-02 (owner: track, do later):**
-  - Footer "Border Weight" in the page settings cannot be changed (handler lower-cases the field name). Future discussion.
+  - (fixed 2026-12-08) Footer "Border Weight" in the page settings could not be changed.
   - Flow pick can only be tested in a non-namespaced org (installed package). Test later.
   - Translations (3 dialogs), template list / new / import-export, runtime PDF through the real generation paths (Flow, API, chained). Do later.
   - See `docs/testing/canvas-ui-test-log.md`.
@@ -26,12 +26,6 @@ Items the owner asked to keep on a list and look at later. Add new ones at the t
 - **Why it is not done:** the Claude in Chrome extension was refused on `*.salesforce-setup.com` (Setup) and `*.vf.force.com` (where the screen Flow runs); page text and screenshots could not be read. The Flow launch left no PDF and the reason could not be seen, so **the test Flow itself is unproven**.
 - **What was verified instead:** in package 0.23.0-5, switch off and on (changed through the Metadata API) with the real Flow action called from Apex: same sizes and page boxes, no fallback logged (`docs/architecture/pdf-engine-switch.md`).
 - **To resume:** allow the two domains in `chrome://extensions` (site access of Claude in Chrome), keep the Chrome window in front, then run `/flow/ZZ_Generate_PDF?recordId=<Account Id>&docName=<name>` in `dxtemplates-2gp-e-30d` (Flow source: `docs/tools/org-seed/zzpack`; its template Id is that org's). The switch was left **on** in that org. Scratch orgs expire 30 days after creation (this one on 2026-12-24).
-
-### RL-4: Which translations apply when the record has no language? (raised 2026-10-31, discuss at the end)
-
-- **Code:** `MergeFieldsClass.mergefieldsMethod` / `resolveLocale`. When the record has no language value the code ALWAYS uses the `en_US` translations (a leftover `if (locale != null) locale = 'en_US'` overrides the user's own language). The translation dialog opens in the user's own language, so a French user's translations are entered but never applied to the PDF unless the record has a language.
-- **Question for the owner:** should the language of the user generating the PDF apply instead of `en_US`? (Behaviour change for customers who rely on `en_US` today.)
-- Details: `docs/testing/translations-ui-test-log.md`, U-T1.
 
 ### RL-3: The language field named by the translation setting does not exist (raised 2026-10-31, discuss at the end)
 
@@ -56,6 +50,10 @@ Items the owner asked to keep on a list and look at later. Add new ones at the t
 The "Observations for the UI discussion" tables in `docs/testing/table-ui-test-log.md`, `context-ui-test-log.md`, `related-objects-ui-test-log.md` and `clause-ui-test-log.md` hold design questions (not defects) that are waiting for the owner.
 
 ## Closed
+
+### RL-4: Language when the record has none (closed 2026-12-08)
+
+- Owner decision: use the language of the user generating the document. Built in `MergeFieldsClass.translationLocales`; where that language has no translation for a key, the `en_US` one is used. A language on the record still wins. Apex tests in `MergeFieldsLanguage_Test`.
 
 ### RL-12: First page body started under the normal header when the first page header height differed (raised and closed 2026-12-02)
 

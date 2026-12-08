@@ -15,16 +15,19 @@
  */
 public with sharing class MergeFieldsClass {
     /**
-     * @description    The language key of the translations to apply, as stored in Translator__c.Language__c (a user
-     *                 language key such as en_US or fr). The language of the record is used as it is; the key was
-     *                 split at the underscore before, which turned en_US into US and so never matched a translation.
-     *                 Without a language on the record the translations of en_US apply.
+     * @description    The language keys of the translations to apply, as stored in Translator__c.Language__c (a user
+     *                 language key such as en_US or fr), weakest first. The language of the record wins. Without one the
+     *                 language of the user generating the document applies, and en_US fills what is not translated.
      * @param          documentLanguage  value of the language field of the record, or null
-     * @return         String language key
+     * @param          userLanguage      language of the running user
+     * @return         List<String> language keys, a later one overrides an earlier one
      */
     @TestVisible
-    private static String resolveLocale(String documentLanguage) {
-        return String.isBlank(documentLanguage) ? 'en_US' : documentLanguage.trim();
+    private static List<String> translationLocales(String documentLanguage, String userLanguage) {
+        if (String.isNotBlank(documentLanguage)) { return new List<String>{ documentLanguage.trim() }; }
+        List<String> locales = new List<String>{ 'en_US' };
+        if (String.isNotBlank(userLanguage) && userLanguage != 'en_US') { locales.add(userLanguage); }
+        return locales;
     }
 
     /**
@@ -43,11 +46,16 @@ public with sharing class MergeFieldsClass {
             Id  docTemplate = [Select id,Document_Template__c from Document_Template_Section__c where Id =: templateSectionId].Document_Template__c;
             Map<String, String> nameTransValueMap = new map<String, String>();
             //getting Document Language from the Custom Metadata
-            String userLanguage = LanguageTranslatorClass.getLanguageSelected(recordId);
-            String locale = resolveLocale(userLanguage);
+            List<String> locales = translationLocales(LanguageTranslatorClass.getLanguageSelected(recordId), UserInfo.getLanguage());
             
-            List<Translator__c> translatorList = [select id, DocumentTemplate__c, Name, DxCPQ__FieldValue__c, Translated_Value__c, Language__c  from Translator__c where Language__c =:locale and DocumentTemplate__c=:docTemplate WITH SECURITY_ENFORCED];
-            for(Translator__c transRec: translatorList){
+            List<Translator__c> translatorList = [select id, DocumentTemplate__c, Name, DxCPQ__FieldValue__c, Translated_Value__c, Language__c  from Translator__c where Language__c IN :locales and DocumentTemplate__c=:docTemplate WITH SECURITY_ENFORCED];
+            List<Translator__c> ordered = new List<Translator__c>();
+            for (String locale : locales) {
+                for (Translator__c transRec : translatorList) {
+                    if (transRec.Language__c == locale && String.isNotBlank(transRec.Translated_Value__c)) { ordered.add(transRec); }
+                }
+            }
+            for(Translator__c transRec: ordered){
                 string value;
                 if(transRec.Translated_Value__c != null  && transRec.Translated_Value__c.contains('<') && transRec.Translated_Value__c.contains('>')){
                    value = transRec.Translated_Value__c.replaceAll('<[^>]+>', '');

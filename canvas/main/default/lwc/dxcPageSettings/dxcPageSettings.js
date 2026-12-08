@@ -144,7 +144,9 @@ export default class DxcPageSettings extends LightningModal {
           } else if (propertyType === 'lineHeightVal') {
               targetObject = this.footerProperties.margins.lineHeight;
           } else {
-              propName = propertyType.replace('Val', '').replace('Unit', '').toLowerCase();
+              propName = propertyType.replace('Val', '').replace('Unit', '');
+              // 'borderWeight' keeps its capital; lower-casing it made the typed value go nowhere.
+              propName = propName === 'borderWeight' ? propName : propName.toLowerCase();
               targetObject = this.footerProperties[propName];
           }
       } else if (propertyType === 'borderColor') {
