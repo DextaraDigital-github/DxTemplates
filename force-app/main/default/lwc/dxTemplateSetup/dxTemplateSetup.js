@@ -372,6 +372,10 @@ export default class DxTemplateSetup extends LightningElement {
         event.preventDefault();
         let docTempObj = { 'sobjectType': 'Document_Template__c' };
         const fields = event.detail.fields;
+        if (!String(fields.Name || '').trim()) {
+            this.dispatchEvent(new ShowToastEvent({ title: 'Error', message: 'Enter a template name.', variant: 'error' }));
+            return;
+        }
         docTempObj.Name = fields.Name;
         docTempObj.DxCPQ__IsActive__c = fields.DxCPQ__IsActive__c;
         docTempObj.DxCPQ__Related_To_Type__c = fields.DxCPQ__Related_To_Type__c;

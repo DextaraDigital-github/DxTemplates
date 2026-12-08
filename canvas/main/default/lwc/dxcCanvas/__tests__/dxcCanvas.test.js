@@ -252,6 +252,7 @@ describe('c-dxc-canvas: no right panel and Template details dialog (U2)', () => 
 
         // Clone callback
         opts.whenClone();
+        await flush();
         expect(DxcTemplateClone.open).toHaveBeenCalledTimes(1);
         getCanvas.mockResolvedValue({ ...canvas(['Copy']), template: { ...template, id: 'T2', name: 'Grant v2' } });
         DxcTemplateClone.open.mock.calls[0][0].whenCreated({ id: 'T2', name: 'Grant v2' });

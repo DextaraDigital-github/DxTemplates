@@ -1259,6 +1259,15 @@ export default class TemplateDesignerCMP extends NavigationMixin(LightningElemen
   * Method to edit the saved document template information 
   * @param {Object} event
   */
+  // A name of only spaces would save, and the template would then be listed by its record Id.
+  handleEditSubmit(event) {
+    const fields = (event.detail && event.detail.fields) || {};
+    if ('Name' in fields && !String(fields.Name || '').trim()) {
+      event.preventDefault();
+      this.dispatchEvent(new ShowToastEvent({ title: 'Error', message: 'Enter a template name.', variant: 'error' }));
+    }
+  }
+
   handleEditSuccess(event) {
     /**
     * @description this updateTemplateDetails function is used to update

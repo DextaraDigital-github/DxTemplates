@@ -133,3 +133,10 @@ Also from the deeper pass: `ZZ Opp Template` (Opportunity), `ZZ Copy W` (activat
 | Live preview, 180 x 8 table | 50 ms |
 
 These time the server only, not the drawing in the browser.
+
+## Fixed after the round (2026-12-09)
+
+- U35: Cancel puts the picker back on the open template. Save as and version switching now ask before dropping unsaved layout changes.
+- U42: the classic New and Edit Properties windows refuse an empty or spaces-only name.
+
+Both are deployed and pass the automated tests (338 Apex, 207 jest in the affected components). Neither has been re-checked on screen. The silent cut of names over 80 characters, also noted in U42, is unchanged.

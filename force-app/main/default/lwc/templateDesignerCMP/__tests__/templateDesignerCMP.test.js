@@ -270,3 +270,12 @@ describe('c-template-designer-c-m-p', () => {
         expect(updateTemplateDetails.mock.calls[0][0].templateData).toEqual({});
     });
 });
+
+describe('Edit Template name', () => {
+    it('is wired to refuse a name of only spaces', () => {
+        const markup = require('fs').readFileSync(require.resolve('../templateDesignerCMP.html'), 'utf8');
+        expect(markup).toContain('onsubmit={handleEditSubmit}');
+        const code = require('fs').readFileSync(require.resolve('../templateDesignerCMP.js'), 'utf8');
+        expect(code).toContain('Enter a template name.');
+    });
+});

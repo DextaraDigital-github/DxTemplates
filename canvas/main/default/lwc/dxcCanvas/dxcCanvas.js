@@ -271,8 +271,10 @@ export default class DxcCanvas extends LightningElement {
 
     async handleTemplate(event) {
         const nextId = event.detail.value;
+        // Read now: after the question below, event.target no longer points at the picker.
+        const picker = event.target;
         if (!(await this.confirmLeaveTemplate())) {
-            event.target.value = this.templateId;
+            picker.value = this.templateId;
             return undefined;
         }
         return this.loadTemplate(nextId);
@@ -1812,7 +1814,7 @@ export default class DxcCanvas extends LightningElement {
             whenClone: () => this.handleClone(),
             whenActivate: () => this.handleActivate(),
             whenDelete: () => this.handleConfirmDelete(),
-            whenSelectVersion: id => this.loadTemplate(id)
+            whenSelectVersion: async id => ((await this.confirmLeaveTemplate()) ? this.loadTemplate(id) : undefined)
         });
     };
 
@@ -1862,7 +1864,11 @@ export default class DxcCanvas extends LightningElement {
             this.templates = this.templates.filter(template => template.id !== id);
         }
     });
-    handleClone() {
+    // The copy is made from what is saved, and opening it drops the rest: ask first.
+    async handleClone() {
+        if (!(await this.confirmLeaveTemplate())) {
+            return undefined;
+        }
         return DxcTemplateClone.open({ size: 'medium', templateInfo: this.data.template, whenCreated: made => this.loadTemplate(made.id) });
     }
     async handleActivate() {

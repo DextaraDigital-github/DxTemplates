@@ -296,7 +296,7 @@
 					<span slot="header">Edit Template</span>
 					<div class="slds-modal__content slds-p-around_medium" style="min-height: 240px;">
 						<lightning-record-edit-form record-id={documenttemplaterecordid}
-							object-api-name="DxCPQ__Document_Template__c" onsuccess={handleEditSuccess}>
+							object-api-name="DxCPQ__Document_Template__c" onsubmit={handleEditSubmit} onsuccess={handleEditSuccess}>
 							<lightning-input-field field-name="Name" disabled ={readonlyVal}> </lightning-input-field>
 							<div class="slds-grid">
 								<lightning-output-field field-name="DxCPQ__Related_To_Type__c" class = "slds col slds-size_1-of-1 slds-medium-size_2-of-12"> </lightning-output-field>
