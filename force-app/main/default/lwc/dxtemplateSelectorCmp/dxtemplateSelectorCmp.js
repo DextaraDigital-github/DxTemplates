@@ -41,6 +41,20 @@ export default class DxtemplateSelectorCmp extends LightningElement {
     showTemplateSelectionHolder=true;
     templateWhereClause="IsActive__c = true";
     pageProperties = {'pageSize' : 'A4','pageOrientation' : 'Portrait'};
+    // Experience Cloud record pages pass the record id but may leave the object name empty: it is then read from the record.
+    recordObjectName;
+
+    get targetObject() {
+        return this.objectApiName || this.recordObjectName;
+    }
+
+    get showTemplateSearch() {
+        return this.showTemplateSelectionHolder && !!this.targetObject;
+    }
+
+    setTemplateFilter() {
+        this.templateWhereClause2 = ` Related_To_Type__c = '${this.targetObject}'`;
+    }
 
     handlePdfModeSelection(event) {
         this.pageSize = (event.target.label === 'Page Size') ? event.target.value : this.pageSize;
@@ -55,7 +69,7 @@ export default class DxtemplateSelectorCmp extends LightningElement {
         this.pageProperties.pageSize = this.pageSize;
         this.pageProperties.pageOrientation = this.pageOrientation;
         this.saveRecordToAttachmentLabel = `Save as Attachment`;
-        this.templateWhereClause2 = ` Related_To_Type__c = \'${this.objectApiName}\'`;
+        this.setTemplateFilter();
         this.selectedTemplateId=undefined;
         this.showTemplate=false;
         this.showPreviewButton =false;
@@ -65,6 +79,8 @@ export default class DxtemplateSelectorCmp extends LightningElement {
         pdfObjectdetails({recordId : this.recordId})
         .then(data =>{
             this.recordName = data.recordName;
+            this.recordObjectName = data.objectName;
+            this.setTemplateFilter();
             let dateKey = new Date().toLocaleString().split(', ');
             this.modifiedPDFName = this.recordName + '-' + dateKey[0].replaceAll('/','') + '-' + dateKey[1].split(' ')[0].replaceAll(':','');    
         })
@@ -145,7 +161,7 @@ export default class DxtemplateSelectorCmp extends LightningElement {
             this.showSaveAttachmentButton =false;     
         })
         .catch((error) => {
-            this.dispatchEvent(new ShowToastEvent({ title: 'Success', message: `PDF couldn't be saved as an Attachment, Please contact System Administrator.`, variant: 'error'}));
+            this.dispatchEvent(new ShowToastEvent({ title: 'Error', message: `PDF couldn't be saved as an Attachment, Please contact System Administrator.`, variant: 'error'}));
             console.log('Attachment saving failed! ', JSON.stringify(error));
         });
     }

@@ -524,7 +524,8 @@ global with sharing class DisplayPDFController
                 }
 				showAllPages = pageOption;
                 deFaultCSS = false;
-                imageURL = PdfDisplay.getDomainUrl() + '/sfc/servlet.shepherd/version/renditionDownload?rendition=ORIGINAL_Png&versionId=' + contentVersionID; 
+                // relative, like every other picture: the org address cannot be reached by a portal user
+                imageURL = '/sfc/servlet.shepherd/version/renditionDownload?rendition=ORIGINAL_Png&versionId=' + contentVersionID;
             }
             else{
                 showAllPages = 'All Pages';

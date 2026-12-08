@@ -1064,7 +1064,11 @@ public with sharing class MergeFieldsClass {
         Schema.DescribeFieldResult lookupDescribe = lookupField.getDescribe();
         if (!childDescribe.isAccessible() || !lookupDescribe.isAccessible() || !lookupDescribe.isFilterable()) {
             System.debug(LoggingLevel.WARN, 'MergeFieldsClass.expandDynamicTable: child relationship "' + relationshipName + '" is not readable for this user.');
-            return content;
+            // As with no records: the headings stay, the repeating row goes, and no merge code is ever printed to this reader.
+            List<String> rows = topLevelTableRows(content);
+            Integer rowNumber = Integer.valueOf(templateRowId.substring(3));
+            String shown = rowNumber <= rows.size() ? content.replace(rows[rowNumber - 1], '') : content;
+            return shown.replaceAll('(?i)\\{![^{}]*\\b' + childDescribe.getName() + '\\.[^{}]*\\}', '');
         }
         String childObject = childDescribe.getName();
         Map<String, Schema.SObjectField> childFields = childDescribe.fields.getMap();

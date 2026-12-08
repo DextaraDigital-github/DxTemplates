@@ -8,6 +8,8 @@
 		<target>lightning__HomePage</target>
 		<target>lightning__RecordPage</target>
 		<target>lightning__RecordAction</target>
+		<target>lightningCommunity__Page</target>
+		<target>lightningCommunity__Default</target>
 	</targets>
 	<targetConfigs>
 		<targetConfig targets="lightning__RecordPage">
@@ -18,6 +20,13 @@
 		    <property label="Template Name" name='defaultTemplateName'  description="Type the name of the template to set it as default. This field is case sensitive and please ensure the template is active." type="String" />
 			<property label="Page Size" name='defaultPageSize'  description="Select the default Page Size (A4, A3, A5, B4, B5, Letter, Legal or Ledger). Anything else is A4."   type="String" />
 			<property label="Page Orientation" name='defaultPageOrientation'  description="Select the default Page Orientation (Potrait or Landscape)" type="String" />
+		</targetConfig>
+		<targetConfig targets="lightningCommunity__Default">
+			<property label="Record Id" name="recordId" type="String" default="{!recordId}" description="Keep {!recordId} on a record page." />
+			<property label="Object API Name" name="objectApiName" type="String" default="{!objectApiName}" description="Keep {!objectApiName} on a record page." />
+			<property label="Template Name" name="defaultTemplateName" type="String" description="Name of the template to preselect. Case sensitive; the template must be active." />
+			<property label="Page Size" name="defaultPageSize" type="String" description="A4, A3, A5, B4, B5, Letter, Legal or Ledger. Anything else is A4." />
+			<property label="Page Orientation" name="defaultPageOrientation" type="String" description="Potrait or Landscape" />
 		</targetConfig>
 	</targetConfigs>
 </LightningComponentBundle>

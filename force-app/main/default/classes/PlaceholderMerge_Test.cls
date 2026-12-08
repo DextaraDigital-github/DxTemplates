@@ -592,4 +592,28 @@ private class PlaceholderMerge_Test {
             System.assertEquals('$1,000.00', formattedThousand);
         }
     }
+
+    // A reader who may not see the related records (a portal licence has no Opportunities) must not get merge codes in the PDF.
+    @IsTest
+    static void aRepeatingTableTheUserMayNotReadPrintsNoMergeCodes() {
+        User reader = new User(ProfileId = [SELECT Id FROM Profile WHERE Name = 'Standard Platform User' LIMIT 1].Id, LastName = 'ZZ Reader', Alias = 'zzread',
+            Email = 'zz.reader@example.com', Username = 'zz.reader.' + UserInfo.getOrganizationId() + '@example.com',
+            TimeZoneSidKey = 'America/Los_Angeles', LocaleSidKey = 'en_US', EmailEncodingKey = 'UTF-8', LanguageLocaleKey = 'en_US');
+        Document_Template_Section__c section = makeSection(makeTemplate('ZZ Reader'), 'Deals', 'Table', 1,
+            table('<tr><td>{!Opportunity.Name}</td><td>{!Opportunity.Amount}</td></tr>'));
+        section.Section_Details__c = '{"dxTableV1":{"repeat":{"enabled":true,"relationship":"Opportunities","templateRowId":"row2","limit":10}}}';
+        update section;
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            insert reader;
+            insert new PermissionSetAssignment(AssigneeId = reader.Id, PermissionSetId = [SELECT Id FROM PermissionSet WHERE Name = 'Dx_Template_User_Access' LIMIT 1].Id);
+        }
+        System.runAs(reader) {
+            System.assert(!Schema.sObjectType.Opportunity.isAccessible(), 'this user must not see Opportunities');
+            Account account = new Account(Name = 'ZZ Reader account');
+            insert account;
+            String merged = MergeFieldsClass.mergefieldsMethod(new List<Document_Template_Section__c>{ section }, account.Id, new Map<String, Object>())[0].Section_Content__c;
+            System.assert(!merged.contains('{!'), merged);
+            System.assert(merged.contains('<th>Product</th>'), 'the heading stays: ' + merged);
+        }
+    }
 }

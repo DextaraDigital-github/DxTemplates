@@ -1112,6 +1112,8 @@ private class DisplayPDFController_Test {
         ApexPages.currentPage().getParameters().put('selectedPageOrientation', 'Portrait');
 
         DisplayPDFController controller = new DisplayPDFController();
+        // a portal user reaches pictures through the site, not through the org address: the watermark address is relative
+        System.assert(controller.imageURL.startsWith('/sfc/servlet.shepherd/'), controller.imageURL);
         }
         Assert.isTrue(true,'Code Coverage only');
     }   

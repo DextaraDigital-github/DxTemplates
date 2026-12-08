@@ -39,7 +39,7 @@ export default class DxMultiLookupComponent extends LightningElement {
     
         //console.log('The multi select feature is: ' + this.hasMultiSelect);
     
-        if (this.defaultTemplateName !== '' && this.defaultTemplateName !== null) {
+        if (this.defaultTemplateName) {
             const customEvent = {
                 target: {
                     value: this.defaultTemplateName,
