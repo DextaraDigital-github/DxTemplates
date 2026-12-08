@@ -126,4 +126,14 @@ private class PdfDefaultProperties_Test {
         System.assertEquals(rows, ROsectionAutomationController.withDataFont(rows, null));
         System.assertEquals(rows, ROsectionAutomationController.withDataFont(rows, 'a"><x'), 'a value that is not a font name is ignored');
     }
+
+    // A pattern over the whole table used to end with "Regex too complicated" and no PDF.
+    @IsTest
+    static void aLongRelatedListStillGetsTheTableFont() {
+        String cell = '<td colspan="1" scope="col" style="border: 1px solid black; text-align: left; padding: 4px;">Value of a cell</td>';
+        String rows = '<tbody>' + ('<tr>' + cell.repeat(8) + '<td>x</td></tr>').repeat(800) + '</tbody>';
+        String result = ROsectionAutomationController.withDataFont(rows, 'serif');
+        System.assertEquals(7200, result.countMatches('font-family: serif'));
+        System.assertEquals(rows, result.replace('font-family: serif; ', '').replace(' style="font-family: serif"', ''));
+    }
 }

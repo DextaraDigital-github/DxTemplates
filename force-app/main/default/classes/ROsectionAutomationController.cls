@@ -292,9 +292,26 @@ public with sharing class ROsectionAutomationController {
         if (String.isBlank(family) || !Pattern.matches('[A-Za-z0-9 ,\'-]+', family)) {
             return rows;
         }
-        String styled = rows.replaceAll('(?i)(<td\\b[^>]*?\\sstyle\\s*=\\s*")', '$1font-family: ' + family + '; ');
-        // a cell without a style of its own needs one, the print engine does not hand the font down from the table
-        return styled.replaceAll('(?i)<td(?![^>]*\\sstyle\\s*=)(?=[\\s>])', '<td style="font-family: ' + family + '"');
+        // One cell tag at a time: a pattern over the whole table fails with "Regex too complicated" from a few hundred rows.
+        List<String> parts = new List<String>();
+        Integer done = 0;
+        Integer start = rows.indexOf('<td');
+        while (start != -1) {
+            Integer close = rows.indexOf('>', start);
+            if (close == -1) {
+                break;
+            }
+            String tag = rows.substring(start, close + 1);
+            tag = tag.replaceFirst('(?i)(<td\\b[^>]*?\\sstyle\\s*=\\s*")', '$1font-family: ' + family + '; ');
+            // a cell without a style of its own needs one, the print engine does not hand the font down from the table
+            tag = tag.replaceFirst('(?i)<td(?![^>]*\\sstyle\\s*=)(?=[\\s>])', '<td style="font-family: ' + family + '"');
+            parts.add(rows.substring(done, start));
+            parts.add(tag);
+            done = close + 1;
+            start = rows.indexOf('<td', done);
+        }
+        parts.add(rows.substring(done));
+        return String.join(parts, '');
     }
 
     /* Function that formulates each Object's Field and Type */
