@@ -190,9 +190,11 @@ export default class DisplayRelatedObjectsData extends LightningElement {
                     if(parsedjson.newPage) {
                         setTimeout(()=> {this.className = 'newPagetableMainClass';});
                     }
-                } else {
-                    // the server answers with nothing when it could not build the list (it records the reason)
+                } else if (result === '') {
+                    // the server answers with an empty text when it could not build the list (it records the reason)
                     throw new Error('The related list could not be generated');
+                } else {
+                    this.showSpinner = false; // a list that was never set up
                 }
             })
             .catch(error => {

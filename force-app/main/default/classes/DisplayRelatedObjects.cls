@@ -22,6 +22,9 @@ public with sharing class DisplayRelatedObjects {
         try
         {
             Document_Template_Section__c dsrec=[select id,Section_Content__c from Document_Template_Section__c where id=:templatesectionid WITH SECURITY_ENFORCED];
+            if (String.isBlank(dsrec.Section_Content__c)) {
+                return null; // never set up: nothing to print, which is not a failure
+            }
             Map<string,Object> jsonMap = (Map<string,Object>)JSON.deserializeUntyped(dsrec.Section_Content__c);   
             String objectName = 'Document_Template_Section__c';
             List<Object> fieldsObjList = (List<Object>) jsonMap.get('tablelistValues');

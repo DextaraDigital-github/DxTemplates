@@ -122,5 +122,5 @@ export function checkCss(text, supports = browserSupports) {
         }
         return undefined;
     });
-    return { errors, warnings };
+    return { errors: [...new Set(errors)], warnings: [...new Set(warnings)] };
 }

@@ -116,6 +116,15 @@ private class DisplayRelatedController_Test {
     }
     
     @IsTest
+    static void aListNeverSetUpIsNotAFailure() {
+        Document_Template__c template = new Document_Template__c(Name = 'Empty list');
+        insert template;
+        Document_Template_Section__c section = new Document_Template_Section__c(Name = 'List', Type__c = 'Related Objects', Document_Template__c = template.Id);
+        insert section;
+        System.assertEquals(null, DisplayRelatedObjects.getsectionData(template.Id, section.Id));
+    }
+
+    @IsTest
     static void testGetsectionData1() {
         Test.startTest();
         User us = DexUtilTestDataFactory.CreateTestUser();

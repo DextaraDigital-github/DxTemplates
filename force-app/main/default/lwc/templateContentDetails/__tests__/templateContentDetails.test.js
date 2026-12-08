@@ -256,6 +256,17 @@ describe('c-template-content-details', () => {
         expect(savedContent()).toBe('<p>Hi</p>');
     });
 
+    // the editor closed without a warning and the CSS was lost
+    it('reports unsaved changes when the custom CSS changes, not when the window is cancelled', async () => {
+        const element = await openSavedSection('<p>Hi</p>');
+        await chooseCss(element, undefined);
+        expect(element.dirty).toBe(false);
+
+        await chooseCss(element, 'color: red;');
+
+        expect(element.dirty).toBe(true);
+    });
+
     // C-D2: the custom CSS wrapper was written as <div style="...> without the closing quote.
     it('closes the style attribute of the custom section CSS wrapper', async () => {
         const element = await openSavedSection('<p>Hi</p>');

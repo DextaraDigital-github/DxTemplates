@@ -1324,9 +1324,10 @@ export default class TemplateTableDetails extends NavigationMixin(LightningEleme
 
     async handleSectionCss() {
         const result = await DxSectionCss.open({ size: 'small', css: this.sectioncssval, readOnly: this.isDisabled });
-        if (result) {
+        if (result && result.css !== this.sectioncssval) {
             this.sectioncssval = result.css;
             this._dirty = true;
+            this.dispatchEvent(new CustomEvent('datasaved', { detail: false }));
         }
     }
 

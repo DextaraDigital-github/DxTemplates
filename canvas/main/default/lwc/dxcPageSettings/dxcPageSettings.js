@@ -199,10 +199,20 @@ export default class DxcPageSettings extends LightningModal {
         } else if (part === 'unit') {
             target[last].unit = value;
         } else if (part === 'text') {
-            target[last].value = value;
+            // a half typed or invalid colour keeps the one before
+            if (/^#([0-9a-f]{3}){1,2}$/i.test(value)) {
+                target[last].value = value;
+            }
         } else {
             const number = parseFloat(value);
-            target[last].value = Number.isFinite(number) ? number : 0;
+            // only margins may be negative; a line is at most 20px thick
+            const lowest = path.includes('.margins.') || group === 'page' ? -2000 : 0;
+            const highest = last === 'borderWeight' ? 20 : 2000;
+            const kept = Number.isFinite(number) ? Math.min(Math.max(number, lowest), highest) : 0;
+            target[last].value = kept;
+            if (Number.isFinite(number) && kept !== number) {
+                event.target.value = kept;
+            }
         }
     }
 

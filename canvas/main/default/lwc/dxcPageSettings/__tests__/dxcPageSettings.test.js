@@ -165,6 +165,16 @@ describe('c-dxc-page-settings', () => {
         expect(again.footerJSONVal.footer_right.match(/line-height/g)).toHaveLength(1);
     });
 
+    it('does not save a colour that is not one, a negative height or a huge line', async () => {
+        const json = await savedWith(null, element => {
+            change(element, 'footer.borderColor', 'text', 'notacol');
+            change(element, 'footer.borderWeight', 'value', '999999');
+            change(element, 'footer.height', 'value', '-50');
+        });
+        expect(json.footerProperties.borderTop).toBe('20px solid #000000');
+        expect(json.footerProperties.height).toBe('0px');
+    });
+
     it('turns a saved "inch" into the unit the PDF understands', async () => {
         const first = await savedWith(null, () => {});
         first.pageMargins['margin-right'] = '2inch';

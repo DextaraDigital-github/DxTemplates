@@ -1321,8 +1321,9 @@ this.modifyRichTextVal();
         }
         // nothing comes back on Cancel, so the section keeps its CSS
         const result = await DxSectionCss.open({ size: 'small', css: this.sectioncssval, readOnly: this.isDisabled });
-        if (result) {
+        if (result && result.css !== this.sectioncssval) {
             this.sectioncssval = result.css;
+            this.emitDataSaved(false);
         }
     }
 
