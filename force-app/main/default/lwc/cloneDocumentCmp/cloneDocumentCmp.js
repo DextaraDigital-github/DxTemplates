@@ -18,6 +18,9 @@ cloneTypeOptionSelectedByUser = 'New_Version';
         ];
     }
 
+    saving = false;
+    error;
+
     get checkForCloneType() {
         return this.cloneTypeOptionSelectedByUser == 'New_Version' ? true : false;
     }
@@ -38,6 +41,16 @@ cloneTypeOptionSelectedByUser = 'New_Version';
      */
     handleSubmit(event) {
         event.preventDefault();
+        if (this.saving) {
+            return;
+        }
+        this.error = undefined;
+        const name = String(event.detail.fields.Name || '').trim();
+        if (this.cloneTypeOptionSelectedByUser == 'New_Template' && !name) {
+            this.error = 'Enter a template name.';
+            return;
+        }
+        this.saving = true;
         let docTempObj ={'sobjectType':'DxCPQ__Document_Template__c'};
 
         const fields = event.detail.fields;
@@ -64,9 +77,14 @@ cloneTypeOptionSelectedByUser = 'New_Version';
                 });
                 this.dispatchEvent(newDocTempEvt);
                 this.dispatchEvent(new CloseActionScreenEvent());
+            } else {
+                this.saving = false;
+                this.error = 'The copy could not be saved. The reason is in the Transaction Log.';
             }
         
         }).catch(error=>{
+            this.saving = false;
+            this.error = (error && error.body && error.body.message) || 'The copy could not be saved.';
             console.log(error);
         })
     }

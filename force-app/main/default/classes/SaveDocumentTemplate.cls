@@ -184,6 +184,26 @@ public with sharing class SaveDocumentTemplate {
         }
     }
     
+    // A copy of a template (new version or new template) points at the same watermark file. Takes such files out of the ones to
+    // delete and links each to a template that still uses it, so that it stays visible to that template's users.
+    private static void keepSharedWatermarks(Id templateId, Set<Id> documentIds) {
+        if (documentIds.isEmpty()) {
+            return;
+        }
+        List<ContentVersion> versions = [SELECT Id, ContentDocumentId FROM ContentVersion WHERE ContentDocumentId IN :documentIds WITH SECURITY_ENFORCED];
+        List<ContentDocumentLink> links = new List<ContentDocumentLink>();
+        for (Document_Template__c other : [SELECT Id, Watermark_Data__c FROM Document_Template__c WHERE Id != :templateId WITH SECURITY_ENFORCED limit 50000]) {
+            for (ContentVersion version : versions) {
+                if (documentIds.contains(version.ContentDocumentId) && String.isNotBlank(other.Watermark_Data__c) && other.Watermark_Data__c.contains(version.Id)) {
+                    documentIds.remove(version.ContentDocumentId);
+                    links.add(new ContentDocumentLink(ContentDocumentId = version.ContentDocumentId, LinkedEntityId = other.Id, ShareType = 'V', Visibility = 'AllUsers'));
+                }
+            }
+        }
+        // a file already linked there is fine
+        Database.insert(links, false);
+    }
+
     @AuraEnabled
     public static void deleteTemplate(Id templateId){
         try{
@@ -218,6 +238,7 @@ public with sharing class SaveDocumentTemplate {
             if (!translations.isEmpty()) { delete translations; }
             Set<Id> documentIds = new Set<Id>();
             for (ContentVersion version : [SELECT ContentDocumentId FROM ContentVersion WHERE FirstPublishLocationId = :templateId WITH SECURITY_ENFORCED limit 50000]) { documentIds.add(version.ContentDocumentId); }
+            keepSharedWatermarks(templateId, documentIds);
             if (!documentIds.isEmpty()) { delete [SELECT Id FROM ContentDocument WHERE Id IN :documentIds]; }
 
             List<Document_Template__c> deletedts = new List<Document_Template__c>();

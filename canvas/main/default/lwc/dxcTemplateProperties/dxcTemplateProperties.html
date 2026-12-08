@@ -2,12 +2,12 @@
     <lightning-modal-header label="Template properties"></lightning-modal-header>
     <lightning-modal-body>
         <template lwc:if={locked}>
-            <div class="slds-notify slds-notify_alert slds-alert_warning" role="alert">This template was active, so it cannot be changed. Make a new version with Clone.</div>
+            <div class="slds-notify slds-notify_alert slds-alert_warning" role="alert">This template was active, so it cannot be changed. Make a new version with Save as.</div>
         </template>
         <template lwc:if={error}>
             <div class="slds-notify slds-notify_alert slds-alert_error" role="alert">{error}</div>
         </template>
-        <lightning-record-edit-form record-id={templateInfo.id} object-api-name="DxCPQ__Document_Template__c" onsuccess={handleSuccess} onerror={handleError}>
+        <lightning-record-edit-form record-id={templateInfo.id} object-api-name="DxCPQ__Document_Template__c" onsubmit={handleSubmit} onsuccess={handleSuccess} onerror={handleError}>
             <lightning-input-field field-name="Name" disabled={locked}></lightning-input-field>
             <lightning-input-field field-name="DxCPQ__Related_To_Type__c" disabled></lightning-input-field>
             <lightning-input-field field-name="DxCPQ__Description__c" disabled={locked}></lightning-input-field>

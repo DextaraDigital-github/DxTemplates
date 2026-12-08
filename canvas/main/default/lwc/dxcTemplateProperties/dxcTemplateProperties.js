@@ -76,6 +76,15 @@ export default class DxcTemplateProperties extends LightningModal {
         return was.classId !== this.chosen.classId || was.flowId !== this.chosen.flowId;
     }
 
+    // an emptied name renamed the template to its record id
+    handleSubmit(event) {
+        const name = event.detail && event.detail.fields && event.detail.fields.Name;
+        if (!String(name || '').trim()) {
+            event.preventDefault();
+            this.error = 'Enter a template name.';
+        }
+    }
+
     async handleSuccess() {
         this.busy = true;
         this.error = undefined;

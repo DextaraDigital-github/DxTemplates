@@ -1,5 +1,21 @@
 @isTest
 private class SaveDocumentTemplateClone_Test {
+    @IsTest
+    static void deletingATemplateKeepsTheWatermarkItsCopyUses() {
+        Document_Template__c source = new Document_Template__c(Name = 'Source');
+        insert source;
+        ContentVersion image = new ContentVersion(Title = 'Text', PathOnClient = 'Text.png', VersionData = Blob.valueOf('png'), FirstPublishLocationId = source.Id);
+        ContentVersion spare = new ContentVersion(Title = 'spare', PathOnClient = 'spare.png', VersionData = Blob.valueOf('png'), FirstPublishLocationId = source.Id);
+        insert new List<ContentVersion>{ image, spare };
+        Document_Template__c copy = new Document_Template__c(Name = 'Copy', Watermark_Data__c = '[{"contentVersionID":"' + image.Id + '","isPrimary":true}]');
+        insert copy;
+
+        SaveDocumentTemplate.deleteTemplate(source.Id);
+
+        System.assertEquals(1, [SELECT COUNT() FROM ContentVersion WHERE Id = :image.Id], 'the copy still uses it');
+        System.assertEquals(0, [SELECT COUNT() FROM ContentVersion WHERE Id = :spare.Id]);
+    }
+
 
     private static Rule__c insertRuleWithCondition(String expression, String value) {
         Rule__c rule = new Rule__c(Rule_Expression__c = expression, Rule_Description__c = 'Test rule');

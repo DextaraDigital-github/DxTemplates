@@ -271,7 +271,7 @@ export default class DxcCanvas extends LightningElement {
 
     async handleTemplate(event) {
         const nextId = event.detail.value;
-        if (!(await this.confirmLeaveEditor())) {
+        if (!(await this.confirmLeaveTemplate())) {
             event.target.value = this.templateId;
             return undefined;
         }
@@ -1377,6 +1377,20 @@ export default class DxcCanvas extends LightningElement {
             theme: 'warning'
         });
     }
+    // another template replaces the canvas: unsaved text blocks, pins, spaces and moves would be gone
+    async confirmLeaveTemplate() {
+        if (!(await this.confirmLeaveEditor())) {
+            return false;
+        }
+        if (!this.hasUnsavedItems()) {
+            return true;
+        }
+        return LightningConfirm.open({
+            message: 'Leave this template? The layout changes you have not saved will be lost',
+            label: 'Unsaved changes',
+            theme: 'warning'
+        });
+    }
     async openEditor(options) {
         if (this.isEditing && !(await this.confirmLeaveEditor())) {
             return;
@@ -1822,7 +1836,7 @@ export default class DxcCanvas extends LightningElement {
     }
     // New template: an empty draft for the chosen object, then the canvas opens it (leaving an unsaved editor is confirmed first).
     handleNewTemplate = async () => {
-        if (!(await this.confirmLeaveEditor())) {
+        if (!(await this.confirmLeaveTemplate())) {
             return undefined;
         }
         return DxcTemplateNew.open({ size: 'small', whenCreated: id => this.loadTemplate(id) });
@@ -1830,7 +1844,7 @@ export default class DxcCanvas extends LightningElement {
     handleTemplateHome = () => DxcTemplateHome.open({
         size: 'large',
         whenOpen: async id => {
-            if (!(await this.confirmLeaveEditor())) {
+            if (!(await this.confirmLeaveTemplate())) {
                 return undefined;
             }
             return this.loadTemplate(id);

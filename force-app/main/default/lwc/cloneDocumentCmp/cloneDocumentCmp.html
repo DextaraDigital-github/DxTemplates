@@ -27,8 +27,9 @@
          <div hidden>
             <lightning-input-field field-name="DxCPQ__ClassId__c"> </lightning-input-field>
         </div>
+        <div lwc:if={error} class="slds-text-color_error slds-m-top_x-small" role="alert">{error}</div>
         <div class="slds-m-top_medium">
-		    <lightning-button class="slds-float_right slds-m-top_small" type="submit"  label="Save" ></lightning-button>
+		    <lightning-button class="slds-float_right slds-m-top_small" type="submit"  label="Save" disabled={saving}></lightning-button>
 		</div>
 
 	</lightning-record-edit-form>

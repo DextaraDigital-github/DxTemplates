@@ -71,7 +71,8 @@ export default class DxcSectionFilter extends LightningModal {
             }
             this.ready = true;
         } catch (e) {
-            this.error = reason(e);
+            // a rule stored with an empty condition cannot be shown: say how to get past it
+            this.error = this.ruleExists ? 'This rule cannot be shown. Press Clear rule and set it again.' : reason(e);
         }
     }
 
@@ -114,6 +115,10 @@ export default class DxcSectionFilter extends LightningModal {
         try {
             const details = conditionCmp.getConditionDetails();
             const conditions = this.buildConditionsPayload(details.listOfConditions);
+            if (conditions.some(condition => !condition.selectedField)) {
+                this.error = 'Choose a field in every condition, or remove the empty condition.';
+                return;
+            }
             const deleteIds = this.ruleExists ? this.deletedConditionIds(conditions) : null;
             await saveSectionVisibilityRule({
                 sectionId: this.sectionId,
