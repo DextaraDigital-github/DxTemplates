@@ -47,3 +47,4 @@ $RECYCLE.BIN/
 
 # Third-party binary for the preview experiment (see zzpack/README.md)
 docs/tools/org-seed/zzpack/force-app/main/default/staticresources/
+~$*
