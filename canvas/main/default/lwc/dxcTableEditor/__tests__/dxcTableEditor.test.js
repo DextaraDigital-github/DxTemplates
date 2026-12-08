@@ -1481,6 +1481,29 @@ describe('c-dxc-table-editor', () => {
         expect(el.shadowRoot.querySelectorAll('tbody tr')).toHaveLength(3);
     });
 
+    it('saves a dragged column width as a share of the printed table', async () => {
+        const el = mountEditor();
+        el.resetvaluesonchildcmp();
+        await flush();
+        const table = el.shadowRoot.querySelector('table.editor-table');
+        Object.defineProperty(table, 'offsetWidth', { value: 1000 });
+        Object.defineProperty(table.querySelector('.row-grip-cell'), 'offsetWidth', { value: 20 });
+        const cell = el.shadowRoot.querySelector('th[data-row="0"][data-col="0"]');
+        Object.defineProperty(cell, 'offsetWidth', { value: 490 });
+
+        const handle = el.shadowRoot.querySelector('.col-resize-handle[data-col-index="0"]');
+        const down = new CustomEvent('mousedown', { bubbles: true, cancelable: true });
+        Object.defineProperty(down, 'clientX', { value: 100 });
+        handle.dispatchEvent(down);
+        const up = new CustomEvent('mouseup', { bubbles: true });
+        Object.defineProperty(up, 'clientX', { value: 296 });
+        window.dispatchEvent(up);
+        await flush();
+
+        // (490 + 196) of the 980px that print
+        expect(el.shadowRoot.querySelector('th[data-row="0"][data-col="0"]').getAttribute('style')).toContain('width: 70%');
+    });
+
     it('resizes columns by drag and via Column widths popover + Equal widths', async () => {
         saveDocumentTemplateSectionDetails.mockResolvedValue('SEC1');
         const el = mountEditor();

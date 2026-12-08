@@ -28,6 +28,7 @@ import {
     splitCell,
     canMergeRange,
     resizeColumn,
+    PRINT_DEFAULTS,
     equalWidths,
     setHeaderRow,
     setSerialNumbers,
@@ -151,7 +152,7 @@ function buildCellStyle(cell, row, model, colWidth, rowIndex, colIndex) {
     }
     const fontSize = s.fontSize || t.fontSize || '12px';
     parts.push(`font-size: ${fontSize}`);
-    const color = s.color || (row.header ? t.headerFont : t.bodyFont) || '#000000';
+    const color = s.color || (row.header ? t.headerFont || PRINT_DEFAULTS.headerFont : t.bodyFont || PRINT_DEFAULTS.bodyFont);
     parts.push(`color: ${color}`);
     const bodyRowIndex = row.header ? 0 : rowIndex - (t.headerRow ? 1 : 0) + 1;
     let bg = s.fill;
@@ -166,7 +167,7 @@ function buildCellStyle(cell, row, model, colWidth, rowIndex, colIndex) {
             bg = t.bodyBackground;
         }
     }
-    bg = bg || '#ffffff';
+    bg = bg || (row.header ? PRINT_DEFAULTS.headBackground : PRINT_DEFAULTS.bodyBackground);
     parts.push(`background-color: ${bg}`);
 
     const borderColor = t.borderColor || '#000000';
@@ -677,11 +678,11 @@ export default class DxcTableEditor extends LightningElement {
     }
 
     get headerFontColor() {
-        return normalizeHexColor(this.model.table.headerFont, '#000000');
+        return normalizeHexColor(this.model.table.headerFont, PRINT_DEFAULTS.headerFont);
     }
 
     get headerBackgroundColor() {
-        return normalizeHexColor(this.model.table.headBackground, '#ffffff');
+        return normalizeHexColor(this.model.table.headBackground, PRINT_DEFAULTS.headBackground);
     }
 
     get bodyFontColor() {
@@ -689,7 +690,7 @@ export default class DxcTableEditor extends LightningElement {
     }
 
     get bodyBackgroundColor() {
-        return normalizeHexColor(this.model.table.bodyBackground, '#ffffff');
+        return normalizeHexColor(this.model.table.bodyBackground, PRINT_DEFAULTS.bodyBackground);
     }
 
     get borderColorValue() {
@@ -984,14 +985,14 @@ export default class DxcTableEditor extends LightningElement {
         const cell = this.anchorModelCell;
         const row = this.model.rows[this.anchorCell.row];
         const raw = (cell && cell.style.color) || (row && row.header ? this.model.table.headerFont : this.model.table.bodyFont);
-        return normalizeHexColor(raw, '#000000');
+        return normalizeHexColor(raw, row && row.header ? PRINT_DEFAULTS.headerFont : PRINT_DEFAULTS.bodyFont);
     }
 
     get currentFillColor() {
         const cell = this.anchorModelCell;
         const row = this.model.rows[this.anchorCell.row];
         const raw = (cell && cell.style.fill) || (row && row.header ? this.model.table.headBackground : this.model.table.bodyBackground);
-        return normalizeHexColor(raw, '#ffffff');
+        return normalizeHexColor(raw, row && row.header ? PRINT_DEFAULTS.headBackground : PRINT_DEFAULTS.bodyBackground);
     }
 
     get anchorModelCell() {
@@ -2549,7 +2550,12 @@ export default class DxcTableEditor extends LightningElement {
         const cellEl = event.currentTarget.parentElement;
         const measured = cellEl ? (cellEl.offsetWidth || (cellEl.getBoundingClientRect && cellEl.getBoundingClientRect().width) || 120) : 120;
         const startWidth = Math.max(MIN_COL_WIDTH_PX, Math.round(measured));
+        // the row handles are part of the editor's table but are not printed
+        const tableEl = cellEl && cellEl.closest ? cellEl.closest('table') : null;
+        const gripEl = tableEl ? tableEl.querySelector('.row-grip-cell') : null;
+        const tableWidth = tableEl ? tableEl.offsetWidth - ((gripEl && gripEl.offsetWidth) || 0) : 0;
         this._resizingCol = {
+            tableWidth,
             colIndex,
             startX: event.clientX || 0,
             startWidth,
@@ -2566,7 +2572,10 @@ export default class DxcTableEditor extends LightningElement {
         const finalWidth = event && event.clientX !== undefined
             ? Math.max(MIN_COL_WIDTH_PX, Math.round(drag.startWidth + (event.clientX - drag.startX)))
             : drag.lastWidth;
-        const formatted = `${finalWidth}px`;
+        // saved as a share of the table, so the PDF keeps the proportion whatever the page width is
+        const formatted = drag.tableWidth > 0
+            ? `${Math.min(100, Math.round((finalWidth / drag.tableWidth) * 100))}%`
+            : `${finalWidth}px`;
         if (formatted !== (this.model.cols[drag.colIndex] && this.model.cols[drag.colIndex].width)) {
             this.commitTransform(m => resizeColumn(m, drag.colIndex, formatted));
         }

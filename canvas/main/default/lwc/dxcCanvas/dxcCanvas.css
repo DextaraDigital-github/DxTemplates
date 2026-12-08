@@ -72,7 +72,7 @@
 /* tables in the body: the .dxqt rules of rte_tbl1.css */
 .flow .html table { width: 100%; border-collapse: collapse; border: 1px solid #ddd; font-size: 9px; }
 .flow .html th, .flow .html td { border: 1px solid #ddd; padding: 5px 3px; font-size: 9px; }
-.flow .html th { background: #efefef; line-height: 1.2rem; }
+.flow .html th { background: #efefef; line-height: 1.2rem; text-align: left; }
 .flow .html td { background: #f8f8f8; }
 .text p { margin: 0; white-space: pre-line; }
 

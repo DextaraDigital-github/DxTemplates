@@ -28,9 +28,9 @@ const IGNORE_XHTML_NS_AND_COLGROUP = true;
 // 3. Legacy <div class="hiddencells"> sometimes carries style="overflow-wrap: break-word;"; tableModel does not store per-div styles.
 const IGNORE_CELL_DIV_OVERFLOW_WRAP = true;
 
-// 4. Legacy HTML omits default color/background-color on <th>/<td> and omits color in "border: 1px solid;" when detailsJson has "";
-//    parseTable normalizes "" to #000000 / #ffffff so CSS 2.1 PDF rendering always has explicit values.
-const IGNORE_DEFAULT_COLOR_MATERIALIZATION = true;
+// 4. Legacy HTML omits the border colour in "border: 1px solid;"; it is written as #000000. Text and background colours that
+//    were never stored must stay absent, so the PDF stylesheet still applies.
+const IGNORE_DEFAULT_COLOR_MATERIALIZATION = true; // border colour only;
 
 // 5. Legacy org records sometimes omit "vertical-align: top;" on <td>; serializeTable always emits it (matching getCleanedHTMLString).
 const IGNORE_DEFAULT_TD_VERTICAL_ALIGN = true;
@@ -112,14 +112,6 @@ function normalizeStyle(styleText, tagName, isInput, tableFontFamily) {
 
     if (IGNORE_CELL_DIV_OVERFLOW_WRAP && tagName === 'div') {
         delete map['overflow-wrap'];
-    }
-    if (IGNORE_DEFAULT_COLOR_MATERIALIZATION && (tagName === 'th' || tagName === 'td')) {
-        if (!map.color) {
-            map.color = '#000000';
-        }
-        if (!map['background-color']) {
-            map['background-color'] = '#ffffff';
-        }
     }
     if (IGNORE_DEFAULT_TD_VERTICAL_ALIGN && tagName === 'td' && !map['vertical-align']) {
         map['vertical-align'] = 'top';
@@ -258,13 +250,8 @@ function assertDetailsMatch(expected, actual, model) {
             expect(Number(actual[k])).toBe(Number(expected[k]));
             return;
         }
-        if (IGNORE_DEFAULT_COLOR_MATERIALIZATION && (k === 'headerFont' || k === 'bodyFont' || k === 'bordercolor')) {
+        if (IGNORE_DEFAULT_COLOR_MATERIALIZATION && k === 'bordercolor') {
             const exp = expected[k] === '' ? '#000000' : expected[k].toLowerCase();
-            expect(actual[k].toLowerCase()).toBe(exp);
-            return;
-        }
-        if (IGNORE_DEFAULT_COLOR_MATERIALIZATION && (k === 'headbackground' || k === 'bodybackground')) {
-            const exp = expected[k] === '' ? '#ffffff' : expected[k].toLowerCase();
             expect(actual[k].toLowerCase()).toBe(exp);
             return;
         }

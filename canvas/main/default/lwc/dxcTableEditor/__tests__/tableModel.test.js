@@ -669,3 +669,16 @@ describe('pasteCellsAt', () => {
         expect(next.rows[1].cells[9].html).toBe('2');
     });
 });
+
+describe('colours a table never stored', () => {
+    const html = '<table class="mytable"><thead><tr class="myclass1"><th data-headercell="Header 1" style="font-size: 12px; border: 1px solid;"><div data-id="Header 1" class="hiddencells"><p>Item</p></div></th></tr></thead>'
+        + '<tbody><tr data-rowvalue="1"><td data-bodycell="row1col1" style="font-size: 12px; border: 1px solid;"><div data-id="row1col1div" class="hiddencells"><p>Laptops</p></div></td></tr></tbody></table>';
+    const details = JSON.stringify({ headersIncluded: true, headbackground: '', bodybackground: '', headerFont: '', bodyFont: '', borderstyle: 'AllBorders' });
+
+    it('are not written on save, so the PDF keeps its grey header and rows', () => {
+        const saved = serializeTable(parseTable(html, details));
+        expect(saved.contentHtml).not.toContain('background-color');
+        expect(saved.contentHtml).not.toMatch(/[; "]color:/);
+        expect(JSON.parse(saved.detailsJson).headbackground).toBe('');
+    });
+});

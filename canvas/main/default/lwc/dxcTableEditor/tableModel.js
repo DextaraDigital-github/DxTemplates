@@ -17,6 +17,14 @@ const LEGACY_FONT_FAMILIES = {
 };
 
 // Eight CSS 2.1-safe table design presets (solid colours and plain borders only).
+// What the PDF stylesheet (rte_tbl1.css) prints for a table that stores no colours of its own.
+export const PRINT_DEFAULTS = Object.freeze({
+    headBackground: '#efefef',
+    bodyBackground: '#f8f8f8',
+    headerFont: '#333333',
+    bodyFont: '#000000'
+});
+
 export const TABLE_PRESETS = {
     plain: {
         id: 'plain',
@@ -370,10 +378,11 @@ export function parseTable(contentHtml, detailsJson) {
         serialNumbers: Boolean(details.serialNumberColumn),
         borders: details.borderstyle !== undefined ? details.borderstyle : 'AllBorders',
         borderColor: details.bordercolor || '#000000',
-        headerFont: details.headerFont || '#000000',
-        bodyFont: details.bodyFont || '#000000',
-        headBackground: details.headbackground || '#ffffff',
-        bodyBackground: details.bodybackground || '#ffffff',
+        // a colour that was never chosen stays empty, so saving does not paint over the stylesheet the PDF prints with
+        headerFont: details.headerFont || '',
+        bodyFont: details.bodyFont || '',
+        headBackground: details.headbackground || '',
+        bodyBackground: details.bodybackground || '',
         colWidthChanged: Boolean(details.colWidthChanged),
         tableLayout: tableStyle['table-layout'] || 'fixed',
         tableWidth: tableStyle.width || '',
@@ -1370,6 +1379,9 @@ export function setFirstColumn(model, on) {
     }
     const next = cloneModel(model);
     next.table.firstColumn = want;
+    if (want && !next.table.headBackground) {
+        next.table.headBackground = PRINT_DEFAULTS.headBackground;
+    }
     return next;
 }
 
@@ -1380,6 +1392,9 @@ export function setBanded(model, on) {
     }
     const next = cloneModel(model);
     next.table.banded = want;
+    if (want && !next.table.bodyBackground) {
+        next.table.bodyBackground = '#ffffff';
+    }
     return next;
 }
 
