@@ -33,6 +33,10 @@ export default class DxcTemplateNew extends LightningModal {
 
     handleName(event) {
         this.name = event.detail.value ?? '';
+        // a red 'Complete this field' stays until the field is checked again, so check it once there is text
+        if (this.name.trim() && event.target && typeof event.target.reportValidity === 'function') {
+            event.target.reportValidity();
+        }
         this.error = undefined; // the message was about what is being corrected now
     }
     handleRelated(event) {
