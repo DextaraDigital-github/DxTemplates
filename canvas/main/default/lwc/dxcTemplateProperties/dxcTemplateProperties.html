@@ -8,7 +8,8 @@
             <div class="slds-notify slds-notify_alert slds-alert_error" role="alert">{error}</div>
         </template>
         <lightning-record-edit-form record-id={templateInfo.id} object-api-name="DxCPQ__Document_Template__c" onsubmit={handleSubmit} onsuccess={handleSuccess} onerror={handleError}>
-            <lightning-input-field field-name="Name" disabled={locked}></lightning-input-field>
+            <lightning-input class="name" label="Template Name" required value={name} max-length="80" disabled={locked} onchange={handleName}></lightning-input>
+            <div class="name-count slds-text-body_small slds-text-color_weak slds-text-align_right">{nameLength} / 80</div>
             <lightning-input-field field-name="DxCPQ__Related_To_Type__c" disabled></lightning-input-field>
             <lightning-input-field field-name="DxCPQ__Description__c" disabled={locked}></lightning-input-field>
 

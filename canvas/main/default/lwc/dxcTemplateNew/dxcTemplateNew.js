@@ -27,8 +27,12 @@ export default class DxcTemplateNew extends LightningModal {
         }
     }
 
+    get nameLength() {
+        return String(this.name || '').length;
+    }
+
     handleName(event) {
-        this.name = event.detail.value;
+        this.name = event.detail.value ?? '';
         this.error = undefined; // the message was about what is being corrected now
     }
     handleRelated(event) {
@@ -44,8 +48,13 @@ export default class DxcTemplateNew extends LightningModal {
 
     async handleCreate() {
         this.error = undefined;
-        if (!String(this.name || '').trim()) {
+        const rawName = String(this.name || '');
+        if (!rawName.trim()) {
             this.error = 'Enter a template name.';
+            return;
+        }
+        if (rawName.length > 80) {
+            this.error = 'Template name must be 80 characters or fewer.';
             return;
         }
         if (!this.relatedTo) {

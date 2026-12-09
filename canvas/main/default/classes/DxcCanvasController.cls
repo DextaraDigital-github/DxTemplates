@@ -23,6 +23,7 @@ public with sharing class DxcCanvasController {
         @AuraEnabled public String processType;
         @AuraEnabled public String processName;
         @AuraEnabled public Boolean hasWatermark;
+        @AuraEnabled public String watermarkData;
         @AuraEnabled public String watermarkVersionId; // ContentVersion id of the primary watermark PNG, or null
         @AuraEnabled public String watermarkPages;     // 'all', 'exceptFirst', 'onlyFirst', or null when none
         @AuraEnabled public String parentTemplateId;   // the family of the template (all its versions); the section editors save with it
@@ -210,6 +211,7 @@ public with sharing class DxcCanvasController {
         data.template.pageProperties = String.isBlank(t.PDF_Page_Properties__c) ? null : t.PDF_Page_Properties__c;
         data.template.description = t.Description__c;
         data.template.hasWatermark = String.isNotBlank(t.Watermark_Data__c) && t.Watermark_Data__c != '{}';
+        data.template.watermarkData = String.isBlank(t.Watermark_Data__c) ? null : t.Watermark_Data__c;
         readWatermark(t.Watermark_Data__c, data.template);
         if (String.isNotBlank(t.ClassId__c)) {
             data.template.processType = 'Apex class';

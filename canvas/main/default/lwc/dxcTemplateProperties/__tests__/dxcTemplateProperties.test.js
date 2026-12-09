@@ -99,4 +99,31 @@ describe('c-dxc-template-properties', () => {
         await flush();
         expect(element.shadowRoot.textContent).toContain('This template is active, so it cannot be changed. Make a new version with Save as.');
     });
+
+    it('shows live character counter, enforces maxlength 80, and submits edited Name', async () => {
+        const element = open();
+        await flush();
+
+        const nameInput = find(element, 'lightning-input.name');
+        expect(Number(nameInput.maxLength)).toBe(80);
+        expect(find(element, '.name-count').textContent.trim()).toBe('5 / 80');
+
+        const form = find(element, 'lightning-record-edit-form');
+        form.submit = jest.fn();
+
+        choose(element, 'lightning-input.name', 'a'.repeat(81));
+        await flush();
+        expect(find(element, '.name-count').textContent.trim()).toBe('81 / 80');
+        form.dispatchEvent(new CustomEvent('submit', { detail: { fields: { DxCPQ__Description__c: 'Desc' } }, cancelable: true }));
+        await flush();
+        expect(element.shadowRoot.textContent).toContain('Template name must be 80 characters or fewer.');
+        expect(form.submit).not.toHaveBeenCalled();
+
+        choose(element, 'lightning-input.name', 'Updated Grant');
+        await flush();
+        expect(find(element, '.name-count').textContent.trim()).toBe('13 / 80');
+        form.dispatchEvent(new CustomEvent('submit', { detail: { fields: { DxCPQ__Description__c: 'Desc' } }, cancelable: true }));
+        await flush();
+        expect(form.submit).toHaveBeenCalledWith({ DxCPQ__Description__c: 'Desc', Name: 'Updated Grant' });
+    });
 });

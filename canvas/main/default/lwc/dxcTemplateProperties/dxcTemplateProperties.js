@@ -13,6 +13,7 @@ const reason = error => (error && error.body && error.body.message) || (error &&
 export default class DxcTemplateProperties extends LightningModal {
     @api templateInfo; // id, name, relatedTo, active, previouslyActive, classId, flowId
     @api whenChanged; // function: something was saved, read the template again
+    name = '';
     processType = 'none';
     classId;
     flowId;
@@ -22,7 +23,8 @@ export default class DxcTemplateProperties extends LightningModal {
     busy = false;
 
     connectedCallback() {
-        const t = this.templateInfo;
+        const t = this.templateInfo || {};
+        this.name = t.name || '';
         this.classId = t.classId || undefined;
         this.flowId = t.flowId || undefined;
         this.processType = t.classId ? 'class' : t.flowId ? 'flow' : 'none';
@@ -58,6 +60,14 @@ export default class DxcTemplateProperties extends LightningModal {
         return this.processType === 'flow';
     }
 
+    get nameLength() {
+        return String(this.name || '').length;
+    }
+
+    handleName(event) {
+        this.name = event.detail.value ?? '';
+        this.error = undefined;
+    }
     handleProcessType(event) {
         this.processType = event.detail.value;
     }
@@ -82,10 +92,21 @@ export default class DxcTemplateProperties extends LightningModal {
 
     // an emptied name renamed the template to its record id
     handleSubmit(event) {
-        const name = event.detail && event.detail.fields && event.detail.fields.Name;
-        if (!String(name || '').trim()) {
-            event.preventDefault();
+        event.preventDefault();
+        const rawName = String(this.name || '');
+        if (!rawName.trim()) {
             this.error = 'Enter a template name.';
+            return;
+        }
+        if (rawName.length > 80) {
+            this.error = 'Template name must be 80 characters or fewer.';
+            return;
+        }
+        this.error = undefined;
+        const fields = { ...(event.detail && event.detail.fields ? event.detail.fields : {}), Name: rawName };
+        const form = this.template.querySelector('lightning-record-edit-form');
+        if (form && typeof form.submit === 'function') {
+            form.submit(fields);
         }
     }
 

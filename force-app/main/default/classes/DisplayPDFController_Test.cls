@@ -2296,7 +2296,7 @@ private class DisplayPDFController_Test {
         String mixed = '<p><strong>Price:</strong> ₹500 and <span title="日本語">日本語</span></p>';
         String withBreaks = DisplayPDFController.addCjkLineBreaks(mixed);
         String wrapped = DisplayPDFController.wrapUnicodeRuns(withBreaks);
-        System.assert(wrapped.contains('<strong>Price:</strong> <span style="font-family: \'Arial Unicode MS\';">₹</span>500'), wrapped);
+        System.assert(wrapped.contains('<strong>Price:</strong> <span style="font-family: \'Noto Sans\';">₹</span>500'), wrapped);
         System.assert(wrapped.contains('title="日本語"'), 'HTML attributes must stay untouched: ' + wrapped);
         System.assert(wrapped.contains('<span class="cs"> </span>'), 'CJK break spans must stay untouched: ' + wrapped);
         System.assert(!wrapped.contains('<span style="font-family: \'Arial Unicode MS\';">Price'), wrapped);
@@ -2334,11 +2334,108 @@ private class DisplayPDFController_Test {
         DisplayPDFController ctrl = new DisplayPDFController();
 
         System.assertEquals(true, ctrl.getUseUnicodeFont());
-        System.assert(ctrl.displayText.contains('<p><b>Bold</b> Hello <span style="font-family: \'Arial Unicode MS\';">₹</span> 500</p>'), ctrl.displayText);
+        System.assertEquals(true, ctrl.getUseNotoSansCurrency());
+        System.assertEquals(false, ctrl.getUseNotoSansThaiCurrency());
+        System.assertEquals(false, ctrl.getUseNotoSansKhmerCurrency());
+        System.assertEquals(false, ctrl.getUseNotoSansArabicCurrency());
+        System.assertEquals(false, ctrl.getUseNotoSansBengaliCurrency());
+        System.assertEquals(false, ctrl.getUseNotoSansArmenianCurrency());
+        System.assert(ctrl.displayText.contains('<p><b>Bold</b> Hello <span style="font-family: \'Noto Sans\';">₹</span> 500</p>'), ctrl.displayText);
         System.assert(ctrl.displayText.contains('<td><b>Col</b></td><td><span style="font-family: \'Arial Unicode MS\';">Привет</span></td>'), ctrl.displayText);
         System.assert(ctrl.leftheadertext.contains('<p><i>Hdr</i> <span style="font-family: \'Arial Unicode MS\';">Ω</span></p>'), ctrl.leftheadertext);
         System.assertEquals('<p>Plain</p>', ctrl.centerheadertext);
         System.assert(ctrl.leftfirstheadertext.contains('<p><b>First</b> <span style="font-family: \'Arial Unicode MS\';">日</span></p>'), ctrl.leftfirstheadertext);
-        System.assert(ctrl.leftfootertext.contains('<p>Ftr <span style="font-family: \'Arial Unicode MS\';">₹</span></p>'), ctrl.leftfootertext);
+        System.assert(ctrl.leftfootertext.contains('<p>Ftr <span style="font-family: \'Noto Sans\';">₹</span></p>'), ctrl.leftfootertext);
+    }
+
+    @IsTest
+    static void testWrapUnicodeRunsWrapsEachCurrencyFontGroup() {
+        String notoSymbols = String.fromCharArray(new List<Integer>{ 8352, 8377, 8378, 8381, 8383, 8384 }); // ₠ ₹ ₺ ₽ ₿ ⃀
+        String thaiBaht = String.fromCharArray(new List<Integer>{ 3647 });     // ฿
+        String khmerRiel = String.fromCharArray(new List<Integer>{ 6107 });    // ៛
+        String arabicSigns = String.fromCharArray(new List<Integer>{ 1547, 65020 }); // ؋ ﷼
+        String bengaliSigns = String.fromCharArray(new List<Integer>{ 2546, 2547 }); // ৲ ৳
+        String armenianDram = String.fromCharArray(new List<Integer>{ 1423 }); // ֏
+
+        String html = '<p>' + notoSymbols + '|' + thaiBaht + '|' + khmerRiel + '|' + arabicSigns + '|' + bengaliSigns + '|' + armenianDram + '</p>';
+        String wrapped = DisplayPDFController.wrapUnicodeRuns(html);
+
+        for (Integer i = 0; i < notoSymbols.length(); i++) {
+            String ch = notoSymbols.substring(i, i + 1);
+            System.assert(wrapped.contains('<span style="font-family: \'Noto Sans\';">' + ch + '</span>'), 'Missing Noto Sans span for ' + ch + ': ' + wrapped);
+        }
+        System.assert(wrapped.contains('<span style="font-family: \'Noto Sans\';">₹</span><span style="font-family: \'Noto Sans\';">₺</span>'),
+            'Each currency code point must be wrapped in its own span: ' + wrapped);
+        System.assert(wrapped.contains('<span style="font-family: \'Noto Sans Thai\';">' + thaiBaht + '</span>'), wrapped);
+        System.assert(wrapped.contains('<span style="font-family: \'Noto Sans Khmer\';">' + khmerRiel + '</span>'), wrapped);
+        System.assert(wrapped.contains('<span style="font-family: \'Noto Sans Arabic\';">' + arabicSigns.substring(0, 1) + '</span>'), wrapped);
+        System.assert(wrapped.contains('<span style="font-family: \'Noto Sans Arabic\';">' + arabicSigns.substring(1, 2) + '</span>'), wrapped);
+        System.assert(wrapped.contains('<span style="font-family: \'Noto Sans Bengali\';">' + bengaliSigns.substring(0, 1) + '</span>'), wrapped);
+        System.assert(wrapped.contains('<span style="font-family: \'Noto Sans Bengali\';">' + bengaliSigns.substring(1, 2) + '</span>'), wrapped);
+        System.assert(wrapped.contains('<span style="font-family: \'Noto Sans Armenian\';">' + armenianDram + '</span>'), wrapped);
+    }
+
+    @IsTest
+    static void testWrapUnicodeRunsPreservesBuiltInCurrenciesAndBoldMixedText() {
+        String builtIn = '<p><b>$10 ¢5 £20 ¥300 €40</b></p>';
+        System.assertEquals(builtIn, DisplayPDFController.wrapUnicodeRuns(builtIn));
+
+        String mixed = '<p><b>Total:</b> €100 £50 $25 <strong>₹500</strong> Привет₹мир</p>';
+        String wrapped = DisplayPDFController.wrapUnicodeRuns(mixed);
+
+        System.assert(wrapped.contains('<b>Total:</b> €100 £50 $25 '), wrapped);
+        System.assert(wrapped.contains('<strong><span style="font-family: \'Noto Sans\';">₹</span>500</strong>'), wrapped);
+        System.assert(
+            wrapped.contains('<span style="font-family: \'Arial Unicode MS\';">Привет</span><span style="font-family: \'Noto Sans\';">₹</span><span style="font-family: \'Arial Unicode MS\';">мир</span>'),
+            wrapped
+        );
+        System.assert(!wrapped.contains('font-family: \'Noto Sans\';">€'), 'Euro must remain unwrapped: ' + wrapped);
+        System.assert(!wrapped.contains('font-family: \'Arial Unicode MS\';">€'), 'Euro must not be wrapped in Arial: ' + wrapped);
+    }
+
+    @IsTest
+    static void testConstructorTracksUsedCurrencyFontsIndependently() {
+        String thai = String.fromCharArray(new List<Integer>{ 3647 });
+        String arabic = String.fromCharArray(new List<Integer>{ 1547 });
+        String armenian = String.fromCharArray(new List<Integer>{ 1423 });
+        String khmer = String.fromCharArray(new List<Integer>{ 6107 });
+        String bengali = String.fromCharArray(new List<Integer>{ 2547 });
+
+        Document_Template__c tmpl = new Document_Template__c(Name = 'Currency Flags Test');
+        insert tmpl;
+
+        Document__c doc = new Document__c(
+            Document_Template__c = tmpl.Id,
+            Document_Body__c = '<p><b>Baht</b> ' + thai + '</p><table><tr><td>' + arabic + '</td></tr></table>',
+            Document_Content__c = JSON.serialize(new Map<String, Object>{
+                'header' => new Map<String, Object>{
+                    'sectionsCount' => '1',
+                    'sectionsContent' => new List<Object>{
+                        new Map<String, Object>{ 'indexvar' => 0, 'value' => '<p>' + armenian + ' € £ $</p>' }
+                    }
+                },
+                'footer' => new Map<String, Object>{
+                    'sectionsCount' => '1',
+                    'sectionsContent' => new List<Object>{
+                        new Map<String, Object>{ 'indexvar' => 0, 'value' => '<p>' + khmer + ' ' + bengali + '</p>' }
+                    }
+                }
+            })
+        );
+        insert doc;
+
+        ApexPages.currentPage().getParameters().put('documentid', doc.Id);
+        DisplayPDFController ctrl = new DisplayPDFController();
+
+        System.assertEquals(false, ctrl.getUseNotoSansCurrency());
+        System.assertEquals(true, ctrl.getUseNotoSansThaiCurrency());
+        System.assertEquals(true, ctrl.getUseNotoSansArabicCurrency());
+        System.assertEquals(true, ctrl.getUseNotoSansArmenianCurrency());
+        System.assertEquals(true, ctrl.getUseNotoSansKhmerCurrency());
+        System.assertEquals(true, ctrl.getUseNotoSansBengaliCurrency());
+        System.assert(ctrl.displayText.contains('<span style="font-family: \'Noto Sans Thai\';">' + thai + '</span>'), ctrl.displayText);
+        System.assert(ctrl.displayText.contains('<span style="font-family: \'Noto Sans Arabic\';">' + arabic + '</span>'), ctrl.displayText);
+        System.assert(ctrl.leftheadertext.contains('<span style="font-family: \'Noto Sans Armenian\';">' + armenian + '</span> € £ $'), ctrl.leftheadertext);
+        System.assert(ctrl.leftfootertext.contains('<span style="font-family: \'Noto Sans Khmer\';">' + khmer + '</span> <span style="font-family: \'Noto Sans Bengali\';">' + bengali + '</span>'), ctrl.leftfootertext);
     }
 }

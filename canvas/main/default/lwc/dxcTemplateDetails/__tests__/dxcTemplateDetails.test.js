@@ -170,4 +170,14 @@ describe('c-dxc-template-details', () => {
         expect(find(element, 'lightning-button.activate').disabled).toBeFalsy();
         expect(find(element, 'lightning-button.clone').disabled).toBeFalsy();
     });
+
+    it('shows the full template name as a hover title on summary details and version buttons', async () => {
+        const longName = 'T'.repeat(80);
+        const element = openModal({ templateInfo: { ...baseTemplate, name: longName } });
+        await flush();
+
+        const nameDd = element.shadowRoot.querySelector('dl.summary-grid dd');
+        expect(nameDd.title).toBe(longName);
+        expect(find(element, 'lightning-button.version').title).toBe('Version 2 · shown');
+    });
 });

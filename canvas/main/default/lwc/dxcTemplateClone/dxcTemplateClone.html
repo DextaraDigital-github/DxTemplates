@@ -1,10 +1,29 @@
 <template>
     <lightning-modal-header label="Save as a new version or a new template"></lightning-modal-header>
     <lightning-modal-body>
-        <c-clone-document-cmp record-id={templateInfo.id} object-api-name="DxCPQ__Document_Template__c" parent-template-related-to-type={templateInfo.relatedTo}
-            jsonstr={templateInfo.pageProperties} ondoccreated={handleCreated}></c-clone-document-cmp>
+        <div class="slds-form-element slds-m-bottom_small">
+            <span class="slds-form-element__label">Save As</span>
+            <div class="slds-form-element__control">
+                <lightning-button-group role="group" aria-label="Save As">
+                    <lightning-button class="mode-new-version" label="New Version" data-value="New_Version" variant={newVersionVariant} aria-pressed={isNewVersionSelected} onclick={handleCloneTypeSelection}></lightning-button>
+                    <lightning-button class="mode-new-template" label="New Template" data-value="New_Template" variant={newTemplateVariant} aria-pressed={isNewTemplateSelected} onclick={handleCloneTypeSelection}></lightning-button>
+                </lightning-button-group>
+            </div>
+        </div>
+
+        <lightning-input class="name" label="Template Name" required value={name} max-length="80" disabled={isNewVersionSelected} onchange={handleName}></lightning-input>
+        <div class="name-count slds-text-body_small slds-text-color_weak slds-text-align_right">{nameLength} / 80</div>
+        <lightning-input class="related" label="Related To" value={relatedTo} disabled></lightning-input>
+        <lightning-textarea class="description" label="Description" value={description} onchange={handleDescription}></lightning-textarea>
+        <template lwc:if={isNewTemplateSelected}>
+            <lightning-input class="version" label="Version Number" value="1" disabled></lightning-input>
+        </template>
+        <template lwc:if={error}>
+            <div class="slds-text-color_error slds-m-top_x-small" role="alert">{error}</div>
+        </template>
     </lightning-modal-body>
     <lightning-modal-footer>
-        <lightning-button class="close" label="Close" onclick={handleClose}></lightning-button>
+        <lightning-button class="close" label="Close" onclick={handleClose} disabled={saving}></lightning-button>
+        <lightning-button class="save slds-m-left_x-small" variant="brand" label="Save" onclick={handleSave} disabled={saving}></lightning-button>
     </lightning-modal-footer>
 </template>

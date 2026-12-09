@@ -4,7 +4,8 @@
         <template lwc:if={error}>
             <div class="slds-text-color_error slds-m-bottom_small" role="alert">{error}</div>
         </template>
-        <lightning-input class="name" label="Template name" required value={name} onchange={handleName} placeholder="For example: Customer proposal"></lightning-input>
+        <lightning-input class="name" label="Template name" required value={name} max-length="80" onchange={handleName} placeholder="For example: Customer proposal"></lightning-input>
+        <div class="name-count slds-text-body_small slds-text-color_weak slds-text-align_right">{nameLength} / 80</div>
         <lightning-combobox class="related" label="Create it for (object)" required value={relatedTo} options={options} onchange={handleRelated} placeholder="Choose an object" field-level-help="The records this template is generated for. An administrator can add more objects to the Related To Type field."></lightning-combobox>
         <lightning-textarea class="description" label="Description" value={description} onchange={handleDescription} placeholder="Optional"></lightning-textarea>
     </lightning-modal-body>

@@ -220,4 +220,16 @@ describe('c-template-footer-type toolbar', () => {
         expect(element.shadowRoot.querySelector('c-dx-lookup-fields-displaycmp')).toBeTruthy();
         expect(element.shadowRoot.textContent).toContain('Choose a field first.');
     });
+
+    it('keeps multicurrency symbols unchanged when saving footer text', async () => {
+        const element = mount({ indexvar: 0 });
+        const seen = listen(element);
+        await flush();
+        const symbols = '<p>Footer: ₹500 €100 £50 $25 ¢9 ¥1000 ₺8 ₽7 ₿1 ⃀2 ฿3 ៛4 ؋5 ﷼6 ৲7 ৳8 ֏9</p>';
+
+        richText(element).dispatchEvent(new CustomEvent('change', { detail: { value: symbols } }));
+
+        expect(seen).toHaveLength(1);
+        expect(seen[0]).toMatchObject({ value: symbols, indexvar: 0 });
+    });
 });

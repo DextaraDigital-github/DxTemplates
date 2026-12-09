@@ -2940,4 +2940,20 @@ describe('c-dxc-canvas: L1 live data preview', () => {
         });
         expect(find(active, '.locked-banner').textContent).toContain('is active and read-only');
     });
+
+    it('exposes full template and section names in hover titles on the picker, outline, and list view', async () => {
+        const longTemplateName = 'A'.repeat(80);
+        const longSectionName = 'B'.repeat(80);
+        const element = await openTemplate([longSectionName], {
+            ...canvas([longSectionName]),
+            template: { ...template, name: longTemplateName }
+        });
+
+        expect(find(element, 'lightning-combobox.pick').title).toBe(longTemplateName);
+        expect(find(element, '.left .item-name').title).toBe(longSectionName);
+
+        clickIcon(element, 'c-dxc-icon-button[data-view="list"]');
+        await flush();
+        expect(find(element, '.list-row .col-name').title).toBe(longSectionName);
+    });
 });

@@ -44,9 +44,35 @@ global with sharing class DisplayPDFController
      *                 Chinese, Japanese, ...): the page then prints the whole document in Arial Unicode MS, the font the
      *                 Visualforce PDF engine has for those scripts. Without it such text is missing from the PDF.
      */
+    private Set<String> usedCurrencyFonts = new Set<String>();
+
     public Boolean getUseUnicodeFont() {
         return needsUnicodeFont(String.join(new List<String>{ displayText, leftheadertext, centerheadertext, rightheadertext,
             leftfirstheadertext, centerfirstheadertext, rightfirstheadertext, leftfootertext, centerfootertext, rightfootertext }, ' '));
+    }
+
+    public Boolean getUseNotoSansCurrency() {
+        return usedCurrencyFonts.contains(FONT_NOTO_SANS);
+    }
+
+    public Boolean getUseNotoSansThaiCurrency() {
+        return usedCurrencyFonts.contains(FONT_NOTO_SANS_THAI);
+    }
+
+    public Boolean getUseNotoSansKhmerCurrency() {
+        return usedCurrencyFonts.contains(FONT_NOTO_SANS_KHMER);
+    }
+
+    public Boolean getUseNotoSansArabicCurrency() {
+        return usedCurrencyFonts.contains(FONT_NOTO_SANS_ARABIC);
+    }
+
+    public Boolean getUseNotoSansBengaliCurrency() {
+        return usedCurrencyFonts.contains(FONT_NOTO_SANS_BENGALI);
+    }
+
+    public Boolean getUseNotoSansArmenianCurrency() {
+        return usedCurrencyFonts.contains(FONT_NOTO_SANS_ARMENIAN);
     }
 
     private static final Set<Integer> WINDOWS_1252_EXTRAS = new Set<Integer>{ 8364, 8218, 402, 8222, 8230, 8224, 8225, 710,
@@ -108,8 +134,33 @@ global with sharing class DisplayPDFController
     // letters of their own, which still switch the font.
     private static final Set<Integer> INVISIBLE_CHARACTERS = new Set<Integer>{ 65279, 8203, 8204, 8205, 8206, 8207, 8288 };
 
+    private static final String FONT_NOTO_SANS = 'Noto Sans';
+    private static final String FONT_NOTO_SANS_THAI = 'Noto Sans Thai';
+    private static final String FONT_NOTO_SANS_KHMER = 'Noto Sans Khmer';
+    private static final String FONT_NOTO_SANS_ARABIC = 'Noto Sans Arabic';
+    private static final String FONT_NOTO_SANS_BENGALI = 'Noto Sans Bengali';
+    private static final String FONT_NOTO_SANS_ARMENIAN = 'Noto Sans Armenian';
+    private static final Map<Integer, String> CURRENCY_FONT_BY_CODE = buildCurrencyFontMap();
     private static final String UNICODE_SPAN_OPEN = '<span style="font-family: \'Arial Unicode MS\';">';
     private static final String UNICODE_SPAN_CLOSE = '</span>';
+
+    private static Map<Integer, String> buildCurrencyFontMap() {
+        Map<Integer, String> fontByCode = new Map<Integer, String>();
+        // Currency Symbols block U+20A0..U+20C0, excluding Euro U+20AC (8364) which built-in PDF fonts support.
+        for (Integer cp = 8352; cp <= 8384; cp++) {
+            if (cp != 8364) {
+                fontByCode.put(cp, FONT_NOTO_SANS);
+            }
+        }
+        fontByCode.put(3647, FONT_NOTO_SANS_THAI);     // U+0E3F Thai Baht
+        fontByCode.put(6107, FONT_NOTO_SANS_KHMER);    // U+17DB Khmer Currency Symbol Riel
+        fontByCode.put(1547, FONT_NOTO_SANS_ARABIC);   // U+060B Afghani Sign
+        fontByCode.put(65020, FONT_NOTO_SANS_ARABIC);  // U+FDFC Rial Sign
+        fontByCode.put(2546, FONT_NOTO_SANS_BENGALI);  // U+09F2 Bengali Rupee Mark
+        fontByCode.put(2547, FONT_NOTO_SANS_BENGALI);  // U+09F3 Bengali Rupee Sign
+        fontByCode.put(1423, FONT_NOTO_SANS_ARMENIAN); // U+058F Armenian Dram Sign
+        return fontByCode;
+    }
 
     private static Boolean needsUnicodeChar(Integer code) {
         return code > 255 && !WINDOWS_1252_EXTRAS.contains(code) && !INVISIBLE_CHARACTERS.contains(code);
@@ -142,6 +193,10 @@ global with sharing class DisplayPDFController
      */
     @TestVisible
     private static String wrapUnicodeRuns(String html) {
+        return wrapUnicodeRuns(html, null);
+    }
+
+    private static String wrapUnicodeRuns(String html, Set<String> usedCurrencyFonts) {
         if (String.isBlank(html)) {
             return html;
         }
@@ -167,6 +222,25 @@ global with sharing class DisplayPDFController
                     plainStart = i;
                 }
                 inTag = true;
+                continue;
+            }
+            String currencyFont = CURRENCY_FONT_BY_CODE.get(code);
+            if (currencyFont != null) {
+                if (runStart >= 0) {
+                    pieces.add(UNICODE_SPAN_OPEN);
+                    pieces.add(html.substring(runStart, i));
+                    pieces.add(UNICODE_SPAN_CLOSE);
+                    runStart = -1;
+                } else if (i > plainStart) {
+                    pieces.add(html.substring(plainStart, i));
+                }
+                pieces.add('<span style="font-family: \'' + currencyFont + '\';">');
+                pieces.add(html.substring(i, i + 1));
+                pieces.add(UNICODE_SPAN_CLOSE);
+                plainStart = i + 1;
+                if (usedCurrencyFonts != null) {
+                    usedCurrencyFonts.add(currencyFont);
+                }
                 continue;
             }
             Boolean needs = needsUnicodeChar(code);
@@ -781,19 +855,19 @@ global with sharing class DisplayPDFController
                 leftfootertext, centerfootertext, rightfootertext,
                 displayText
             });
-            leftheadertext = wrapUnicodeRuns(uniqueHtmlParts[0]);
-            centerheadertext = wrapUnicodeRuns(uniqueHtmlParts[1]);
-            rightheadertext = wrapUnicodeRuns(uniqueHtmlParts[2]);
-            leftfirstheadertext = wrapUnicodeRuns(uniqueHtmlParts[3]);
-            centerfirstheadertext = wrapUnicodeRuns(uniqueHtmlParts[4]);
-            rightfirstheadertext = wrapUnicodeRuns(uniqueHtmlParts[5]);
-            leftfootertext = wrapUnicodeRuns(uniqueHtmlParts[6]);
-            centerfootertext = wrapUnicodeRuns(uniqueHtmlParts[7]);
-            rightfootertext = wrapUnicodeRuns(uniqueHtmlParts[8]);
+            leftheadertext = wrapUnicodeRuns(uniqueHtmlParts[0], usedCurrencyFonts);
+            centerheadertext = wrapUnicodeRuns(uniqueHtmlParts[1], usedCurrencyFonts);
+            rightheadertext = wrapUnicodeRuns(uniqueHtmlParts[2], usedCurrencyFonts);
+            leftfirstheadertext = wrapUnicodeRuns(uniqueHtmlParts[3], usedCurrencyFonts);
+            centerfirstheadertext = wrapUnicodeRuns(uniqueHtmlParts[4], usedCurrencyFonts);
+            rightfirstheadertext = wrapUnicodeRuns(uniqueHtmlParts[5], usedCurrencyFonts);
+            leftfootertext = wrapUnicodeRuns(uniqueHtmlParts[6], usedCurrencyFonts);
+            centerfootertext = wrapUnicodeRuns(uniqueHtmlParts[7], usedCurrencyFonts);
+            rightfootertext = wrapUnicodeRuns(uniqueHtmlParts[8], usedCurrencyFonts);
             Integer printableWidthPx = computePrintableWidthPx(selectedPageSize, selectedPageOrientation, pageProperries);
             String fittedBody = fitTablesToPageWidth(uniqueHtmlParts[9], printableWidthPx);
             fittedBody = addTableLongWordBreaks(fittedBody);
-            displayText = wrapUnicodeRuns(withLineSpacing(fittedBody, pageProperries.get('line-spacing')));
+            displayText = wrapUnicodeRuns(withLineSpacing(fittedBody, pageProperries.get('line-spacing')), usedCurrencyFonts);
             if (marPadList == null) {
                 marPadList = new Map<String, String>();
             }

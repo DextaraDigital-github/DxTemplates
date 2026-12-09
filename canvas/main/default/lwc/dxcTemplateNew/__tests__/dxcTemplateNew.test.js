@@ -112,4 +112,26 @@ describe('c-dxc-template-new', () => {
 
         expect(closed).toHaveBeenCalled();
     });
+
+    it('enforces 80 character limit with a live counter without truncating', async () => {
+        const element = open();
+        await flush();
+
+        const nameInput = find(element, 'lightning-input.name');
+        expect(Number(nameInput.maxLength)).toBe(80);
+        expect(find(element, '.name-count').textContent.trim()).toBe('0 / 80');
+
+        change(element, 'lightning-input.name', 'Customer Proposal');
+        await flush();
+        expect(find(element, '.name-count').textContent.trim()).toBe('17 / 80');
+
+        change(element, 'lightning-input.name', 'a'.repeat(81));
+        change(element, 'lightning-combobox.related', 'Account');
+        find(element, 'lightning-button.create').click();
+        await flush();
+
+        expect(find(element, '.name-count').textContent.trim()).toBe('81 / 80');
+        expect(element.shadowRoot.textContent).toContain('Template name must be 80 characters or fewer.');
+        expect(createTemplate).not.toHaveBeenCalled();
+    });
 });

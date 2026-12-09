@@ -244,6 +244,11 @@ export default class DxcCanvas extends LightningElement {
     get templateOptions() {
         return this.templates.map(t => ({ value: t.id, label: `(v${t.versionNumber || 1}) ${t.name} · ${t.relatedTo}` }));
     }
+    get selectedTemplateTitle() {
+        const current = (this.data && this.data.template && this.data.template.id === this.templateId && this.data.template)
+            || this.templates.find(t => t.id === this.templateId);
+        return current ? current.name : '';
+    }
     get templateLimitReached() {
         return this.templates.length >= 500;
     }

@@ -1746,4 +1746,23 @@ describe('c-dxc-table-editor', () => {
         await flush();
         expect(el.shadowRoot.querySelector('.table-width-warning')).toBeNull();
     });
+
+    it('keeps multicurrency symbols in table cells when saving', async () => {
+        const el = mountEditor();
+        el.resetvaluesonchildcmp();
+        await flush();
+        const symbols = '₹500 €100 £50 $25 ¢9 ¥1000 ₺8 ₽7 ₿1 ⃀2 ฿3 ៛4 ؋5 ﷼6 ৲7 ৳8 ֏9';
+        const cell = el.shadowRoot.querySelector('.cell-editor[data-row="1"][data-col="0"]');
+        cell.textContent = symbols;
+        cell.dispatchEvent(new CustomEvent('input', { bubbles: true }));
+
+        const nameInput = el.shadowRoot.querySelector('lightning-input.section-name');
+        nameInput.value = 'Currencies';
+        nameInput.dispatchEvent(new CustomEvent('change', { detail: { value: 'Currencies' } }));
+        saveDocumentTemplateSectionDetails.mockResolvedValue('SEC_CUR');
+        await el.save();
+
+        const payload = saveDocumentTemplateSectionDetails.mock.calls[0][0].Recorddetails;
+        expect(payload.DxCPQ__Section_Content__c).toContain(symbols);
+    });
 });

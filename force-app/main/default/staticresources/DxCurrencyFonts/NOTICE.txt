@@ -1,0 +1,10 @@
+NOTICE
+
+The currency font subset files in this archive (DxNotoSansCurrency.ttf,
+DxNotoSansThaiCurrency.ttf, DxNotoSansKhmerCurrency.ttf,
+DxNotoSansArabicCurrency.ttf, DxNotoSansBengaliCurrency.ttf, and
+DxNotoSansArmenianCurrency.ttf) are derived from Noto fonts.
+
+Copyright The Noto Project Authors.
+Licensed under the SIL Open Font License, Version 1.1.
+License text and details: https://openfontlicense.org

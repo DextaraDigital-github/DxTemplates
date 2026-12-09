@@ -231,4 +231,19 @@ describe('c-dxc-template-home', () => {
         const full = await openHome(fiveHundred);
         expect(find(full, '.limit-note').textContent).toContain('500');
     });
+
+    it('sets a hover title with the full 80-character name on shortened template list cells', async () => {
+        const longName = 'N'.repeat(80);
+        const element = await openHome([{
+            id: 'T80',
+            name: longName,
+            relatedTo: 'Account',
+            versionNumber: 1,
+            active: false
+        }]);
+
+        const nameCell = element.shadowRoot.querySelector('.name-cell span.slds-truncate');
+        expect(nameCell.textContent).toBe(longName);
+        expect(nameCell.title).toBe(longName);
+    });
 });

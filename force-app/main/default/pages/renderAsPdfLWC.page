@@ -23,6 +23,54 @@
 
             <apex:outputText rendered="{!useUnicodeFont}">
             </apex:outputText>
+            <apex:outputText rendered="{!useNotoSansCurrency}">
+                @font-face {
+                    font-family: 'Noto Sans';
+                    src: url("{!URLFOR($Resource.DxCurrencyFonts, 'DxNotoSansCurrency.ttf')}?font.ttf");
+                    -fs-pdf-font-embed: embed;
+                    -fs-pdf-font-encoding: Identity-H;
+                }
+            </apex:outputText>
+            <apex:outputText rendered="{!useNotoSansThaiCurrency}">
+                @font-face {
+                    font-family: 'Noto Sans Thai';
+                    src: url("{!URLFOR($Resource.DxCurrencyFonts, 'DxNotoSansThaiCurrency.ttf')}?font.ttf");
+                    -fs-pdf-font-embed: embed;
+                    -fs-pdf-font-encoding: Identity-H;
+                }
+            </apex:outputText>
+            <apex:outputText rendered="{!useNotoSansKhmerCurrency}">
+                @font-face {
+                    font-family: 'Noto Sans Khmer';
+                    src: url("{!URLFOR($Resource.DxCurrencyFonts, 'DxNotoSansKhmerCurrency.ttf')}?font.ttf");
+                    -fs-pdf-font-embed: embed;
+                    -fs-pdf-font-encoding: Identity-H;
+                }
+            </apex:outputText>
+            <apex:outputText rendered="{!useNotoSansArabicCurrency}">
+                @font-face {
+                    font-family: 'Noto Sans Arabic';
+                    src: url("{!URLFOR($Resource.DxCurrencyFonts, 'DxNotoSansArabicCurrency.ttf')}?font.ttf");
+                    -fs-pdf-font-embed: embed;
+                    -fs-pdf-font-encoding: Identity-H;
+                }
+            </apex:outputText>
+            <apex:outputText rendered="{!useNotoSansBengaliCurrency}">
+                @font-face {
+                    font-family: 'Noto Sans Bengali';
+                    src: url("{!URLFOR($Resource.DxCurrencyFonts, 'DxNotoSansBengaliCurrency.ttf')}?font.ttf");
+                    -fs-pdf-font-embed: embed;
+                    -fs-pdf-font-encoding: Identity-H;
+                }
+            </apex:outputText>
+            <apex:outputText rendered="{!useNotoSansArmenianCurrency}">
+                @font-face {
+                    font-family: 'Noto Sans Armenian';
+                    src: url("{!URLFOR($Resource.DxCurrencyFonts, 'DxNotoSansArmenianCurrency.ttf')}?font.ttf");
+                    -fs-pdf-font-embed: embed;
+                    -fs-pdf-font-encoding: Identity-H;
+                }
+            </apex:outputText>
 
             <apex:outputText rendered="{!if(isLandscape== false,true,false)}">
 				{!sanitizedHeaderJSON['header_left']}

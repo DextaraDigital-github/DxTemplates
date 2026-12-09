@@ -906,4 +906,18 @@ describe('c-template-content-details', () => {
         expect(editor.setFormat).toHaveBeenCalledWith({ font: 'courier' });
         expect(fontSelect.value).toBe('');
     });
+
+    it('keeps multicurrency symbols unchanged when saving section text', async () => {
+        const element = await openSavedSection('<p>Initial</p>');
+        const symbols = '<p>Currencies: ₹500 €100 £50 $25 ¢9 ¥1000 ₺8 ₽7 ₿1 ⃀2 ฿3 ៛4 ؋5 ﷼6 ৲7 ৳8 ֏9</p>';
+        const editor = element.shadowRoot.querySelector('lightning-input-rich-text');
+        editor.value = symbols;
+        editor.dispatchEvent(new CustomEvent('change', { detail: { value: symbols } }));
+
+        button(element, 'Save').click();
+        await flush();
+
+        expect(saveDocumentTemplateSectionDetails).toHaveBeenCalledTimes(1);
+        expect(saveDocumentTemplateSectionDetails.mock.calls[0][0].Recorddetails.DxCPQ__Section_Content__c).toBe(symbols);
+    });
 });
