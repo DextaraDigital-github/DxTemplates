@@ -95,9 +95,7 @@
 
             <div class="bar-group">
                 <c-dxc-icon-button data-action="merge-cells" mode="chip" icon="utility:contract_alt" label="Merge cells" tooltip={mergeTooltip} disabled={mergeDisabled} when-click={handleMergeCells}></c-dxc-icon-button>
-                <template lwc:if={canSplitCell}>
-                    <c-dxc-icon-button data-action="split-cell" mode="chip" icon="utility:expand_alt" label="Split cell" tooltip="Split merged cell" disabled={isDisabled} when-click={handleSplitCell}></c-dxc-icon-button>
-                </template>
+                <c-dxc-icon-button data-action="split-cell" mode="chip" icon="utility:expand_alt" label="Split cell" tooltip={splitTooltip} disabled={splitDisabled} when-click={handleSplitCell}></c-dxc-icon-button>
                 <c-dxc-icon-button data-action="clear-cell" mode="chip" icon="utility:delete" label="Clear cell" tooltip="Clear selected cells" disabled={isDisabled} when-click={handleClearCell}></c-dxc-icon-button>
             </div>
 
@@ -129,11 +127,15 @@
                                         max={colWidthMax}
                                         step={colWidthStep}
                                         placeholder="Auto"
+                                        auto-label="Auto"
                                         disabled={isDisabled}
                                         when-change={col.onChange}>
                                     </c-dxc-number-stepper>
                                 </template>
                             </div>
+                            <template lwc:if={widthOverflowWarning}>
+                                <div class="col-widths-warning" role="status">{widthOverflowWarning}</div>
+                            </template>
                             <div class="popover-footer">
                                 <lightning-button
                                     data-action="equal-widths"
@@ -514,6 +516,10 @@
             <div class="loading-wrap">
                 <lightning-spinner alternative-text="Loading table..." size="small"></lightning-spinner>
             </div>
+        </template>
+
+        <template lwc:if={widthOverflowWarning}>
+            <div class="table-width-warning" role="status">{widthOverflowWarning}</div>
         </template>
 
         <div class="table-surface">

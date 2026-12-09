@@ -17,6 +17,7 @@ import WATERMARKDATA_FIELD from '@salesforce/schema/Document_Template__c.Waterma
 import { getDomainUrl as getSFDomainBaseURL, getClassNames, getFlowNames } from 'c/dxApexCache';
 import { refreshPage } from 'c/dxPageRefresh';
 import { copyText } from 'c/dxClipboard';
+import { fitWatermarkFont } from 'c/dxPdfFonts';
 
 export default class DxTemplateSetup extends LightningElement {
   //variables added by Bhavya for watermark starts here
@@ -203,6 +204,10 @@ export default class DxTemplateSetup extends LightningElement {
 
     }
 
+    formatTemplateLabel(name, version) {
+        return version != null && version !== '' ? `${name} - v${version}` : name;
+    }
+
     /**
     * Method to retrieve the document templates on a particular related-to-type and stoes the data in the variable allDocumentTemplates. 
     */
@@ -212,7 +217,7 @@ export default class DxTemplateSetup extends LightningElement {
             if (data && data.length > 0) {
                 this.allDocumentTemplates = data;
                 data.forEach(docTemp => {
-                    this.docGridData.push({ label: docTemp.Name + ' - v' + docTemp.DxCPQ__Version_Number__c, Name: docTemp.Id, sObjectName: docTemp.DxCPQ__Related_To_Type__c });
+                    this.docGridData.push({ label: this.formatTemplateLabel(docTemp.Name, docTemp.DxCPQ__Version_Number__c), Name: docTemp.Id, sObjectName: docTemp.DxCPQ__Related_To_Type__c });
                 });
                 this.selectedDocumentId = this.docGridData[0].Name;
                 this.relatedtoTypeObj = this.docGridData[0].sObjectName;
@@ -269,7 +274,7 @@ export default class DxTemplateSetup extends LightningElement {
         this.relatedtoTypeObj = event.detail.templateObjName;
         this.allDocumentTemplates.splice(0, 0, event.detail.templateObj);
         this.documentsExist = false;
-        this.docGridData.splice(0, 0, { label: templateName + ' - v' + event.detail.templateObj.DxCPQ__Version_Number__c, Name: this.selectedDocumentId, sObjectName: this.relatedtoTypeObj });
+        this.docGridData.splice(0, 0, { label: this.formatTemplateLabel(templateName, event.detail.templateObj.DxCPQ__Version_Number__c), Name: this.selectedDocumentId, sObjectName: this.relatedtoTypeObj });
         this.template.querySelector('c-menu-setup').passOn(this.docGridData);
         this.documentsExist = true;
         this.template.querySelector('c-template-designer-c-m-p').resetallvaluesonAllcmp();
@@ -286,7 +291,7 @@ export default class DxTemplateSetup extends LightningElement {
         let templateName = docname;
         this.allDocumentTemplates.splice(0, 0, docrecord);
         this.documentsExist = false;
-        this.docGridData.splice(0, 0, { label: templateName + ' - v' + docrecord.DxCPQ__Version_Number__c, Name: this.selectedDocumentId, sObjectName: this.relatedtoTypeObj });
+        this.docGridData.splice(0, 0, { label: this.formatTemplateLabel(templateName, docrecord.DxCPQ__Version_Number__c), Name: this.selectedDocumentId, sObjectName: this.relatedtoTypeObj });
         this.template.querySelector('c-menu-setup').passOn(this.docGridData);
         this.documentsExist = true;
         this.template.querySelector('c-template-designer-c-m-p').resetallvaluesonAllcmp();
@@ -311,10 +316,17 @@ export default class DxTemplateSetup extends LightningElement {
             }
         }
 
-        this.template.querySelector('c-menu-setup').passOn(this.docGridData);
-        this.selectedDocumentId = this.docGridData[0].Name;
-        this.template.querySelector('c-template-designer-c-m-p').resetallvaluesonAllcmp();
-        this.template.querySelector('c-template-designer-c-m-p').handleConnectedCallback(this.allDocumentTemplates[0]);
+        if (this.docGridData.length > 0) {
+            this.selectedDocumentId = this.docGridData[0].Name;
+            this.relatedtoTypeObj = this.docGridData[0].sObjectName;
+            this.template.querySelector('c-menu-setup').passOn(this.docGridData, this.selectedDocumentId);
+            this.template.querySelector('c-template-designer-c-m-p').resetallvaluesonAllcmp();
+            this.template.querySelector('c-template-designer-c-m-p').handleConnectedCallback(this.allDocumentTemplates[0]);
+        } else {
+            this.selectedDocumentId = undefined;
+            this.showUpdatedTemplate = false;
+            this.documentsExist = false;
+        }
     }
 
     /**
@@ -331,10 +343,10 @@ export default class DxTemplateSetup extends LightningElement {
         })
         for (let i = 0; i < this.docGridData.length; i++) {
             if (this.docGridData[i].Name == editTempId) {
-                this.docGridData[i].label = editTempName + ' - v' + event.detail.version;
+                this.docGridData[i].label = this.formatTemplateLabel(editTempName, event.detail.version);
             }
         }
-        this.template.querySelector('c-menu-setup').passOn(this.docGridData);
+        this.template.querySelector('c-menu-setup').passOn(this.docGridData, this.selectedDocumentId);
     }
 
     /**
@@ -482,10 +494,21 @@ try{
           this.previousRotationValue = this.rotationValue;
       }
       context.globalAlpha = this.opacityValue;
-      context.font = this.fontSizeValue + 'px Arial';
-      let textWidth = context.measureText(this.watermarkText).width;
+      const { textWidth, maxWidth } = fitWatermarkFont(
+          context,
+          this.watermarkText,
+          this.fontSizeValue,
+          canvas.width,
+          canvas.height,
+          this.rotationValue
+      );
       context.fillStyle = this.colorValue;
-      context.fillText(this.watermarkText, (canvas.width/2 - textWidth/2), canvas.height / 2);
+      const x = canvas.width / 2 - Math.min(textWidth, maxWidth) / 2;
+      if (textWidth > maxWidth) {
+          context.fillText(this.watermarkText, x, canvas.height / 2, maxWidth);
+      } else {
+          context.fillText(this.watermarkText, x, canvas.height / 2);
+      }
 }
         catch(error){
             console.log('error while getting canvas line 401 templateSetup --> ', error);
@@ -722,7 +745,7 @@ try{
         listTemplates()
         .then(rows => {
             this.templatesOptions = rows.map(row => ({
-                label: row.version == null ? row.name : row.name + ' - v' + row.version,
+                label: this.formatTemplateLabel(row.name, row.version),
                 value: row.id
             }));
         })

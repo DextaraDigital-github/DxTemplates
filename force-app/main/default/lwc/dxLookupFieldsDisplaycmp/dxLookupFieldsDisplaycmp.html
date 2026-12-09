@@ -5,6 +5,7 @@
 			<template for:each={lstOfObjects} for:item="obj">
 				<div key={obj.uKey} class="slds-col slds-size_1-of-2 slds-medium-size_4-of-12 slds-large-size_4-of-12 slds-p-around_x-small dx-step_count">
 					<div class="title"></div>
+					<lightning-input type="search" variant="label-hidden" label="Search fields" placeholder="Search fields..." data-id={obj.index} value={obj.searchTerm} onchange={handleSearchChange} class="slds-m-bottom_xx-small"></lightning-input>
 					<form data-id={obj.uKey} action="/action_page.php">
 						<select name="car" data-id={obj.index} onchange={handleSelectedField} multiple style="width:100%; height:150px;border:1px solid #999999;">
                             <template for:each={obj.fieldList} for:item="field">
@@ -12,6 +13,7 @@
                             </template>
 					    </select>
 					</form>
+					<p if:true={obj.hasNoMatches} class="slds-text-body_small slds-text-color_weak slds-m-top_xx-small">No matching fields.</p>
 				</div>
 			</template>
 		</div>

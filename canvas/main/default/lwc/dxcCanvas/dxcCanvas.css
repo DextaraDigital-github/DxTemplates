@@ -17,7 +17,7 @@
 .percent { min-width: 2.5rem; font-size: 12px; text-align: center; }
 .page-setup-label { font-size: 12px; color: #5c6b7f; padding: 0 4px; white-space: nowrap; }
 .designer { flex: 1; min-height: 0; display: grid; grid-template-columns: 230px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 8px; margin-top: 8px; }
-.left { background: #fff; border: 1px solid #d8dde6; border-radius: 4px; padding: 6px; overflow: auto; }
+.left { background: #fff; border: 1px solid #d8dde6; border-radius: 4px; padding: 6px; overflow: auto; overscroll-behavior: contain; }
 .heading { font-weight: 700; margin: 6px 0; }
 .add-row { display: flex; align-items: center; gap: 4px; padding-bottom: 6px; margin-bottom: 6px; border-bottom: 1px solid #d8dde6; }
 .add-menu-wrap { position: relative; display: inline-flex; }
@@ -29,7 +29,7 @@
 .item-name { flex: 1; min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
 .outline-filter { flex: none; margin-left: auto; line-height: 1; }
 .item.selected { border-color: #0176d3; background: #f5faff; }
-.middle { overflow: auto; min-width: 0; }
+.middle { overflow: auto; min-width: 0; overscroll-behavior: contain; }
 .middle.editing { overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
 .editor-host { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .xy { display: flex; gap: 6px; }
@@ -90,8 +90,8 @@
 .html th { font-weight: bold; text-align: center; padding: 1px; }
 .html td { padding: 1px; }
 /* tables in the body: the .dxqt rules of rte_tbl1.css */
-.flow .html table { width: 100%; border-collapse: collapse; border: 1px solid #ddd; font-size: 9px; }
-.flow .html th, .flow .html td { border: 1px solid #ddd; padding: 5px 3px; font-size: 9px; }
+.flow .html table { width: 100%; max-width: 100%; border-collapse: collapse; border: 1px solid #ddd; font-size: 9px; }
+.flow .html th, .flow .html td { border: 1px solid #ddd; padding: 5px 3px; font-size: 9px; overflow-wrap: anywhere; word-wrap: break-word; word-break: break-word; }
 .flow .html th { background: #efefef; line-height: 1.2rem; text-align: left; }
 .flow .html td { background: #f8f8f8; }
 .text p { margin: 0; white-space: pre-line; }
@@ -113,7 +113,7 @@
 .block-corner { position: absolute; right: 0; bottom: 100%; margin-bottom: 2px; display: flex; align-items: center; gap: 4px; z-index: 3; }
 .tag { padding: 1px 6px; font: 11px sans-serif; color: #fff; background: #0176d3; white-space: nowrap; }
 .block-toolbar { display: flex; align-items: center; gap: 2px; background: #fff; border: 1px solid #d8dde6; border-radius: 4px; padding: 1px; }
-.break { margin: 14px 0; border-top: 2px dashed #9050e9; text-align: center; font: 11px sans-serif; color: #9050e9; }
+.break { margin: 14px 0 34px; border-top: 2px dashed #9050e9; text-align: center; font: 11px sans-serif; color: #9050e9; }
 .pin { position: absolute; z-index: 2; cursor: move; outline: 1px dashed #9050e9; background: rgba(144, 80, 233, 0.08); white-space: pre-line; user-select: none; }
 .pin.selected { outline: 2px solid #9050e9; }
 .pin-toolbar { position: absolute; right: 0; bottom: 100%; margin-bottom: 2px; display: flex; align-items: center; gap: 2px; background: #fff; border: 1px solid #d8dde6; border-radius: 4px; padding: 1px; z-index: 4; }
@@ -148,6 +148,8 @@
 .live-popover { position: absolute; right: 0; top: calc(100% + 6px); z-index: 8000; width: 300px; }
 .live-popover-actions { display: flex; justify-content: flex-end; }
 .live-banner { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 12px; background: #eef4ff; border-bottom: 1px solid #c9d8f0; color: #0b5cab; font-size: 12px; }
+.limit-banner { padding: 4px 12px; background: #fff8e6; border-bottom: 1px solid #f0d799; color: #5c4500; font-size: 12px; }
+.locked-banner { display: flex; align-items: center; gap: 8px; padding: 4px 12px; background: #fff8e6; border-bottom: 1px solid #f0d799; color: #5c4500; font-size: 12px; }
 .live-banner-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .live-hidden-chip { display: inline-block; margin-bottom: 4px; padding: 1px 6px; border-radius: 10px; background: #f3f3f3; border: 1px solid #c9c9c9; color: #444; font: 11px sans-serif; }
 .text-editor { display: block; width: 100%; }

@@ -16,17 +16,8 @@ export default class DxLookupFieldsDisplaycmp extends LightningElement {
         getFields({ selectedObject: this.selectionObject })
             .then(result => {
                 if (result) {
-                    let tempObj = {};
-                    let index = 0;
-                    tempObj.index = index;
-                    tempObj.fieldList = [];
-                    result.forEach(field => {
-                        tempObj.fieldList.push({ label: field.name, value: field.apiName });
-                    });
-                    tempObj.fieldWrap = result;
-                    tempObj.uKey = (new Date()).getTime() + ":" + index;
-                    this.lstOfObjects.push(tempObj);
-                    if (this.lstOfObjects.length && this.lstOfObjects.length > 0) {
+                    this.lstOfObjects.push(this.buildColumn(0, result));
+                    if (this.lstOfObjects.length > 0) {
                         this.showLstOfObj = true;
                     }
                 }
@@ -35,10 +26,43 @@ export default class DxLookupFieldsDisplaycmp extends LightningElement {
             })
     }
 
+    buildColumn(index, result) {
+        const allFields = result.map(field => ({ label: field.name, value: field.apiName }));
+        return {
+            index,
+            allFields,
+            fieldList: allFields.slice(),
+            searchTerm: '',
+            hasNoMatches: false,
+            fieldWrap: result,
+            uKey: (new Date()).getTime() + ":" + index
+        };
+    }
+
+    handleSearchChange(event) {
+        const index = event.currentTarget.dataset.id;
+        const term = (event.target.value || '').trim().toLowerCase();
+        this.lstOfObjects = this.lstOfObjects.map(obj => {
+            if (String(obj.index) !== String(index)) {
+                return obj;
+            }
+            const base = obj.allFields || obj.fieldList || [];
+            const filtered = term
+                ? base.filter(field => (field.label || '').toLowerCase().includes(term) || (field.value || '').toLowerCase().includes(term))
+                : base.slice();
+            return {
+                ...obj,
+                searchTerm: event.target.value || '',
+                fieldList: filtered,
+                hasNoMatches: filtered.length === 0
+            };
+        });
+    }
+
     handleSelectedField(event) {
         let selectedField = event.currentTarget.value;
         let index = event.currentTarget.dataset.id;
-        this.lstOfObjects.splice(parseInt(index) + 1);
+        this.lstOfObjects.splice(parseInt(index, 10) + 1);
         this.lstOfObjects.forEach(obj => {
             if (obj.index == index) {
                 obj.value = selectedField;
@@ -50,20 +74,13 @@ export default class DxLookupFieldsDisplaycmp extends LightningElement {
                         obj.dataType = field.dataType;
                         if (field.dataType == 'REFERENCE') {
                             this.showStatement = false;
+                            this.selectedField = undefined;
                             obj.selectedObject = field.sObjectName;
                             obj.relationshipName = field.relationshipName;
+                            this.dispatchEvent(new CustomEvent('fieldselect', { detail: { hasSelection: false } }));
                             getFields({ selectedObject: field.sObjectName }).then(result => {
                                 if (result) {
-                                    let tempObj = {};
-                                    let index = this.lstOfObjects.length;
-                                    tempObj.index = index;
-                                    tempObj.fieldList = [];
-                                    result.forEach(field => {
-                                        tempObj.fieldList.push({ label: field.name, value: field.apiName });
-                                    });
-                                    tempObj.fieldWrap = result;
-                                    tempObj.uKey = (new Date()).getTime() + ":" + index;
-                                    this.lstOfObjects.push(tempObj);
+                                    this.lstOfObjects.push(this.buildColumn(this.lstOfObjects.length, result));
                                 }
                             }).catch(error => {
                                 console.log('error while retrieving the fields' + error)
@@ -87,6 +104,7 @@ export default class DxLookupFieldsDisplaycmp extends LightningElement {
                             }
                             this.selectedField = tempstr;
                             this.showStatement = true;
+                            this.dispatchEvent(new CustomEvent('fieldselect', { detail: { hasSelection: true, field: tempstr } }));
                         }
 
 

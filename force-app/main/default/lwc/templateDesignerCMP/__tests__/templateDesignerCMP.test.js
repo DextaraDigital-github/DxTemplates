@@ -269,13 +269,99 @@ describe('c-template-designer-c-m-p', () => {
         expect(updateTemplateDetails).toHaveBeenCalledTimes(1);
         expect(updateTemplateDetails.mock.calls[0][0].templateData).toEqual({});
     });
+
+    it('clamps negative classic page margins to 0 in Page properties', async () => {
+        const element = await mountLoaded();
+        element.shadowRoot.querySelector('[title="Configure Page properties"]').click();
+        await flush();
+
+        const bottomInput = element.shadowRoot.querySelector('lightning-input[data-id="bottomMarginVal"]');
+        bottomInput.value = -50;
+        bottomInput.dispatchEvent(new CustomEvent('change'));
+        await flush();
+
+        expect(bottomInput.value).toBe(0);
+    });
 });
 
 describe('Edit Template name', () => {
     it('is wired to refuse a name of only spaces', () => {
         const markup = require('fs').readFileSync(require.resolve('../templateDesignerCMP.html'), 'utf8');
         expect(markup).toContain('onsubmit={handleEditSubmit}');
+        expect(markup).toContain('Filled table or related list cells will hide the watermark');
         const code = require('fs').readFileSync(require.resolve('../templateDesignerCMP.js'), 'utf8');
         expect(code).toContain('Enter a template name.');
+    });
+});
+
+describe('Classic designer fixes (U43, U45)', () => {
+    beforeEach(() => {
+        jest.useFakeTimers();
+        jest.spyOn(console, 'log').mockImplementation(() => {});
+        jest.spyOn(console, 'error').mockImplementation(() => {});
+        resetCalls();
+        getDomainUrl.mockResolvedValue('https://example.my.salesforce.com');
+        getClassNames.mockResolvedValue({});
+        getFlowNames.mockResolvedValue({});
+        getPDFLinks.mockResolvedValue([]);
+        getAllUserLanguages.mockResolvedValue([{ label: 'English', value: 'en_US' }]);
+        getAllDocumentTemplateSections.mockResolvedValue(sections());
+    });
+
+    afterEach(() => {
+        while (document.body.firstChild) {
+            document.body.removeChild(document.body.firstChild);
+        }
+        jest.clearAllTimers();
+        jest.useRealTimers();
+        jest.restoreAllMocks();
+        jest.clearAllMocks();
+    });
+
+    it('keeps at most one section highlighted when switching between header, sections, and footer (U43)', async () => {
+        const element = mount();
+        await flush();
+        jest.advanceTimersByTime(2500);
+        await flush();
+
+        expect(element.shadowRoot.querySelectorAll('.grabable.active')).toHaveLength(1);
+
+        const sectionRow = element.shadowRoot.querySelector('[data-sectiontype="Context"]');
+        sectionRow.click();
+        await flush();
+        expect(element.shadowRoot.querySelectorAll('.grabable.active')).toHaveLength(1);
+
+        const footerRow = element.shadowRoot.querySelector('[data-sectiontype="Footer"]');
+        footerRow.click();
+        await flush();
+        expect(element.shadowRoot.querySelectorAll('.grabable.active')).toHaveLength(1);
+    });
+
+    it('shows a message when Preview is clicked without choosing a record (U45)', async () => {
+        const element = mount();
+        await flush();
+        jest.advanceTimersByTime(2500);
+        await flush();
+        element.isSaved = true;
+
+        button(element, 'Preview').click();
+        await flush();
+
+        const previewBtn = [...element.shadowRoot.querySelectorAll('lightning-button')]
+            .find(b => b.label === 'Preview' && b.title === 'preview');
+        expect(previewBtn.disabled).toBeFalsy();
+
+        previewBtn.click();
+        await flush();
+
+        const alert = element.shadowRoot.querySelector('[role="alert"]');
+        expect(alert).not.toBeNull();
+        expect(alert.textContent).toContain('Select a record to preview.');
+    });
+
+    it('spells permanently correctly in the delete confirmation (U45)', () => {
+        const markup = require('fs').readFileSync(require.resolve('../templateDesignerCMP.html'), 'utf8');
+        expect(markup).toContain('permanently');
+        expect(markup).not.toContain('permanantly');
     });
 });

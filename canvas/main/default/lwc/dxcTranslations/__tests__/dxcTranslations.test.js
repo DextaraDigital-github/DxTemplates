@@ -149,4 +149,35 @@ describe('c-dxc-translations', () => {
         expect(values).toContain('ZzClassic');
         expect(values).not.toContain('ZzOther');
     });
+
+    it('shows required and duplicate messages instead of silently blocking save, and keeps <<Word>> rows deduplicated', async () => {
+        getCanvasTranslations.mockResolvedValue([
+            { id: 'a0T000000000001AAA', name: 'ZZHELLO', fieldValue: 'Hello', translatedValue: 'Namaste & <b> "q"' }
+        ]);
+        const element = open({ sourceWords: ['ZZHELLO'] });
+        await flush();
+        await flush();
+
+        // <<ZZHELLO>> matches saved row.name, so no second row should be appended.
+        expect(element.shadowRoot.querySelectorAll('tbody tr')).toHaveLength(1);
+        expect(find(element, 'lightning-textarea[data-field="translatedValue"]').value).toBe('Namaste & <b> "q"');
+
+        find(element, 'lightning-button.add-row').click();
+        await flush();
+        expect(find(element, 'lightning-button.save').disabled).toBe(false);
+        expect(element.shadowRoot.textContent).toContain('Source value is required');
+
+        find(element, 'lightning-button.save').click();
+        await flush();
+        expect(saveCanvasTranslations).not.toHaveBeenCalled();
+        expect(find(element, '.slds-alert_error').textContent).toContain('Source value is required');
+
+        const inputs = [...element.shadowRoot.querySelectorAll('lightning-input[data-field="fieldValue"]')];
+        inputs[1].dispatchEvent(new CustomEvent('change', { detail: { value: 'Hello' } }));
+        await flush();
+        find(element, 'lightning-button.save').click();
+        await flush();
+        expect(saveCanvasTranslations).not.toHaveBeenCalled();
+        expect(find(element, '.slds-alert_error').textContent).toContain('Duplicate Source value "Hello"');
+    });
 });

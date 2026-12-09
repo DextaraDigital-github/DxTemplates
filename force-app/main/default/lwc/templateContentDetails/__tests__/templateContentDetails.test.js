@@ -1,3 +1,4 @@
+import LightningPrompt from 'lightning/prompt';
 import { createElement } from 'lwc';
 import TemplateContentDetails from 'c/templateContentDetails';
 import { getDomainUrl } from 'c/dxApexCache';
@@ -840,5 +841,69 @@ describe('c-template-content-details', () => {
         const element = await openSavedSection('<p>Saved</p>');
 
         expect(element.dirty).toBe(false);
+    });
+
+    it('warns instead of opening the link prompt when nothing is selected', async () => {
+        const element = await openSavedSection('<p>Saved</p>');
+        const seen = listen(element, ['lightning__showtoast']);
+        LightningPrompt.open = jest.fn();
+        window.getSelection = jest.fn(() => ({ rangeCount: 1, getRangeAt: () => ({ cloneRange: () => ({ collapsed: true, toString: () => '' }) }) }));
+
+        const linkBtn = [...element.shadowRoot.querySelectorAll('lightning-rich-text-toolbar-button')]
+            .find(b => b.iconAlternativeText === 'Add Link');
+        linkBtn.click();
+        await flush();
+
+        expect(LightningPrompt.open).not.toHaveBeenCalled();
+        expect(seen.find(e => e.name === 'lightning__showtoast').detail).toMatchObject({
+            title: 'Select text first',
+            variant: 'warning'
+        });
+    });
+
+    it('keeps the merge field dialog open with a message when Insert is clicked without picking a field', async () => {
+        const element = await openSavedSection('<p>Saved</p>');
+        const mergeBtn = [...element.shadowRoot.querySelectorAll('lightning-rich-text-toolbar-button')]
+            .find(b => b.iconAlternativeText === 'Add Merge Field');
+        mergeBtn.click();
+        await flush();
+        element.shadowRoot.querySelector('c-dx-lookup-fields-displaycmp').getMergeField = () => undefined;
+
+        button(element, 'Insert').click();
+        await flush();
+
+        expect(element.shadowRoot.querySelector('c-dx-lookup-fields-displaycmp')).toBeTruthy();
+        expect(element.shadowRoot.textContent).toContain('Choose a field first.');
+    });
+
+    it('remembers a collapsed cursor inside the editor and restores it when choosing a font', async () => {
+        const element = await openSavedSection('<p>Line 1</p><p>Line 2</p>');
+        const editor = element.shadowRoot.querySelector('lightning-input-rich-text');
+        editor.focus = jest.fn();
+        editor.setFormat = jest.fn();
+        const cursorRange = { collapsed: true, startContainer: { isConnected: true }, toString: () => '' };
+        const removeAllRanges = jest.fn();
+        const addRange = jest.fn();
+        window.getSelection = jest.fn(() => ({
+            rangeCount: 1,
+            getRangeAt: () => ({ cloneRange: () => cursorRange }),
+            removeAllRanges,
+            addRange
+        }));
+
+        editor.dispatchEvent(new CustomEvent('mouseup'));
+        const fontSelect = element.shadowRoot.querySelector('select[name="font"]');
+        fontSelect.value = 'courier';
+        fontSelect.dispatchEvent(new CustomEvent('change'));
+
+        for (let i = 0; i < 3; i++) {
+            jest.advanceTimersByTime(50);
+            // eslint-disable-next-line no-await-in-loop
+            await flush();
+        }
+
+        expect(addRange).toHaveBeenCalledWith(cursorRange);
+        expect(editor.setFormat).toHaveBeenCalledWith({ font: 'courier' });
+        expect(fontSelect.value).toBe('');
     });
 });

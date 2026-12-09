@@ -5,6 +5,7 @@ import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import gettemplatesectiondata from '@salesforce/apex/SaveDocumentTemplatesection.gettemplatesectiondata';
 import getAllPopupMessages from '@salesforce/apex/PopUpMessageSelector.getAllConstants';
 import { NavigationMixin } from 'lightning/navigation';
+import { findTallBandCells } from 'c/dxPdfFonts';
 
 export default class TemplateHeader extends NavigationMixin(LightningElement) {
 
@@ -49,6 +50,8 @@ export default class TemplateHeader extends NavigationMixin(LightningElement) {
   showfirstpageheader=false;
   displayOn = 'all';
   pins = null;
+  loadedPageProperties = null;
+  contentRevision = 0;
   popUpMessage;
   oldHeaderColumnList = {};
   oldHeaderFirstColumnList={};
@@ -97,6 +100,37 @@ export default class TemplateHeader extends NavigationMixin(LightningElement) {
     this.emitDataSaved(false);
   }
 
+  get pagePropertiesJson() {
+    return this.loadedPageProperties || (this.documenttemplaterecord && this.documenttemplaterecord.DxCPQ__PDF_Page_Properties__c) || null;
+  }
+
+  get headerHeightWarning() {
+    if (this.contentRevision < 0) {
+      return '';
+    }
+    const normal = findTallBandCells(this.headerSectionsMap, this.pagePropertiesJson, 'normalHeader');
+    const first = this.showfirstpageheader
+      ? findTallBandCells(this.headerFirstSectionsMap, this.pagePropertiesJson, 'firstHeader')
+      : null;
+    if (!normal && !first) {
+      return '';
+    }
+    if (normal && first) {
+      return `Header content may be cut off in the PDF (it looks taller than the ${normal.configuredPx} px header / ${first.configuredPx} px first-page header). Shorten the text or raise the height in Page Settings.`;
+    }
+    if (first) {
+      return `First-page header content may be cut off in the PDF (it looks taller than the ${first.configuredPx} px first-page header). Shorten the text or raise the height in Page Settings.`;
+    }
+    return `Header content may be cut off in the PDF (it looks taller than the ${normal.configuredPx} px header). Shorten the text or raise the height in Page Settings.`;
+  }
+
+  get firstPageConflictWarning() {
+    if (this.displayOn === 'notFirst' && this.showfirstpageheader) {
+      return 'First-page header will not print because "Show header on" is set to "All pages except the first". Choose "All pages" to print it, or untick "Unique First Page Header".';
+    }
+    return '';
+  }
+
   handlefirstcolumncomboChange(event){
     this.columnfirstvalueList = [];
     this.columnfirstvalue = event.detail.value;
@@ -135,6 +169,7 @@ export default class TemplateHeader extends NavigationMixin(LightningElement) {
         item.columnFirstCount = this.columnfirstvalue;
         item.headerVal = refData[this.columnfirstvalue - 1][item.indexvar-3];
     });
+    this.contentRevision++;
     this.emitDataSaved(false);
   }
 
@@ -182,6 +217,7 @@ export default class TemplateHeader extends NavigationMixin(LightningElement) {
         item.columnCount = this.columnvalue;
         item.headerVal = refData[this.columnvalue - 1][item.indexvar];
     });
+    this.contentRevision++;
     this.emitDataSaved(false);
     //console.log('columnvalueList ---> ', this.columnvalueList);
     console.log('headerSectionsMap after column value changed ---> ', this.headerSectionsMap);
@@ -271,6 +307,7 @@ export default class TemplateHeader extends NavigationMixin(LightningElement) {
         this.headerFirstSectionsMap.push(data);
       }
     });
+    this.contentRevision++;
     this.emitDataSaved(false);
   }
 
@@ -285,6 +322,8 @@ export default class TemplateHeader extends NavigationMixin(LightningElement) {
     this.showfirstpageheader = false;
     this.displayOn = 'all';
     this.pins = null;
+    this.loadedPageProperties = null;
+    this.contentRevision++;
 
     this.Recorddetailsnew = {
       Name: '', DxCPQ__Section_Content__c: '', DxCPQ__DisplaySectionName__c: false,
@@ -306,9 +345,11 @@ export default class TemplateHeader extends NavigationMixin(LightningElement) {
     this.showfirstpageheader = false;
     this.displayOn = 'all';
     this.pins = null;
+    this.loadedPageProperties = null;
     gettemplatesectiondata({ editrecordid: recordID })
       .then(result => {
         if (result != null) {
+          this.loadedPageProperties = (result.DxCPQ__Document_Template__r && result.DxCPQ__Document_Template__r.DxCPQ__PDF_Page_Properties__c) || null;
           var sectioncontent = JSON.parse(result.DxCPQ__Section_Content__c);
           this.pins = Array.isArray(sectioncontent.pins) ? sectioncontent.pins : null;
           this.columnvalue = sectioncontent.sectionsCount;
@@ -350,6 +391,7 @@ export default class TemplateHeader extends NavigationMixin(LightningElement) {
           //this.headerSectionsMap = sectionsMapTemp;
            /* Fix for Header Onload Alignment by Rahul*/
           this.handlecolumnsClass(this.columnvalue);
+          this.contentRevision++;
           //this.handlefirstcolumnsClass(this.columnfirstvalue);
         }
       })
@@ -366,11 +408,19 @@ export default class TemplateHeader extends NavigationMixin(LightningElement) {
   }
 
   handlesectionsave(event) {
+    if (!this.columnvalue) {
+      this.showToast('Column count needed', 'Choose a column count for the header before saving.', 'error');
+      return undefined;
+    }
+    const firstPageHeaderOn = this.showfirstpageheader;
+    if (firstPageHeaderOn && !this.columnfirstvalue) {
+      this.showToast('First page header incomplete', 'Unique First Page Header is ticked, so choose its column count before saving (or untick it).', 'error');
+      return undefined;
+    }
     this.Recorddetailsnew.Name = this.sectiontype;
     var currecid = this.sectionrecordid;
     // The PDF shows a separate first-page header whenever sectionsFirstCount is saved, so the first-page header is only
     // saved while "Unique First Page Header" is ticked (its text stays in memory in case the box is ticked again).
-    const firstPageHeaderOn = this.showfirstpageheader;
     this.headerMap = this.headerSectionsMap.concat(firstPageHeaderOn ? this.headerFirstSectionsMap : []);
     if (this.headerMap.length > 0) {
       this.headerMap.forEach((loopvar) => {

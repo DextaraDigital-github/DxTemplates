@@ -89,4 +89,13 @@ describe('c-dxc-canvas-preview', () => {
         document.body.removeChild(element);
         expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:preview');
     });
+
+    it('displays previewLanguageLabel instead of the raw language code when provided', async () => {
+        const element = open({ recordId: 'A1', previewLanguage: 'en_US', previewLanguageLabel: 'English' });
+        await flush();
+        await flush();
+        expect(element.shadowRoot.textContent).toContain('Preview language: English');
+        expect(element.shadowRoot.textContent).not.toContain('en_US');
+        expect(createPreviewForLanguage).toHaveBeenCalledWith(expect.objectContaining({ previewLanguage: 'en_US' }));
+    });
 });

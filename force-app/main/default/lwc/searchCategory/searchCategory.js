@@ -2,9 +2,9 @@ import { LightningElement, api, track } from 'lwc';
 
 export default class DxSearchCategory extends LightningElement {
 
-    @api options;
+    _options;
     @api label;
-    @api minChar = 2;
+    @api minChar = 1;
     @track values = [];
     @track optionData = [];
     @track searchString;
@@ -17,50 +17,75 @@ export default class DxSearchCategory extends LightningElement {
     @track selectedOption;
     mapOfValueLabel;
 
-    connectedCallback() {
-        this.mapOfValueLabel = new Map();
-        this.showDropdown = false;
-        var optionData = this.options ? (JSON.parse(JSON.stringify(this.options))) : null;
+    @api
+    get options() {
+        return this._options;
+    }
 
-        this.hasMultiSelect = this.hasMultiSelect === "false"?false:this.hasMultiSelect === "true"?true:false;
+    set options(value) {
+        this._options = value;
+        this.rebuildOptionData();
+    }
+
+    rebuildOptionData() {
+        this.mapOfValueLabel = new Map();
+        const optionData = this._options ? JSON.parse(JSON.stringify(this._options)) : null;
         if (optionData != null && optionData.length > 0) {
-            var count = 1;
-            for (var i = 0; i < optionData.length; i++) {
-                if(optionData[i].selected){
-                   this.selectedOption =  optionData[i];
+            let foundSelected = null;
+            for (let i = 0; i < optionData.length; i++) {
+                if (optionData[i].selected) {
+                    foundSelected = optionData[i];
                 }
-                if(optionData[i].isDefault){
+                if (optionData[i].isDefault) {
                     this.defaultOption = optionData[i];
                 }
                 this.mapOfValueLabel.set(optionData[i].value, optionData[i].label);
             }
-            this.searchString = count + ' Option(s) Selected';
+            if (foundSelected) {
+                this.selectedOption = foundSelected;
+            }
+            if (this.hasMultiSelect === true) {
+                this.searchString = '1 Option(s) Selected';
+            }
         }
-        this.optionData = optionData;
+        this.optionData = optionData || [];
+    }
+
+    connectedCallback() {
+        this.showDropdown = false;
+        this.hasMultiSelect = this.hasMultiSelect === "false" ? false : this.hasMultiSelect === "true" ? true : Boolean(this.hasMultiSelect);
+        this.rebuildOptionData();
     }
 
     filterOptions(event) {
-        this.searchString = event.target.value;
-        if (this.searchString && this.searchString.length > 0) {
-            this.message = '';
-            if (this.searchString.length >= this.minChar) {
-                var flag = true;
-                for (var i = 0; i < this.optionData.length; i++) {
-                    if (this.optionData[i].label.toLowerCase().trim().startsWith(this.searchString.toLowerCase().trim())) {
-                        this.optionData[i].isVisible = true;
-                        flag = false;
-                    } else {
-                        this.optionData[i].isVisible = false;
-                    }
-                }
-                if (flag) {
-                    this.message = "No results found for '" + this.searchString + "'";
+        this.searchString = event && event.target ? (event.target.value || '') : '';
+        const query = this.searchString.toLowerCase().trim();
+        this.message = '';
+        if (!Array.isArray(this.optionData)) {
+            this.optionData = [];
+        }
+        if (query.length === 0) {
+            this.optionData.forEach(opt => { opt.isVisible = true; });
+            this.showDropdown = this.optionData.length > 0;
+            return;
+        }
+        if (query.length >= Number(this.minChar || 1)) {
+            let noneVisible = true;
+            for (let i = 0; i < this.optionData.length; i++) {
+                const label = String(this.optionData[i].label || '').toLowerCase();
+                const value = String(this.optionData[i].value || '').toLowerCase();
+                if (label.includes(query) || value.includes(query)) {
+                    this.optionData[i].isVisible = true;
+                    noneVisible = false;
+                } else {
+                    this.optionData[i].isVisible = false;
                 }
             }
-            this.showDropdown = true;
-        } else {
-            this.showDropdown = false;
+            if (noneVisible) {
+                this.message = "No results found for '" + this.searchString.trim() + "'";
+            }
         }
+        this.showDropdown = true;
     }
 
     selectItem(event) {
@@ -109,6 +134,7 @@ export default class DxSearchCategory extends LightningElement {
                 }
             }
             this.optionData = options;
+            this.showDropdown = false;
             this.onselectfireEvent();
         }
     }
@@ -183,20 +209,43 @@ export default class DxSearchCategory extends LightningElement {
 
     @api 
     setupOptions(options){ 
-        let isSelectedOption = false;
-        this.options = JSON.parse(JSON.stringify(options));
-        let index = 0;
-        this.options.forEach(obj=>{
-            //this.selectedOption = null;
-            this.optionData[index].selected = obj.selected;
-            if(obj.selected){
-                this.selectedOption = obj;
-                isSelectedOption = true;
+        const incoming = Array.isArray(options) ? JSON.parse(JSON.stringify(options)) : [];
+        const selectedByValue = new Map();
+        incoming.forEach(obj => {
+            if (obj && obj.value !== undefined) {
+                selectedByValue.set(obj.value, obj);
             }
-            index++;
         });
-        if(!isSelectedOption){
-            this.selectedOption = null;
+        if (!Array.isArray(this.optionData) || this.optionData.length === 0) {
+            this._options = incoming;
+            this.rebuildOptionData();
+            return;
         }
+        let foundSelected = null;
+        const seenValues = new Set();
+        const updated = this.optionData.map(existing => {
+            seenValues.add(existing.value);
+            const match = selectedByValue.get(existing.value);
+            const selected = Boolean(match && match.selected);
+            const nextItem = {
+                ...existing,
+                label: (match && match.label && match.label !== existing.value) ? match.label : existing.label,
+                selected
+            };
+            if (selected) {
+                foundSelected = nextItem;
+            }
+            return nextItem;
+        });
+        incoming.forEach(obj => {
+            if (obj && obj.value !== undefined && !seenValues.has(obj.value)) {
+                updated.push(obj);
+                if (obj.selected) {
+                    foundSelected = obj;
+                }
+            }
+        });
+        this.optionData = updated;
+        this.selectedOption = foundSelected;
     }
 }

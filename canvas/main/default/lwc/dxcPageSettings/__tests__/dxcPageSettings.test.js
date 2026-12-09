@@ -181,4 +181,25 @@ describe('c-dxc-page-settings', () => {
         const json = await savedWith(JSON.stringify(first), () => {});
         expect(json.pageMargins['margin-right']).toBe('2in');
     });
+
+    it('explains why page settings are disabled when the template is or was active', async () => {
+        const activeEl = open({ templateInfo: { ...template, active: true, previouslyActive: true } });
+        await flush();
+        expect(activeEl.shadowRoot.textContent).toContain('This template is active, so page settings cannot be changed. Make a new version with Save as.');
+
+        const prevEl = open({ templateInfo: { ...template, active: false, previouslyActive: true } });
+        await flush();
+        expect(prevEl.shadowRoot.textContent).toContain('This template was active, so page settings cannot be changed. Make a new version with Save as.');
+    });
+
+    it('clamps negative page margins to 0 while allowing negative header/footer inner margins', async () => {
+        const json = await savedWith(null, element => {
+            change(element, 'page.bottomMargin', 'value', '-50');
+            change(element, 'page.topMargin', 'value', '-10');
+            change(element, 'header.margins.topMargin', 'value', '-15');
+        });
+        expect(json.pageMargins['margin-bottom']).toBe('0px');
+        expect(json.pageMargins['margin-top']).toBe('0px');
+        expect(json.headerProperties.normalHeaders.margintop).toBe('-15px');
+    });
 });

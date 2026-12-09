@@ -1,8 +1,9 @@
 import { LightningElement, wire, api, track } from 'lwc';
 import getContentVersions from '@salesforce/apex/FooterClass.getContentVersions';
 import getSearchedContentVersions from '@salesforce/apex/FooterClass.getSearchedContentVersions';
+import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import { copyText } from 'c/dxClipboard';
-import { upgradeEditorFonts, EDITOR_FONT_OPTIONS, EDITOR_SIZE_OPTIONS, applyEditorFormat, currentSelection, formatSelection, insertAtCursor } from 'c/dxPdfFonts';
+import { upgradeEditorFonts, EDITOR_FONT_OPTIONS, EDITOR_SIZE_OPTIONS, applyEditorFormat, currentSelection, captureSelection, hasTextSelection, formatLinkUrl, formatSelection, insertAtCursor } from 'c/dxPdfFonts';
 import LightningPrompt from 'lightning/prompt';
 
 export default class TemplateFooterType extends LightningElement {
@@ -19,6 +20,7 @@ export default class TemplateFooterType extends LightningElement {
     richtextVal = '';
     imagesfound = false;
     showmergefield = false;
+    mergeFieldError = '';
     @api footerAlign;
     @api isDisabled = false;
     @api indexvar;
@@ -96,44 +98,47 @@ export default class TemplateFooterType extends LightningElement {
 
     handlemergefieldadd() {
         this.showimages = false;
+        this.mergeFieldError = '';
         this.template.querySelector('c-modal').show();
         this.showmergefield = true;
         this.isModalOpen = false;
     }
 
-
+    handleFieldSelect(event) {
+        if (event.detail && event.detail.hasSelection) {
+            this.mergeFieldError = '';
+        }
+    }
 
     getMergeFieldCopy() {
         const mergeField = this.template.querySelector('c-dx-lookup-fields-displaycmp').getMergeField();
-        if (mergeField != undefined) {
-
-            // Changes by Kapil - Merge field first time fix
-            //this.mergefieldname = '{!' + this.documenttemplaterecord.DxCPQ__Related_To_Type__c + '.' + mergeField + '}';
-            this.mergefieldname = '{!' + this.objectName + '.' + mergeField + '}';         
-       
-            copyText(this.mergefieldname);
-            this.selectedMergefields.push(this.mergefieldname);
+        if (!mergeField) {
+            this.mergeFieldError = 'Choose a field first. If you selected a related object, pick a field from its list.';
+            return;
         }
+        this.mergeFieldError = '';
+        this.mergefieldname = '{!' + this.objectName + '.' + mergeField + '}';
+        copyText(this.mergefieldname);
+        this.selectedMergefields.push(this.mergefieldname);
         this.template.querySelector('c-modal').hide();
         this.showmergefield = false;
     }
 
     async getMergeField() {
         const mergeField = this.template.querySelector('c-dx-lookup-fields-displaycmp').getMergeField();
-        if (mergeField != undefined) {
-          //  this.mergefieldname = '{!' + this.documenttemplaterecord.DxCPQ__Related_To_Type__c + '.' + mergeField + '}';
-            this.mergefieldname = '{!' + this.objectName + '.' + mergeField + '}';
-
-            this.template.querySelector('c-modal').hide();
-            this.showmergefield = false;
-            const range = this.savedRange;
-            this.richtextVal = range ? await insertAtCursor(this.template.querySelector('lightning-input-rich-text'), range, this.mergefieldname, this.richtextVal) : this.richtextVal + this.mergefieldname;
-            this.selectedMergefields.push(this.mergefieldname);
-            this.notifyFooter();
-        } else {
-            this.template.querySelector('c-modal').hide();
-            this.showmergefield = false;
+        if (!mergeField) {
+            this.mergeFieldError = 'Choose a field first. If you selected a related object, pick a field from its list.';
+            return;
         }
+        this.mergeFieldError = '';
+        this.mergefieldname = '{!' + this.objectName + '.' + mergeField + '}';
+
+        this.template.querySelector('c-modal').hide();
+        this.showmergefield = false;
+        const range = this.savedRange;
+        this.richtextVal = range ? await insertAtCursor(this.template.querySelector('lightning-input-rich-text'), range, this.mergefieldname, this.richtextVal) : this.richtextVal + this.mergefieldname;
+        this.selectedMergefields.push(this.mergefieldname);
+        this.notifyFooter();
     }
 
     handleImage() {
@@ -214,21 +219,28 @@ export default class TemplateFooterType extends LightningElement {
         event.target.value = ''; // so that the same choice can be made again
     }
 
-    // Called before a toolbar box takes the focus away from the text.
-    handleRememberSelection() {
-        this.savedRange = currentSelection() || this.savedRange;
+    // Called before a toolbar box takes the focus away from the text or when the cursor moves in the editor.
+    handleRememberSelection(event) {
+        this.savedRange = captureSelection(this.savedRange, event);
     }
 
     async handleAddLink() {
         const now = currentSelection();
-        if (now && String(now)) {
+        if (now) {
             this.savedRange = now;
         }
         const range = this.savedRange;
+        if (!hasTextSelection(range)) {
+            this.dispatchEvent(new ShowToastEvent({
+                title: 'Select text first',
+                message: 'Highlight the text you want to link, then click Add Link.',
+                variant: 'warning'
+            }));
+            return;
+        }
         const address = await LightningPrompt.open({ label: 'Add link', message: 'Web address for the selected text' });
-        const link = (address || '').trim();
-        if (link) {
-            const url = /^(https?:|mailto:|tel:|[/]|[{]!)/i.test(link) ? link : 'https://' + link;
+        const url = formatLinkUrl(address);
+        if (url) {
             // The closing prompt gives the focus back to its button: wait for that before returning to the text.
             await new Promise(resolve => { setTimeout(resolve, 500); }); // eslint-disable-line @lwc/lwc/no-async-operation
             await formatSelection(this.template.querySelector('lightning-input-rich-text'), range, { link: url });

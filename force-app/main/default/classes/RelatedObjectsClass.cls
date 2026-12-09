@@ -30,6 +30,35 @@ global with sharing class RelatedObjectsClass {
             return null;
         }  
     }
+
+    /**
+     * Returns UI labels keyed by child object API name for the related-object picker.
+     */
+    @AuraEnabled
+    public static Map<String, String> getRelatedObjectLabels(String selectedObject) {
+        try {
+            Schema.SObjectType parentType = String.isBlank(selectedObject)
+                ? null
+                : Schema.getGlobalDescribe().get(selectedObject);
+            if (parentType == null) {
+                return null;
+            }
+            Map<String, String> labels = new Map<String, String>();
+            for (Schema.Childrelationship rel : parentType.getDescribe().getChildRelationships()) {
+                Schema.DescribeSObjectResult childDescribe = rel.getChildSObject().getDescribe();
+                if (childDescribe.getKeyPrefix() != null && !childDescribe.isCustomSetting()) {
+                    String objectName = childDescribe.getName();
+                    if (!objectName.endsWithIgnoreCase('__Share') || !objectName.endsWithIgnoreCase('ChangeEvent')) {
+                        labels.put(objectName, childDescribe.getLabel());
+                    }
+                }
+            }
+            return labels;
+        } catch (Exception ex) {
+            LogHandler.createLog((Id) null, 'RelatedObjectsClass.getRelatedObjectLabels()', 'selectedObject -> ' + selectedObject + ' ' + ex.getLineNumber() + ex.getStackTraceString() + ex.getCause(), ex.getMessage(), 'Exception');
+            return null;
+        }
+    }
     
     //Below method will return the list of field names present in the selected object
     @AuraEnabled

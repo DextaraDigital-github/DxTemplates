@@ -1341,12 +1341,17 @@ describe('c-dxc-table-editor', () => {
         el.resetvaluesonchildcmp();
         await flush();
 
-        // Single cell selected -> merge-cells is disabled with tooltip
+        // Single cell selected -> merge-cells and split-cell are both present and disabled (no toolbar shift)
         const mergeBtn = el.shadowRoot.querySelector('c-dxc-icon-button[data-action="merge-cells"]');
+        const splitBtn = el.shadowRoot.querySelector('c-dxc-icon-button[data-action="split-cell"]');
         expect(mergeBtn).not.toBeNull();
         expect(mergeBtn.disabled).toBe(true);
         expect(mergeBtn.tooltip).toBeTruthy();
-        expect(el.shadowRoot.querySelector('c-dxc-icon-button[data-action="split-cell"]')).toBeNull();
+        expect(splitBtn).not.toBeNull();
+        expect(splitBtn.disabled).toBe(true);
+        expect(splitBtn.tooltip).toBeTruthy();
+        const toolbarActionsBeforeMerge = [...el.shadowRoot.querySelectorAll('.formatting-bar c-dxc-icon-button')]
+            .map(b => b.dataset.action);
 
         // Put text in (1,0) and (1,1)
         const c10 = el.shadowRoot.querySelector('.cell-editor[data-row="1"][data-col="0"]');
@@ -1371,7 +1376,9 @@ describe('c-dxc-table-editor', () => {
         const mergedTd = el.shadowRoot.querySelector('td[data-row="1"][data-col="0"]');
         expect(mergedTd.getAttribute('colspan')).toBe('2');
         expect(normalizeCellHtml(mergedTd.querySelector('.cell-editor').innerHTML)).toBe('Left<br />Right');
-        expect(el.shadowRoot.querySelector('c-dxc-icon-button[data-action="split-cell"]')).not.toBeNull();
+        expect(el.shadowRoot.querySelector('c-dxc-icon-button[data-action="split-cell"]').disabled).toBe(false);
+        expect([...el.shadowRoot.querySelectorAll('.formatting-bar c-dxc-icon-button')].map(b => b.dataset.action))
+            .toEqual(toolbarActionsBeforeMerge);
 
         // Range cutting the merged cell (1,1)..(2,1) disables merge
         const td10 = el.shadowRoot.querySelector('.cell-editor[data-row="1"][data-col="0"]');
@@ -1651,8 +1658,92 @@ describe('c-dxc-table-editor', () => {
         await el.save();
 
         expect(open).toHaveBeenCalledTimes(1);
+        expect(open.mock.calls[0][0].hideShadedBox).toBe(true);
         expect(saveDocumentTemplateSectionDetails.mock.calls[0][0].Recorddetails.DxCPQ__Section_Content__c)
             .toMatch(/^<div style="padding: 10px;"><table/);
         open.mockRestore();
+    });
+
+    it('keeps header text when unticking Header row and restores it as header when ticked again (U14)', async () => {
+        const el = mountEditor();
+        el.resetvaluesonchildcmp();
+        await flush();
+
+        const h0 = el.shadowRoot.querySelector('.cell-editor[data-row="0"][data-col="0"]');
+        h0.innerHTML = 'Keep Header';
+        h0.dispatchEvent(new CustomEvent('input', { bubbles: true }));
+        await flush();
+
+        const headerToggle = el.shadowRoot.querySelector('lightning-input.header-row-toggle');
+        headerToggle.checked = false;
+        headerToggle.dispatchEvent(new CustomEvent('change', { detail: { checked: false } }));
+        await flush();
+
+        expect(el.shadowRoot.querySelectorAll('thead tr')).toHaveLength(0);
+        expect(el.shadowRoot.querySelectorAll('tbody tr')).toHaveLength(4);
+        expect(el.shadowRoot.querySelector('.cell-editor[data-row="0"][data-col="0"]').textContent).toBe('Keep Header');
+
+        headerToggle.checked = true;
+        headerToggle.dispatchEvent(new CustomEvent('change', { detail: { checked: true } }));
+        await flush();
+
+        expect(el.shadowRoot.querySelectorAll('thead tr')).toHaveLength(1);
+        expect(el.shadowRoot.querySelectorAll('tbody tr')).toHaveLength(3);
+        expect(el.shadowRoot.querySelector('thead .cell-editor[data-row="0"][data-col="0"]').textContent).toBe('Keep Header');
+    });
+
+    it('decodes HTML entities in Column widths labels and resets emptied width box to Auto (U15, U18)', async () => {
+        const el = mountEditor();
+        el.resetvaluesonchildcmp();
+        await flush();
+
+        const h0 = el.shadowRoot.querySelector('.cell-editor[data-row="0"][data-col="0"]');
+        h0.innerHTML = 'H1 &amp; &lt;b&gt;';
+        h0.dispatchEvent(new CustomEvent('input', { bubbles: true }));
+        await flush();
+
+        el.shadowRoot.querySelector('c-dxc-icon-button[data-action="col-widths"]').click();
+        await flush();
+
+        const steppers = el.shadowRoot.querySelectorAll('.col-widths-popover c-dxc-number-stepper');
+        expect(steppers[0].label).toBe('H1 & <b>');
+        expect(steppers[0].autoLabel).toBe('Auto');
+
+        steppers[0].whenChange({ value: 250, source: 'blur' });
+        await flush();
+        expect(el.shadowRoot.querySelector('th[data-row="0"][data-col="0"]').getAttribute('style')).toContain('width: 250px');
+
+        const input0 = steppers[0].shadowRoot.querySelector('input.stepper-input');
+        input0.value = '';
+        input0.dispatchEvent(new CustomEvent('input'));
+        input0.dispatchEvent(new CustomEvent('blur'));
+        await flush();
+
+        expect(steppers[0].value).toBe('');
+        expect(el.shadowRoot.querySelector('th[data-row="0"][data-col="0"]').getAttribute('style')).not.toContain('width:');
+    });
+
+    it('warns in the table editor when set column widths exceed printable page width (U16)', async () => {
+        const el = mountEditor({
+            documenttemplaterecord: { Id: 'T1', DxCPQ__Related_To_Type__c: 'Account', pageSize: 'A4', pageOrientation: 'Portrait' }
+        });
+        el.resetvaluesonchildcmp();
+        await flush();
+
+        expect(el.shadowRoot.querySelector('.table-width-warning')).toBeNull();
+
+        el.shadowRoot.querySelector('c-dxc-icon-button[data-action="col-widths"]').click();
+        await flush();
+        const steppers = el.shadowRoot.querySelectorAll('.col-widths-popover c-dxc-number-stepper');
+        steppers[0].whenChange({ value: 500, source: 'input' });
+        steppers[1].whenChange({ value: 500, source: 'input' });
+        await flush();
+
+        expect(el.shadowRoot.querySelector('.table-width-warning')).not.toBeNull();
+        expect(el.shadowRoot.querySelector('.col-widths-warning')).not.toBeNull();
+
+        el.shadowRoot.querySelector('.col-widths-popover [data-action="equal-widths"]').click();
+        await flush();
+        expect(el.shadowRoot.querySelector('.table-width-warning')).toBeNull();
     });
 });

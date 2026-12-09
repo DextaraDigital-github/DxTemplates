@@ -6,8 +6,12 @@ import { EXAMPLES, addExample, asLines, asStyle, checkCss } from './cssCheck';
 export default class DxSectionCss extends LightningModal {
     @api css = '';
     @api readOnly = false;
+    @api hideShadedBox = false;
     typed;
-    examples = EXAMPLES;
+
+    get examples() {
+        return this.hideShadedBox ? EXAMPLES.filter(example => example.label !== 'Shaded box') : EXAMPLES;
+    }
 
     get value() {
         return this.typed === undefined ? asLines(this.css) : this.typed;

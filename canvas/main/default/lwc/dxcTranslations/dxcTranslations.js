@@ -94,13 +94,24 @@ export default class DxcTranslations extends LightningModal {
         this.removedIds = [];
         try {
             const saved = await getCanvasTranslations({ templateId: this.templateId, language: this.language });
-            const rowsByValue = new Map((saved || []).map(row => [row.fieldValue, { ...row, key: row.id || `saved-${++nextKey}` }]));
-            (this.sourceWords || []).forEach(word => {
-                if (!rowsByValue.has(word)) {
-                    rowsByValue.set(word, { key: `source-${++nextKey}`, id: null, name: word, fieldValue: word, translatedValue: '' });
+            const loaded = (saved || []).map(row => ({ ...row, key: row.id || `saved-${++nextKey}` }));
+            const knownKeys = new Set();
+            loaded.forEach(row => {
+                if (row.fieldValue) {
+                    knownKeys.add(row.fieldValue.trim());
+                }
+                if (row.name) {
+                    knownKeys.add(row.name.trim());
                 }
             });
-            this.rows = [...rowsByValue.values()];
+            (this.sourceWords || []).forEach(word => {
+                const trimmed = (word || '').trim();
+                if (trimmed && !knownKeys.has(trimmed)) {
+                    knownKeys.add(trimmed);
+                    loaded.push({ key: `source-${++nextKey}`, id: null, name: trimmed, fieldValue: trimmed, translatedValue: '' });
+                }
+            });
+            this.rows = loaded;
         } catch (error) {
             this.error = `Translations could not be loaded: ${reason(error)}`;
         } finally {
@@ -113,7 +124,37 @@ export default class DxcTranslations extends LightningModal {
     }
 
     get saveDisabled() {
-        return this.busy || (!this.rows.length && !this.removedIds.length) || this.rows.some(row => !row.fieldValue || !row.fieldValue.trim());
+        return this.busy || (!this.rows.length && !this.removedIds.length);
+    }
+
+    get validationNotice() {
+        return this.validateRows();
+    }
+
+    validateRows() {
+        if (!this.rows.length) {
+            return '';
+        }
+        if (this.rows.some(row => !row.fieldValue || !row.fieldValue.trim())) {
+            return 'Source value is required for every row.';
+        }
+        const seenValues = new Set();
+        const seenNames = new Set();
+        for (const row of this.rows) {
+            const sourceValue = row.fieldValue.trim();
+            if (seenValues.has(sourceValue)) {
+                return `Duplicate Source value "${sourceValue}". Each Source value can only appear once in this language.`;
+            }
+            seenValues.add(sourceValue);
+            const word = row.name ? row.name.trim() : '';
+            if (word && seenNames.has(word)) {
+                return `Duplicate Word "${word}". Each Word can only appear once in this language.`;
+            }
+            if (word) {
+                seenNames.add(word);
+            }
+        }
+        return '';
     }
 
     handleDeleteRow(event) {
@@ -176,16 +217,19 @@ export default class DxcTranslations extends LightningModal {
         if (!this.selectedField) {
             return;
         }
-        const exists = this.rows.some(row => row.fieldValue === this.selectedField);
-        if (!exists) {
-            this.rows = [...this.rows, {
-                key: `field-${++nextKey}`,
-                id: null,
-                name: this.selectedField,
-                fieldValue: this.selectedField,
-                translatedValue: ''
-            }];
+        const exists = this.rows.some(row => (row.fieldValue || '').trim() === this.selectedField);
+        if (exists) {
+            this.error = `"${this.selectedField}" is already in this list.`;
+            return;
         }
+        this.error = undefined;
+        this.rows = [...this.rows, {
+            key: `field-${++nextKey}`,
+            id: null,
+            name: this.selectedField,
+            fieldValue: this.selectedField,
+            translatedValue: ''
+        }];
     }
 
     handleFileChange(event) {
@@ -261,6 +305,17 @@ export default class DxcTranslations extends LightningModal {
     }
 
     async handleSave() {
+        const issue = this.validateRows();
+        if (issue) {
+            this.error = issue;
+            this.success = undefined;
+            this.template.querySelectorAll('lightning-input[data-field="fieldValue"]').forEach(input => {
+                if (typeof input.reportValidity === 'function') {
+                    input.reportValidity();
+                }
+            });
+            return;
+        }
         this.busy = true;
         this.error = undefined;
         this.success = undefined;

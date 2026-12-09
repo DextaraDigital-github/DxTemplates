@@ -1,5 +1,5 @@
 // The layout logic of the canvas proof of concept (no DOM): flowing blocks that can be reordered, new text blocks, and items pinned freely on the page.
-import { buildModel, moveBlock, addTextBlock, removeBlock, updateBlock, addPinned, updatePinned, movePinOnSheet, findTargetBlock, savedToSheetPosition, syncPinsToSheet, resolvePinsForSave, setPinImage, sizeAfterChange, resetPinSize, removePinned, previewPayload, refreshSections, layoutSignature, savePlan, orderedSectionIds, pageSetup, pageBodyBounds, sheetGeometry, startsNewPage, zoomFor, stepZoom, pinStyle, draggedTo, watermarkView, PAPER, MM_PX } from '../canvasModel';
+import { buildModel, moveBlock, addTextBlock, removeBlock, updateBlock, addPinned, updatePinned, movePinOnSheet, findTargetBlock, savedToSheetPosition, syncPinsToSheet, resolvePinsForSave, setPinImage, sizeAfterChange, resetPinSize, removePinned, previewPayload, refreshSections, layoutSignature, savePlan, orderedSectionIds, pageSetup, pageBodyBounds, sheetGeometry, startsNewPage, zoomFor, stepZoom, pinStyle, draggedTo, watermarkView, printablePageWidthPx, fitTablesToPageWidth, PAPER, MM_PX } from '../canvasModel';
 
 const headerJson = JSON.stringify({ sectionsCount: '2', sectionsContent: [{ value: '<p>right</p>', indexvar: 1 }, { value: '<p>left</p>', indexvar: 0 }, { value: '<p>unused</p>', indexvar: 2 }] });
 // what the server sends: the template's page properties, with the header and footer rules already cleaned by the product
@@ -711,5 +711,39 @@ describe('page size and orientation geometry (U4)', () => {
 
         const res = resolvePinsForSave(m, [{ key: m.blocks[0].key, topMm: 20, bottomMm: 80 }], { [key]: 10 });
         expect(res.model.pinned[0].sheetXMm).toBe(240);
+    });
+});
+
+describe('table shrinking for canvas parity (U16)', () => {
+    it('computes printable page width inside margins and leaves fitting tables untouched', () => {
+        expect(printablePageWidthPx({ widthPx: 794, left: '0px', right: '0px' })).toBe(718);
+        expect(printablePageWidthPx({ widthPx: 794, left: '38px', right: '38px' })).toBe(642);
+
+        const fitting = '<table style="width: 100%;"><thead><tr><th style="width: 200px;">A</th><th style="width: 200px;">B</th></tr></thead></table>';
+        expect(fitTablesToPageWidth(fitting, 718)).toBe(fitting);
+    });
+
+    it('proportionally scales oversized px and % column widths to printable page width without dropping columns', () => {
+        const widePx = '<table style="table-layout: fixed;"><thead><tr>'
+            + '<th style="width: 600px;">A</th>'
+            + '<th style="width: 600px;">B</th>'
+            + '<th style="width: 300px;">C</th>'
+            + '</tr></thead><tbody><tr><td>1</td><td>2</td><td>3</td></tr></tbody></table>';
+        const fitted = fitTablesToPageWidth(widePx, 750);
+        const doc = new DOMParser().parseFromString(fitted, 'text/html');
+        const table = doc.querySelector('table');
+        const widths = [...doc.querySelectorAll('th')].map(th => parseInt(th.style.width, 10));
+        expect(table.style.width).toBe('100%');
+        expect(table.style.maxWidth).toBe('100%');
+        expect(table.style.tableLayout).toBe('fixed');
+        expect(widths).toHaveLength(3);
+        expect(widths[0]).toBe(300);
+        expect(widths[1]).toBe(300);
+        expect(widths[2]).toBe(150);
+
+        const widePct = '<table><thead><tr><th style="width: 80%;">X</th><th style="width: 80%;">Y</th></tr></thead></table>';
+        const fittedPct = fitTablesToPageWidth(widePct, 718);
+        const pctDoc = new DOMParser().parseFromString(fittedPct, 'text/html');
+        expect([...pctDoc.querySelectorAll('th')].map(th => th.style.width)).toEqual(['50%', '50%']);
     });
 });

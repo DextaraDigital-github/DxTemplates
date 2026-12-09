@@ -53,6 +53,12 @@
 			</div>
 		</div>
 		<!-- Show First Header Section -->
+		<div if:true={firstPageConflictWarning} class="slds-notify slds-notify_alert slds-alert_warning slds-m-top_x-small slds-m-bottom_x-small" role="alert">
+			{firstPageConflictWarning}
+		</div>
+		<div if:true={headerHeightWarning} class="slds-notify slds-notify_alert slds-alert_warning slds-m-top_x-small slds-m-bottom_x-small" role="alert">
+			{headerHeightWarning}
+		</div>
 		<template if:true={showfirstpageheader}>
             <lightning-combobox
                 name="progress"

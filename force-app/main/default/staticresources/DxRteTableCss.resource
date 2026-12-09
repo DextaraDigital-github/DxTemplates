@@ -12,8 +12,10 @@ html { scroll-behavior:smooth;}
     .dx-alignleft {text-align:left;}
     .dx-aligncenter {text-align:center;}
     .dx-alignright {text-align:right;}
-    .dxqt table, .dxqt td, .dxqt th { border:1px solid #dddddd; padding:5px 3px; font-size:9px; }
-    .dxqt table { width:100%; border-collapse:collapse; border-radius:3px; }
+    .dxqt table, .dxqt td, .dxqt th { border:1px solid #dddddd; padding:5px 3px; font-size:9px; word-wrap:break-word; }
+    .dxqt table { width:100%; max-width:100%; border-collapse:collapse; border-radius:3px; }
+    .dxqt table.tableMainClass, .dxqt table.newPagetableMainClass { -fs-table-paginate:paginate; border-spacing:0; }
+    .dxqt table.tableMainClass thead, .dxqt table.newPagetableMainClass thead { display:table-header-group; }
     .dxqt table tr th { background:#efefef; color:#333333e6; line-height:1.2rem; }
     .dxqt table tr td { background:#f8f8f8; }
 

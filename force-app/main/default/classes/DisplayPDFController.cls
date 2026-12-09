@@ -108,6 +108,13 @@ global with sharing class DisplayPDFController
     // letters of their own, which still switch the font.
     private static final Set<Integer> INVISIBLE_CHARACTERS = new Set<Integer>{ 65279, 8203, 8204, 8205, 8206, 8207, 8288 };
 
+    private static final String UNICODE_SPAN_OPEN = '<span style="font-family: \'Arial Unicode MS\';">';
+    private static final String UNICODE_SPAN_CLOSE = '</span>';
+
+    private static Boolean needsUnicodeChar(Integer code) {
+        return code > 255 && !WINDOWS_1252_EXTRAS.contains(code) && !INVISIBLE_CHARACTERS.contains(code);
+    }
+
     /**
      * @description    Whether the text has a character outside Western European Latin (Latin-1 and the Windows-1252 punctuation).
      * @param          text  text of the document
@@ -119,12 +126,76 @@ global with sharing class DisplayPDFController
             return false;
         }
         for (Integer i = 0; i < text.length(); i++) {
-            Integer code = text.charAt(i);
-            if (code > 255 && !WINDOWS_1252_EXTRAS.contains(code) && !INVISIBLE_CHARACTERS.contains(code)) {
+            if (needsUnicodeChar(text.charAt(i))) {
                 return true;
             }
         }
         return false;
+    }
+
+    /**
+     * @description    Wraps only contiguous runs of characters that require Arial Unicode MS (such as CJK, Cyrillic,
+     *                 Arabic, Greek, or Devanagari) in inline-styled spans so surrounding text, tables, headers, and
+     *                 footers keep their own font family, bold, and italic styling. HTML tags and attributes are untouched.
+     * @param          html  HTML fragment from body, table, header, or footer
+     * @return         String with only non-Western-Latin character runs wrapped
+     */
+    @TestVisible
+    private static String wrapUnicodeRuns(String html) {
+        if (String.isBlank(html)) {
+            return html;
+        }
+        List<String> pieces = new List<String>();
+        Integer length = html.length();
+        Integer plainStart = 0;
+        Integer runStart = -1;
+        Boolean inTag = false;
+        for (Integer i = 0; i < length; i++) {
+            Integer code = html.charAt(i);
+            if (inTag) {
+                if (code == 62) { // '>'
+                    inTag = false;
+                }
+                continue;
+            }
+            if (code == 60) { // '<'
+                if (runStart >= 0) {
+                    pieces.add(UNICODE_SPAN_OPEN);
+                    pieces.add(html.substring(runStart, i));
+                    pieces.add(UNICODE_SPAN_CLOSE);
+                    runStart = -1;
+                    plainStart = i;
+                }
+                inTag = true;
+                continue;
+            }
+            Boolean needs = needsUnicodeChar(code);
+            if (needs && runStart < 0) {
+                if (i > plainStart) {
+                    pieces.add(html.substring(plainStart, i));
+                }
+                runStart = i;
+            } else if (!needs && runStart >= 0) {
+                pieces.add(UNICODE_SPAN_OPEN);
+                pieces.add(html.substring(runStart, i));
+                pieces.add(UNICODE_SPAN_CLOSE);
+                runStart = -1;
+                plainStart = i;
+            }
+        }
+        if (runStart >= 0) {
+            pieces.add(UNICODE_SPAN_OPEN);
+            pieces.add(html.substring(runStart));
+            pieces.add(UNICODE_SPAN_CLOSE);
+            return String.join(pieces, '');
+        }
+        if (pieces.isEmpty()) {
+            return html;
+        }
+        if (plainStart < length) {
+            pieces.add(html.substring(plainStart));
+        }
+        return String.join(pieces, '');
     }
     
     /**
@@ -710,16 +781,19 @@ global with sharing class DisplayPDFController
                 leftfootertext, centerfootertext, rightfootertext,
                 displayText
             });
-            leftheadertext = uniqueHtmlParts[0];
-            centerheadertext = uniqueHtmlParts[1];
-            rightheadertext = uniqueHtmlParts[2];
-            leftfirstheadertext = uniqueHtmlParts[3];
-            centerfirstheadertext = uniqueHtmlParts[4];
-            rightfirstheadertext = uniqueHtmlParts[5];
-            leftfootertext = uniqueHtmlParts[6];
-            centerfootertext = uniqueHtmlParts[7];
-            rightfootertext = uniqueHtmlParts[8];
-            displayText = withLineSpacing(uniqueHtmlParts[9], pageProperries.get('line-spacing'));
+            leftheadertext = wrapUnicodeRuns(uniqueHtmlParts[0]);
+            centerheadertext = wrapUnicodeRuns(uniqueHtmlParts[1]);
+            rightheadertext = wrapUnicodeRuns(uniqueHtmlParts[2]);
+            leftfirstheadertext = wrapUnicodeRuns(uniqueHtmlParts[3]);
+            centerfirstheadertext = wrapUnicodeRuns(uniqueHtmlParts[4]);
+            rightfirstheadertext = wrapUnicodeRuns(uniqueHtmlParts[5]);
+            leftfootertext = wrapUnicodeRuns(uniqueHtmlParts[6]);
+            centerfootertext = wrapUnicodeRuns(uniqueHtmlParts[7]);
+            rightfootertext = wrapUnicodeRuns(uniqueHtmlParts[8]);
+            Integer printableWidthPx = computePrintableWidthPx(selectedPageSize, selectedPageOrientation, pageProperries);
+            String fittedBody = fitTablesToPageWidth(uniqueHtmlParts[9], printableWidthPx);
+            fittedBody = addTableLongWordBreaks(fittedBody);
+            displayText = wrapUnicodeRuns(withLineSpacing(fittedBody, pageProperries.get('line-spacing')));
             if (marPadList == null) {
                 marPadList = new Map<String, String>();
             }
@@ -1625,5 +1699,804 @@ global with sharing class DisplayPDFController
     private static String formatMm(Decimal val) {
         Decimal stripped = val.stripTrailingZeros();
         return stripped.scale() <= 0 ? String.valueOf(stripped.longValue()) : stripped.toPlainString();
+    }
+
+    private static final Integer PAGE_INSET_HORIZONTAL_PX = 76;
+    private static final Integer MIN_AUTO_COL_PX = 36;
+    private static final Integer MIN_SCALED_COL_PX = 20;
+    private static final Integer WORD_BREAK_CHUNK = 12;
+
+    private static final Map<String, List<Decimal>> TABLE_SHEET_MM = new Map<String, List<Decimal>>{
+        'A3' => new List<Decimal>{ 297, 420 },
+        'A4' => new List<Decimal>{ 210, 297 },
+        'A5' => new List<Decimal>{ 148, 210 },
+        'B4' => new List<Decimal>{ 250, 353 },
+        'B5' => new List<Decimal>{ 176, 250 },
+        'Letter' => new List<Decimal>{ 215.9, 279.4 },
+        'Legal' => new List<Decimal>{ 215.9, 355.6 },
+        'Ledger' => new List<Decimal>{ 279.4, 431.8 }
+    };
+
+    /**
+     * @description Computes the printable body width in CSS pixels after subtracting page horizontal margins
+     *              and the 76px body + content padding of renderAsPdfLWC.
+     */
+    @TestVisible
+    private static Integer computePrintableWidthPx(String size, String orientation, Map<String, Object> margins) {
+        List<Decimal> dims = TABLE_SHEET_MM.containsKey(size) ? TABLE_SHEET_MM.get(size) : TABLE_SHEET_MM.get('A4');
+        Decimal widthMm = orientation == 'Landscape' ? dims[1] : dims[0];
+        Decimal sheetWidthPx = ((widthMm * 96) / 25.4).setScale(0, RoundingMode.HALF_UP);
+        Decimal leftPx = margins == null ? 0 : Math.max(0, parseHorizontalPx(margins.get('margin-left'), sheetWidthPx));
+        Decimal rightPx = margins == null ? 0 : Math.max(0, parseHorizontalPx(margins.get('margin-right'), sheetWidthPx));
+        return Math.max(100, (sheetWidthPx - leftPx - rightPx - PAGE_INSET_HORIZONTAL_PX).intValue());
+    }
+
+    private static Decimal parseHorizontalPx(Object raw, Decimal percentBasePx) {
+        if (raw == null) {
+            return 0;
+        }
+        String text = String.valueOf(raw).trim();
+        if (String.isBlank(text)) {
+            return 0;
+        }
+        Matcher parts = LENGTH_PATTERN.matcher(text);
+        if (!parts.matches()) {
+            return 0;
+        }
+        Decimal num = Decimal.valueOf(parts.group(1));
+        String unit = parts.group(2) == null ? 'px' : parts.group(2).toLowerCase();
+        if (unit == '%') {
+            return (num / 100) * percentBasePx;
+        }
+        Decimal factor = PX_PER_UNIT.containsKey(unit) ? PX_PER_UNIT.get(unit) : 1;
+        return num * factor;
+    }
+
+    /**
+     * @description Inserts invisible break opportunities inside long unbroken non-whitespace runs in table cells
+     *              so Flying Saucer wraps long unbroken tokens instead of overflowing columns.
+     */
+    @TestVisible
+    private static String addTableLongWordBreaks(String html) {
+        if (String.isBlank(html)) {
+            return html;
+        }
+        String low = html.toLowerCase();
+        if (!low.contains('<td') && !low.contains('<th')) {
+            return html;
+        }
+        List<String> pieces = new List<String>();
+        Integer pieceStart = 0;
+        Integer len = html.length();
+        Integer cellDepth = 0;
+        Integer runLen = 0;
+        Integer i = 0;
+        while (i < len) {
+            Integer code = html.charAt(i);
+            if (code == 60) { // '<'
+                Integer gt = html.indexOf('>', i);
+                if (gt < 0) {
+                    break;
+                }
+                String tagLow = low.substring(i, gt + 1);
+                String tagName = extractTagName(tagLow);
+                if (tagName == 'td' || tagName == 'th') {
+                    cellDepth++;
+                    runLen = 0;
+                } else if (tagName == '/td' || tagName == '/th') {
+                    cellDepth = Math.max(0, cellDepth - 1);
+                    runLen = 0;
+                } else if (tagName == 'br' || tagName == 'p' || tagName == '/p' || tagName == 'div' || tagName == '/div' || tagName == 'tr' || tagName == '/tr' || tagName == 'li' || tagName == '/li') {
+                    runLen = 0;
+                }
+                i = gt + 1;
+                continue;
+            }
+            if (cellDepth > 0) {
+                if (code == 32 || code == 9 || code == 10 || code == 13) {
+                    runLen = 0;
+                    i++;
+                    continue;
+                }
+                if (runLen > 0 && Math.mod(runLen, WORD_BREAK_CHUNK) == 0) {
+                    pieces.add(html.substring(pieceStart, i));
+                    pieces.add(CJK_BREAK);
+                    pieceStart = i;
+                }
+                if (code == 38) { // '&' entity atomic count = 1
+                    Integer semi = html.indexOf(';', i);
+                    if (semi > i && semi - i <= 10) {
+                        String entityBody = html.substring(i + 1, semi);
+                        if (!entityBody.contains(' ') && !entityBody.contains('<')) {
+                            runLen++;
+                            i = semi + 1;
+                            continue;
+                        }
+                    }
+                }
+                runLen++;
+            }
+            i++;
+        }
+        if (pieces.isEmpty()) {
+            return html;
+        }
+        pieces.add(html.substring(pieceStart));
+        return String.join(pieces, '');
+    }
+
+    private static String extractTagName(String tagLow) {
+        Integer start = 1;
+        while (start < tagLow.length() && tagLow.substring(start, start + 1).isWhitespace()) {
+            start++;
+        }
+        if (start < tagLow.length() && tagLow.substring(start, start + 1) == '/') {
+            start++;
+        }
+        Integer stop = start;
+        while (stop < tagLow.length()) {
+            String ch = tagLow.substring(stop, stop + 1);
+            if (ch == '>' || ch == '/' || ch.isWhitespace()) {
+                break;
+            }
+            stop++;
+        }
+        String raw = tagLow.substring(start, stop);
+        return tagLow.startsWith('</') ? '/' + raw : raw;
+    }
+
+    /**
+     * @description Shrinks tables wider than printableWidthPx by proportionally scaling column widths so no column is cut off in PDFs.
+     */
+    @TestVisible
+    private static String fitTablesToPageWidth(String html, Integer printableWidthPx) {
+        if (String.isBlank(html) || !html.toLowerCase().contains('<table')) {
+            return html;
+        }
+        Integer maxPx = Math.max(100, printableWidthPx == null ? 718 : printableWidthPx);
+        String low = html.toLowerCase();
+        List<String> out = new List<String>();
+        Integer pos = 0;
+        Integer len = html.length();
+        Boolean changed = false;
+        while (pos < len) {
+            Integer tableStart = findTagOpen(low, 'table', pos);
+            if (tableStart < 0) {
+                break;
+            }
+            Integer tableEnd = findMatchingCloseTag(low, tableStart, 'table');
+            if (tableEnd < 0) {
+                break;
+            }
+            out.add(html.substring(pos, tableStart));
+            String segment = html.substring(tableStart, tableEnd);
+            String fitted = fitSingleOuterTable(segment, maxPx);
+            if (fitted != segment) {
+                changed = true;
+            }
+            out.add(fitted);
+            pos = tableEnd;
+        }
+        if (!changed) {
+            return html;
+        }
+        out.add(html.substring(pos));
+        return String.join(out, '');
+    }
+
+    private static String fitSingleOuterTable(String tableHtml, Integer maxPx) {
+        String low = tableHtml.toLowerCase();
+        Integer openGt = tableHtml.indexOf('>');
+        if (openGt < 0 || !low.endsWith('</table>')) {
+            return tableHtml;
+        }
+        String openTag = tableHtml.substring(0, openGt + 1);
+        String innerHtml = tableHtml.substring(openGt + 1, tableHtml.length() - 8);
+        String innerLow = innerHtml.toLowerCase();
+
+        // Check nested tables inside cells so an embedded table cannot exceed 100% of its parent cell.
+        String processedInner = constrainNestedTables(innerHtml, maxPx);
+        Boolean innerChanged = processedInner != innerHtml;
+
+        Integer rowSpanStart = -1;
+        Integer rowSpanEnd = -1;
+        List<Integer> firstRowRange = findFirstDataRowRange(processedInner, processedInner.toLowerCase());
+        if (firstRowRange != null) {
+            rowSpanStart = firstRowRange[0];
+            rowSpanEnd = firstRowRange[1];
+        }
+
+        List<CellMeasure> measures = new List<CellMeasure>();
+        Decimal explicitPxSum = 0;
+        Decimal explicitPctSum = 0;
+        Integer autoSlots = 0;
+        String rowHtml = rowSpanStart >= 0 ? processedInner.substring(rowSpanStart, rowSpanEnd) : '';
+        if (rowSpanStart >= 0) {
+            measures = parseRowCells(rowHtml);
+            for (CellMeasure cm : measures) {
+                if (cm.isHidden) {
+                    continue;
+                }
+                if (cm.kind == '%') {
+                    explicitPctSum += cm.val;
+                } else if (cm.kind == 'px') {
+                    explicitPxSum += cm.val;
+                } else {
+                    autoSlots += cm.colspan;
+                }
+            }
+        }
+
+        Map<String, String> tableStyles = parseStyleProps(extractAttr(openTag, 'style'));
+        String tableWidthAttr = extractAttr(openTag, 'width');
+        String tableWidthRaw = tableStyles.containsKey('width') ? tableStyles.get('width') : tableWidthAttr;
+        Decimal tableWidthPct = (tableWidthRaw != null && tableWidthRaw.trim().endsWith('%'))
+            ? safeDecimal(tableWidthRaw.trim().removeEnd('%'))
+            : null;
+        Decimal tableWidthPx = (tableWidthRaw != null && !tableWidthRaw.trim().endsWith('%') && !tableWidthRaw.trim().equalsIgnoreCase('auto') && String.isNotBlank(tableWidthRaw))
+            ? parseHorizontalPx(tableWidthRaw, maxPx)
+            : null;
+
+        Decimal pctAsPx = (explicitPctSum / 100) * maxPx;
+        Decimal totalNeededPx = explicitPxSum + pctAsPx + (autoSlots * MIN_AUTO_COL_PX);
+
+        Boolean needsScale = (tableWidthPx != null && tableWidthPx > maxPx)
+            || (tableWidthPct != null && tableWidthPct > 100)
+            || (explicitPctSum > 100 && explicitPxSum == 0)
+            || ((explicitPxSum > 0 || explicitPctSum > 0) && totalNeededPx > maxPx);
+
+        if (!needsScale) {
+            return innerChanged ? openTag + processedInner + '</table>' : tableHtml;
+        }
+
+        String updatedRow = rowHtml;
+        if (rowSpanStart >= 0 && !measures.isEmpty()) {
+            List<CellMeasure> visibleExplicit = new List<CellMeasure>();
+            for (CellMeasure cm : measures) {
+                if (!cm.isHidden && (cm.kind == 'px' || cm.kind == '%')) {
+                    visibleExplicit.add(cm);
+                }
+            }
+            if (explicitPxSum == 0 && explicitPctSum > 100 && !visibleExplicit.isEmpty()) {
+                Integer targetPct = autoSlots > 0 ? Math.max(10, 100 - (autoSlots * 5)) : 100;
+                Decimal factor = Decimal.valueOf(targetPct) / explicitPctSum;
+                List<Decimal> rawScaled = new List<Decimal>();
+                for (CellMeasure cm : visibleExplicit) {
+                    rawScaled.add(cm.val * factor);
+                }
+                List<Integer> ints = distributeIntWidths(rawScaled, targetPct, 1);
+                for (Integer k = 0; k < visibleExplicit.size(); k++) {
+                    visibleExplicit[k].newWidth = ints[k] + '%';
+                }
+            } else if (!visibleExplicit.isEmpty()) {
+                Integer budgetPx = Math.max(40, maxPx - (autoSlots * MIN_AUTO_COL_PX));
+                Decimal totalExplicitPx = explicitPxSum + pctAsPx;
+                Decimal factor = Decimal.valueOf(budgetPx) / totalExplicitPx;
+                List<Decimal> rawScaled = new List<Decimal>();
+                for (CellMeasure cm : visibleExplicit) {
+                    Decimal basePx = cm.kind == '%' ? (cm.val / 100) * maxPx : cm.val;
+                    rawScaled.add(basePx * factor);
+                }
+                Integer minEach = Math.min(MIN_SCALED_COL_PX, Math.max(1, budgetPx / Math.max(1, visibleExplicit.size())));
+                List<Integer> ints = distributeIntWidths(rawScaled, autoSlots == 0 ? maxPx : budgetPx, minEach);
+                for (Integer k = 0; k < visibleExplicit.size(); k++) {
+                    visibleExplicit[k].newWidth = ints[k] + 'px';
+                }
+            }
+
+            List<String> rebuiltRow = new List<String>();
+            Integer cursor = 0;
+            for (CellMeasure cm : measures) {
+                rebuiltRow.add(rowHtml.substring(cursor, cm.openStart));
+                String updatedOpen = cm.openTag;
+                if (cm.isHidden) {
+                    updatedOpen = rewriteTagStyleAndRemoveWidth(updatedOpen, new Map<String, String>(), new Set<String>{ 'width' });
+                } else if (cm.newWidth != null) {
+                    updatedOpen = rewriteTagStyleAndRemoveWidth(updatedOpen, new Map<String, String>{ 'width' => cm.newWidth }, null);
+                }
+                rebuiltRow.add(updatedOpen);
+                cursor = cm.openEnd;
+            }
+            rebuiltRow.add(rowHtml.substring(cursor));
+            updatedRow = String.join(rebuiltRow, '');
+        }
+
+        String rebuiltInner = rowSpanStart >= 0
+            ? processedInner.substring(0, rowSpanStart) + updatedRow + processedInner.substring(rowSpanEnd)
+            : processedInner;
+
+        Map<String, String> tableUpdates = new Map<String, String>{
+            'width' => '100%',
+            'max-width' => '100%',
+            'table-layout' => 'fixed'
+        };
+        String updatedOpenTag = rewriteTagStyleAndRemoveWidth(openTag, tableUpdates, null);
+        return updatedOpenTag + rebuiltInner + '</table>';
+    }
+
+    private static String constrainNestedTables(String html, Integer maxPx) {
+        String low = html.toLowerCase();
+        if (!low.contains('<table')) {
+            return html;
+        }
+        List<String> out = new List<String>();
+        Integer pos = 0;
+        Boolean changed = false;
+        while (pos < html.length()) {
+            Integer tStart = findTagOpen(low, 'table', pos);
+            if (tStart < 0) {
+                break;
+            }
+            Integer gt = html.indexOf('>', tStart);
+            if (gt < 0) {
+                break;
+            }
+            String tag = html.substring(tStart, gt + 1);
+            Map<String, String> st = parseStyleProps(extractAttr(tag, 'style'));
+            String wRaw = st.containsKey('width') ? st.get('width') : extractAttr(tag, 'width');
+            Decimal wPct = (wRaw != null && wRaw.trim().endsWith('%')) ? safeDecimal(wRaw.trim().removeEnd('%')) : null;
+            Decimal wPx = (wRaw != null && !wRaw.trim().endsWith('%') && !wRaw.trim().equalsIgnoreCase('auto') && String.isNotBlank(wRaw))
+                ? parseHorizontalPx(wRaw, maxPx)
+                : null;
+            if ((wPx != null && wPx > maxPx) || (wPct != null && wPct > 100)) {
+                changed = true;
+                out.add(html.substring(pos, tStart));
+                out.add(rewriteTagStyleAndRemoveWidth(tag, new Map<String, String>{ 'width' => '100%', 'max-width' => '100%' }, null));
+                pos = gt + 1;
+            } else {
+                out.add(html.substring(pos, gt + 1));
+                pos = gt + 1;
+            }
+        }
+        if (!changed) {
+            return html;
+        }
+        out.add(html.substring(pos));
+        return String.join(out, '');
+    }
+
+    private class CellMeasure {
+        Integer openStart;
+        Integer openEnd;
+        String openTag;
+        Boolean isHidden = false;
+        Integer colspan = 1;
+        String kind = 'auto';
+        Decimal val = 0;
+        String newWidth;
+    }
+
+    private static List<Integer> findFirstDataRowRange(String innerHtml, String low) {
+        Integer theadStart = findTagOpen(low, 'thead', 0);
+        Integer searchStart = 0;
+        Integer searchEnd = innerHtml.length();
+        if (theadStart >= 0 && !isInsideNestedTable(low, theadStart)) {
+            Integer theadEnd = findMatchingCloseTag(low, theadStart, 'thead');
+            if (theadEnd > theadStart) {
+                searchStart = low.indexOf('>', theadStart) + 1;
+                searchEnd = theadEnd - 8;
+            }
+        } else {
+            Integer tbodyStart = findTagOpen(low, 'tbody', 0);
+            if (tbodyStart >= 0 && !isInsideNestedTable(low, tbodyStart)) {
+                Integer tbodyEnd = findMatchingCloseTag(low, tbodyStart, 'tbody');
+                if (tbodyEnd > tbodyStart) {
+                    searchStart = low.indexOf('>', tbodyStart) + 1;
+                    searchEnd = tbodyEnd - 8;
+                }
+            }
+        }
+        Integer pos = searchStart;
+        while (pos < searchEnd) {
+            Integer trStart = findTagOpen(low, 'tr', pos);
+            if (trStart < 0 || trStart >= searchEnd) {
+                break;
+            }
+            if (isInsideNestedTable(low, trStart)) {
+                Integer trSkip = findMatchingCloseTag(low, trStart, 'tr');
+                pos = trSkip > trStart ? trSkip : trStart + 3;
+                continue;
+            }
+            Integer trGt = innerHtml.indexOf('>', trStart);
+            Integer trClose = findMatchingCloseTag(low, trStart, 'tr');
+            if (trGt < 0 || trClose < 0 || trClose > searchEnd) {
+                break;
+            }
+            String cls = extractAttr(innerHtml.substring(trStart, trGt + 1), 'class').toLowerCase();
+            if (cls.contains('colswap') || cls.contains('colwidthupdaterow')) {
+                pos = trClose;
+                continue;
+            }
+            return new List<Integer>{ trGt + 1, trClose - 5 };
+        }
+        return null;
+    }
+
+    private static Boolean isInsideNestedTable(String low, Integer targetPos) {
+        Integer depth = 0;
+        Integer pos = 0;
+        while (pos < targetPos) {
+            Integer open = findTagOpen(low, 'table', pos);
+            Integer closePos = findCloseTagStart(low, 'table', pos);
+            if (open >= 0 && open < targetPos && (closePos < 0 || open < closePos)) {
+                depth++;
+                pos = open + 6;
+            } else if (closePos >= 0 && closePos < targetPos) {
+                depth = Math.max(0, depth - 1);
+                pos = closePos + 8;
+            } else {
+                break;
+            }
+        }
+        return depth > 0;
+    }
+
+    private static List<CellMeasure> parseRowCells(String rowHtml) {
+        List<CellMeasure> listCells = new List<CellMeasure>();
+        String low = rowHtml.toLowerCase();
+        Integer pos = 0;
+        while (pos < rowHtml.length()) {
+            Integer thPos = findTagOpen(low, 'th', pos);
+            Integer tdPos = findTagOpen(low, 'td', pos);
+            Integer cellPos = (thPos >= 0 && tdPos >= 0) ? Math.min(thPos, tdPos) : Math.max(thPos, tdPos);
+            if (cellPos < 0) {
+                break;
+            }
+            String tagName = cellPos == thPos ? 'th' : 'td';
+            Integer gt = rowHtml.indexOf('>', cellPos);
+            Integer closeEnd = findMatchingCloseTag(low, cellPos, tagName);
+            if (gt < 0) {
+                break;
+            }
+            CellMeasure cm = new CellMeasure();
+            cm.openStart = cellPos;
+            cm.openEnd = gt + 1;
+            cm.openTag = rowHtml.substring(cellPos, gt + 1);
+            Map<String, String> st = parseStyleProps(extractAttr(cm.openTag, 'style'));
+            String disp = st.get('display');
+            cm.isHidden = disp != null && disp.trim().equalsIgnoreCase('none');
+            String spanStr = extractAttr(cm.openTag, 'colspan');
+            if (String.isNotBlank(spanStr)) {
+                Decimal sp = safeDecimal(spanStr);
+                if (sp != null && sp >= 1) {
+                    cm.colspan = sp.intValue();
+                }
+            }
+            String wRaw = st.containsKey('width') ? st.get('width') : extractAttr(cm.openTag, 'width');
+            if (String.isNotBlank(wRaw)) {
+                String wTrim = wRaw.trim();
+                if (!wTrim.equalsIgnoreCase('auto')) {
+                    if (wTrim.endsWith('%')) {
+                        Decimal pct = safeDecimal(wTrim.removeEnd('%'));
+                        if (pct != null && pct > 0) {
+                            cm.kind = '%';
+                            cm.val = pct;
+                        }
+                    } else {
+                        Decimal px = parseHorizontalPx(wTrim, 100);
+                        if (px > 0) {
+                            cm.kind = 'px';
+                            cm.val = px;
+                        }
+                    }
+                }
+            }
+            listCells.add(cm);
+            pos = closeEnd > gt ? closeEnd : gt + 1;
+        }
+        return listCells;
+    }
+
+    private static List<Integer> distributeIntWidths(List<Decimal> rawValues, Integer targetTotal, Integer minEach) {
+        List<Integer> scaled = new List<Integer>();
+        Integer current = 0;
+        for (Decimal val : rawValues) {
+            Integer v = Math.max(minEach, val.intValue());
+            scaled.add(v);
+            current += v;
+        }
+        List<Integer> order = new List<Integer>();
+        for (Integer i = 0; i < scaled.size(); i++) {
+            order.add(i);
+        }
+        // Simple insertion sort descending by raw value (at most ~10-20 columns).
+        for (Integer i = 1; i < order.size(); i++) {
+            Integer keyIdx = order[i];
+            Decimal keyVal = rawValues[keyIdx];
+            Integer j = i - 1;
+            while (j >= 0 && rawValues[order[j]] < keyVal) {
+                order[j + 1] = order[j];
+                j--;
+            }
+            order[j + 1] = keyIdx;
+        }
+        Integer guard = 0;
+        while (current > targetTotal && guard < 10000) {
+            Boolean reduced = false;
+            for (Integer idx : order) {
+                if (current <= targetTotal) {
+                    break;
+                }
+                if (scaled[idx] > 1) {
+                    scaled[idx] = scaled[idx] - 1;
+                    current--;
+                    reduced = true;
+                }
+            }
+            if (!reduced) {
+                break;
+            }
+            guard++;
+        }
+        guard = 0;
+        while (current < targetTotal && !order.isEmpty() && guard < 10000) {
+            for (Integer idx : order) {
+                if (current >= targetTotal) {
+                    break;
+                }
+                scaled[idx] = scaled[idx] + 1;
+                current++;
+            }
+            guard++;
+        }
+        return scaled;
+    }
+
+    private static Decimal safeDecimal(String raw) {
+        try {
+            return String.isBlank(raw) ? null : Decimal.valueOf(raw.trim());
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static Integer findTagOpen(String low, String tagName, Integer fromIdx) {
+        String openPrefix = '<' + tagName;
+        Integer pos = fromIdx;
+        while (pos < low.length()) {
+            Integer found = low.indexOf(openPrefix, pos);
+            if (found < 0) {
+                return -1;
+            }
+            Integer after = found + openPrefix.length();
+            if (after >= low.length()) {
+                return -1;
+            }
+            String nextCh = low.substring(after, after + 1);
+            if (nextCh == '>' || nextCh == '/' || nextCh.isWhitespace()) {
+                return found;
+            }
+            pos = after;
+        }
+        return -1;
+    }
+
+    private static Integer findCloseTagStart(String low, String tagName, Integer fromIdx) {
+        String closePrefix = '</' + tagName;
+        Integer pos = fromIdx;
+        while (pos < low.length()) {
+            Integer found = low.indexOf(closePrefix, pos);
+            if (found < 0) {
+                return -1;
+            }
+            Integer after = found + closePrefix.length();
+            if (after >= low.length()) {
+                return -1;
+            }
+            String nextCh = low.substring(after, after + 1);
+            if (nextCh == '>' || nextCh.isWhitespace()) {
+                return found;
+            }
+            pos = after;
+        }
+        return -1;
+    }
+
+    private static Integer findMatchingCloseTag(String low, Integer openStart, String tagName) {
+        Integer openGt = low.indexOf('>', openStart);
+        if (openGt < 0) {
+            return -1;
+        }
+        if (openGt > 0 && low.substring(openGt - 1, openGt) == '/') {
+            return openGt + 1;
+        }
+        Integer depth = 1;
+        Integer scan = openGt + 1;
+        while (depth > 0 && scan < low.length()) {
+            Integer nextOpen = findTagOpen(low, tagName, scan);
+            Integer nextClose = findCloseTagStart(low, tagName, scan);
+            if (nextClose < 0) {
+                return -1;
+            }
+            if (nextOpen >= 0 && nextOpen < nextClose) {
+                depth++;
+                Integer ngt = low.indexOf('>', nextOpen);
+                scan = ngt >= 0 ? ngt + 1 : nextOpen + tagName.length() + 1;
+            } else {
+                depth--;
+                Integer cgt = low.indexOf('>', nextClose);
+                Integer closeEnd = cgt >= 0 ? cgt + 1 : nextClose + tagName.length() + 3;
+                if (depth == 0) {
+                    return closeEnd;
+                }
+                scan = closeEnd;
+            }
+        }
+        return -1;
+    }
+
+    private static Map<String, String> parseStyleProps(String styleText) {
+        Map<String, String> result = new Map<String, String>();
+        if (String.isBlank(styleText)) {
+            return result;
+        }
+        for (String decl : styleText.split(';')) {
+            Integer colon = decl.indexOf(':');
+            if (colon > 0) {
+                String prop = decl.substring(0, colon).trim().toLowerCase();
+                String val = decl.substring(colon + 1).trim();
+                if (String.isNotBlank(prop) && String.isNotBlank(val)) {
+                    result.put(prop, val);
+                }
+            }
+        }
+        return result;
+    }
+
+    private static String extractAttr(String tag, String attrName) {
+        String low = tag.toLowerCase();
+        String target = attrName.toLowerCase();
+        Integer pos = 1;
+        while (pos < tag.length()) {
+            while (pos < tag.length() && (tag.substring(pos, pos + 1).isWhitespace() || tag.substring(pos, pos + 1) == '>' || tag.substring(pos, pos + 1) == '/')) {
+                pos++;
+            }
+            if (pos >= tag.length()) {
+                break;
+            }
+            Integer nameStart = pos;
+            while (pos < tag.length()) {
+                String ch = tag.substring(pos, pos + 1);
+                if (ch == '=' || ch == '>' || ch == '/' || ch.isWhitespace()) {
+                    break;
+                }
+                pos++;
+            }
+            String foundName = low.substring(nameStart, pos);
+            while (pos < tag.length() && tag.substring(pos, pos + 1).isWhitespace()) {
+                pos++;
+            }
+            String foundVal = '';
+            if (pos < tag.length() && tag.substring(pos, pos + 1) == '=') {
+                pos++;
+                while (pos < tag.length() && tag.substring(pos, pos + 1).isWhitespace()) {
+                    pos++;
+                }
+                if (pos < tag.length() && (tag.substring(pos, pos + 1) == '"' || tag.substring(pos, pos + 1) == '\'')) {
+                    String quote = tag.substring(pos, pos + 1);
+                    Integer closeQ = tag.indexOf(quote, pos + 1);
+                    if (closeQ >= 0) {
+                        foundVal = tag.substring(pos + 1, closeQ);
+                        pos = closeQ + 1;
+                    } else {
+                        pos = tag.length();
+                    }
+                } else {
+                    Integer valStart = pos;
+                    while (pos < tag.length() && !tag.substring(pos, pos + 1).isWhitespace() && tag.substring(pos, pos + 1) != '>') {
+                        pos++;
+                    }
+                    foundVal = tag.substring(valStart, pos);
+                }
+            }
+            if (foundName == target) {
+                return foundVal;
+            }
+        }
+        return '';
+    }
+
+    private static String rewriteTagStyleAndRemoveWidth(String tag, Map<String, String> styleUpdates, Set<String> styleRemovals) {
+        String styleText = extractAttr(tag, 'style');
+        List<String> decls = new List<String>();
+        Set<String> replaced = new Set<String>();
+        if (String.isNotBlank(styleText)) {
+            for (String rawDecl : styleText.split(';')) {
+                Integer colon = rawDecl.indexOf(':');
+                if (colon <= 0) {
+                    continue;
+                }
+                String prop = rawDecl.substring(0, colon).trim().toLowerCase();
+                if (styleRemovals != null && styleRemovals.contains(prop)) {
+                    continue;
+                }
+                if (styleUpdates != null && styleUpdates.containsKey(prop)) {
+                    if (!replaced.contains(prop)) {
+                        decls.add(prop + ': ' + styleUpdates.get(prop));
+                        replaced.add(prop);
+                    }
+                } else {
+                    decls.add(rawDecl.trim());
+                }
+            }
+        }
+        if (styleUpdates != null) {
+            for (String prop : styleUpdates.keySet()) {
+                if (!replaced.contains(prop)) {
+                    decls.add(prop + ': ' + styleUpdates.get(prop));
+                }
+            }
+        }
+        String newStyle = decls.isEmpty() ? '' : String.join(decls, '; ') + ';';
+        // Rebuild tag without old style/width attributes, then append updated style if non-empty.
+        Integer firstSpace = -1;
+        for (Integer i = 1; i < tag.length() - 1; i++) {
+            String ch = tag.substring(i, i + 1);
+            if (ch.isWhitespace() || ch == '>') {
+                firstSpace = i;
+                break;
+            }
+        }
+        if (firstSpace < 0) {
+            return String.isBlank(newStyle) ? tag : tag.substring(0, tag.length() - 1) + ' style="' + newStyle + '">';
+        }
+        String tagNamePart = tag.substring(0, firstSpace);
+        Boolean selfClosing = tag.endsWith('/>');
+        Integer bodyEnd = selfClosing ? tag.length() - 2 : tag.length() - 1;
+        String rest = tag.substring(firstSpace, bodyEnd);
+        String strippedRest = stripAttributes(rest, new Set<String>{ 'style', 'width' });
+        String styleAttr = String.isBlank(newStyle) ? '' : ' style="' + newStyle + '"';
+        return tagNamePart + strippedRest + styleAttr + (selfClosing ? '/>' : '>');
+    }
+
+    private static String stripAttributes(String attrText, Set<String> toRemove) {
+        String low = attrText.toLowerCase();
+        String out = '';
+        Integer pos = 0;
+        Integer len = attrText.length();
+        while (pos < len) {
+            Integer wsStart = pos;
+            while (pos < len && attrText.substring(pos, pos + 1).isWhitespace()) {
+                pos++;
+            }
+            if (pos >= len) {
+                break;
+            }
+            Integer nameStart = pos;
+            while (pos < len) {
+                String ch = attrText.substring(pos, pos + 1);
+                if (ch == '=' || ch.isWhitespace()) {
+                    break;
+                }
+                pos++;
+            }
+            String attrName = low.substring(nameStart, pos);
+            Integer afterName = pos;
+            while (afterName < len && attrText.substring(afterName, afterName + 1).isWhitespace()) {
+                afterName++;
+            }
+            Integer attrEnd = pos;
+            if (afterName < len && attrText.substring(afterName, afterName + 1) == '=') {
+                Integer vPos = afterName + 1;
+                while (vPos < len && attrText.substring(vPos, vPos + 1).isWhitespace()) {
+                    vPos++;
+                }
+                if (vPos < len && (attrText.substring(vPos, vPos + 1) == '"' || attrText.substring(vPos, vPos + 1) == '\'')) {
+                    String q = attrText.substring(vPos, vPos + 1);
+                    Integer closeQ = attrText.indexOf(q, vPos + 1);
+                    attrEnd = closeQ >= 0 ? closeQ + 1 : len;
+                } else {
+                    while (vPos < len && !attrText.substring(vPos, vPos + 1).isWhitespace()) {
+                        vPos++;
+                    }
+                    attrEnd = vPos;
+                }
+            }
+            if (!toRemove.contains(attrName)) {
+                out += ' ' + attrText.substring(nameStart, attrEnd);
+            }
+            pos = attrEnd;
+        }
+        return out;
     }
 }

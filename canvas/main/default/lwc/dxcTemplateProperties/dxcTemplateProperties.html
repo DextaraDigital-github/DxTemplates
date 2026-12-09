@@ -2,7 +2,7 @@
     <lightning-modal-header label="Template properties"></lightning-modal-header>
     <lightning-modal-body>
         <template lwc:if={locked}>
-            <div class="slds-notify slds-notify_alert slds-alert_warning" role="alert">This template was active, so it cannot be changed. Make a new version with Save as.</div>
+            <div class="slds-notify slds-notify_alert slds-alert_warning" role="alert">{lockedMessage}</div>
         </template>
         <template lwc:if={error}>
             <div class="slds-notify slds-notify_alert slds-alert_error" role="alert">{error}</div>

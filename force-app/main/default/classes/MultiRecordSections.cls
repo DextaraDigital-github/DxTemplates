@@ -68,14 +68,20 @@ public with sharing class MultiRecordSections {
         return shown;
     }
 
-    // Key to text. Rows later in the list win, a row without a text changes nothing.
+    // Key to text. Both <<Word>> (Name) and <<Source value>> (FieldValue__c) are mapped; rows later in the list win,
+    // and a row without text changes nothing.
     public static Map<String, String> translationMap(List<Translator__c> rows) {
         Map<String, String> translations = new Map<String, String>();
         for (Translator__c row : rows) {
             String value = row.Translated_Value__c;
             if (String.isBlank(value)) { continue; }
             if (value.contains('<') && value.contains('>')) { value = value.replaceAll('<[^>]+>', ''); }
-            translations.put(row.FieldValue__c != null ? row.FieldValue__c : row.Name, value);
+            if (String.isNotBlank(row.Name)) {
+                translations.put(row.Name.trim(), value);
+            }
+            if (String.isNotBlank(row.FieldValue__c)) {
+                translations.put(row.FieldValue__c.trim(), value);
+            }
         }
         return translations;
     }

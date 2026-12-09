@@ -37,6 +37,10 @@ export default class DxcTemplateProperties extends LightningModal {
     get locked() {
         return !!(this.templateInfo.previouslyActive || this.templateInfo.active);
     }
+    get lockedMessage() {
+        const verb = this.templateInfo && this.templateInfo.active ? 'is' : 'was';
+        return `This template ${verb} active, so it cannot be changed. Make a new version with Save as.`;
+    }
     get editable() {
         return !this.locked;
     }

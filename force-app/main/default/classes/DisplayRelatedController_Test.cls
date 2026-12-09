@@ -412,6 +412,11 @@ private class DisplayRelatedController_Test {
             System.assertEquals(true, wrapper.chartNewPage);
             System.assertEquals('bar', wrapper.selGraphvalue);
             System.assertEquals('Sales Data', wrapper.chartLabel);
+
+            // U21: unwrapHeaderTable must strip LWC-scoped <table lwc-...=""> wrappers cleanly so <thead> repeats per page
+            String lwcHeader = '<table lwc-abc123=""><thead><tr><th>Name</th><th>Amount</th></tr></thead></table>';
+            System.assertEquals('<thead><tr><th>Name</th><th>Amount</th></tr></thead>',
+                ROsectionAutomationController.unwrapHeaderTable(lwcHeader));
         }
         Test.stopTest(); 
     }

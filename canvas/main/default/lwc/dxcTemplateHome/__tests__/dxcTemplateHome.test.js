@@ -216,4 +216,19 @@ describe('c-dxc-template-home', () => {
         await flush();
         expect(find(element, '[role="alert"]').textContent).toBe('Import rejected');
     });
+
+    it('shows a notice when the 500-template limit is reached and omits it below 500', async () => {
+        const element = await openHome();
+        expect(find(element, '.limit-note')).toBeNull();
+
+        const fiveHundred = Array.from({ length: 500 }, (_, i) => ({
+            id: `T${i}`,
+            name: `Template ${i}`,
+            relatedTo: 'Account',
+            versionNumber: 1,
+            active: false
+        }));
+        const full = await openHome(fiveHundred);
+        expect(find(full, '.limit-note').textContent).toContain('500');
+    });
 });

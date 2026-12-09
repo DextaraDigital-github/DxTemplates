@@ -56,6 +56,9 @@
                 </div>
             </template>
         </div>
+        <template lwc:if={templateLimitReached}>
+            <div class="limit-banner" role="status">Showing the first 500 templates (all versions counted).</div>
+        </template>
         <template lwc:if={isLiveActive}>
             <div class="live-banner" role="status">
                 <span class="live-banner-text">Showing real values from <strong>{liveRecordLabel}</strong></span>
@@ -70,6 +73,12 @@
         </template>
 
         <template lwc:if={model}>
+            <template lwc:if={layoutLocked}>
+                <div class="locked-banner" role="status">
+                    <span>{lockedBannerText}</span>
+                    <lightning-button class="locked-save-as" label="Save as" variant="base" onclick={handleClone}></lightning-button>
+                </div>
+            </template>
             <div class="designer">
                 <!-- left: add and outline -->
                 <div class="left">
@@ -92,7 +101,7 @@
                                 </div>
                             </template>
                         </div>
-                        <c-dxc-icon-button class="add-space" icon="utility:sort" label="Add space" tooltip={addSpaceTooltip} disabled={layoutLocked} variant="border" size="small" when-click={handleAddSpace}></c-dxc-icon-button>
+                        <c-dxc-icon-button class="add-space" icon="utility:rows" label="Add space" tooltip={addSpaceTooltip} disabled={layoutLocked} variant="border" size="small" when-click={handleAddSpace}></c-dxc-icon-button>
                     </div>
                     <template lwc:if={layoutChanged}>
                         <lightning-button class="save-layout slds-m-bottom_x-small" label="Save layout" variant="brand" onclick={handleSaveLayout} disabled={layoutLocked}
@@ -101,7 +110,7 @@
                     <div class="heading">Outline</div>
                     <template for:each={blocks} for:item="b">
                         <div key={b.key} class={b.outlineCss} data-key={b.key} onclick={handleOutline}>
-                            <span class="type">{b.type}</span>
+                            <span class="type">{b.typeLabel}</span>
                             <span class="item-name" title={b.name}>{b.name}</span>
                             <template lwc:if={b.hasFilter}>
                                 <lightning-icon class="outline-filter" icon-name="utility:visibility_rule_assigned" size="x-small" alternative-text="Visibility filter applied" title={b.outlineFilterTitle}></lightning-icon>
@@ -185,7 +194,7 @@
                                                     <div class="handle" draggable="true" data-key={b.key} ondragstart={handleDragStart} title="Drag to move">&#9776;</div>
                                                     <template lwc:if={b.selected}>
                                                         <div class="block-corner" onclick={stopToolbarBubble}>
-                                                            <div class="tag">{b.name} · {b.type}</div>
+                                                            <div class="tag">{b.name} · {b.typeLabel}</div>
                                                             <div class="block-toolbar" role="toolbar" aria-label="Section actions">
                                                                 <template lwc:if={b.canEdit}>
                                                                     <c-dxc-icon-button class="tb-edit" icon="utility:edit" label="Edit" tooltip="Edit the content of this section" mode="chip" size="small" when-click={handleEditSection}></c-dxc-icon-button>

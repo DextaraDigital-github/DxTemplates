@@ -53,7 +53,7 @@
 			</div>
 		</div>
 		<div class="slds-col slds-size_12-of-12">
-			<lightning-input-rich-text value={richtextVal} class='imageUpdateCheck'  data-id="dev-richtext" id={key} formats={formats} disabled-categories="FORMAT_FONT,INSERT_CONTENT" lwc:if={reload}  onchange={handleRichTextArea} onfocus={handleRTAClick} aria-placeholder="Enter Text here" disabled={isDisabled}>
+			<lightning-input-rich-text value={richtextVal} class='imageUpdateCheck'  data-id="dev-richtext" id={key} formats={formats} disabled-categories="FORMAT_FONT,INSERT_CONTENT" lwc:if={reload}  onchange={handleRichTextArea} onfocus={handleRTAClick} onkeyup={handleRememberSelection} onmouseup={handleRememberSelection} aria-placeholder="Enter Text here" disabled={isDisabled}>
 				<lightning-rich-text-toolbar-button-group slot="toolbar" aria-label="Template Button Group"
 					style="order: -9;float: left; display: inline-block;">
 					<!------------Code added by Bhavya to have custom font-family list---------------->
@@ -98,7 +98,8 @@
 			<template if:true={showMergeField}>
 				<span slot="header">Merge Field(s)</span>
 				<div class="slds-modal__content slds-p-around_medium" style="min-height: 240px;">
-					<c-dx-lookup-fields-displaycmp selection-object={selectedObjectName}></c-dx-lookup-fields-displaycmp>
+					<c-dx-lookup-fields-displaycmp selection-object={selectedObjectName} onfieldselect={handleFieldSelect}></c-dx-lookup-fields-displaycmp>
+					<div if:true={mergeFieldError} class="slds-text-color_error slds-m-top_x-small" role="alert">{mergeFieldError}</div>
 				</div>
 
 				<footer class="slds-modal__footer">

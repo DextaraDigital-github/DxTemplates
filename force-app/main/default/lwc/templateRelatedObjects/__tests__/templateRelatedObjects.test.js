@@ -1,6 +1,7 @@
 import { createElement } from 'lwc';
 import TemplateRelatedObjects from 'c/templateRelatedObjects';
 import getRelatedObjects from '@salesforce/apex/RelatedObjectsClass.getRelatedObjects';
+import getRelatedObjectLabels from '@salesforce/apex/RelatedObjectsClass.getRelatedObjectLabels';
 import getFields from '@salesforce/apex/MergeFieldsClass.getFields';
 import getGroupingValues from '@salesforce/apex/RelatedObjectsClass.getGroupingValues';
 import getSObjectListFiltering from '@salesforce/apex/RelatedObjectsClass.getSObjectListFiltering';
@@ -21,6 +22,7 @@ jest.mock('lightning/platformShowToastEvent', () => ({
 // Every Apex method the editor imports.
 jest.mock('@salesforce/apex/MergeFieldsClass.getFields', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/RelatedObjectsClass.getRelatedObjects', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/RelatedObjectsClass.getRelatedObjectLabels', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/RelatedObjectsClass.getExistingConditions', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/RelatedObjectsClass.getGroupingValues', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/RelatedObjectsClass.createRuleCondition', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
@@ -508,5 +510,79 @@ describe('c-template-related-objects', () => {
         expect(button(element, 'Update')).toBeUndefined();
         expect(button(element, 'Save')).toBeUndefined();
         expect(button(element, 'Delete')).toBeUndefined();
+    });
+
+    it('defaults style colour inputs to valid hex black on grey, disambiguates duplicate Category labels, labels related objects, and requires a chart field (U20)', async () => {
+        getRelatedObjects.mockResolvedValue({ OpportunityLineItem: 'OpportunityId', Contact: 'AccountId' });
+        getRelatedObjectLabels.mockResolvedValue({ OpportunityLineItem: 'Opportunity Product', Contact: 'Contact' });
+        getFields.mockResolvedValue([
+            { name: 'Name', apiName: 'Name', dataType: 'STRING' },
+            { name: 'Amount', apiName: 'Amount', dataType: 'CURRENCY' },
+            { name: 'Forecast Category', apiName: 'ForecastCategory', dataType: 'PICKLIST' },
+            { name: 'Forecast Category', apiName: 'ForecastCategoryName', dataType: 'PICKLIST' },
+            { name: 'Stage', apiName: 'StageName', dataType: 'PICKLIST' }
+        ]);
+        getGroupingValues.mockResolvedValue({
+            forecastcategory: [{ label: 'Pipeline', value: 'Pipeline' }],
+            forecastcategoryname: [{ label: 'Pipeline', value: 'Pipeline' }],
+            stagename: [{ label: 'Prospecting', value: 'Prospecting' }]
+        });
+        getSObjectListFiltering.mockResolvedValue([]);
+
+        const element = mount({ selectedObjectName: 'Account' });
+        element.resetvaluesonchildcmp();
+        await flush();
+
+        // Friendly object labels + API values sorted alphabetically
+        const objectPicker = element.shadowRoot.querySelector('[data-id="childObject"]');
+        expect(objectPicker.options).toEqual([
+            { label: 'Contact', value: 'Contact' },
+            { label: 'Opportunity Product', value: 'OpportunityLineItem' }
+        ]);
+
+        // Select an object and verify duplicate Forecast Category labels are disambiguated
+        objectPicker.dispatchEvent(new CustomEvent('selectedcategoryvalues', { detail: { values: ['OpportunityLineItem'] } }));
+        await flush();
+        const catPicker = element.shadowRoot.querySelector('[data-id="picklist"]');
+        expect(catPicker.options).toEqual([
+            { label: 'Forecast Category (ForecastCategory)', value: 'forecastcategory' },
+            { label: 'Forecast Category (ForecastCategoryName)', value: 'forecastcategoryname' },
+            { label: 'Stage', value: 'stagename' }
+        ]);
+
+        // Select Category and add a field so color inputs & Configure Chart render
+        catPicker.dispatchEvent(new CustomEvent('selectedcategoryvalues', { detail: { values: ['stagename'] } }));
+        await flush();
+        const availSelect = element.shadowRoot.querySelector('select[name="car"]');
+        availSelect.value = 'Name';
+        availSelect.options[0].selected = true;
+        availSelect.dispatchEvent(new CustomEvent('change'));
+        element.shadowRoot.querySelector('lightning-button-icon[title="Add"]').click();
+        await flush();
+
+        // Color boxes show #000000 and #efefef (hex black on grey), not empty/blue
+        const colorValues = {};
+        [...element.shadowRoot.querySelectorAll('lightning-input')]
+            .filter(inp => inp.type === 'color')
+            .forEach(inp => {
+                colorValues[inp.label] = inp.value;
+            });
+        expect(colorValues['H. Font']).toBe('#000000');
+        expect(colorValues['H. BG']).toBe('#efefef');
+        expect(colorValues['Cat. Font']).toBe('#000000');
+        expect(colorValues['Cat. BG']).toBe('#efefef');
+
+        // Configure Chart checked with no chart field blocks Save with error toast
+        const nameInput = [...element.shadowRoot.querySelectorAll('lightning-input')].find(i => i.name === 'name');
+        nameInput.dispatchEvent(new CustomEvent('change', { detail: { value: 'Opps' } }));
+        const chartToggle = element.shadowRoot.querySelector('lightning-input[data-id="chartBox"]');
+        chartToggle.dispatchEvent(new CustomEvent('change', { detail: { checked: true } }));
+        await flush();
+
+        const seen = listen(element, ['lightning__showtoast']);
+        button(element, 'Save').click();
+        await flush();
+        expect(saveDocumentTemplateSectionDetails).not.toHaveBeenCalled();
+        expect(seen.some(e => e.detail.variant === 'error' && /chart/i.test(e.detail.message))).toBe(true);
     });
 });

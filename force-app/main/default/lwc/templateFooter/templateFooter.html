@@ -28,6 +28,9 @@
 				</lightning-spinner>
 			</div>
 		</div>
+		<div if:true={footerHeightWarning} class="slds-notify slds-notify_alert slds-alert_warning slds-m-top_x-small slds-m-bottom_x-small" role="alert">
+			{footerHeightWarning}
+		</div>
 		<lightning-combobox name="progress" label="Select column count" value={columnvalue}
 			placeholder="Select column count" field-level-help="Footer Count" options={countoptions}
 			onchange={handlecolumncomboChange} disabled={isDisabled}>

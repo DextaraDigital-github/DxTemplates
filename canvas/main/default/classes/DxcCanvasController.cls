@@ -83,7 +83,7 @@ public with sharing class DxcCanvasController {
             row.id = translation.Id;
             row.name = translation.Name;
             row.fieldValue = translation.DxCPQ__FieldValue__c;
-            row.translatedValue = translation.Translated_Value__c;
+            row.translatedValue = decodeTranslationText(translation.Translated_Value__c);
             result.add(row);
         }
         return result;
@@ -126,7 +126,7 @@ public with sharing class DxcCanvasController {
             Translator__c translation = new Translator__c(
                 Name = String.isBlank(row.name) ? sourceValue : row.name.trim(),
                 DxCPQ__FieldValue__c = sourceValue,
-                Translated_Value__c = row.translatedValue,
+                Translated_Value__c = row.translatedValue == null ? null : row.translatedValue.escapeHtml4(),
                 Language__c = language,
                 DocumentTemplate__c = templateId
             );
@@ -151,6 +151,15 @@ public with sharing class DxcCanvasController {
             upsert as user records;
         }
         return getCanvasTranslations(templateId, language);
+    }
+
+    // Decodes HTML entities stored in Translated_Value__c (Rich Text Area) back to the plain text typed in the editor.
+    private static String decodeTranslationText(String raw) {
+        if (raw == null) {
+            return null;
+        }
+        String stripped = (raw.contains('<') && raw.contains('>')) ? raw.replaceAll('<[^>]+>', '') : raw;
+        return stripped.unescapeHtml4();
     }
 
     private static void requireTranslationScope(Id templateId, String language) {
@@ -454,28 +463,15 @@ public with sharing class DxcCanvasController {
     }
 
     private static Map<String, String> getPreviewTranslations(Id templateId, String language) {
-        Map<String, String> translations = new Map<String, String>();
         if (String.isBlank(language)) {
-            return translations;
+            return new Map<String, String>();
         }
-        for (Translator__c translation : [
+        return MultiRecordSections.translationMap([
             SELECT Name, DxCPQ__FieldValue__c, Translated_Value__c
             FROM Translator__c
             WHERE DocumentTemplate__c = :templateId AND Language__c = :language
             WITH USER_MODE
-        ]) {
-            String key = String.isBlank(translation.DxCPQ__FieldValue__c)
-                ? translation.Name
-                : translation.DxCPQ__FieldValue__c;
-            if (String.isNotBlank(key) && translation.Translated_Value__c != null) {
-                String value = translation.Translated_Value__c;
-                if (value.contains('<') && value.contains('>')) {
-                    value = value.replaceAll('<[^>]+>', '');
-                }
-                translations.put(key, value);
-            }
-        }
-        return translations;
+        ]);
     }
 
     private static String applyPreviewTranslations(String content, Map<String, String> translations) {
@@ -637,7 +633,7 @@ public with sharing class DxcCanvasController {
     }
 
     private static String withoutTableTags(String html) {
-        return html == null ? '' : html.replace('<table>', '').replace('</table>', '');
+        return ROsectionAutomationController.unwrapHeaderTable(html);
     }
 
     // Extracts the child object API name from a Related Objects section's JSON settings.

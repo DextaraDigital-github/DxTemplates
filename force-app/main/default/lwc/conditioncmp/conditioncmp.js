@@ -32,7 +32,7 @@ export default class DxCpqConditioncmp extends LightningElement {
     @api getConditionDetails(){
         let condition = {};
         condition.listOfConditions = this.lstOfCondition;
-        let andReplace = this.conditionExpression.replaceAll("AND", " && ");
+        let andReplace = (this.conditionExpression || '').replaceAll("AND", " && ");
         let orReplace = andReplace.replaceAll("OR", " || ")
         condition.expression = orReplace;
         condition.deleteIds= this.deleteIds;

@@ -1,6 +1,9 @@
 <template>
     <lightning-modal-header label="Configure page properties"></lightning-modal-header>
     <lightning-modal-body>
+        <template lwc:if={disableEditing}>
+            <div class="slds-notify slds-notify_alert slds-alert_warning slds-m-bottom_small" role="alert">{lockedMessage}</div>
+        </template>
         <div class="pageSettings">
             <lightning-tabset>
                 <template for:each={tabs} for:item="tab">

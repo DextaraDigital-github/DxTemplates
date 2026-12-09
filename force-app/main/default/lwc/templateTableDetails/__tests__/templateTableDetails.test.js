@@ -924,6 +924,7 @@ describe('c-template-table-details', () => {
         element.shadowRoot.querySelector('lightning-button-icon[title="Custom Section CSS"]').click();
         await flush();
         expect(open.mock.calls[0][0].css).toBe('padding: 10px;');
+        expect(open.mock.calls[0][0].hideShadedBox).toBe(true);
         button(element, 'Update').click();
         await flush();
 

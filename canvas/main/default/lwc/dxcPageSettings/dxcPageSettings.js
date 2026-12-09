@@ -38,6 +38,10 @@ export default class DxcPageSettings extends LightningModal {
     get disableEditing() {
         return !!(this.templateInfo.previouslyActive || this.templateInfo.active);
     }
+    get lockedMessage() {
+        const verb = this.templateInfo && this.templateInfo.active ? 'is' : 'was';
+        return `This template ${verb} active, so page settings cannot be changed. Make a new version with Save as.`;
+    }
     get recordId() {
         return this.templateInfo.id;
     }
@@ -205,8 +209,8 @@ export default class DxcPageSettings extends LightningModal {
             }
         } else {
             const number = parseFloat(value);
-            // only margins may be negative; a line is at most 20px thick
-            const lowest = path.includes('.margins.') || group === 'page' ? -2000 : 0;
+            // only header/footer inner margins may be negative; page margins cannot be negative, and a line is at most 20px thick
+            const lowest = path.includes('.margins.') ? -2000 : 0;
             const highest = last === 'borderWeight' ? 20 : 2000;
             const kept = Number.isFinite(number) ? Math.min(Math.max(number, lowest), highest) : 0;
             target[last].value = kept;

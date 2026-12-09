@@ -31,6 +31,7 @@ import currectUserLang from '@salesforce/apex/LanguageTranslatorClass.currectUse
 
 import { savingPageProperties , updatePropertiesFromJSON} from "./templateDesignerCMPUtils";
 import { defaultPageProperties } from "./templateDesignerCMPDefaults";
+import { fitWatermarkFont } from 'c/dxPdfFonts';
 
 
 export default class TemplateDesignerCMP extends NavigationMixin(LightningElement) {
@@ -184,6 +185,7 @@ export default class TemplateDesignerCMP extends NavigationMixin(LightningElemen
   activateTemplateLabel = 'Activate'; // Label for activating the template.
   @track showPreview = false; // Flag to indicate whether to show/hide the preview.
   @track previewModal = false; // Flag to indicate whether to show/hide the preview modal.
+  previewError = '';
   previewLabel = ''; // Label for the preview.
   @track showTemplate = false; // Flag to indicate whether to show/hide the template.
   isconnectedcalledondeletion = false; // Flag to indicate whether connected is called on deletion.
@@ -557,15 +559,26 @@ export default class TemplateDesignerCMP extends NavigationMixin(LightningElemen
    * Removes the "active" class from the element with the data-id attribute equal to this.footer.Id.
    * Calls the displaysectionbasedontype method with this.header.Id and this.header.Type as parameters.
    */
-  handleHeaderClick() {
-    const elm = this.template.querySelector(`[data-id="${this.header.Id}"]`);
-    elm.classList.add("active");
-    this.sections.forEach((loopvar, index) => {
-      const elm2 = this.template.querySelector(`[data-id="${index}"]`);
-      elm2.classList.remove("active");
+  clearActiveSections() {
+    if (this.highlightTimeoutId) {
+      clearTimeout(this.highlightTimeoutId);
+      this.highlightTimeoutId = null;
+    }
+    this.template.querySelectorAll('.grabable.active').forEach(el => {
+      el.classList.remove('active');
     });
-    const elmfooter = this.template.querySelector(`[data-id="${this.footer.Id}"]`);
-    elmfooter.classList.remove("active");
+  }
+
+  setActiveSection(selector) {
+    this.clearActiveSections();
+    const el = this.template.querySelector(selector);
+    if (el) {
+      el.classList.add('active');
+    }
+  }
+
+  handleHeaderClick() {
+    this.setActiveSection(`[data-id="${this.header.Id}"]`);
     this.displaysectionbasedontype(this.header.Id, this.header.Type);
   }
 
@@ -577,14 +590,7 @@ export default class TemplateDesignerCMP extends NavigationMixin(LightningElemen
     * Calls the displaysectionbasedontype method to display the footer section.
     */
   handleFooterClick() {
-    const elm = this.template.querySelector(`[data-id="${this.footer.Id}"]`);
-    elm.classList.add("active");
-    this.sections.forEach((loopvar, index) => {
-      const elm2 = this.template.querySelector(`[data-id="${index}"]`);
-      elm2.classList.remove("active");
-    });
-    const elmheader = this.template.querySelector(`[data-id="${this.header.Id}"]`);
-    elmheader.classList.remove("active");
+    this.setActiveSection(`[data-id="${this.footer.Id}"]`);
     this.displaysectionbasedontype(this.footer.Id, this.footer.Type);
   }
 
@@ -600,20 +606,7 @@ export default class TemplateDesignerCMP extends NavigationMixin(LightningElemen
     */
   handleSectionClick(event) {
     const itemIndex = event.currentTarget.dataset.id;
-    const elm = this.template.querySelector(`[data-id="${itemIndex}"]`);
-    elm.classList.add("active");
-    this.sections.forEach((loopvar, index) => {
-      if (itemIndex != index) {
-        const elm2 = this.template.querySelector(`[data-id="${index}"]`);
-        elm2.classList.remove("active");
-      }
-    });
-
-    const elmheader = this.template.querySelector(`[data-id="${this.header.Id}"]`);
-    elmheader.classList.remove("active");
-
-    const elmfooter = this.template.querySelector(`[data-id="${this.footer.Id}"]`);
-    elmfooter.classList.remove("active");
+    this.setActiveSection(`[data-id="${itemIndex}"]`);
 
     const rowData = this.sections[itemIndex];
     this.selectedSectionRecordID = rowData.Id;
@@ -690,6 +683,7 @@ export default class TemplateDesignerCMP extends NavigationMixin(LightningElemen
     this.header = { Id: 'headerNotSaved', Type: 'Header', rowCount: this.rowCount, sectionNameEntered: 'Header' };
     this.footer = { Id: 'footerNotSaved', Type: 'Footer', rowCount: this.rowCount, sectionNameEntered: 'Footer' };
     this.showPreview = false;
+    this.clearActiveSections();
     const saveEvent = new CustomEvent('datasaved', {detail: true});
     this.dispatchEvent(saveEvent);
   }
@@ -708,6 +702,7 @@ export default class TemplateDesignerCMP extends NavigationMixin(LightningElemen
     this.showTemplate = false;
     this.previewModal = true;
     this.previewRecordId = undefined;
+    this.previewError = '';
   }
 
   /**
@@ -909,9 +904,8 @@ export default class TemplateDesignerCMP extends NavigationMixin(LightningElemen
             let sectionItemContainer = this.template.querySelector('[data-id="section menu items"]');
             sectionItemContainer.style.border = '3px solid red';
 
-            setTimeout(function () {
-              const elm = _this.template.querySelector(`[data-id="headerNotSaved"]`);
-              elm.classList.add("active");
+            this.highlightTimeoutId = setTimeout(function () {
+              _this.setActiveSection('[data-id="headerNotSaved"]');
             }, 1000);
 
             setTimeout(function () {
@@ -925,28 +919,15 @@ export default class TemplateDesignerCMP extends NavigationMixin(LightningElemen
             let headerArray = result.filter((tempSection) => tempSection.DxCPQ__Type__c == 'Header');
             if (headerArray.length > 0) {
               this.handlechildcomponents('Header', false, headerArray[0].Id);
-              setTimeout(() => {
-                const elm = this.template.querySelector(`[data-onload="templateHeader"]`);
-                elm.classList.add("active");
+              this.highlightTimeoutId = setTimeout(() => {
+                this.setActiveSection('[data-onload="templateHeader"]');
               }, 1000);
             }
             else {
               this.handlechildcomponents(result[0].DxCPQ__Type__c, false, result[0].Id);
 
-              if (this.template.querySelector(`[data-onload="templateHeader"]`) != null) {
-                const elm = this.template.querySelector(`[data-onload="templateHeader"]`);
-                elm.classList.remove("active");
-              }
-
-
-              if (this.template.querySelector(`[data-onload="templateFooter"]`) != null) {
-                const elm = this.template.querySelector(`[data-onload="templateFooter"]`);
-                elm.classList.remove("active");
-              }
-
-              setTimeout(() => {
-                const elm = this.template.querySelector(`[data-id="0"]`);
-                elm.classList.add("active");
+              this.highlightTimeoutId = setTimeout(() => {
+                this.setActiveSection('[data-id="0"]');
               }, 1000);
             }
           }
@@ -964,23 +945,14 @@ export default class TemplateDesignerCMP extends NavigationMixin(LightningElemen
       this.connectedCallbackHandler();
       var _this = this;
 
-      setTimeout(() => {
-
-        const elm_ = this.template.querySelector(`[data-onload="templateHeader"]`);
-        elm_.classList.remove("active");
-
-        const elm = this.template.querySelector(`[data-onload="templateFooter"]`);
-        elm.classList.remove("active");
-
-        this.sections.forEach((loopvar, index) => {
-          const elm0 = this.template.querySelector(`[data-id="${index}"]`);
-          elm0.classList.remove("active");
-        });
-
+      this.highlightTimeoutId = setTimeout(() => {
         const newSectionAdded = (element) => element.Id == _this.selectedSectionRecordID;
         let newSectionIndex = this.optionsList.findLastIndex(newSectionAdded);
-        const elm1 = this.template.querySelector(`[data-id="${newSectionIndex}"]`);
-        elm1.classList.add("active");
+        if (newSectionIndex !== -1) {
+          this.setActiveSection(`[data-id="${newSectionIndex}"]`);
+        } else {
+          this.clearActiveSections();
+        }
       }, 2000)
 
     }
@@ -1066,6 +1038,11 @@ export default class TemplateDesignerCMP extends NavigationMixin(LightningElemen
   * Method to show the preview of the template for the selected record ID
   */
   showpreviewtemplate() {
+    if (!this.previewRecordId) {
+      this.previewError = 'Select a record to preview.';
+      return;
+    }
+    this.previewError = '';
     this.previewModal = false;
     this.showAddNewTemplate = false;
     this.editTemplate = false;
@@ -1086,6 +1063,7 @@ export default class TemplateDesignerCMP extends NavigationMixin(LightningElemen
       this.previewLabel = `Search an ${this.relatedtoTypeObjName} for this template to preview`;
     }
     this.previewModal = true;
+    this.previewError = '';
     this.showAddNewTemplate = false;
     this.editTemplate = false;
     this.showwatermarkbtn = false;
@@ -1166,6 +1144,7 @@ export default class TemplateDesignerCMP extends NavigationMixin(LightningElemen
     this.previewModal = false;
     this.showTemplate = false;
     this.previewRecordId = undefined;
+    this.previewError = '';
     this.template.querySelector('c-modal').hide();
   }
 
@@ -1196,6 +1175,7 @@ export default class TemplateDesignerCMP extends NavigationMixin(LightningElemen
   */
   selectItemEventHandler(event) {
     this.previewRecordId = event.detail.selectedRecord.recordId;
+    this.previewError = '';
     this.templateId = this.doctemplatedetails.Id;
     this.templatename = this.doctemplatedetails.Name;
      this.sectionToClone = event.detail.selectedRecord;
@@ -1551,10 +1531,21 @@ export default class TemplateDesignerCMP extends NavigationMixin(LightningElemen
           this.previousRotationValue = this.rotationValue;
         }
         context.globalAlpha = this.opacityValue;
-        context.font = this.fontSizeValue + 'px Arial';
-        let textWidth = context.measureText(this.watermarkText).width;
+        const { textWidth, maxWidth } = fitWatermarkFont(
+            context,
+            this.watermarkText,
+            this.fontSizeValue,
+            canvas.width,
+            canvas.height,
+            this.rotationValue
+        );
         context.fillStyle = this.colorValue;
-        context.fillText(this.watermarkText, (canvas.width/2 - textWidth/2), canvas.height / 2);
+        const x = canvas.width / 2 - Math.min(textWidth, maxWidth) / 2;
+        if (textWidth > maxWidth) {
+            context.fillText(this.watermarkText, x, canvas.height / 2, maxWidth);
+        } else {
+            context.fillText(this.watermarkText, x, canvas.height / 2);
+        }
     } catch(error){
       console.log('error while getting canvas line 1193 templatedesignerCMP --> ', error);
     } 
@@ -2615,7 +2606,13 @@ createTranslatedRecords() {
       if (isUnitChange) {
           this.pageMargins[marginType].unit = value;
       } else {
-          this.pageMargins[marginType].value = parseFloat(value);
+          const parsed = parseFloat(value);
+          const isPageMargin = ['leftMargin', 'rightMargin', 'topMargin', 'bottomMargin'].includes(marginType);
+          const kept = Number.isFinite(parsed) && isPageMargin && parsed < 0 ? 0 : parsed;
+          if (Number.isFinite(parsed) && kept !== parsed) {
+              event.target.value = kept;
+          }
+          this.pageMargins[marginType].value = kept;
       }
       console.log('pageMargins map after val changing --> ', this.pageMargins);
     }

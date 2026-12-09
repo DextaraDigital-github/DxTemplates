@@ -299,7 +299,7 @@ describe('c-dxc-canvas: editing sections in page (U3)', () => {
         expect(find(element, '.paper')).toBeNull();
         expect(view.templateInfo).toEqual(template);
         expect(view.section).toEqual({ id: 'S1', type: 'Context', name: 'Intro', sequence: 0 });
-        expect(view.shadowRoot.querySelector('.breadcrumb').textContent).toBe('Grant > Intro (Context)');
+        expect(view.shadowRoot.querySelector('.breadcrumb').textContent).toBe('Grant > Intro (Text)');
         const child = editorChild(element, 'c-template-content-details');
         expect(child).not.toBeNull();
         expect(child.sectionrecordid).toBe('S1');
@@ -367,7 +367,7 @@ describe('c-dxc-canvas: editing sections in page (U3)', () => {
         for (const name of ['add', 'add-text', 'add-pin', 'add-space']) {
             const button = find(element, 'c-dxc-icon-button.' + name);
             expect(button.disabled).toBe(true);
-            expect(button.tooltip).toContain('Make a new version first');
+            expect(button.tooltip).toContain('Save as');
         }
     });
 
@@ -1569,7 +1569,7 @@ describe('c-dxc-canvas: Content / List view switch and toolbar headroom', () => 
         // Row 1: Intro (Context, filter)
         expect(rows[0].querySelector('.col-pos').textContent).toBe('1');
         expect(rows[0].querySelector('.col-name').textContent).toContain('Intro');
-        expect(rows[0].querySelector('.col-type .type').textContent).toBe('Context');
+        expect(rows[0].querySelector('.col-type .type').textContent).toBe('Text');
         expect(rows[0].querySelector('.col-newpage lightning-icon')).toBeNull();
         const filterIcon = rows[0].querySelector('.col-filter lightning-icon');
         expect(filterIcon).not.toBeNull();
@@ -2874,5 +2874,70 @@ describe('c-dxc-canvas: L1 live data preview', () => {
         expect(toastHandler).toHaveBeenCalledTimes(1);
         expect(find(element, '.live-banner')).toBeNull();
         expect(findAll(element, '.block .html').some(el => el.textContent.includes('Intro'))).toBe(true);
+    });
+
+    it('shows the 500-template limit banner when 500 templates are returned and puts version first in picker options', async () => {
+        const element = createElement('c-dxc-canvas', { is: DxcCanvas });
+        document.body.appendChild(element);
+        const fiveHundred = Array.from({ length: 500 }, (_, i) => ({
+            id: `T${i}`,
+            name: `Very Long Template Name ${i}`,
+            relatedTo: 'Account',
+            versionNumber: i + 1
+        }));
+        getTemplates.emit(fiveHundred);
+        await flush();
+
+        expect(find(element, '.limit-banner').textContent).toContain('500');
+        const options = find(element, 'lightning-combobox.pick').options;
+        expect(options[0].label).toBe('(v1) Very Long Template Name 0 · Account');
+    });
+
+    it('resets the canvas scroll position when switching to another template', async () => {
+        watchPanelScroll();
+        const element = await openTemplate(['Intro', 'Prices']);
+        const middle = find(element, '.middle');
+        middle.scrollTop = 450;
+
+        getCanvas.mockResolvedValue({
+            template: { ...template, id: 'T2', name: 'Second' },
+            versions: [],
+            pageSetup: '{}',
+            sections: [{ id: 'S9', name: 'Other', type: 'Context', sequence: 0, newPage: false, content: '<p>Other</p>' }]
+        });
+        find(element, 'lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T2' } }));
+        await flush();
+        await flush();
+
+        expect(middle.scrollTop).toBe(0);
+    });
+
+    it('labels Context sections as Text in the outline, tag, and list view and uses utility:rows for Add space', async () => {
+        const element = await openTemplate(['Intro', 'Prices']);
+        expect(find(element, 'c-dxc-icon-button.add-space').icon).toBe('utility:rows');
+        expect(find(element, '.left .item .type').textContent).toBe('Text');
+
+        find(element, '.block').click();
+        await flush();
+        expect(find(element, '.block-corner .tag').textContent).toBe('Intro · Text');
+
+        clickIcon(element, 'c-dxc-icon-button[data-view="list"]');
+        await flush();
+        expect(find(element, '.list-row .col-type .type').textContent).toBe('Text');
+    });
+
+    it('shows a read-only banner with Save as for deactivated and active templates', async () => {
+        const deactivated = await openTemplate(['Intro'], {
+            ...canvas(['Intro']),
+            template: { ...template, active: false, previouslyActive: true }
+        });
+        expect(find(deactivated, '.locked-banner').textContent).toContain('was active before');
+        expect(find(deactivated, '.locked-banner .locked-save-as')).not.toBeNull();
+
+        const active = await openTemplate(['Intro'], {
+            ...canvas(['Intro']),
+            template: { ...template, active: true, previouslyActive: true }
+        });
+        expect(find(active, '.locked-banner').textContent).toContain('is active and read-only');
     });
 });

@@ -59,4 +59,41 @@ describe('c-dxc-watermark', () => {
         expect(find(element, 'lightning-button.save')).toBeNull();
         expect(find(element, 'lightning-input[data-label="watermarkText"]').disabled).toBe(true);
     });
+
+    it('explains that filled table or related list cells cover the watermark', async () => {
+        const element = open();
+        await flush();
+        expect(element.shadowRoot.textContent).toContain('Filled table or related list cells will hide the watermark');
+    });
+
+    it('shrinks long watermark text to fit inside the canvas width', async () => {
+        const fillText = jest.fn();
+        const context = {
+            clearRect: jest.fn(),
+            translate: jest.fn(),
+            rotate: jest.fn(),
+            globalAlpha: 1,
+            fillStyle: '',
+            font: '22px Arial',
+            measureText(text) {
+                const size = parseFloat(this.font) || 22;
+                return { width: (text || '').length * size * 0.6 };
+            },
+            fillText
+        };
+        const getContextSpy = jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context);
+        const element = open();
+        await flush();
+
+        find(element, 'lightning-tab[data-name="Text"]').dispatchEvent(new CustomEvent('active'));
+        const longText = 'CONFIDENTIAL — do not distribute this document outside the company';
+        const input = find(element, 'lightning-input[data-label="watermarkText"]');
+        input.value = longText;
+        input.dispatchEvent(new CustomEvent('change'));
+        await flush();
+
+        expect(parseFloat(context.font)).toBeLessThan(22);
+        expect(fillText).toHaveBeenCalled();
+        getContextSpy.mockRestore();
+    });
 });

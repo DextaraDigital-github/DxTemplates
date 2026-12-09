@@ -1,6 +1,14 @@
 <template>
 	<div class='slds-grid slds-grid_vertical'>
-        <lightning-radio-group class='slds-col' name="Save As" label="Save As" options={templateCloneOptions} value={cloneTypeOptionSelectedByUser} type="button" onchange={handleCloneTypeSelection}></lightning-radio-group>
+        <div class='slds-col slds-form-element slds-m-bottom_small'>
+            <span class='slds-form-element__label'>Save As</span>
+            <div class='slds-form-element__control'>
+                <lightning-button-group role="group" aria-label="Save As">
+                    <lightning-button label="New Version" data-value="New_Version" variant={newVersionVariant} aria-pressed={isNewVersionSelected} onclick={handleCloneTypeSelection}></lightning-button>
+                    <lightning-button label="New Template" data-value="New_Template" variant={newTemplateVariant} aria-pressed={isNewTemplateSelected} onclick={handleCloneTypeSelection}></lightning-button>
+                </lightning-button-group>
+            </div>
+        </div>
 
         <lightning-record-edit-form class='slds-col' record-id={recordId} object-api-name={objectApiName} onsubmit={handleSubmit}>
         

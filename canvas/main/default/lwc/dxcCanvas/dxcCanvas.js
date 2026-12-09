@@ -26,7 +26,7 @@ import saveBandPins from '@salesforce/apex/DxcCanvasLayoutController.saveBandPin
 import saveSequences from '@salesforce/apex/SaveDocumentTemplatesection.saveDocumentTemplateSectionSequences';
 import {
     PAPER, MM_PX, SIZE, sheetPinBounds, pageBodyBounds, buildModel, refreshSections, layoutSignature, savePlan, orderedSectionIds, moveBlock, SPACE, spaceBlock, addSpaceBlock, addTextBlock, removeBlock, updateBlock, addPinned, updatePinned, movePinOnSheet, findTargetBlock, syncPinsToSheet, resolvePinsForSave, setPinImage, sizeAfterChange, resetPinSize, removePinned, previewPayload,
-    startsNewPage, zoomFor, stepZoom, pinStyle, draggedTo, watermarkView, mergedBandCellMap
+    startsNewPage, zoomFor, stepZoom, pinStyle, draggedTo, watermarkView, mergedBandCellMap, printablePageWidthPx, fitTablesToPageWidth
 } from './canvasModel';
 
 const ATTACH_LABELS = { auto: 'Section (automatic)', first: 'First page', every: 'Every page' };
@@ -101,7 +101,7 @@ const scrollIfNotVisible = (el, container) => {
     container.scrollTop = Math.max(0, top);
 };
 
-const LOCKED_NOTE = 'A template that is or was active cannot be changed. Make a new version first.';
+const LOCKED_NOTE = 'A template that is or was active is read-only. Make a new version with Save as.';
 
 export default class DxcCanvas extends LightningElement {
     templates = [];
@@ -118,10 +118,14 @@ export default class DxcCanvas extends LightningElement {
     languageOptions = [];
     previewLanguage = 'en_US';
 
+    get previewLanguageLabel() {
+        const option = (this.languageOptions || []).find(item => item.value === this.previewLanguage);
+        return option ? option.label : this.previewLanguage;
+    }
+
     // the box is narrow, so hovering shows the whole language name
     get previewLanguageTitle() {
-        const option = (this.languageOptions || []).find(item => item.value === this.previewLanguage);
-        return `Preview language: ${option ? option.label : this.previewLanguage}`;
+        return `Preview language: ${this.previewLanguageLabel}`;
     }
     error;
     busy = false;
@@ -141,6 +145,7 @@ export default class DxcCanvas extends LightningElement {
     savedScrollTop = 0;
     savedFullScreen = false;
     pendingRestoreScroll = false;
+    pendingResetScroll = false;
     pinRatios = {}; // pin key -> naturalWidth / naturalHeight, kept out of saved model
     written = new WeakMap(); // element -> the HTML put into it
     livePopoverOpen = false;
@@ -237,7 +242,10 @@ export default class DxcCanvas extends LightningElement {
     }
 
     get templateOptions() {
-        return this.templates.map(t => ({ value: t.id, label: `${t.name} (v${t.versionNumber || 1}) · ${t.relatedTo}` }));
+        return this.templates.map(t => ({ value: t.id, label: `(v${t.versionNumber || 1}) ${t.name} · ${t.relatedTo}` }));
+    }
+    get templateLimitReached() {
+        return this.templates.length >= 500;
     }
 
     handlePreviewLanguageChange(event) {
@@ -292,6 +300,7 @@ export default class DxcCanvas extends LightningElement {
         this.editorDirty = false;
         this.savedScrollTop = 0;
         this.pendingRestoreScroll = false;
+        this.pendingResetScroll = !selectSectionId && !this.pendingSelectSectionId && !this.pendingSelectKey;
         this.selectedKey = undefined;
         this.scrollToKey = undefined;
         this.highlightKey = undefined;
@@ -380,6 +389,7 @@ export default class DxcCanvas extends LightningElement {
             return {
                 ...b,
                 index,
+                typeLabel: b.type === 'Context' ? 'Text' : b.type,
                 selected: b.key === this.selectedKey,
                 isText: b.type === 'Text',
                 isSpace: b.type === 'Space',
@@ -447,7 +457,7 @@ export default class DxcCanvas extends LightningElement {
             key: b.key,
             position: index + 1,
             name: b.name,
-            typeLabel: b.isText ? 'Text block' : b.type,
+            typeLabel: b.isText ? 'Text block' : b.typeLabel,
             startsNewPage: b.breaks,
             hasFilter: !!b.hasFilter,
             filterTitle: b.outlineFilterTitle,
@@ -585,13 +595,15 @@ export default class DxcCanvas extends LightningElement {
         this.footerCells.forEach(c => {
             html.set(c.key, live && live.footerMap[c.key] !== undefined ? live.footerMap[c.key] : c.html);
         });
+        const printableWidth = printablePageWidthPx(this.model.page);
         this.model.blocks.forEach(b => {
             if (b.type === 'Text') {
                 if (live && this.editingTextKey !== b.key && live.texts[b.key] !== undefined) {
                     html.set(b.key, `<p>${live.texts[b.key]}</p>`);
                 }
             } else {
-                html.set(b.key, live && b.sectionId && live.sections[b.sectionId] !== undefined ? live.sections[b.sectionId] : b.html);
+                const rawHtml = live && b.sectionId && live.sections[b.sectionId] !== undefined ? live.sections[b.sectionId] : b.html;
+                html.set(b.key, fitTablesToPageWidth(rawHtml, printableWidth));
             }
         });
         this.model.pinned.forEach(p => {
@@ -626,6 +638,17 @@ export default class DxcCanvas extends LightningElement {
             const middle = this.template.querySelector('.middle');
             if (middle) {
                 middle.scrollTop = this.savedScrollTop || 0;
+            }
+        }
+        if (!this.isEditing && this.pendingResetScroll) {
+            this.pendingResetScroll = false;
+            const middle = this.template.querySelector('.middle');
+            if (middle) {
+                middle.scrollTop = 0;
+            }
+            const left = this.template.querySelector('.left');
+            if (left) {
+                left.scrollTop = 0;
             }
         }
         if (this.scrollToKey) {
@@ -1645,7 +1668,15 @@ export default class DxcCanvas extends LightningElement {
         }
     }
     get layoutLocked() {
-        return !!this.data.template.active || !!this.data.template.previouslyActive;
+        return !!(this.data && this.data.template && (this.data.template.active || this.data.template.previouslyActive));
+    }
+    get lockedBannerText() {
+        if (!this.data || !this.data.template) {
+            return '';
+        }
+        return this.data.template.active
+            ? 'This template is active and read-only. Make a new version with Save as to edit it.'
+            : 'This template was active before, so it is read-only. Make a new version with Save as to edit it.';
     }
     get layoutTitle() {
         return this.layoutLocked ? LOCKED_NOTE : 'Save the text blocks, the pinned items and the order of the sections in the template';
@@ -2030,6 +2061,7 @@ export default class DxcCanvas extends LightningElement {
             objectApiName: this.data.template.relatedTo,
             payloadJson: JSON.stringify(previewPayload(resolved)),
             previewLanguage: this.previewLanguage,
+            previewLanguageLabel: this.previewLanguageLabel,
             recordId: this.recordId,
             whenRecordChosen: recordId => {
                 this.recordId = recordId;

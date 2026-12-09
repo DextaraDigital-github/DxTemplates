@@ -5,6 +5,7 @@ import saveDocumentTemplateSectionDetails from '@salesforce/apex/SaveDocumentTem
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import gettemplatesectiondata from '@salesforce/apex/SaveDocumentTemplatesection.gettemplatesectiondata';
 import { NavigationMixin } from 'lightning/navigation';
+import { findTallBandCells } from 'c/dxPdfFonts';
 
 export default class TemplateFooter extends NavigationMixin(LightningElement) {
   imageUrls = [];
@@ -53,6 +54,8 @@ export default class TemplateFooter extends NavigationMixin(LightningElement) {
   footerSectionsMap = [];
   oldFooterColumnList = {};
   pins = null;
+  loadedPageProperties = null;
+  contentRevision = 0;
 
   @track Recorddetailsnew = {
     Name: '',
@@ -117,6 +120,7 @@ export default class TemplateFooter extends NavigationMixin(LightningElement) {
         item.columnCount = this.columnvalue;
         item.footerVal = refData[this.columnvalue - 1][item.indexvar];
     });
+    this.contentRevision++;
     this.emitDataSaved(false);
   }
 
@@ -166,7 +170,23 @@ export default class TemplateFooter extends NavigationMixin(LightningElement) {
         this.footerSectionsMap.push(data);
       }
     });
+    this.contentRevision++;
     this.emitDataSaved(false);
+  }
+
+  get pagePropertiesJson() {
+    return this.loadedPageProperties || (this.documenttemplaterecord && this.documenttemplaterecord.DxCPQ__PDF_Page_Properties__c) || null;
+  }
+
+  get footerHeightWarning() {
+    if (this.contentRevision < 0) {
+      return '';
+    }
+    const overflow = findTallBandCells(this.footerSectionsMap, this.pagePropertiesJson, 'footer');
+    if (!overflow) {
+      return '';
+    }
+    return `Footer content may be cut off in the PDF (it looks taller than the ${overflow.configuredPx} px footer). Shorten the text or raise the height in Page Settings.`;
   }
 
   handlecheckboxChange(event) {
@@ -187,6 +207,8 @@ export default class TemplateFooter extends NavigationMixin(LightningElement) {
     this.footerSectionsMap = [];
     this.value = [];
     this.pins = null;
+    this.loadedPageProperties = null;
+    this.contentRevision++;
     this.Recorddetailsnew = {
       Name: '', DxCPQ__Section_Content__c: '', DxCPQ__DisplaySectionName__c: false,
       DxCPQ__New_Page__c: false,
@@ -211,7 +233,9 @@ export default class TemplateFooter extends NavigationMixin(LightningElement) {
           this.displaypagesequence = false;
           this.value = [];
           this.pins = null;
+          this.loadedPageProperties = (result.DxCPQ__Document_Template__r && result.DxCPQ__Document_Template__r.DxCPQ__PDF_Page_Properties__c) || null;
           if (!result.DxCPQ__Section_Content__c) {
+            this.contentRevision++;
             this.emitDataSaved(true);
             return;
           }
@@ -233,6 +257,7 @@ export default class TemplateFooter extends NavigationMixin(LightningElement) {
           if (this.displaypagesequence == true) {
             this.value = ['Display Page Number Sequence'];
           }
+          this.contentRevision++;
           this.emitDataSaved(true);
         }
       })
@@ -242,6 +267,13 @@ export default class TemplateFooter extends NavigationMixin(LightningElement) {
   }
 
   handlesectionsave(event) {
+    if (!this.columnvalue || this.columnvalue === '0') {
+      const msg = this.displaypagesequence
+        ? 'Choose a column count for the footer before saving so page numbers can print.'
+        : 'Choose a column count for the footer before saving.';
+      this.showToast('Column count needed', msg, 'error');
+      return undefined;
+    }
     this.Recorddetailsnew.Name = this.sectiontype;
     var currecid = this.sectionrecordid;
     this.footerSectionsMap.forEach((loopvar) => {
@@ -253,10 +285,8 @@ export default class TemplateFooter extends NavigationMixin(LightningElement) {
         loopvar.value = sectionval;
       }
     });
-    // Written even without a column: a footer that only shows page numbers is a valid footer.
     var obj = {};
-    // '0' (not empty): the PDF controller reads the count as an Integer.
-    obj.sectionsCount = this.columnvalue || '0';
+    obj.sectionsCount = this.columnvalue;
     obj.sectionsContent = this.footerSectionsMap;
     obj.displaypagesequence = this.displaypagesequence;
     if (this.pins && this.pins.length > 0) {

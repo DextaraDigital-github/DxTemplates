@@ -84,4 +84,18 @@ private class MultiRecordSections_Test {
         documentAutomationController.generateDocument(template.Id, new List<String>{ one.Id }, 'Two lists');
         System.assertEquals(1, [SELECT COUNT() FROM Document__c WHERE Document_Template__c = :template.Id], 'the document is made');
     }
+
+    @IsTest
+    static void translationMapReplacesBothWordNameAndSourceFieldValue() {
+        Translator__c row = new Translator__c(
+            Name = 'ZZHELLO',
+            FieldValue__c = 'Hello',
+            Language__c = 'fr',
+            Translated_Value__c = 'Bonjour'
+        );
+        Map<String, String> mapped = MultiRecordSections.translationMap(new List<Translator__c>{ row });
+        System.assertEquals('Bonjour', mapped.get('ZZHELLO'));
+        System.assertEquals('Bonjour', mapped.get('Hello'));
+        System.assertEquals('<p>Bonjour and Bonjour</p>', MultiRecordSections.translate('<p>&lt;&lt;ZZHELLO&gt;&gt; and &lt;&lt;Hello&gt;&gt;</p>', mapped));
+    }
 }

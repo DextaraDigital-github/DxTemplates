@@ -351,20 +351,58 @@ describe('styling, widths, headers, serial numbers, presets, clear', () => {
         expect(m.table.tableWidth).toBe('100%');
     });
 
-    it('toggles header row and serial numbers', () => {
+    it('toggles header row without deleting text and toggles serial numbers', () => {
         let m = newTable(2, 2);
+        m = setCellHtml(m, 0, 0, '<p>H1</p>');
+        m = setCellHtml(m, 1, 0, '<p>B1</p>');
+
         m = setHeaderRow(m, false);
         assertInvariants(m);
-        expect(m.rows).toHaveLength(2);
+        expect(m.rows).toHaveLength(3);
+        expect(m.rows[0].header).toBe(false);
+        expect(m.rows[0].cells[0].html).toBe('<p>H1</p>');
+        expect(m.rows[1].cells[0].html).toBe('<p>B1</p>');
+
         m = setHeaderRow(m, true);
         assertInvariants(m);
         expect(m.rows).toHaveLength(3);
         expect(m.rows[0].header).toBe(true);
+        expect(m.rows[0].cells[0].html).toBe('<p>H1</p>');
+        expect(m.rows[1].cells[0].html).toBe('<p>B1</p>');
+
+        // Turning header row on for a 1-row no-header table promotes its text to header and keeps 1 body row
+        let single = newTable(1, 2, { headerRow: false });
+        single = setCellHtml(single, 0, 0, '<p>Only</p>');
+        single = setHeaderRow(single, true);
+        assertInvariants(single);
+        expect(single.rows).toHaveLength(2);
+        expect(single.rows[0].header).toBe(true);
+        expect(single.rows[0].cells[0].html).toBe('<p>Only</p>');
 
         m = setSerialNumbers(m, true);
         const { contentHtml } = serializeTable(m);
         expect(contentHtml).toContain('class="serialNumber"');
         expect(contentHtml).toContain('S.No');
+    });
+
+    it('clears a single column width back to auto without collapsing it and preserves widths without header row', () => {
+        let m = newTable(2, 2);
+        m = resizeColumn(m, 0, '180px');
+        m = resizeColumn(m, 1, '220px');
+        m = setHeaderRow(m, false);
+        const reparsed = parseTable(serializeTable(m).contentHtml, serializeTable(m).detailsJson);
+        expect(reparsed.cols.map(c => c.width)).toEqual(['180px', '220px']);
+
+        m = resizeColumn(m, 0, '');
+        expect(m.cols[0].width).toBe('');
+        expect(m.cols[1].width).toBe('220px');
+        expect(m.table.tableLayout).toBe('fixed');
+
+        m = resizeColumn(m, 1, '');
+        expect(m.cols[1].width).toBe('');
+        expect(m.table.tableLayout).toBe('auto');
+        expect(m.table.tableWidth).toBe('100%');
+        expect(m.table.colWidthChanged).toBe(false);
     });
 
     it('defines 8 CSS 2.1 presets and applies them', () => {

@@ -39,4 +39,11 @@ describe('c-dx-section-css', () => {
         expect(find(element, '.messages').textContent).toContain('a ":" is missing');
         expect(find(element, 'lightning-button.save').disabled).toBe(true);
     });
+
+    it('omits the Shaded box example when hideShadedBox is true (U19)', () => {
+        const element = mount({ css: '', hideShadedBox: true });
+        const labels = [...element.shadowRoot.querySelectorAll('lightning-button.example')].map(b => b.label);
+        expect(labels).not.toContain('Shaded box');
+        expect(labels).toContain('Border');
+    });
 });

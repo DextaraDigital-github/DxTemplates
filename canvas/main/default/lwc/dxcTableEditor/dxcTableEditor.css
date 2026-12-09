@@ -256,6 +256,9 @@
 .table-cell {
     position: relative;
     padding: 4px 6px;
+    overflow-wrap: anywhere;
+    word-wrap: break-word;
+    word-break: break-word;
 }
 
 /* guides for cells with no printed border; over a real border they would make it look dotted */
@@ -280,6 +283,8 @@
     /* editing only: an empty column of an automatic-width table stays wide enough to click into */
     min-width: 48px;
     outline: none;
+    overflow-wrap: anywhere;
+    word-wrap: break-word;
     word-break: break-word;
 }
 
@@ -552,6 +557,21 @@
     max-height: 240px;
     overflow-y: auto;
     margin-bottom: 8px;
+}
+
+.table-width-warning,
+.col-widths-warning {
+    padding: 6px 10px;
+    border: 1px solid #fe9339;
+    border-radius: 4px;
+    background: #fff7e6;
+    color: #5c3a00;
+    font-size: 12px;
+}
+
+.col-widths-warning {
+    margin-bottom: 8px;
+    font-size: 11px;
 }
 
 .popover-footer {

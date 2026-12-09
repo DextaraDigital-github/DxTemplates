@@ -19,15 +19,38 @@ export default class Modal extends LightningElement {
 
     @api show() {
         this.showModal = true;
+        this.addEscapeListener();
     }
 
     @api hide() {
         this.showModal = false;
+        this.removeEscapeListener();
     }
+
     connectedCallback(){
         if(this.renderModal){
             this.showModal = true;
+            this.addEscapeListener();
         }
+    }
+
+    disconnectedCallback() {
+        this.removeEscapeListener();
+    }
+
+    handleKeyDown = (event) => {
+        if (event.key === 'Escape' && this.showModal) {
+            event.stopPropagation();
+            this.handleDialogClose();
+        }
+    };
+
+    addEscapeListener() {
+        window.addEventListener('keydown', this.handleKeyDown);
+    }
+
+    removeEscapeListener() {
+        window.removeEventListener('keydown', this.handleKeyDown);
     }
 
     handleDialogClose() {

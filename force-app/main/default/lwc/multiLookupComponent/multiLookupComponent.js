@@ -26,6 +26,16 @@ export default class DxMultiLookupComponent extends LightningElement {
     isDialogDisplay = false;
     isDisplayMessage = false;
     @api hasMultiSelect;
+    searchTimer;
+    searchSeq = 0;
+
+    disconnectedCallback() {
+        if (this.searchTimer) {
+            clearTimeout(this.searchTimer);
+            this.searchTimer = undefined;
+        }
+        this.searchSeq++;
+    }
 
     connectedCallback() {
         this.hasMultiSelect = this.hasMultiSelect !== undefined ? (this.hasMultiSelect === "true" ? true : false) : true;
@@ -95,28 +105,50 @@ export default class DxMultiLookupComponent extends LightningElement {
     }
 
     handleKeyChange(event) {
-        this.searchInput = event.target.value;
-    
+        const value = (event && event.target && event.target.value) || '';
+        this.searchInput = value;
+
         if (this.isSectionClone) {
             this.whereClauseTwo = 'Name Like \'%' + this.searchInput + '%\' OR ' + 'DxCPQ__Document_Template__r.Name Like \'%' + this.searchInput + '%\'';
             this.filterFieldApiName = "";
         }
-    
-        this.lstResult = [];
-        this.isDisplayErrorMessage = false;
-    
+
+        if (this.searchTimer) {
+            clearTimeout(this.searchTimer);
+            this.searchTimer = undefined;
+        }
+
+        const seq = ++this.searchSeq;
+        if (this.searchInput.trim().length === 0) {
+            this.lstResult = [];
+            this.isDisplayErrorMessage = false;
+            this.isDialogDisplay = false;
+            return Promise.resolve();
+        }
+
         return new Promise((resolve, reject) => {
-            if (this.searchInput.trim().length > 0) {
+            // eslint-disable-next-line @lwc/lwc/no-async-operation
+            this.searchTimer = setTimeout(() => {
+                this.searchTimer = undefined;
+                if (seq !== this.searchSeq) {
+                    resolve();
+                    return;
+                }
+                const queryInput = this.searchInput;
                 retrieveRecords({
                     objectName: this.objectApiName,
                     fieldAPINames: this.fieldApiNames,
                     filterFieldAPIName: this.filterFieldApiName,
-                    strInput: this.searchInput,
+                    strInput: queryInput,
                     whereClauseTwo: this.whereClauseTwo ? this.whereClauseTwo : "",
                     whereClause: this.whereClause ? this.whereClause : "",
                     isSectionClone: this.isSectionClone
                 })
                     .then(result => {
+                        if (seq !== this.searchSeq || queryInput !== this.searchInput) {
+                            resolve();
+                            return;
+                        }
                         if (result.length > 0) {
                             this.lstResult = this.isSectionClone ? this.constructSectionLabel(result) : result;
                             this.isDialogDisplay = true;
@@ -129,17 +161,18 @@ export default class DxMultiLookupComponent extends LightningElement {
                         resolve();  // Ensure promise resolves when done
                     })
                     .catch(error => {
+                        if (seq !== this.searchSeq || queryInput !== this.searchInput) {
+                            resolve();
+                            return;
+                        }
                         this.error = error;
                         this.lstResult = undefined;
                         this.isDialogDisplay = false;
                         logError('multiLookupComponent', 'search', error, { sectionId: this.templatesectionid });
-    
+
                         reject(error);  // Ensure promise rejects if there is an error
                     });
-            } else {
-                this.isDialogDisplay = false;
-                resolve();  // Resolve immediately if input is blank
-            }
+            }, 300);
         });
     }
 
@@ -157,7 +190,16 @@ export default class DxMultiLookupComponent extends LightningElement {
         return records;
     }
 
+    cancelPendingSearch() {
+        if (this.searchTimer) {
+            clearTimeout(this.searchTimer);
+            this.searchTimer = undefined;
+        }
+        this.searchSeq++;
+    }
+
     handleSelectedRecord(event) {
+        this.cancelPendingSearch();
         this.isDialogDisplay = false;
         var objId = event.target.getAttribute('data-recid');
         this.selectedRecord = this.lstResult.find(data => data.recordId === objId);
@@ -182,6 +224,7 @@ export default class DxMultiLookupComponent extends LightningElement {
     }
 
     handleRemoveRecord(event) {
+        this.cancelPendingSearch();
         this.searchInput = '';
         this.selectedRecord = null;
         this.isDialogDisplay = false;
@@ -201,6 +244,7 @@ export default class DxMultiLookupComponent extends LightningElement {
     
     @api
     clearPills() {
+        this.cancelPendingSearch();
         this.globalSelectedItems = [];
         this.searchInput = '';
         this.selectedRecord = null;

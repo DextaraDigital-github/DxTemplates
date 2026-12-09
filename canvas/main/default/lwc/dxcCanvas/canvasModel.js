@@ -783,3 +783,199 @@ function bandPins(content, band) {
         blockKey: null
     }));
 }
+
+const MIN_AUTO_TABLE_COL_PX = 36;
+const MIN_SCALED_TABLE_COL_PX = 20;
+
+function parseHorizontalLengthPx(raw, basePx) {
+    const match = String(raw || '').trim().match(/^(-?\d+(?:\.\d+)?)\s*(px|mm|cm|inch|in|%)?$/i);
+    if (!match) {
+        return null;
+    }
+    const num = parseFloat(match[1]);
+    if (!Number.isFinite(num)) {
+        return null;
+    }
+    const unit = (match[2] || 'px').toLowerCase();
+    switch (unit) {
+        case 'mm':
+            return num * MM_PX;
+        case 'cm':
+            return num * MM_PX * 10;
+        case 'in':
+        case 'inch':
+            return num * 96;
+        case '%':
+            return (num / 100) * basePx;
+        default:
+            return num;
+    }
+}
+
+/**
+ * Computes the printable body width inside page margins and renderAsPdfLWC horizontal insets.
+ */
+export function printablePageWidthPx(page) {
+    const widthPx = (page && page.widthPx) || PAGE_PX.width;
+    const leftPx = Math.max(0, parseHorizontalLengthPx(page && page.left, widthPx) || 0);
+    const rightPx = Math.max(0, parseHorizontalLengthPx(page && page.right, widthPx) || 0);
+    return Math.max(100, Math.round(widthPx - leftPx - rightPx - (INSET_PX.side * 2)));
+}
+
+function distributeScaled(rawValues, targetTotal, minEach) {
+    const scaled = rawValues.map(val => Math.max(minEach, Math.floor(val)));
+    let current = scaled.reduce((sum, n) => sum + n, 0);
+    const order = scaled.map((_, idx) => idx).sort((a, b) => rawValues[b] - rawValues[a]);
+    let guard = 0;
+    while (current > targetTotal && guard < 10000) {
+        let reduced = false;
+        for (const idx of order) {
+            if (current <= targetTotal) {
+                break;
+            }
+            if (scaled[idx] > 1) {
+                scaled[idx] -= 1;
+                current -= 1;
+                reduced = true;
+            }
+        }
+        if (!reduced) {
+            break;
+        }
+        guard += 1;
+    }
+    guard = 0;
+    while (current < targetTotal && order.length > 0 && guard < 10000) {
+        for (const idx of order) {
+            if (current >= targetTotal) {
+                break;
+            }
+            scaled[idx] += 1;
+            current += 1;
+        }
+        guard += 1;
+    }
+    return scaled;
+}
+
+/**
+ * Proportionally shrinks tables wider than `maxWidthPx` so canvas display matches shrunk PDF output.
+ */
+export function fitTablesToPageWidth(html, maxWidthPx = printablePageWidthPx()) {
+    if (!html || typeof html !== 'string' || !/<table\b/i.test(html) || typeof DOMParser === 'undefined') {
+        return html;
+    }
+    const maxPx = Math.max(100, Math.round(Number(maxWidthPx) || printablePageWidthPx()));
+    const doc = new DOMParser().parseFromString(`<div data-fit-root="1">${html}</div>`, 'text/html');
+    const root = doc && doc.body && doc.body.firstElementChild;
+    if (!root) {
+        return html;
+    }
+    let changed = false;
+    root.querySelectorAll('table').forEach(table => {
+        if (table.parentElement && table.parentElement.closest('table')) {
+            const nestedRaw = table.style.width || table.getAttribute('width') || '';
+            const nestedPx = /%$/.test(nestedRaw) ? null : parseHorizontalLengthPx(nestedRaw, maxPx);
+            const nestedPct = /%$/.test(nestedRaw) ? parseFloat(nestedRaw) : null;
+            if ((nestedPx !== null && nestedPx > maxPx) || (nestedPct !== null && nestedPct > 100)) {
+                table.style.width = '100%';
+                table.style.maxWidth = '100%';
+                table.removeAttribute('width');
+                changed = true;
+            }
+            return;
+        }
+        const thead = [...table.children].find(el => el.tagName === 'THEAD');
+        const tbody = [...table.children].find(el => el.tagName === 'TBODY');
+        const rowContainer = thead || tbody || table;
+        const firstRow = [...rowContainer.querySelectorAll('tr')].find(
+            tr => !tr.classList.contains('colswap') && !tr.classList.contains('colwidthupdaterow')
+        );
+        const cells = firstRow
+            ? [...firstRow.children].filter(el => el.tagName === 'TH' || el.tagName === 'TD')
+            : [];
+        const visibleCells = cells.filter(el => (el.style.display || '').toLowerCase() !== 'none');
+
+        let explicitPxSum = 0;
+        let explicitPctSum = 0;
+        let autoSlots = 0;
+        const measured = visibleCells.map(cell => {
+            const rawWidth = String(cell.style.width || cell.getAttribute('width') || '').trim();
+            const span = Math.max(1, parseInt(cell.getAttribute('colspan'), 10) || 1);
+            if (!rawWidth || /^auto$/i.test(rawWidth)) {
+                autoSlots += span;
+                return { cell, kind: 'auto', value: 0 };
+            }
+            if (/%$/.test(rawWidth)) {
+                const pct = parseFloat(rawWidth);
+                if (Number.isFinite(pct) && pct > 0) {
+                    explicitPctSum += pct;
+                    return { cell, kind: '%', value: pct };
+                }
+            }
+            const px = parseHorizontalLengthPx(rawWidth, maxPx);
+            if (px !== null && px > 0) {
+                explicitPxSum += px;
+                return { cell, kind: 'px', value: px };
+            }
+            autoSlots += span;
+            return { cell, kind: 'auto', value: 0 };
+        });
+
+        const tableWidthRaw = String(table.style.width || table.getAttribute('width') || '').trim();
+        const tableWidthPct = /%$/.test(tableWidthRaw) ? parseFloat(tableWidthRaw) : null;
+        const tableWidthPx = tableWidthRaw && !/%$/.test(tableWidthRaw) && !/^auto$/i.test(tableWidthRaw)
+            ? parseHorizontalLengthPx(tableWidthRaw, maxPx)
+            : null;
+        const pctAsPx = (explicitPctSum / 100) * maxPx;
+        const totalNeededPx = explicitPxSum + pctAsPx + (autoSlots * MIN_AUTO_TABLE_COL_PX);
+
+        const needsScale = (tableWidthPx !== null && tableWidthPx > maxPx)
+            || (tableWidthPct !== null && tableWidthPct > 100)
+            || (explicitPctSum > 100 && explicitPxSum === 0)
+            || ((explicitPxSum > 0 || explicitPctSum > 0) && totalNeededPx > maxPx);
+        if (!needsScale) {
+            return;
+        }
+
+        changed = true;
+        if (explicitPxSum === 0 && explicitPctSum > 100) {
+            const pctItems = measured.filter(item => item.kind === '%');
+            const targetPct = autoSlots > 0 ? Math.max(10, 100 - (autoSlots * 5)) : 100;
+            const factor = targetPct / explicitPctSum;
+            const scaledPcts = distributeScaled(pctItems.map(item => item.value * factor), targetPct, 1);
+            pctItems.forEach((item, idx) => {
+                item.cell.style.width = `${scaledPcts[idx]}%`;
+                item.cell.removeAttribute('width');
+            });
+        } else if (explicitPxSum > 0 || explicitPctSum > 0) {
+            const explicitItems = measured.filter(item => item.kind === 'px' || item.kind === '%');
+            const budgetPx = Math.max(40, maxPx - (autoSlots * MIN_AUTO_TABLE_COL_PX));
+            const totalExplicitPx = explicitPxSum + pctAsPx;
+            const factor = budgetPx / totalExplicitPx;
+            const rawScaled = explicitItems.map(item => {
+                const basePx = item.kind === '%' ? (item.value / 100) * maxPx : item.value;
+                return basePx * factor;
+            });
+            const scaledPxs = distributeScaled(
+                rawScaled,
+                autoSlots === 0 ? maxPx : budgetPx,
+                Math.min(MIN_SCALED_TABLE_COL_PX, Math.floor(budgetPx / Math.max(1, explicitItems.length)))
+            );
+            explicitItems.forEach((item, idx) => {
+                item.cell.style.width = `${scaledPxs[idx]}px`;
+                item.cell.removeAttribute('width');
+            });
+        }
+
+        cells.filter(el => (el.style.display || '').toLowerCase() === 'none').forEach(hiddenCell => {
+            hiddenCell.style.removeProperty('width');
+            hiddenCell.removeAttribute('width');
+        });
+        table.style.width = '100%';
+        table.style.maxWidth = '100%';
+        table.style.tableLayout = 'fixed';
+        table.removeAttribute('width');
+    });
+    return changed ? root.innerHTML : html;
+}

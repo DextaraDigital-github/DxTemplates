@@ -12,6 +12,9 @@
             <div class="slds-is-relative loading"><lightning-spinner alternative-text="Loading templates" size="small"></lightning-spinner></div>
         </template>
         <template lwc:elseif={hasTemplates}>
+            <template lwc:if={limitReached}>
+                <div class="limit-note" role="status">Showing the first 500 templates (all versions counted).</div>
+            </template>
             <template lwc:if={hasVisibleTemplates}>
                 <div class="table-wrap">
                     <table class="slds-table slds-table_cell-buffer slds-table_bordered slds-table_fixed-layout">

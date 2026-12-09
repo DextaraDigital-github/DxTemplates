@@ -62,7 +62,7 @@ describe('c-dxc-template-details', () => {
         expect(text).toContain('Standard grant template');
         expect(text).toContain('Account');
         expect(text).toContain('v2');
-        expect(text).toContain('Inactive');
+        expect(text).toContain('Draft');
         expect(text).toContain('Apex class');
         expect(text).toContain('GrantDataHandler');
         expect(text).toContain('Yes');

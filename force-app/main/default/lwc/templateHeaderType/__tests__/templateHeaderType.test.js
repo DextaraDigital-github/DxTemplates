@@ -4,6 +4,13 @@ import TemplateHeaderType from 'c/templateHeaderType';
 import getContentVersions from '@salesforce/apex/FooterClass.getContentVersions';
 
 jest.mock('c/dxClipboard', () => ({ copyText: jest.fn() }));
+jest.mock('lightning/platformShowToastEvent', () => ({
+    ShowToastEvent: class extends CustomEvent {
+        constructor(detail) {
+            super('lightning__showtoast', { detail, bubbles: true, composed: true, cancelable: true });
+        }
+    }
+}), { virtual: true });
 jest.mock('@salesforce/apex/FooterClass.getContentVersions', () => {
     const { createApexTestWireAdapter } = require('@salesforce/sfdx-lwc-jest');
     return { __esModule: true, default: createApexTestWireAdapter(jest.fn()) };
@@ -178,12 +185,43 @@ describe('c-template-header-type toolbar', () => {
         await flush();
         const editor = richText(element);
         editor.setFormat = jest.fn();
+        const selected = { collapsed: false, startContainer: { isConnected: true }, toString: () => 'click here' };
+        window.getSelection = jest.fn(() => ({ rangeCount: 1, getRangeAt: () => ({ cloneRange: () => selected }), removeAllRanges: jest.fn(), addRange: jest.fn() }));
         LightningPrompt.open = jest.fn().mockResolvedValue(' example.com/a ');
 
         toolbarButton(element, 'Add Link').click();
-        await new Promise(resolve => setTimeout(resolve, 700));
+        await new Promise(resolve => setTimeout(resolve, 1500));
         await flush();
 
         expect(editor.setFormat).toHaveBeenCalledWith({ link: 'https://example.com/a' });
+    });
+
+    it('warns without opening the link prompt when nothing is selected', async () => {
+        const element = mount();
+        await flush();
+        const toasts = [];
+        element.addEventListener('lightning__showtoast', e => toasts.push(e.detail));
+        LightningPrompt.open = jest.fn();
+        window.getSelection = jest.fn(() => ({ rangeCount: 0 }));
+
+        toolbarButton(element, 'Add Link').click();
+        await flush();
+
+        expect(LightningPrompt.open).not.toHaveBeenCalled();
+        expect(toasts[0]).toMatchObject({ title: 'Select text first', variant: 'warning' });
+    });
+
+    it('keeps the merge field dialog open with a message when Insert has no field selected', async () => {
+        const element = mount();
+        await flush();
+        toolbarButton(element, 'Add Merge Field').click();
+        await flush();
+        element.shadowRoot.querySelector('c-dx-lookup-fields-displaycmp').getMergeField = () => undefined;
+
+        [...element.shadowRoot.querySelectorAll('lightning-button')].find(b => b.label === 'Insert').click();
+        await flush();
+
+        expect(element.shadowRoot.querySelector('c-dx-lookup-fields-displaycmp')).toBeTruthy();
+        expect(element.shadowRoot.textContent).toContain('Choose a field first.');
     });
 });

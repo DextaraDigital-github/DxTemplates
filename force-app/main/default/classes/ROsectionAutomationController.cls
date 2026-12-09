@@ -622,6 +622,54 @@ public with sharing class ROsectionAutomationController {
             return '<p> Error while querying header Content through Automation - Log is generated </p>';
         }
     }
+
+    /**
+     * Unwraps the stored Header_Content__c markup so <thead> becomes a direct child of the outer related-list <table>,
+     * even when LWC scope attributes (<table lwc-...="">) prevented naive '<table>' replacement.
+     */
+    public static String unwrapHeaderTable(String headerHtml) {
+        if (String.isBlank(headerHtml)) {
+            return '';
+        }
+        String low = headerHtml.toLowerCase();
+        Integer theadStart = low.indexOf('<thead');
+        if (theadStart >= 0) {
+            Integer theadClose = low.indexOf('</thead>', theadStart);
+            if (theadClose >= 0) {
+                return headerHtml.substring(theadStart, theadClose + 8);
+            }
+        }
+        List<String> parts = new List<String>();
+        Integer pos = 0;
+        while (pos < low.length()) {
+            Integer openTable = low.indexOf('<table', pos);
+            Integer closeTable = low.indexOf('</table', pos);
+            Integer nextTag = -1;
+            if (openTable >= 0 && closeTable >= 0) {
+                nextTag = Math.min(openTable, closeTable);
+            } else {
+                nextTag = Math.max(openTable, closeTable);
+            }
+            if (nextTag < 0) {
+                break;
+            }
+            Integer afterName = nextTag + (nextTag == openTable ? 6 : 7);
+            String boundary = afterName < low.length() ? low.substring(afterName, afterName + 1) : '>';
+            if (boundary != '>' && boundary != '/' && !boundary.isWhitespace()) {
+                parts.add(headerHtml.substring(pos, afterName));
+                pos = afterName;
+                continue;
+            }
+            Integer gt = low.indexOf('>', nextTag);
+            if (gt < 0) {
+                break;
+            }
+            parts.add(headerHtml.substring(pos, nextTag));
+            pos = gt + 1;
+        }
+        parts.add(headerHtml.substring(pos));
+        return String.join(parts, '');
+    }
     
     public class SafeClassException extends Exception { }
 }

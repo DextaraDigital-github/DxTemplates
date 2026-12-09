@@ -95,7 +95,8 @@ export default class DxcSectionEditorView extends LightningElement {
     }
     get breadcrumb() {
         const templateName = (this.templateInfo && this.templateInfo.name) || '';
-        return this.section ? `${templateName} > ${this.section.name} (${this.type})` : `${templateName} > New ${this.type} section`;
+        const typeLabel = this.type === 'Context' ? 'Text' : this.type;
+        return this.section ? `${templateName} > ${this.section.name} (${typeLabel})` : `${templateName} > New ${typeLabel} section`;
     }
     get sectionId() {
         return this.savedId || (this.section ? this.section.id : `${this.type === 'Related Objects' ? 'Related Objects' : this.type}NotSaved`);
@@ -121,7 +122,10 @@ export default class DxcSectionEditorView extends LightningElement {
             // Not the real value on purpose: the text and table editors re-run their lock in every render when this is true, and that lock refreshes their own
             // state, so they would render forever and freeze the page. They are locked once by the call in renderedCallback instead.
             DxCPQ__Previously_Active__c: false,
-            DxCPQ__Parent_Template__c: t.parentTemplateId
+            DxCPQ__Parent_Template__c: t.parentTemplateId,
+            DxCPQ__PDF_Page_Properties__c: t.pageProperties,
+            pageSize: t.pageSize,
+            pageOrientation: t.pageOrientation
         };
     }
 

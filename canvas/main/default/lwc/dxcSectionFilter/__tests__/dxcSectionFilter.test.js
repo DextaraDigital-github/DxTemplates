@@ -177,4 +177,43 @@ describe('c-dxc-section-filter', () => {
         expect(find(element, 'lightning-button.save')).toBeNull();
         expect(find(element, 'lightning-button.clear')).toBeNull();
     });
+
+    it('shows a message instead of saving when a second condition is empty', async () => {
+        const element = open();
+        await flush();
+
+        const cmp = find(element, 'c-conditioncmp');
+        cmp.getConditionDetails = jest.fn(() => ({
+            expression: 'Condition1 && Condition2',
+            listOfConditions: [
+                { Id: null, conditionName: 'Condition1', dataType: 'STRING', operator: '==', selectedObject: 'Account', selectedField: 'Name', value: 'Acme', _index: 0 },
+                { Id: null, conditionName: 'Condition2', dataType: 'STRING', operator: '==', selectedObject: '', selectedField: '', value: '', _index: 1 }
+            ]
+        }));
+
+        find(element, 'lightning-button.save').click();
+        await flush();
+
+        expect(saveSectionVisibilityRule).not.toHaveBeenCalled();
+        expect(find(element, '[role="alert"]').textContent).toBe('Choose a field in every condition, or remove the empty condition.');
+    });
+
+    it('refuses a non-numeric value on a numeric field', async () => {
+        const element = open();
+        await flush();
+
+        const cmp = find(element, 'c-conditioncmp');
+        cmp.getConditionDetails = jest.fn(() => ({
+            expression: 'Condition1',
+            listOfConditions: [
+                { Id: null, conditionName: 'Condition1', dataType: 'CURRENCY', operator: '>', selectedObject: 'Account', selectedField: 'AnnualRevenue', value: 'abc', _index: 0 }
+            ]
+        }));
+
+        find(element, 'lightning-button.save').click();
+        await flush();
+
+        expect(saveSectionVisibilityRule).not.toHaveBeenCalled();
+        expect(find(element, '[role="alert"]').textContent).toBe('Enter a valid number for every numeric condition.');
+    });
 });

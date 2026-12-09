@@ -39,20 +39,53 @@ export function currentSelection() {
     return selection && selection.rangeCount ? selection.getRangeAt(0).cloneRange() : null;
 }
 
+/** Captures the current editor selection, ignoring events that bubbled from slotted toolbar controls. */
+export function captureSelection(savedRange, event) {
+    const target = event && event.target;
+    if (target && typeof target.closest === 'function' && event.currentTarget !== target && target.closest('[slot="toolbar"]')) {
+        return savedRange;
+    }
+    return currentSelection() || savedRange;
+}
+
+/** True when a remembered Range spans non-empty selected text (not just a collapsed cursor). */
+export function hasTextSelection(range) {
+    return Boolean(range && !range.collapsed && String(range).length > 0);
+}
+
+/** Normalizes a typed link address, prepending https:// when no scheme or merge token is present. */
+export function formatLinkUrl(address) {
+    const link = (address || '').trim();
+    if (!link) {
+        return '';
+    }
+    return /^(https?:|mailto:|tel:|[/]|[{]!)/i.test(link) ? link : 'https://' + link;
+}
+
 const pause = () => new Promise(resolve => {
     setTimeout(resolve, 50); // eslint-disable-line @lwc/lwc/no-async-operation
 });
 
-/** Formats the remembered selection: focus back to the editor, select the text again, then apply. */
+/** Formats the remembered selection: focus back to the editor, select the text or cursor again, then apply. */
 export async function formatSelection(editor, range, formats) {
+    if (!editor) {
+        return;
+    }
+    if (!range) {
+        editor.focus();
+        editor.setFormat(formats);
+        return;
+    }
+    // Wait a moment so a closing toolbar <select> or dialog finishes its focus cycle before returning to the editor.
+    await pause();
     editor.focus();
-    if (range) {
-        await pause();
-        const selection = window.getSelection();
+    await pause();
+    const selection = window.getSelection();
+    if (selection && (!range.startContainer || range.startContainer.isConnected !== false)) {
         selection.removeAllRanges();
         selection.addRange(range);
-        await pause();
     }
+    await pause();
     editor.setFormat(formats);
 }
 
@@ -103,4 +136,155 @@ export async function insertAtCursor(editor, range, html, current) {
     await pause();
     const value = String(editor.value || '');
     return value.includes(INSERT_MARK) ? value.replace(INSERT_MARK, () => html) : atEnd;
+}
+
+const DEFAULT_BAND_HEIGHT = { normalHeader: 100, firstHeader: 100, footer: 80 };
+const LINE_HEIGHT_PX = 22;
+
+function parsePxNumber(raw, fallback) {
+    if (typeof raw === 'number' && Number.isFinite(raw)) {
+        return raw;
+    }
+    if (typeof raw === 'string') {
+        const match = raw.match(/-?\d+(?:\.\d+)?/);
+        if (match) {
+            return Number(match[0]);
+        }
+    }
+    return fallback;
+}
+
+/**
+ * Estimates the rendered pixel height of rich-text HTML inside a header or footer column so the editor can warn
+ * when content is taller than the configured band height.
+ */
+export function estimateBandContentHeightPx(html) {
+    if (!html || typeof html !== 'string') {
+        return 0;
+    }
+    const imgHeights = [];
+    const imgRegex = /<img\b[^>]*>/gi;
+    let imgMatch;
+    while ((imgMatch = imgRegex.exec(html)) !== null) {
+        const styleH = /height:\s*(\d+(?:\.\d+)?)\s*px/i.exec(imgMatch[0]);
+        const attrH = /\bheight=["']?(\d+(?:\.\d+)?)/i.exec(imgMatch[0]);
+        imgHeights.push(styleH ? Number(styleH[1]) : (attrH ? Number(attrH[1]) : 50));
+    }
+    const stripped = html.replace(/<[^>]+>/g, '').replace(/&nbsp;/gi, ' ').trim();
+    if (!stripped && imgHeights.length === 0) {
+        return 0;
+    }
+    const normalized = html
+        .replace(/<(p|div)\b[^>]*>\s*<br\s*\/?>\s*<\/\1>/gi, '<br/>')
+        .replace(/<\/(p|div|li|h[1-6]|tr)>/gi, '<br/>');
+    const lines = normalized.split(/<br\s*\/?>/gi);
+    if (lines.length > 1 && lines[lines.length - 1].replace(/<[^>]+>/g, '').trim() === '') {
+        lines.pop();
+    }
+    let totalHeight = 0;
+    for (const line of lines) {
+        let lineH = LINE_HEIGHT_PX;
+        const sizeMatch = /font-size:\s*(\d+(?:\.\d+)?)\s*(px|pt)/i.exec(line);
+        if (sizeMatch) {
+            const px = sizeMatch[2].toLowerCase() === 'pt' ? Number(sizeMatch[1]) * 1.333 : Number(sizeMatch[1]);
+            lineH = Math.max(lineH, Math.ceil(px * 1.4));
+        } else if (/<h1\b/i.test(line)) {
+            lineH = Math.max(lineH, 34);
+        } else if (/<h2\b/i.test(line)) {
+            lineH = Math.max(lineH, 28);
+        } else if (/<h3\b/i.test(line)) {
+            lineH = Math.max(lineH, 24);
+        }
+        if (/<img\b/i.test(line)) {
+            const hMatch = /height:\s*(\d+(?:\.\d+)?)\s*px/i.exec(line) || /\bheight=["']?(\d+(?:\.\d+)?)/i.exec(line);
+            lineH = Math.max(lineH, hMatch ? Number(hMatch[1]) : 50);
+        }
+        totalHeight += lineH;
+    }
+    return totalHeight;
+}
+
+/** Returns the configured band height and usable height (minus top/bottom padding) in pixels. */
+export function bandAvailableHeightPx(pagePropertiesJson, band) {
+    let props = {};
+    if (typeof pagePropertiesJson === 'string' && pagePropertiesJson.trim()) {
+        try {
+            props = JSON.parse(pagePropertiesJson) || {};
+        } catch (e) {
+            props = {};
+        }
+    } else if (pagePropertiesJson && typeof pagePropertiesJson === 'object') {
+        props = pagePropertiesJson;
+    }
+    let box;
+    if (band === 'footer') {
+        box = props.footerProperties;
+    } else if (band === 'firstHeader') {
+        box = props.headerProperties && props.headerProperties.firstPageHeaders;
+    } else {
+        box = props.headerProperties && props.headerProperties.normalHeaders;
+    }
+    const height = parsePxNumber(box && box.height, DEFAULT_BAND_HEIGHT[band] || 100);
+    const padTop = parsePxNumber(box && box.paddingtop, 0);
+    const padBottom = parsePxNumber(box && box.paddingbottom, 0);
+    return {
+        configuredPx: Math.max(0, height),
+        availablePx: Math.max(10, height - Math.max(0, padTop) - Math.max(0, padBottom))
+    };
+}
+
+/** Returns overflow measurements if any cell's estimated content height exceeds the configured band height. */
+export function findTallBandCells(cells, pagePropertiesJson, band) {
+    if (!Array.isArray(cells) || cells.length === 0) {
+        return null;
+    }
+    const { configuredPx, availablePx } = bandAvailableHeightPx(pagePropertiesJson, band);
+    let maxEstimated = 0;
+    for (const cell of cells) {
+        const estimated = estimateBandContentHeightPx(cell && cell.value);
+        if (estimated > maxEstimated) {
+            maxEstimated = estimated;
+        }
+    }
+    return maxEstimated > availablePx ? { configuredPx, availablePx, estimatedPx: maxEstimated } : null;
+}
+
+/**
+ * Shrinks watermark text font size so the rendered string stays inside the canvas bounds even when rotated.
+ * Returns { fontSize, textWidth, maxWidth } after setting context.font to the fitted size.
+ */
+export function fitWatermarkFont(context, text, fontSize, canvasWidth, canvasHeight, rotationDeg = 0) {
+    const startSize = Math.max(6, Number(fontSize) || 22);
+    const pad = 24;
+    const width = Number(canvasWidth) || 600;
+    const height = Number(canvasHeight) || 600;
+    const halfX = Math.max(20, (width / 2) - pad);
+    const halfY = Math.max(20, (height / 2) - pad);
+    const rad = ((Number(rotationDeg) || 0) * Math.PI) / 180;
+    const cos = Math.abs(Math.cos(rad));
+    const sin = Math.abs(Math.sin(rad));
+
+    const maxWidthFor = sz => {
+        const spanX = cos > 0.01 ? (halfX - (sz * 0.5 * sin)) / cos : width * 2;
+        const spanY = sin > 0.01 ? (halfY - (sz * 0.5 * cos)) / sin : height * 2;
+        return Math.max(80, Math.floor(2 * Math.min(spanX, spanY)));
+    };
+
+    let size = startSize;
+    context.font = `${size}px Arial`;
+    let textWidth = context.measureText(text || '').width;
+    let maxWidth = maxWidthFor(size);
+    if (textWidth > maxWidth && size > 6) {
+        size = Math.max(6, Math.floor(size * (maxWidth / textWidth)));
+        context.font = `${size}px Arial`;
+        textWidth = context.measureText(text || '').width;
+        maxWidth = maxWidthFor(size);
+        while (textWidth > maxWidth && size > 6) {
+            size -= 1;
+            context.font = `${size}px Arial`;
+            textWidth = context.measureText(text || '').width;
+            maxWidth = maxWidthFor(size);
+        }
+    }
+    return { fontSize: size, textWidth, maxWidth };
 }

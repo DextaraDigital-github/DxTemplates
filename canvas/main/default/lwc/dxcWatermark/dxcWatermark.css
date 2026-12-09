@@ -1,1 +1,18 @@
-.watermark { max-height: calc(100vh - 16rem); min-height: 12rem; overflow-y: auto; }
+/* Let lightning-modal-body handle scrolling once without nested scrollbars, and keep the canvas responsive on screen. */
+.watermark {
+    min-height: 12rem;
+}
+
+.output-container {
+    overflow: hidden;
+}
+
+.canvasText,
+.canvasImage {
+    max-width: 100%;
+    max-height: 22rem;
+    width: auto;
+    height: auto;
+    display: block;
+    margin: 0 auto;
+}

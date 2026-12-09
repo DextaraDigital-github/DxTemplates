@@ -1004,4 +1004,35 @@ private class DxcCanvasController_Test {
         System.assert(values.contains('Account'), 'Account is one of the standard choices: ' + values);
         System.assert(options.size() >= 1);
     }
+
+    @IsTest
+    static void canvasTranslationsRoundTripSpecialCharactersAndMatchWordAndSourceTokens() {
+        Document_Template__c t = template();
+        Document_Template_Section__c sec = [
+            SELECT Id, Section_Content__c
+            FROM Document_Template_Section__c
+            WHERE Document_Template__c = :t.Id AND Name = 'Second'
+            LIMIT 1
+        ];
+        sec.Section_Content__c = '<p>&lt;&lt;ZZHELLO&gt;&gt; / &lt;&lt;Hello&gt;&gt;</p>';
+        update sec;
+        Account a = new Account(Name = 'Trans Co');
+        insert a;
+
+        DxcCanvasController.TranslationRow row = new DxcCanvasController.TranslationRow();
+        row.name = 'ZZHELLO';
+        row.fieldValue = 'Hello';
+        row.translatedValue = 'Namaste & <b> "q"';
+        List<DxcCanvasController.TranslationRow> saved =
+            DxcCanvasController.saveCanvasTranslations(t.Id, 'fr', JSON.serialize(new List<DxcCanvasController.TranslationRow>{ row }));
+        System.assertEquals('Namaste & <b> "q"', saved[0].translatedValue);
+
+        DxcCanvasController.LivePreview live = DxcCanvasController.getLivePreviewForLanguage(
+            t.Id, a.Id, new List<String>{ '<<ZZHELLO>>' }, 'fr'
+        );
+        System.assert(live.sections.get(sec.Id).contains('Namaste &amp; &lt;b&gt; &quot;q&quot;'), live.sections.get(sec.Id));
+        System.assert(!live.sections.get(sec.Id).contains('<<ZZHELLO>>'), live.sections.get(sec.Id));
+        System.assert(!live.sections.get(sec.Id).contains('<<Hello>>'), live.sections.get(sec.Id));
+        System.assert(live.texts[0].contains('Namaste &amp; &lt;b&gt; &quot;q&quot;'), live.texts[0]);
+    }
 }

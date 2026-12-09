@@ -9,6 +9,7 @@ import rte_tbl from '@salesforce/resourceUrl/rte_tbl';
 import getFields from '@salesforce/apex/MergeFieldsClass.getFields';
 import dexcpqcartstylesCSS from '@salesforce/resourceUrl/dexcpqcartstyles';
 import getRelatedObjects from '@salesforce/apex/RelatedObjectsClass.getRelatedObjects';
+import getRelatedObjectLabels from '@salesforce/apex/RelatedObjectsClass.getRelatedObjectLabels';
 import getConditions from '@salesforce/apex/RelatedObjectsClass.getExistingConditions';
 import getGroupingOptions from '@salesforce/apex/RelatedObjectsClass.getGroupingValues';
 import deletetemplate from '@salesforce/apex/SaveDocumentTemplatesection.deletetemplate';
@@ -20,6 +21,40 @@ import saveDocumentTemplateSectionDetails from '@salesforce/apex/SaveDocumentTem
 
 // Field types the Sub Total, Grand Total and chart can add up (the server sums them as Decimal).
 const TOTALABLE_DATA_TYPES = ['NUMBER', 'CURRENCY', 'DOUBLE', 'INTEGER', 'LONG', 'PERCENT'];
+const DEFAULT_FONT_COLOR = '#000000';
+const DEFAULT_BG_COLOR = '#efefef';
+const NAMED_COLORS = {
+    black: '#000000',
+    white: '#ffffff',
+    grey: '#808080',
+    gray: '#808080'
+};
+
+function normalizeColorHex(color, fallback) {
+    const raw = String(color || '').trim().toLowerCase();
+    if (!raw) {
+        return fallback;
+    }
+    if (NAMED_COLORS[raw]) {
+        return NAMED_COLORS[raw];
+    }
+    if (/^#[0-9a-f]{6}$/.test(raw)) {
+        return raw;
+    }
+    const shortHex = raw.match(/^#([0-9a-f])([0-9a-f])([0-9a-f])$/);
+    if (shortHex) {
+        return `#${shortHex[1]}${shortHex[1]}${shortHex[2]}${shortHex[2]}${shortHex[3]}${shortHex[3]}`;
+    }
+    const rgb = raw.match(/^rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)$/);
+    if (rgb) {
+        const hex = [rgb[1], rgb[2], rgb[3]]
+            .map(n => Math.max(0, Math.min(255, parseInt(n, 10))).toString(16).padStart(2, '0'))
+            .join('');
+        return `#${hex}`;
+    }
+    return fallback;
+}
+
 const parseSectionDetails = text => {
     try {
         const parsed = JSON.parse(text || '{}');
@@ -369,10 +404,11 @@ export default class TemplateRelatedObjects extends NavigationMixin(LightningEle
       }
   ];
 
-  selectedHFontColor = 'black';
-  selectedBFontColor = 'black';
-  selectedHbgColor = 'white';
-  selectedBBgcolor = 'white';
+  selectedHFontColor = DEFAULT_FONT_COLOR;
+  selectedBFontColor = DEFAULT_FONT_COLOR;
+  selectedHbgColor = DEFAULT_BG_COLOR;
+  selectedBBgcolor = DEFAULT_BG_COLOR;
+  objectLabelByApi = {};
   SerialNumber = false;
   subtotal = false;
   @track showNumberFields = [];
@@ -514,23 +550,42 @@ export default class TemplateRelatedObjects extends NavigationMixin(LightningEle
   // Changes by Kapil 
   @api handleObjectNameSelection(objName) {
       //setTimeout(() => { this.selectedObjectName = objName; }, 2000);
-      getRelatedObjects({
-              selectedObject: objName
-          })
-          .then(result => {
+      Promise.all([
+          getRelatedObjects({ selectedObject: objName }),
+          Promise.resolve().then(() => getRelatedObjectLabels({ selectedObject: objName })).catch(() => null)
+      ])
+          .then(([result, labels]) => {
               if (result != null) {
-                  let options = [];
-                  for (var key in result) {
-                      options.push({
-                          label: key,
+                  const labelMap = labels && typeof labels === 'object' ? labels : {};
+                  this.objectLabelByApi = labelMap;
+                  const keys = Object.keys(result);
+                  const rawLabels = keys.map(key => labelMap[key] || key);
+                  const labelCounts = {};
+                  rawLabels.forEach(lbl => {
+                      labelCounts[lbl] = (labelCounts[lbl] || 0) + 1;
+                  });
+                  let options = keys.map(key => {
+                      const base = labelMap[key] || key;
+                      return {
+                          label: labelCounts[base] > 1 ? `${base} (${key})` : base,
                           value: key
-                      });
-                  }
+                      };
+                  }).sort((a, b) => a.label.localeCompare(b.label));
                   if (options != null && options != undefined) {
                       this.objectTypeOptions = options;
                       this.childobjects = result;
                       if (!!this.objectTypeOptions && !!this.childobjects) {
                           this.renderedData = true;
+                      }
+                      if (this.selChildObjName) {
+                          const matched = options.find(opt => opt.value === this.selChildObjName);
+                          if (matched) {
+                              this.setWhenRendered('[data-id="childObject"]', el => el.setupOptions([{
+                                  label: matched.label,
+                                  value: matched.value,
+                                  selected: true
+                              }]));
+                          }
                       }
                   } else {
                       console.error('Options is not being entered');
@@ -684,10 +739,10 @@ export default class TemplateRelatedObjects extends NavigationMixin(LightningEle
       this.visibilityRuleExists = false;
 
       // reset values for styles
-      this.selectedHFontColor = '';
-      this.selectedHbgColor = '';
-      this.selectedBFontColor = '';
-      this.selectedBBgcolor = '';
+      this.selectedHFontColor = DEFAULT_FONT_COLOR;
+      this.selectedHbgColor = DEFAULT_BG_COLOR;
+      this.selectedBFontColor = DEFAULT_FONT_COLOR;
+      this.selectedBBgcolor = DEFAULT_BG_COLOR;
       this.dateFormatvalue = '564/';
       this.timeFormatvalue = '124';
       this.numFormatvalue = '2';
@@ -822,8 +877,9 @@ export default class TemplateRelatedObjects extends NavigationMixin(LightningEle
                       this.pendingUi = [];
 
                       if (parsedJson.mainChildObject) {
+                          const existingOpt = (this.objectTypeOptions || []).find(opt => opt.value === parsedJson.mainChildObject);
                           attribute.push({
-                              label: parsedJson.mainChildObject,
+                              label: (existingOpt && existingOpt.label) || this.objectLabelByApi[parsedJson.mainChildObject] || parsedJson.mainChildObject,
                               value: parsedJson.mainChildObject,
                               selected: true
                           });
@@ -882,10 +938,10 @@ export default class TemplateRelatedObjects extends NavigationMixin(LightningEle
                       }
 
                       // Styles on Load
-                      this.selectedHFontColor = parsedJson.style.header.fontcolor;
-                      this.selectedHbgColor = parsedJson.style.header.backgroundColor;
-                      this.selectedBFontColor = parsedJson.style.category.fontcolor;
-                      this.selectedBBgcolor = parsedJson.style.category.backgroundColor;
+                      this.selectedHFontColor = normalizeColorHex(parsedJson.style.header.fontcolor, DEFAULT_FONT_COLOR);
+                      this.selectedHbgColor = normalizeColorHex(parsedJson.style.header.backgroundColor, DEFAULT_BG_COLOR);
+                      this.selectedBFontColor = normalizeColorHex(parsedJson.style.category.fontcolor, DEFAULT_FONT_COLOR);
+                      this.selectedBBgcolor = normalizeColorHex(parsedJson.style.category.backgroundColor, DEFAULT_BG_COLOR);
                       this.dateFormatvalue = parsedJson.dateFormat;
                       this.timeFormatvalue = parsedJson.timeFormat;
                       this.numFormatvalue = parsedJson.numberFormat;
@@ -1016,11 +1072,28 @@ export default class TemplateRelatedObjects extends NavigationMixin(LightningEle
           // The Category list shows the field labels (the picklist API names only as values), so it waits for both calls (U-R2).
           loaded = Promise.all([groupingLoaded, fieldsLoaded]).then(([groups, fields]) => {
               const labelOf = {};
-              (fields || []).forEach(field => { labelOf[field.apiName.toLowerCase()] = field.name; });
-              const options = [];
-              for (let temp in groups) {
-                  options.push({ 'label': labelOf[temp.toLowerCase()] || temp, 'value': temp });
-              }
+              const apiNameOf = {};
+              (fields || []).forEach(field => {
+                  const key = field.apiName.toLowerCase();
+                  labelOf[key] = field.name;
+                  apiNameOf[key] = field.apiName;
+              });
+              const rawOptions = Object.keys(groups || {}).map(temp => {
+                  const key = temp.toLowerCase();
+                  return {
+                      label: labelOf[key] || temp,
+                      value: temp,
+                      apiName: apiNameOf[key] || temp
+                  };
+              });
+              const labelCounts = {};
+              rawOptions.forEach(opt => {
+                  labelCounts[opt.label] = (labelCounts[opt.label] || 0) + 1;
+              });
+              const options = rawOptions.map(opt => ({
+                  label: labelCounts[opt.label] > 1 ? `${opt.label} (${opt.apiName})` : opt.label,
+                  value: opt.value
+              }));
               this.getGroupingValues = options;
               if (groups) {
                   this.showPicklist = true;
@@ -1154,6 +1227,12 @@ export default class TemplateRelatedObjects extends NavigationMixin(LightningEle
               variant: 'Error'
           });
           this.dispatchEvent(Errormsg);
+      } else if (this.displayChart && !this.subtotalFieldValue) {
+          this.dispatchEvent(new ShowToastEvent({
+              title: 'Error',
+              message: 'Select a field for the chart, or untick Configure Chart.',
+              variant: 'error'
+          }));
       } else {
           var childloopkupfieldAPIname;
           var jsonString = '';

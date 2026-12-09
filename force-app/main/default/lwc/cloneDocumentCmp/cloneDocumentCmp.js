@@ -25,9 +25,26 @@ cloneTypeOptionSelectedByUser = 'New_Version';
         return this.cloneTypeOptionSelectedByUser == 'New_Version' ? true : false;
     }
 
+    get newVersionVariant() {
+        return this.cloneTypeOptionSelectedByUser === 'New_Version' ? 'brand' : 'neutral';
+    }
+
+    get newTemplateVariant() {
+        return this.cloneTypeOptionSelectedByUser === 'New_Template' ? 'brand' : 'neutral';
+    }
+
+    get isNewVersionSelected() {
+        return this.cloneTypeOptionSelectedByUser === 'New_Version';
+    }
+
+    get isNewTemplateSelected() {
+        return this.cloneTypeOptionSelectedByUser === 'New_Template';
+    }
+
     handleCloneTypeSelection(event){
-        this.cloneTypeOptionSelectedByUser = event.detail.value;
+        this.cloneTypeOptionSelectedByUser = event.currentTarget.dataset.value || event.detail.value;
         this.editDisabled = (this.cloneTypeOptionSelectedByUser == 'New_Version' ? true : false);
+        this.error = undefined;
     }
 
     connectedCallback() {

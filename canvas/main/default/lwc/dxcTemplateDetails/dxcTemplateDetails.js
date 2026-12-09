@@ -32,7 +32,7 @@ export default class DxcTemplateDetails extends LightningModal {
         return `v${num || 1}`;
     }
     get statusText() {
-        return this.templateInfo && this.templateInfo.active ? 'Active' : 'Inactive';
+        return this.templateInfo && this.templateInfo.active ? 'Active' : 'Draft';
     }
     get processTypeText() {
         return (this.templateInfo && this.templateInfo.processType) || 'None';

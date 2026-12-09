@@ -480,10 +480,11 @@ export function parseTable(contentHtml, detailsJson) {
         const tdEls = extractElements(tr.innerHtml, 'td').filter(td => !(td.attrs.class || '').includes('serialNumber'));
         const cells = tdEls.map((td, cIdx) => {
             const parsed = parseCellEl(td, false, rIdx, cIdx);
+            const parsedWidth = parsed.width || '';
             delete parsed.width;
             if (!cols[cIdx]) {
                 const orderId = Array.isArray(details.columnOrder) && details.columnOrder[cIdx];
-                cols[cIdx] = { id: orderId || `Header ${cIdx + 1}`, width: '' };
+                cols[cIdx] = { id: orderId || `Header ${cIdx + 1}`, width: (!table.headerRow && rIdx === 0) ? parsedWidth : '' };
             }
             return parsed;
         });
@@ -579,7 +580,7 @@ function serialNumberWidth(fontSize) {
 
 function buildCellStyle(cell, col, table, defaultCellBorder, bodyRowIdx, colIdx, rowIdx, rowCount, colCount) {
     const parts = [];
-    if (cell.header && col && col.width) {
+    if ((cell.header || (!table.headerRow && rowIdx === 0)) && col && col.width) {
         parts.push(`width: ${col.width}`);
     }
     if (cell.style.fontFamily) {
@@ -1313,7 +1314,8 @@ export function setCellHtml(model, row, col, html) {
 }
 
 /**
- * Sets a specific column width (e.g. `'120px'`) and switches the table to fixed layout.
+ * Sets a specific column width (e.g. `'120px'`) and switches the table to fixed layout,
+ * or clears it back to auto layout when no column has a custom width remaining.
  */
 export function resizeColumn(model, col, width) {
     if (col < 0 || col >= model.cols.length) {
@@ -1321,9 +1323,16 @@ export function resizeColumn(model, col, width) {
     }
     const next = cloneModel(model);
     next.cols[col].width = width;
-    next.table.tableLayout = 'fixed';
-    next.table.tableWidth = '';
-    next.table.colWidthChanged = true;
+    const hasAnyWidth = next.cols.some(c => Boolean(String(c.width || '').trim()));
+    if (hasAnyWidth) {
+        next.table.tableLayout = 'fixed';
+        next.table.tableWidth = '';
+        next.table.colWidthChanged = true;
+    } else {
+        next.table.tableLayout = 'auto';
+        next.table.tableWidth = '100%';
+        next.table.colWidthChanged = false;
+    }
     return next;
 }
 
@@ -1342,7 +1351,8 @@ export function equalWidths(model) {
 }
 
 /**
- * Turns the header row on or off.
+ * Turns the header row on or off without deleting any cell text:
+ * unticking converts the header row into the first normal row, and ticking promotes the first row to header.
  */
 export function setHeaderRow(model, on) {
     const want = Boolean(on);
@@ -1352,10 +1362,38 @@ export function setHeaderRow(model, on) {
     const next = cloneModel(model);
     next.table.headerRow = want;
     if (want) {
-        const headerCells = next.cols.map((col, c) => makeCell(0, c, true, col.id));
-        next.rows.unshift({ id: 'Header', header: true, cells: headerCells });
+        if (next.rows.length === 1) {
+            next.rows.push({
+                id: 'row1',
+                header: false,
+                cells: next.cols.map((col, c) => makeCell(1, c, false, col.id))
+            });
+        }
+        const firstRow = next.rows[0];
+        if (firstRow) {
+            firstRow.cells.forEach((cell, c) => {
+                if (!cell.hidden && (cell.rowspan || 1) > 1 && next.rows[1]) {
+                    const below = next.rows[1].cells[c];
+                    below.hidden = false;
+                    below.colspan = cell.colspan;
+                    below.rowspan = cell.rowspan - 1;
+                    below.style = { ...cell.style };
+                    cell.rowspan = 1;
+                }
+            });
+            firstRow.header = true;
+            firstRow.cells.forEach(cell => {
+                cell.header = true;
+            });
+        }
     } else {
-        next.rows = next.rows.filter(r => !r.header);
+        const headerRow = next.rows.find(r => r.header);
+        if (headerRow) {
+            headerRow.header = false;
+            headerRow.cells.forEach(cell => {
+                cell.header = false;
+            });
+        }
     }
     return reindexModel(next);
 }

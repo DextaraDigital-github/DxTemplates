@@ -355,4 +355,38 @@ describe('c-template-header', () => {
 
         expect(element.dirty).toBe(false);
     });
+
+    it('refuses to save without a column count or with Unique First Page Header lacking its column count', async () => {
+        const element = mount();
+        const seen = listen(element, ['lightning__showtoast']);
+        await flush();
+
+        button(element, 'Save').click();
+        await flush();
+        expect(saveDocumentTemplateSectionDetails).not.toHaveBeenCalled();
+        expect(seen[0].detail).toMatchObject({ title: 'Column count needed', variant: 'error' });
+
+        await choose(element, 'Select column count', '1');
+        element.shadowRoot.querySelector('lightning-input[data-id="uniqueheader"]').dispatchEvent(new CustomEvent('change', { detail: { checked: true } }));
+        await flush();
+
+        button(element, 'Save').click();
+        await flush();
+        expect(saveDocumentTemplateSectionDetails).not.toHaveBeenCalled();
+        expect(seen[1].detail).toMatchObject({ title: 'First page header incomplete', variant: 'error' });
+    });
+
+    it('warns in the editor when header lines exceed the configured header height and when displayOn="notFirst" hides Unique First Page Header', async () => {
+        const element = mount();
+        await flush();
+        await choose(element, 'Select column count', '1');
+        await typeInto(editors(element)[0], 0, '<p>1</p><p>2</p><p>3</p><p>4</p><p>5</p><p>6</p><p>7</p><p>8</p>');
+
+        expect(element.shadowRoot.textContent).toContain('taller than the 100 px header');
+
+        element.shadowRoot.querySelector('lightning-input[data-id="uniqueheader"]').dispatchEvent(new CustomEvent('change', { detail: { checked: true } }));
+        await choose(element, 'Show header on', 'notFirst');
+
+        expect(element.shadowRoot.textContent).toContain('All pages except the first');
+    });
 });

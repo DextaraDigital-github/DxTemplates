@@ -160,20 +160,29 @@ describe('c-template-footer', () => {
         expect(seen.find(e => e.name === 'lightning__showtoast').detail).toMatchObject({ title: 'Success', variant: 'success', message: 'Section "Footer" was Saved' });
     });
 
-    // The page number is printed from the saved footer data, but the data was only written when at least one column
-    // existed, so a footer that only shows page numbers could not be saved.
-    it('saves a footer that only shows page numbers, without any column', async () => {
+    // U31: a footer without a chosen column count cannot print page numbers in the PDF, so refuse to save until a column count is chosen.
+    it('refuses to save when page numbers are ticked without a column count and explains why', async () => {
         const element = mount();
+        const seen = listen(element, ['lightning__showtoast']);
         await flush();
         await tickPageNumbers(element, true);
 
         await saved(element);
 
-        expect(saveDocumentTemplateSectionDetails).toHaveBeenCalledTimes(1);
-        const content = savedContent();
-        expect(content.displaypagesequence).toBe(true);
-        expect(content.sectionsCount).toBe('0');
-        expect(content.sectionsContent).toEqual([]);
+        expect(saveDocumentTemplateSectionDetails).not.toHaveBeenCalled();
+        expect(seen.find(e => e.name === 'lightning__showtoast').detail).toMatchObject({
+            title: 'Column count needed',
+            variant: 'error'
+        });
+    });
+
+    it('warns when footer content is taller than the configured footer height', async () => {
+        const element = mount();
+        await flush();
+        await choose(element, '1');
+        await typeInto(editors(element)[0], 0, '<p>1</p><p>2</p><p>3</p><p>4</p><p>5</p><p>6</p>');
+
+        expect(element.shadowRoot.textContent).toContain('taller than the 80 px footer');
     });
 
     it('opens a saved footer with its columns and page number option, and saves it again unchanged', async () => {

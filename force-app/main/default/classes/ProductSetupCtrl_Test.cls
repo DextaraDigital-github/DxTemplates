@@ -91,6 +91,9 @@ private class ProductSetupCtrl_Test {
             SaveDocumentTemplatesection.CloneTemplateSection(docTemplateSections[0]);
             SaveDocumentTemplatesection.saveTemplateData(docTemplateSections[0].Id,JSON.serialize(docTemplateSections[0]));
             RelatedObjectsClass.getRelatedObjects('Product2');
+            Map<String, String> roLabels = RelatedObjectsClass.getRelatedObjectLabels('Account');
+            System.assertNotEquals(null, roLabels);
+            System.assert(roLabels.containsKey('Contact'));
             RelatedObjectsClass.getFields('Product2');
             RelatedObjectsClass.getGroupingValues('Product2');
             RelatedObjectsClass.getSObjectListFiltering('Lead');

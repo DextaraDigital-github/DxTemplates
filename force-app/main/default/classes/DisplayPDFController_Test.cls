@@ -2257,4 +2257,88 @@ private class DisplayPDFController_Test {
         System.assertNotEquals(null, saved.Id);
         System.assertEquals(1, [SELECT COUNT() FROM Document_Template_Section__c WHERE Document_Template__c = :template.Id]);
     }
+
+    @IsTest
+    static void testFitTablesToPageWidthAndLongWordBreaks() {
+        // Default A4 Portrait with 0px horizontal margins -> 794 - 76 = 718px printable width
+        System.assertEquals(718, DisplayPDFController.computePrintableWidthPx('A4', 'Portrait', null));
+        System.assertEquals(642, DisplayPDFController.computePrintableWidthPx('A4', 'Portrait', new Map<String, Object>{
+            'margin-left' => '38px', 'margin-right' => '38px'
+        }));
+
+        // Table wider than 718px scales column widths proportionally and sets table-layout: fixed
+        String wideHtml = '<table style="table-layout: fixed;"><thead><tr>'
+            + '<th style="width: 600px;">Col1</th>'
+            + '<th style="width: 600px;">Col2</th>'
+            + '<th style="width: 300px;">Col3</th>'
+            + '</tr></thead><tbody><tr><td>A</td><td>B</td><td>C</td></tr></tbody></table>';
+        String shrunk = DisplayPDFController.fitTablesToPageWidth(wideHtml, 750);
+        System.assert(shrunk.contains('width: 300px'), 'Expected 600px col to scale to 300px: ' + shrunk);
+        System.assert(shrunk.contains('width: 150px'), 'Expected 300px col to scale to 150px: ' + shrunk);
+        System.assert(shrunk.contains('table-layout: fixed'), 'Expected fixed table layout: ' + shrunk);
+        System.assert(shrunk.contains('Col3'), 'All columns preserved: ' + shrunk);
+
+        // Long unbroken word in a table cell receives invisible break points; short words remain untouched
+        String wordHtml = '<table><tbody><tr><td>Supercalifragilisticexpialidocious short &amp; ok</td></tr></tbody></table>';
+        String broken = DisplayPDFController.addTableLongWordBreaks(wordHtml);
+        System.assert(broken.contains('<span class="cs"> </span>'), 'Long unbroken word should get break points: ' + broken);
+        String shortHtml = '<table><tbody><tr><td>Opportunity &amp; Quote</td></tr></tbody></table>';
+        System.assertEquals(shortHtml, DisplayPDFController.addTableLongWordBreaks(shortHtml));
+    }
+
+    @IsTest
+    static void testWrapUnicodeRunsPreservesMarkupAndLatinText() {
+        String latin = '<p><strong>Bold</strong> and <em>Italic</em> for &euro; 100 — test</p>';
+        System.assertEquals(latin, DisplayPDFController.wrapUnicodeRuns(latin));
+        System.assertEquals(null, DisplayPDFController.wrapUnicodeRuns(null));
+        System.assertEquals('', DisplayPDFController.wrapUnicodeRuns(''));
+
+        String mixed = '<p><strong>Price:</strong> ₹500 and <span title="日本語">日本語</span></p>';
+        String withBreaks = DisplayPDFController.addCjkLineBreaks(mixed);
+        String wrapped = DisplayPDFController.wrapUnicodeRuns(withBreaks);
+        System.assert(wrapped.contains('<strong>Price:</strong> <span style="font-family: \'Arial Unicode MS\';">₹</span>500'), wrapped);
+        System.assert(wrapped.contains('title="日本語"'), 'HTML attributes must stay untouched: ' + wrapped);
+        System.assert(wrapped.contains('<span class="cs"> </span>'), 'CJK break spans must stay untouched: ' + wrapped);
+        System.assert(!wrapped.contains('<span style="font-family: \'Arial Unicode MS\';">Price'), wrapped);
+    }
+
+    @IsTest
+    static void testConstructorWrapsUnicodeRunsAcrossBodyTablesHeadersAndFooters() {
+        Document_Template__c tmpl = new Document_Template__c(Name = 'Unicode Runs Test');
+        insert tmpl;
+
+        Document__c doc = new Document__c(
+            Document_Template__c = tmpl.Id,
+            Document_Body__c = '<p><b>Bold</b> Hello ₹ 500</p><table><tr><td><b>Col</b></td><td>Привет</td></tr></table>',
+            Document_Content__c = JSON.serialize(new Map<String, Object>{
+                'header' => new Map<String, Object>{
+                    'sectionsCount' => '2',
+                    'sectionsFirstCount' => '1',
+                    'sectionsContent' => new List<Object>{
+                        new Map<String, Object>{ 'indexvar' => 0, 'value' => '<p><i>Hdr</i> Ω</p>' },
+                        new Map<String, Object>{ 'indexvar' => 1, 'value' => '<p>Plain</p>' },
+                        new Map<String, Object>{ 'indexvar' => 3, 'value' => '<p><b>First</b> 日</p>' }
+                    }
+                },
+                'footer' => new Map<String, Object>{
+                    'sectionsCount' => '1',
+                    'sectionsContent' => new List<Object>{
+                        new Map<String, Object>{ 'indexvar' => 0, 'value' => '<p>Ftr ₹</p>' }
+                    }
+                }
+            })
+        );
+        insert doc;
+
+        ApexPages.currentPage().getParameters().put('documentid', doc.Id);
+        DisplayPDFController ctrl = new DisplayPDFController();
+
+        System.assertEquals(true, ctrl.getUseUnicodeFont());
+        System.assert(ctrl.displayText.contains('<p><b>Bold</b> Hello <span style="font-family: \'Arial Unicode MS\';">₹</span> 500</p>'), ctrl.displayText);
+        System.assert(ctrl.displayText.contains('<td><b>Col</b></td><td><span style="font-family: \'Arial Unicode MS\';">Привет</span></td>'), ctrl.displayText);
+        System.assert(ctrl.leftheadertext.contains('<p><i>Hdr</i> <span style="font-family: \'Arial Unicode MS\';">Ω</span></p>'), ctrl.leftheadertext);
+        System.assertEquals('<p>Plain</p>', ctrl.centerheadertext);
+        System.assert(ctrl.leftfirstheadertext.contains('<p><b>First</b> <span style="font-family: \'Arial Unicode MS\';">日</span></p>'), ctrl.leftfirstheadertext);
+        System.assert(ctrl.leftfootertext.contains('<p>Ftr <span style="font-family: \'Arial Unicode MS\';">₹</span></p>'), ctrl.leftfootertext);
+    }
 }

@@ -88,9 +88,15 @@ describe('c-dxc-template-properties', () => {
     it('is read only for a template that was active', async () => {
         const element = open({ templateInfo: { ...template, previouslyActive: true, classId: 'C1' } });
         await flush();
-        expect(element.shadowRoot.textContent).toContain('cannot be changed');
+        expect(element.shadowRoot.textContent).toContain('This template was active, so it cannot be changed. Make a new version with Save as.');
         expect(find(element, 'lightning-radio-group').disabled).toBe(true);
         expect(find(element, 'lightning-combobox.class').disabled).toBe(true);
         expect(find(element, 'lightning-button.save')).toBeNull();
+    });
+
+    it('says "is active" when the template is currently active', async () => {
+        const element = open({ templateInfo: { ...template, active: true, previouslyActive: true } });
+        await flush();
+        expect(element.shadowRoot.textContent).toContain('This template is active, so it cannot be changed. Make a new version with Save as.');
     });
 });

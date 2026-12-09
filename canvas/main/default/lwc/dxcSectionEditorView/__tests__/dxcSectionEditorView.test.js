@@ -80,7 +80,7 @@ describe('c-dxc-section-editor-view', () => {
         expect(editor.sectiontype).toBe('Context');
         expect(editor.rowcount).toBe(7);
         expect(editor.sectionrecordid).toBe('ContextNotSaved');
-        expect(find(element, '.breadcrumb').textContent).toBe('Grant > New Context section');
+        expect(find(element, '.breadcrumb').textContent).toBe('Grant > New Text section');
         expect(callsOf('resetvaluesonchildcmp')).toHaveLength(1);
         expect(callsOf('loadsectionsectionvaluesforedit')).toHaveLength(0);
     });

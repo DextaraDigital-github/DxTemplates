@@ -4,7 +4,7 @@
         <div class="pick">
             <lightning-record-picker class="record" label="Record for the preview" object-api-name={objectApiName} value={chosenId} onchange={handleRecord}></lightning-record-picker>
             <lightning-button label="Show the real PDF" variant="brand" onclick={make} disabled={makeDisabled}></lightning-button>
-            <span class="note">Preview language: {previewLanguage}</span>
+            <span class="note">Preview language: {displayLanguage}</span>
             <template lwc:if={url}>
                 <span class="note">{note} · <a href={url} target="_blank" rel="noopener">Open in a new tab</a></span>
             </template>

@@ -8,6 +8,18 @@ import saveSectionVisibilityRule from '@salesforce/apex/DxcCanvasLayoutControlle
 import clearSectionVisibilityRule from '@salesforce/apex/DxcCanvasLayoutController.clearSectionVisibilityRule';
 import { createRuleConditionHierarcy } from 'c/conditionUtil';
 
+const NUMERIC_TYPES = new Set(['CURRENCY', 'DOUBLE', 'INTEGER', 'PERCENT']);
+const isInvalidNumber = condition => {
+    if (!NUMERIC_TYPES.has(condition.dataType)) {
+        return false;
+    }
+    if (condition.value === '' || condition.value === null || condition.value === undefined) {
+        return false;
+    }
+    const text = String(condition.value).trim();
+    return text !== '' && !Number.isFinite(Number(text));
+};
+
 const reason = error => (error && error.body && error.body.message) || (error && error.message) || String(error);
 
 export default class DxcSectionFilter extends LightningModal {
@@ -117,6 +129,10 @@ export default class DxcSectionFilter extends LightningModal {
             const conditions = this.buildConditionsPayload(details.listOfConditions);
             if (conditions.some(condition => !condition.selectedField)) {
                 this.error = 'Choose a field in every condition, or remove the empty condition.';
+                return;
+            }
+            if (conditions.some(isInvalidNumber)) {
+                this.error = 'Enter a valid number for every numeric condition.';
                 return;
             }
             const deleteIds = this.ruleExists ? this.deletedConditionIds(conditions) : null;

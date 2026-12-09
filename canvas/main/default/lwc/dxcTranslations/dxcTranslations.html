@@ -33,11 +33,17 @@
             The PDF uses the record's language. If the record has none, it uses your language, with English (en_US) for words your language
             does not have. The list above also sets the canvas preview language.
         </p>
+        <p class="slds-text-body_small slds-text-color_weak slds-m-bottom_x-small">
+            <abbr class="slds-required" title="required">*</abbr> Source value is required for every row. Use &lt;&lt;Word&gt;&gt; or &lt;&lt;Source value&gt;&gt; in the template.
+        </p>
         <template lwc:if={busy}>
             <lightning-spinner alternative-text="Loading translations" size="small"></lightning-spinner>
         </template>
         <template lwc:if={error}>
             <div class="slds-notify slds-notify_alert slds-alert_error" role="alert">{error}</div>
+        </template>
+        <template lwc:if={validationNotice}>
+            <div class="slds-text-color_error slds-m-bottom_x-small" role="status">{validationNotice}</div>
         </template>
         <template lwc:if={success}>
             <div class="slds-text-color_success slds-m-bottom_small" role="status">{success}</div>
@@ -47,7 +53,7 @@
                 <thead>
                     <tr>
                         <th scope="col">Word / token</th>
-                        <th scope="col">Source value</th>
+                        <th scope="col"><abbr class="slds-required" title="required">*</abbr> Source value</th>
                         <th scope="col">Translated value</th>
                         <th scope="col" class="remove"><span class="slds-assistive-text">Delete</span></th>
                     </tr>
@@ -72,6 +78,7 @@
                                     value={row.fieldValue}
                                     data-key={row.key}
                                     data-field="fieldValue"
+                                    required
                                     onchange={handleRowChange}>
                                 </lightning-input>
                             </td>

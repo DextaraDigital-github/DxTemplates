@@ -15,6 +15,7 @@ export default class DxcCanvasPreview extends LightningModal {
     @api payloadJson; // the canvas layout as it was when the popup opened
     @api recordId; // the record used last time, if any
     @api previewLanguage;
+    @api previewLanguageLabel;
     @api whenRecordChosen; // function of the canvas, told which record was chosen so that it is remembered for the next preview
     chosenId;
     url;
@@ -44,6 +45,10 @@ export default class DxcCanvasPreview extends LightningModal {
         if (this.chosenId) {
             this.make();
         }
+    }
+
+    get displayLanguage() {
+        return this.previewLanguageLabel || this.previewLanguage;
     }
 
     get makeDisabled() {

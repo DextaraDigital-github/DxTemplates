@@ -229,12 +229,13 @@
 							onsinglepill={selectItemEventHandler} onremovepill={updateItemEventHandler}
 							has-multi-select="false" where-clause="">
 						</c-multi-lookup-component>
+						<div lwc:if={previewError} class="slds-text-color_error slds-m-top_x-small" role="alert">{previewError}</div>
 					</div>
 
 					<footer class="slds-modal__footer">
 						<div class="slds-text-align_right">
 							<lightning-button class="slds-p-right_x-small" variant="brand" label="Preview"
-								title="preview" disabled={navigateToPreview} onclick={showpreviewtemplate}>
+								title="preview" onclick={showpreviewtemplate}>
 							</lightning-button>
 							<lightning-button class="slds-p-right_x-small" variant="brand" label="Cancel"
 								onclick={closePreviewModal}></lightning-button>
@@ -278,7 +279,7 @@
 					<div class="slds-modal__content slds-p-around_medium" style="min-height: 140px;">
 						<div class="slds-align_absolute-center">
 							<br><br><br><br><br><br>
-							<span slot="header">Are you sure, you want to permanantly delete this template ?</span>
+							<span slot="header">Are you sure, you want to permanently delete this template ?</span>
 						</div>
 					</div>
 
@@ -355,6 +356,9 @@
 					<span slot="header">Watermark Settings</span>
 					<div class="slds-modal__content slds-p-around_medium" id="modal-content-id-1"
 						style="max-height: 500px;">
+						<p class="slds-text-body_small slds-text-color_weak slds-m-bottom_x-small">
+							Watermarks sit behind page content. Filled table or related list cells will hide the watermark where they overlap.
+						</p>
 						<lightning-tabset>
 							<lightning-tab label="Text" onactive={handleTabChange} data-name="Text">
 

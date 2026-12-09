@@ -10,7 +10,7 @@
             <template if:true={hasMultiSelect}>
                 <div class="slds-combobox__form-element slds-input-has-icon slds-input-has-icon_right" role="none">
                     <lightning-input disabled={disabled} class="inputBox" placeholder={searchtext} onblur={blurEvent}
-                        onclick={showOptions} onkeyup={filterOptions} value={searchString} auto-complete="off"
+                        onclick={showOptions} oninput={filterOptions} onkeyup={filterOptions} value={searchString} auto-complete="off"
                         variant="label-hidden" id="combobox-id-1" type="text"></lightning-input>
                     <lightning-icon class="slds-input__icon" icon-name="utility:down" size="x-small"
                         alternative-text="search" title="Show options"></lightning-icon>
@@ -20,7 +20,7 @@
                 <template if:false={selectedOption}>
                     <div class="slds-combobox__form-element slds-input-has-icon slds-input-has-icon_right" role="none">
                         <lightning-input disabled={disabled} class="inputBox" placeholder={searchtext} onblur={blurEvent}
-                            onclick={showOptions} onkeyup={filterOptions} auto-complete="off"
+                            onclick={showOptions} oninput={filterOptions} onkeyup={filterOptions} auto-complete="off"
                             variant="label-hidden" id="combobox-id-2" type="text"> </lightning-input>
                         <lightning-icon class="slds-input__icon" icon-name="utility:down" size="x-small"
                             alternative-text="search" title="Show options"></lightning-icon>

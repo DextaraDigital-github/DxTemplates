@@ -1,3 +1,13 @@
 .modal-hidden {
     display: none;
 }
+
+/* Keep the modal inside the viewport so the header and close button remain reachable on short screens. */
+.slds-modal__container {
+    max-height: calc(100vh - 6rem);
+}
+
+.dx-modal_content {
+    max-height: calc(100vh - 11rem);
+    overflow-y: auto;
+}

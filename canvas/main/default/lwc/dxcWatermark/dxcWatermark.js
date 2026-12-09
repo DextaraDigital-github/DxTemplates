@@ -12,6 +12,7 @@ import WATERMARKDATA_FIELD from '@salesforce/schema/Document_Template__c.Waterma
 import saveContentVersion from '@salesforce/apex/DisplayPDFController.saveContentVersion';
 import getDocumentTemplateData from '@salesforce/apex/DisplayPDFController.getDocumentTemplateData';
 import getOriginalImageCVID from '@salesforce/apex/ProductSetupCtrl.getOriginalImageCVID';
+import { fitWatermarkFont } from 'c/dxPdfFonts';
 
 export default class DxcWatermark extends LightningModal {
     @api templateInfo; // id, active, previouslyActive
@@ -149,10 +150,21 @@ export default class DxcWatermark extends LightningModal {
           this.previousRotationValue = this.rotationValue;
         }
         context.globalAlpha = this.opacityValue;
-        context.font = this.fontSizeValue + 'px Arial';
-        let textWidth = context.measureText(this.watermarkText).width;
+        const { textWidth, maxWidth } = fitWatermarkFont(
+            context,
+            this.watermarkText,
+            this.fontSizeValue,
+            canvas.width,
+            canvas.height,
+            this.rotationValue
+        );
         context.fillStyle = this.colorValue;
-        context.fillText(this.watermarkText, (canvas.width/2 - textWidth/2), canvas.height / 2);
+        const x = canvas.width / 2 - Math.min(textWidth, maxWidth) / 2;
+        if (textWidth > maxWidth) {
+            context.fillText(this.watermarkText, x, canvas.height / 2, maxWidth);
+        } else {
+            context.fillText(this.watermarkText, x, canvas.height / 2);
+        }
     } catch(error){
       console.log('error while getting canvas line 1193 templatedesignerCMP --> ', error);
     } 

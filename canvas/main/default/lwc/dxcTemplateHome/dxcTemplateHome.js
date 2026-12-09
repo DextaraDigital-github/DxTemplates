@@ -66,6 +66,9 @@ export default class DxcTemplateHome extends LightningModal {
     get hasTemplates() {
         return this.templates.length > 0;
     }
+    get limitReached() {
+        return this.templates.length >= 500;
+    }
     get hasVisibleTemplates() {
         return this.visibleTemplates.length > 0;
     }

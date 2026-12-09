@@ -39,7 +39,7 @@ export default class DxCpqMenuSetup extends LightningElement {
     
 
     @api 
-    passOn(event) {
+    passOn(event, selectedId) {
         this.mapOfParentToChild = new Map();
         this.mapOfIndexToRow = new Map();
         this.searchFilters = new Map();
@@ -50,14 +50,15 @@ export default class DxCpqMenuSetup extends LightningElement {
         } else {
             this.gridDataSet = JSON.parse(JSON.stringify(event));
         }
-        this.getTreeRow(this.gridDataSet);
+        this.getTreeRow(this.gridDataSet, selectedId);
         this.masterData = this.gridDataSet;
         this.gridData = [...this.gridDataSet];
     }
 
-    getTreeRow(treeWrapper) {
+    getTreeRow(treeWrapper, selectedId) {
         if (treeWrapper && treeWrapper instanceof Array) {
             let index = 0;
+            const hasSelectedId = selectedId != null && treeWrapper.some(obj => obj.Name === selectedId || obj.Id === selectedId);
             let first = true;
             treeWrapper.forEach(obj => {
                 obj.label = obj.label ? obj.label : obj.Name;
@@ -65,8 +66,16 @@ export default class DxCpqMenuSetup extends LightningElement {
                 index++;
                 obj.isVisible = true;
                 obj.isExpanded = obj.isExpanded ? obj.isExpanded : false;
-                if (first) { 
+                if (hasSelectedId) {
+                    if (obj.Name === selectedId || obj.Id === selectedId) {
+                        obj.selected = 'active';
+                        this.globalSelectedIndex = obj._index;
+                    } else {
+                        obj.selected = '';
+                    }
+                } else if (first) { 
                     obj.selected = 'active';
+                    this.globalSelectedIndex = obj._index;
                     first = false;
                 } else { 
                     obj.selected = '';

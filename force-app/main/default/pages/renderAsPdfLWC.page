@@ -19,9 +19,9 @@
             /* direct engine only (written when engine=html): the text of rte_tbl1.css, because Blob.toPdf cannot fetch the linked stylesheet */
             <apex:outputText rendered="{!htmlMode}" value="{!inlineRteCss}" escape="false" />
 
+            span.cs { font-size: 1px; }
+
             <apex:outputText rendered="{!useUnicodeFont}">
-                body, div, p, span, td, th, li, strong, b, em, i, u, a, h1, h2, h3, h4, h5, h6 { font-family: 'Arial Unicode MS' !important; }
-                span.cs { font-size: 1px; }
             </apex:outputText>
 
             <apex:outputText rendered="{!if(isLandscape== false,true,false)}">
@@ -61,6 +61,10 @@
             table.no-page-break { page-break-inside:auto;}
             
             table.newPagetableMainClass {page-break-before:always;}
+            table.tableMainClass, table.newPagetableMainClass { -fs-table-paginate: paginate; border-spacing: 0; }
+            table.tableMainClass thead, table.newPagetableMainClass thead { display: table-header-group; }
+            .dxqt table { max-width: 100%; word-wrap: break-word; }
+            .dxqt td, .dxqt th { word-wrap: break-word; }
             tr{ page-break-inside:avoid; page-break-after:auto; }
             <apex:outputText rendered="{!if(defaultCSS== true,true,false)}">
                 @page {

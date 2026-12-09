@@ -177,10 +177,11 @@ global with sharing class documentAutomationController {
                 } else if(singleDataSection.Type__c != 'Related Objects') {
                     documentContent = documentContent + singleDataSection.Section_Content__c;
                 }  else if(singleDataSection.Type__c == 'Related Objects') {
+                    String headerMarkup = ROsectionAutomationController.unwrapHeaderTable(ROsectionAutomationController.getHeaderContent(singleDataSection.Id));
                     if(singleDataSection.New_Page__c == true){
-                        documentContent = documentContent + '<table class="newPagetableMainClass">' + ROsectionAutomationController.getHeaderContent(singleDataSection.Id).replace('<table>','').replace('</table>','');
+                        documentContent = documentContent + '<table class="newPagetableMainClass">' + headerMarkup;
                     } else {
-                        documentContent = documentContent + '<table class="tableMainClass">' + ROsectionAutomationController.getHeaderContent(singleDataSection.Id).replace('<table>','').replace('</table>','');
+                        documentContent = documentContent + '<table class="tableMainClass">' + headerMarkup;
                     }                    
                     documentContent = documentContent + ROsectionAutomationController.getSectionDataAsHTML(nextRecord(listsPrinted, singleDataSection.Id, recordIds), singleDataSection.Id) + '</table>';
                 }
@@ -277,10 +278,11 @@ global with sharing class documentAutomationController {
                 } else if(singleDataSection.Type__c != 'Related Objects') {
                     documentContent = documentContent + singleDataSection.Section_Content__c;
                 }  else if(singleDataSection.Type__c == 'Related Objects') {
+                    String headerMarkup = ROsectionAutomationController.unwrapHeaderTable(ROsectionAutomationController.getHeaderContent(singleDataSection.Id));
                     if(singleDataSection.New_Page__c == true){
-                        documentContent = documentContent + '<table class="newPagetableMainClass">' + ROsectionAutomationController.getHeaderContent(singleDataSection.Id).replace('<table>','').replace('</table>','');
+                        documentContent = documentContent + '<table class="newPagetableMainClass">' + headerMarkup;
                     } else {
-                        documentContent = documentContent + '<table class="tableMainClass">' + ROsectionAutomationController.getHeaderContent(singleDataSection.Id).replace('<table>','').replace('</table>','');
+                        documentContent = documentContent + '<table class="tableMainClass">' + headerMarkup;
                     }                    
                     documentContent = documentContent + ROsectionAutomationController.getSectionDataAsHTML(nextRecord(listsPrinted, singleDataSection.Id, recordIds), singleDataSection.Id) + '</table>';
                 }
@@ -359,10 +361,11 @@ global with sharing class documentAutomationController {
                         } else if(singleDataSection.Type__c != 'Related Objects') {
                             documentContent = documentContent + singleDataSection.Section_Content__c;
                         }  else if(singleDataSection.Type__c == 'Related Objects') {
+                            String headerMarkup = ROsectionAutomationController.unwrapHeaderTable(ROsectionAutomationController.getHeaderContent(singleDataSection.Id));
                             if(singleDataSection.New_Page__c == true){
-                                documentContent = documentContent + '<table class="newPagetableMainClass">' + ROsectionAutomationController.getHeaderContent(singleDataSection.Id).replace('<table>','').replace('</table>','');
+                                documentContent = documentContent + '<table class="newPagetableMainClass">' + headerMarkup;
                             } else {
-                                documentContent = documentContent + '<table class="tableMainClass">' + ROsectionAutomationController.getHeaderContent(singleDataSection.Id).replace('<table>','').replace('</table>','');
+                                documentContent = documentContent + '<table class="tableMainClass">' + headerMarkup;
                             }                    
                             documentContent = documentContent + ROsectionAutomationController.getSectionDataAsHTML(recordId, singleDataSection.Id) + '</table>';
                         }

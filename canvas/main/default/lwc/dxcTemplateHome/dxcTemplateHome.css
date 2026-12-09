@@ -1,7 +1,8 @@
 :host { display: block; }
 .filters { display: grid; grid-template-columns: minmax(12rem, 2fr) minmax(10rem, 1fr); gap: 0.75rem; align-items: end; margin-bottom: 0.75rem; }
 .loading { min-height: 7rem; }
-.table-wrap { max-height: 24rem; overflow: auto; }
+.limit-note { font-size: 0.75rem; color: #5c5c5c; margin-bottom: 0.5rem; }
+.table-wrap { overflow-x: auto; }
 .check-col { width: 3rem; }
 .version-col { width: 5rem; }
 .status-col { width: 6rem; }

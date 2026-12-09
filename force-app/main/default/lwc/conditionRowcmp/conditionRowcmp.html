@@ -26,7 +26,7 @@
 			</template>
 			<template if:true={row.isCurrency}>
 				<lightning-input label="Value" value={row.value} variant={labelVariant} name="Enter-Value"
-					placeholder="Select / Enter Value..." type="search" formatter="currency" step=".01"
+					placeholder="Select / Enter Value..." type="number" formatter="currency" step=".01"
 				onchange={assignedValueEventHandler} read-only={readOnly}>
 				</lightning-input>
 			</template>

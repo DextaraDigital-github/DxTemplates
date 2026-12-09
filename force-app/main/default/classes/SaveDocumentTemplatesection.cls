@@ -254,7 +254,7 @@ public with sharing class SaveDocumentTemplatesection {
     @AuraEnabled
     public static Document_Template_Section__c gettemplatesectiondata(String editrecordid){
         Document_Template_Section__c recorddata = new Document_Template_Section__c();
-        recorddata =[SELECT Section_Details__c,Layout_Details__c,DisplaySectionName__c,Document_Clause__c,Document_Clause__r.name,Id,Name,New_Page__c,Section_Content__c,Sequence__c,Type__c,RuleId__r.Name,RuleId__r.Rule_Expression__c,Section_Visibility_Rule__c,Section_Visibility_Rule__r.Rule_Expression__c
+        recorddata =[SELECT Section_Details__c,Layout_Details__c,DisplaySectionName__c,Document_Clause__c,Document_Clause__r.name,Document_Template__r.PDF_Page_Properties__c,Id,Name,New_Page__c,Section_Content__c,Sequence__c,Type__c,RuleId__r.Name,RuleId__r.Rule_Expression__c,Section_Visibility_Rule__c,Section_Visibility_Rule__r.Rule_Expression__c
                      FROM Document_Template_Section__c where id =:editrecordid WITH SECURITY_ENFORCED];
         return recorddata;
     }

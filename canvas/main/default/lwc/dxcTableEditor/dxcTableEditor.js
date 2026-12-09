@@ -49,6 +49,95 @@ const TYPING_BURST_MS = 600;
 const COMMIT_WINDOW_MS = 200;
 const MAX_COMMITS_PER_WINDOW = 20;
 const NUMERIC_FIELD_TYPES = new Set(['CURRENCY', 'DECIMAL', 'DOUBLE', 'INTEGER', 'LONG', 'PERCENT']);
+const PAGE_INSET_HORIZONTAL_PX = 76;
+const MIN_AUTO_COL_PX = 36;
+const SHEET_MM_BY_SIZE = {
+    A3: { widthMm: 297, heightMm: 420 },
+    A4: { widthMm: 210, heightMm: 297 },
+    A5: { widthMm: 148, heightMm: 210 },
+    B4: { widthMm: 250, heightMm: 353 },
+    B5: { widthMm: 176, heightMm: 250 },
+    Letter: { widthMm: 215.9, heightMm: 279.4 },
+    Legal: { widthMm: 215.9, heightMm: 355.6 },
+    Ledger: { widthMm: 279.4, heightMm: 431.8 }
+};
+const NAMED_HTML_ENTITIES = {
+    amp: '&',
+    lt: '<',
+    gt: '>',
+    quot: '"',
+    apos: "'",
+    nbsp: ' '
+};
+
+function decodeHtmlEntities(text) {
+    return String(text || '').replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos|nbsp);/gi, (match, code) => {
+        const lower = code.toLowerCase();
+        if (NAMED_HTML_ENTITIES[lower] !== undefined) {
+            return NAMED_HTML_ENTITIES[lower];
+        }
+        if (lower.startsWith('#x')) {
+            const num = parseInt(lower.slice(2), 16);
+            return Number.isFinite(num) ? String.fromCodePoint(num) : match;
+        }
+        if (lower.startsWith('#')) {
+            const num = parseInt(lower.slice(1), 10);
+            return Number.isFinite(num) ? String.fromCodePoint(num) : match;
+        }
+        return match;
+    });
+}
+
+function parseCssLengthPx(raw, percentBasePx) {
+    const match = String(raw || '').trim().match(/^(-?\d+(?:\.\d+)?)\s*(px|mm|cm|inch|in|%)?$/i);
+    if (!match) {
+        return 0;
+    }
+    const num = parseFloat(match[1]);
+    if (!Number.isFinite(num)) {
+        return 0;
+    }
+    const unit = (match[2] || 'px').toLowerCase();
+    switch (unit) {
+        case 'mm':
+            return num * (96 / 25.4);
+        case 'cm':
+            return num * (960 / 25.4);
+        case 'in':
+        case 'inch':
+            return num * 96;
+        case '%':
+            return (num / 100) * percentBasePx;
+        default:
+            return num;
+    }
+}
+
+function printableWidthFromTemplate(templateRecord) {
+    let props = {};
+    const rawProps = templateRecord && (templateRecord.DxCPQ__PDF_Page_Properties__c || templateRecord.pageProperties);
+    if (typeof rawProps === 'string' && rawProps.trim()) {
+        try {
+            props = JSON.parse(rawProps) || {};
+        } catch (e) {
+            props = {};
+        }
+    } else if (rawProps && typeof rawProps === 'object') {
+        props = rawProps;
+    }
+    const setup = props.pageSetup || {};
+    const size = SHEET_MM_BY_SIZE[setup.size]
+        ? setup.size
+        : (SHEET_MM_BY_SIZE[templateRecord && templateRecord.pageSize] ? templateRecord.pageSize : 'A4');
+    const rawOrientation = setup.orientation || (templateRecord && templateRecord.pageOrientation) || 'Portrait';
+    const dims = SHEET_MM_BY_SIZE[size];
+    const widthMm = rawOrientation === 'Landscape' ? dims.heightMm : dims.widthMm;
+    const sheetWidthPx = Math.round(widthMm * (96 / 25.4));
+    const margins = props.pageMargins || {};
+    const leftPx = Math.max(0, parseCssLengthPx(margins['margin-left'], sheetWidthPx));
+    const rightPx = Math.max(0, parseCssLengthPx(margins['margin-right'], sheetWidthPx));
+    return Math.max(100, Math.round(sheetWidthPx - leftPx - rightPx - PAGE_INSET_HORIZONTAL_PX));
+}
 
 function normalizeHexColor(color, fallback = '') {
     const raw = String(color || '').trim().toLowerCase();
@@ -1087,6 +1176,58 @@ export default class DxcTableEditor extends LightningElement {
         return this.isDisabled || !this.canSplitCell;
     }
 
+    get splitTooltip() {
+        return this.canSplitCell ? 'Split merged cell' : 'Select a merged cell to split';
+    }
+
+    get printablePageWidthPx() {
+        return printableWidthFromTemplate(this.documenttemplaterecord);
+    }
+
+    get widthOverflowWarning() {
+        if (!this.model || !Array.isArray(this.model.cols) || this.model.cols.length === 0) {
+            return '';
+        }
+        const printablePx = this.printablePageWidthPx;
+        let pxSum = 0;
+        let pctSum = 0;
+        let autoCount = 0;
+        let explicitCount = 0;
+        this.model.cols.forEach(col => {
+            const raw = String(col.width || '').trim();
+            if (!raw) {
+                autoCount += 1;
+                return;
+            }
+            const parsed = parseFloat(raw);
+            if (!Number.isFinite(parsed) || parsed <= 0) {
+                autoCount += 1;
+                return;
+            }
+            explicitCount += 1;
+            if (/%$/.test(raw)) {
+                pctSum += parsed;
+            } else {
+                pxSum += parseCssLengthPx(raw, printablePx);
+            }
+        });
+        if (explicitCount === 0) {
+            return '';
+        }
+        const snoPx = this.model.table && this.model.table.serialNumbers
+            ? parseFloat(computeSerialNumberWidth(this.model.table.fontSize)) || 0
+            : 0;
+        const pctAsPx = (pctSum / 100) * printablePx;
+        const totalPx = snoPx + pxSum + pctAsPx + (autoCount * MIN_AUTO_COL_PX);
+        if (pctSum > 100 && pxSum === 0) {
+            return `Column widths add up to ${Math.round(pctSum)}%, which is wider than the page (100%). Columns will shrink to fit in the PDF and on the canvas.`;
+        }
+        if (totalPx > printablePx || pctSum > 100) {
+            return `Set column widths (${Math.round(totalPx)} px) are wider than the printable page (${printablePx} px). Columns will shrink to fit in the PDF and on the canvas.`;
+        }
+        return '';
+    }
+
     get colWidthMax() {
         return this.colWidthUnit === '%' ? 100 : 1200;
     }
@@ -1102,13 +1243,13 @@ export default class DxcTableEditor extends LightningElement {
             const parsed = parseFloat(rawWidth);
             const numericValue = Number.isFinite(parsed) && parsed > 0 ? parsed : '';
             const rawHeader = headerRow && headerRow.cells[idx] ? headerRow.cells[idx].html : '';
-            const plainHeader = String(rawHeader || '').replace(/<[^>]*>/g, '').trim();
+            const plainHeader = decodeHtmlEntities(String(rawHeader || '').replace(/<[^>]*>/g, '')).trim();
             return {
                 key: col.id || `col-${idx}`,
                 index: idx,
                 label: plainHeader || `Column ${idx + 1}`,
                 numericValue,
-                onChange: ({ value }) => this.applyColWidthFromStepper(idx, value)
+                onChange: ({ value, source }) => this.applyColWidthFromStepper(idx, value, source)
             };
         });
     }
@@ -1388,7 +1529,12 @@ export default class DxcTableEditor extends LightningElement {
     }
 
     handleSectionCss = async () => {
-        const result = await DxSectionCss.open({ size: 'small', css: this.model.wrapperStyle, readOnly: this.isDisabled });
+        const result = await DxSectionCss.open({
+            size: 'small',
+            css: this.model.wrapperStyle,
+            readOnly: this.isDisabled,
+            hideShadedBox: true
+        });
         if (result && result.css !== (this.model.wrapperStyle || '')) {
             this.commitTransform(m => ({ ...m, wrapperStyle: result.css }));
         }
@@ -2444,11 +2590,14 @@ export default class DxcTableEditor extends LightningElement {
         this.colWidthUnit = value;
     }
 
-    applyColWidthFromStepper(colIndex, rawValue) {
+    applyColWidthFromStepper(colIndex, rawValue, source) {
         if (this.isDisabled || colIndex < 0 || colIndex >= this.model.cols.length) {
             return;
         }
         if (rawValue === '' || rawValue === null || rawValue === undefined) {
+            if ((source === 'blur' || source === undefined) && (this.model.cols[colIndex].width || '')) {
+                this.commitTransform(m => resizeColumn(m, colIndex, ''));
+            }
             return;
         }
         const num = Number(rawValue);
