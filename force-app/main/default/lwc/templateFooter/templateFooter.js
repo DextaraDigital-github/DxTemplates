@@ -163,11 +163,12 @@ export default class TemplateFooter extends NavigationMixin(LightningElement) {
   }
 
   saverichtextfooter(event) {
-    var data = event.detail;
-    this.footerSectionsMap.forEach((loopvar, index) => {
-      if (loopvar.indexvar == data.indexvar) {
-        this.footerSectionsMap.splice(index, 1);
-        this.footerSectionsMap.push(data);
+    const data = event.detail;
+    // Only the text is updated. A new key would rebuild the editor being typed in (the cursor is lost after one
+    // character), and moving the column to the end would swap the columns.
+    this.footerSectionsMap.forEach((column, index) => {
+      if (column.indexvar == data.indexvar) {
+        this.footerSectionsMap[index] = { ...column, value: data.value };
       }
     });
     this.contentRevision++;

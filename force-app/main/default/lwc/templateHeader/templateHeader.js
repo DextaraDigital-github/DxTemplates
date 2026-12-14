@@ -294,17 +294,17 @@ export default class TemplateHeader extends NavigationMixin(LightningElement) {
 
   //Custom Event Method which will be called from templateHeaderType Child
   saverichtextheader(event) {
-    var data = event.detail;
-    this.headerSectionsMap.forEach((loopvar, index) => {
-      if (loopvar.indexvar == data.indexvar) {
-        this.headerSectionsMap.splice(index, 1);
-        this.headerSectionsMap.push(data);
+    const data = event.detail;
+    // Only the text is updated. A new key would rebuild the editor being typed in (the cursor is lost after one
+    // character), and moving the column to the end would swap the columns.
+    this.headerSectionsMap.forEach((column, index) => {
+      if (column.indexvar == data.indexvar) {
+        this.headerSectionsMap[index] = { ...column, value: data.value };
       }
     });
-    this.headerFirstSectionsMap.forEach((loopvar, index) => {
-      if (loopvar.indexvar == data.indexvar) {
-        this.headerFirstSectionsMap.splice(index, 1);
-        this.headerFirstSectionsMap.push(data);
+    this.headerFirstSectionsMap.forEach((column, index) => {
+      if (column.indexvar == data.indexvar) {
+        this.headerFirstSectionsMap[index] = { ...column, value: data.value };
       }
     });
     this.contentRevision++;

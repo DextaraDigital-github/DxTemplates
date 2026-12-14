@@ -195,6 +195,29 @@ function computeSerialNumberWidth(fontSize) {
     return `${Math.ceil((parseFloat(fontSize) || 12) * 0.62 * 4) + 12}px`;
 }
 
+// The characters of the cell before the cursor. Counted here: Range.toString() answers "[object Object]" inside Lightning's
+// security wrapper, which put every insert at the end of the cell.
+function getTextOffset(root, container, offset) {
+    let total = 0;
+    const visit = node => {
+        if (node === container) {
+            if (node.nodeType === 3) {
+                total += offset;
+            } else {
+                Array.from(node.childNodes).slice(0, offset).forEach(child => { total += (child.textContent || '').length; });
+            }
+            return true;
+        }
+        if (node.nodeType === 3) {
+            total += (node.textContent || '').length;
+            return false;
+        }
+        return Array.from(node.childNodes || []).some(visit);
+    };
+    visit(root);
+    return total;
+}
+
 function getCellEditorForNode(node) {
     let element = node && node.nodeType === 1 ? node : (node && node.parentElement);
     while (element && !(element.classList && element.classList.contains('cell-editor'))) {
@@ -1447,6 +1470,10 @@ export default class DxcTableEditor extends LightningElement {
         this.showSectionsPopover = false;
         this.showHelpPopover = false;
         this.contextMenuOpen = false;
+        const currencyPicker = this.template.querySelector('c-dx-currency-picker');
+        if (currencyPicker && currencyPicker.isOpen) {
+            currencyPicker.close();
+        }
     }
 
     resetSelection() {
@@ -1822,15 +1849,9 @@ export default class DxcTableEditor extends LightningElement {
                 Number(startEditor.dataset.row) === row && Number(startEditor.dataset.col) === col &&
                 Number(endEditor.dataset.row) === row && Number(endEditor.dataset.col) === col) {
                 this._savedSelectionRange = range.cloneRange();
-                const startOffset = document.createRange();
-                startOffset.selectNodeContents(editor);
-                startOffset.setEnd(range.startContainer, range.startOffset);
-                const endOffset = document.createRange();
-                endOffset.selectNodeContents(editor);
-                endOffset.setEnd(range.endContainer, range.endOffset);
                 this._savedSelectionOffsets = {
-                    start: startOffset.toString().length,
-                    end: endOffset.toString().length
+                    start: getTextOffset(editor, range.startContainer, range.startOffset),
+                    end: getTextOffset(editor, range.endContainer, range.endOffset)
                 };
             }
         }
@@ -1965,6 +1986,54 @@ export default class DxcTableEditor extends LightningElement {
             selectedObjectName: this.selectedObjectName,
             whenInsert: this.handleMergeFieldInsert
         });
+    };
+
+    handleToggleCurrencyPicker = event => {
+        if (this.isDisabled) {
+            return;
+        }
+        if (!this._selectionCapturePending) {
+            this.rememberCellSelection();
+        }
+        this._selectionCapturePending = false;
+        const picker = this.template.querySelector('c-dx-currency-picker');
+        const wasOpen = picker && picker.isOpen;
+        this.closeAllMenus();
+        if (picker && !wasOpen) {
+            picker.open(event && event.currentTarget);
+            this._ignoreNextWindowClick = true;
+        }
+    };
+
+    handleCurrencySelect = event => {
+        if (this.isDisabled) {
+            return;
+        }
+        const symbol = event.detail && event.detail.symbol;
+        if (!symbol) {
+            return;
+        }
+        this.handleMergeFieldInsert(symbol);
+    };
+
+    handleCurrencyPickerClose = event => {
+        if (event.detail && event.detail.reason === 'escape') {
+            const point = this._savedCell || this.anchorCell;
+            const editor = this.template.querySelector(`.cell-editor[data-row="${point.row}"][data-col="${point.col}"]`);
+            if (editor && typeof editor.focus === 'function') {
+                editor.focus();
+            }
+            const selection = document.getSelection();
+            if (selection && this._savedSelectionOffsets && editor) {
+                const start = this.getTextPositionAtOffset(editor, this._savedSelectionOffsets.start);
+                const end = this.getTextPositionAtOffset(editor, this._savedSelectionOffsets.end);
+                selection.removeAllRanges();
+                const restored = document.createRange();
+                restored.setStart(start.node, start.offset);
+                restored.setEnd(end.node, end.offset);
+                selection.addRange(restored);
+            }
+        }
     };
 
     handleAddImage = () => {

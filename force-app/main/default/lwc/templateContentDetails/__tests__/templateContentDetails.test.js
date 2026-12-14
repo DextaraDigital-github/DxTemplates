@@ -39,6 +39,10 @@ jest.mock('@salesforce/apex/ScreenshotController.getOriginalImageIds', () => ({ 
 jest.mock('@salesforce/apex/ScreenshotController.getImageBase64', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/ScreenshotController.saveImageBase64', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/FooterClass.getSearchedContentVersions', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/DxCurrencyController.getActiveCurrencies', () => {
+    const { createApexTestWireAdapter } = require('@salesforce/sfdx-lwc-jest');
+    return { __esModule: true, default: createApexTestWireAdapter(jest.fn()) };
+}, { virtual: true });
 
 // Microtasks only, so it also works while timers are faked.
 const flush = async () => {
@@ -919,5 +923,70 @@ describe('c-template-content-details', () => {
 
         expect(saveDocumentTemplateSectionDetails).toHaveBeenCalledTimes(1);
         expect(saveDocumentTemplateSectionDetails.mock.calls[0][0].Recorddetails.DxCPQ__Section_Content__c).toBe(symbols);
+    });
+
+    it('inserts a currency symbol at the saved caret keeping formatting, appends when no caret exists, and ignores clicks when disabled', async () => {
+        const element = await openSavedSection('<p><b>Total 100</b></p>');
+        const currencyBtn = [...element.shadowRoot.querySelectorAll('lightning-rich-text-toolbar-button')]
+            .find(b => b.iconAlternativeText === 'Insert currency symbol');
+        expect(currencyBtn).toBeDefined();
+        expect(currencyBtn.title).toBe('Insert currency symbol');
+
+        const editor = element.shadowRoot.querySelector('lightning-input-rich-text');
+        editor.focus = jest.fn();
+        editor.insertTextAtCursor = jest.fn(mark => {
+            editor.value = `<p><b>Total ${mark}100</b></p>`;
+        });
+        const savedRange = { collapsed: true, startContainer: { isConnected: true }, toString: () => '' };
+        const removeAllRanges = jest.fn();
+        const addRange = jest.fn();
+        window.getSelection = jest.fn(() => ({
+            rangeCount: 1,
+            getRangeAt: () => ({ cloneRange: () => savedRange }),
+            removeAllRanges,
+            addRange
+        }));
+
+        // Place caret and open picker
+        editor.dispatchEvent(new CustomEvent('mouseup'));
+        currencyBtn.click();
+        await flush();
+
+        const picker = element.shadowRoot.querySelector('c-dx-currency-picker');
+        expect(picker.isOpen).toBe(true);
+        picker.shadowRoot.querySelector('.symbol-tile[data-symbol="₹"]').click();
+
+        jest.advanceTimersByTime(400);
+        await flush();
+        for (let i = 0; i < 3; i++) {
+            jest.advanceTimersByTime(50);
+            // eslint-disable-next-line no-await-in-loop
+            await flush();
+        }
+
+        expect(addRange).toHaveBeenCalledWith(savedRange);
+        expect(editor.value).toBe('<p><b>Total ₹100</b></p>');
+
+        // Without caret placed, appends at end
+        currencyBtn.click();
+        await flush();
+        picker.shadowRoot.querySelector('.symbol-tile[data-symbol="€"]').click();
+        await flush();
+        expect(editor.value).toBe('<p><b>Total ₹100</b></p>€');
+
+        button(element, 'Save').click();
+        await flush();
+        expect(savedContent()).toBe('<p><b>Total ₹100</b></p>€');
+
+        // Disabled editor ignores currency insertion
+        element.handleActivateTemplate(true, 'Account');
+        await flush();
+        expect(currencyBtn.disabled).toBe(true);
+        currencyBtn.click();
+        await flush();
+        expect(picker.isOpen).toBe(false);
+        picker.dispatchEvent(new CustomEvent('select', { detail: { symbol: '$' } }));
+        await flush();
+        expect(editor.value).toBe('<p><b>Total ₹100</b></p>€');
     });
 });

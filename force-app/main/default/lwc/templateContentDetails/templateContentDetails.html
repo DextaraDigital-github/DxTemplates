@@ -52,7 +52,7 @@
 				</lightning-spinner>
 			</div>
 		</div>
-		<div class="slds-col slds-size_12-of-12">
+		<div class="slds-col slds-size_12-of-12" style="position: relative;">
 			<lightning-input-rich-text value={richtextVal} class='imageUpdateCheck'  data-id="dev-richtext" id={key} formats={formats} disabled-categories="FORMAT_FONT,INSERT_CONTENT" lwc:if={reload}  onchange={handleRichTextArea} onfocus={handleRTAClick} onkeyup={handleRememberSelection} onmouseup={handleRememberSelection} aria-placeholder="Enter Text here" disabled={isDisabled}>
 				<lightning-rich-text-toolbar-button-group slot="toolbar" aria-label="Template Button Group"
 					style="order: -9;float: left; display: inline-block;">
@@ -75,6 +75,10 @@
 				<lightning-rich-text-toolbar-button icon-name="utility:merge"
 						icon-alternative-text="Add Merge Field" onmousedown={handleRememberSelection} onclick={handlemergefieldadd} disabled={isDisabled}>
 					</lightning-rich-text-toolbar-button>
+					<lightning-rich-text-toolbar-button icon-name="utility:currency"
+						icon-alternative-text="Insert currency symbol" title="Insert currency symbol"
+						onmousedown={handleRememberSelection} onclick={handleCurrencyPickerOpen} disabled={isDisabled}>
+					</lightning-rich-text-toolbar-button>
 					<!-----Code added by Bhavya starts here------>
 					<lightning-rich-text-toolbar-button icon-name="utility:image" icon-alternative-text="Add Image" onmousedown={handleRememberSelection} onclick={handleAddImage} disabled={isDisabled}></lightning-rich-text-toolbar-button>
 					<lightning-rich-text-toolbar-button icon-name="utility:expand_alt" icon-alternative-text="Resize Image" onclick={handleResizeImage} disabled={isDisabled}></lightning-rich-text-toolbar-button>
@@ -83,6 +87,7 @@
 					<!-----Code added by Bhavya ends here-------->
 				</lightning-rich-text-toolbar-button-group>
 			</lightning-input-rich-text>
+			<c-dx-currency-picker disabled={isDisabled} onselect={handleCurrencySelect} onclose={handleCurrencyPickerClose}></c-dx-currency-picker>
 			
 		</div>
 		<div lwc:if={showActionButtons} class="slds-col slds-size_12-of-12 slds-text-align_right slds-p-top_small">

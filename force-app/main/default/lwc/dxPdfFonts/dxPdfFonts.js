@@ -138,6 +138,28 @@ export async function insertAtCursor(editor, range, html, current) {
     return value.includes(INSERT_MARK) ? value.replace(INSERT_MARK, () => html) : atEnd;
 }
 
+/**
+ * Types plain text (a currency symbol) at the cursor and gives back the new text. Unlike insertAtCursor the text is not
+ * replaced afterwards, so the cursor stays behind what was typed and the next symbol follows it.
+ */
+export async function insertPlainText(editor, range, text, current) {
+    const atEnd = (current || '') + text;
+    if (!editor || !range || !editor.insertTextAtCursor) {
+        return atEnd;
+    }
+    editor.focus();
+    await pause();
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    await pause();
+    const before = String(editor.value || '');
+    editor.insertTextAtCursor(text);
+    await pause();
+    const value = String(editor.value || '');
+    return value === before ? atEnd : value;
+}
+
 const DEFAULT_BAND_HEIGHT = { normalHeader: 100, firstHeader: 100, footer: 80 };
 const LINE_HEIGHT_PX = 22;
 

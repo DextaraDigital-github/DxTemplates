@@ -63,6 +63,14 @@ jest.mock(
     { virtual: true }
 );
 jest.mock(
+    '@salesforce/apex/DxCurrencyController.getActiveCurrencies',
+    () => {
+        const { createApexTestWireAdapter } = require('@salesforce/sfdx-lwc-jest');
+        return { __esModule: true, default: createApexTestWireAdapter(jest.fn()) };
+    },
+    { virtual: true }
+);
+jest.mock(
     'lightning/confirm',
     () => ({ __esModule: true, default: { open: jest.fn() } }),
     { virtual: true }
@@ -1764,5 +1772,64 @@ describe('c-dxc-table-editor', () => {
 
         const payload = saveDocumentTemplateSectionDetails.mock.calls[0][0].Recorddetails;
         expect(payload.DxCPQ__Section_Content__c).toContain(symbols);
+    });
+
+    it('inserts a currency symbol at saved caret keeping formatting, appends without caret, saves it, and does nothing when disabled', async () => {
+        const el = mountEditor();
+        el.resetvaluesonchildcmp();
+        await flush();
+
+        const currencyBtn = el.shadowRoot.querySelector('c-dxc-icon-button[data-action="currency"]');
+        expect(currencyBtn).not.toBeNull();
+        expect(currencyBtn.label).toBe('Insert currency symbol');
+        expect(currencyBtn.tooltip).toBe('Insert currency symbol');
+
+        const editor = el.shadowRoot.querySelector('.cell-editor[data-row="0"][data-col="0"]');
+        editor.innerHTML = '<b>Total 100</b>';
+        editor.dispatchEvent(new CustomEvent('input', { bubbles: true }));
+        editor.focus();
+        const range = document.createRange();
+        range.setStart(editor.querySelector('b').firstChild, 6);
+        range.collapse(true);
+        document.getSelection().removeAllRanges();
+        document.getSelection().addRange(range);
+
+        currencyBtn.whenClick();
+        await flush();
+        const picker = el.shadowRoot.querySelector('c-dx-currency-picker');
+        expect(picker.isOpen).toBe(true);
+        picker.shadowRoot.querySelector('.symbol-tile[data-symbol="₹"]').click();
+        await flush();
+
+        expect(normalizeCellHtml(editor.innerHTML)).toBe('<b>Total ₹100</b>');
+
+        // Append when no caret exists
+        document.getSelection().removeAllRanges();
+        currencyBtn.whenClick();
+        await flush();
+        picker.shadowRoot.querySelector('.symbol-tile[data-symbol="€"]').click();
+        await flush();
+
+        expect(normalizeCellHtml(editor.innerHTML)).toBe('<b>Total ₹100</b>€');
+
+        const nameInput = el.shadowRoot.querySelector('lightning-input.section-name');
+        nameInput.value = 'Currency table';
+        nameInput.dispatchEvent(new CustomEvent('change', { detail: { value: 'Currency table' } }));
+        saveDocumentTemplateSectionDetails.mockResolvedValue('SEC_CUR2');
+        await el.save();
+
+        const payload = saveDocumentTemplateSectionDetails.mock.calls[0][0].Recorddetails;
+        expect(payload.DxCPQ__Section_Content__c).toContain('<b>Total ₹100</b>€');
+
+        // Disabled state does nothing
+        el.handleActivateTemplate(true);
+        await flush();
+        expect(currencyBtn.disabled).toBe(true);
+        currencyBtn.whenClick();
+        await flush();
+        expect(picker.isOpen).toBe(false);
+        picker.dispatchEvent(new CustomEvent('select', { detail: { symbol: '$' } }));
+        await flush();
+        expect(normalizeCellHtml(editor.innerHTML)).toBe('<b>Total ₹100</b>€');
     });
 });

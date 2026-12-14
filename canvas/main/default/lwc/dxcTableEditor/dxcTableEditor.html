@@ -325,6 +325,10 @@
 
             <div class="bar-group insert-tools">
                 <c-dxc-icon-button data-action="merge-field" mode="chip" icon="utility:record_lookup" label="Add Merge Field" tooltip="Add a merge field at the caret" disabled={isDisabled} when-click={handleAddMergeField} onmousedown={handleToolbarMouseDown}></c-dxc-icon-button>
+                <div class="popover-anchor">
+                    <c-dxc-icon-button data-action="currency" mode="chip" icon="utility:currency" label="Insert currency symbol" tooltip="Insert currency symbol" disabled={isDisabled} when-click={handleToggleCurrencyPicker} onmousedown={handleToolbarMouseDown}></c-dxc-icon-button>
+                    <c-dx-currency-picker disabled={isDisabled} onselect={handleCurrencySelect} onclose={handleCurrencyPickerClose}></c-dx-currency-picker>
+                </div>
                 <c-dxc-icon-button data-action="image" mode="chip" icon="utility:image" label="Add Image" tooltip="Insert an image at the caret" disabled={isDisabled} when-click={handleAddImage} onmousedown={handleToolbarMouseDown}></c-dxc-icon-button>
                 <div class="popover-anchor">
                     <c-dxc-icon-button data-action="section-link" mode="chip" icon="utility:link" label="Insert section table" tooltip="Insert a link to a table section" disabled={isDisabled} when-click={handleToggleSectionsPopover} onmousedown={handleToolbarMouseDown}></c-dxc-icon-button>

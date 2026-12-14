@@ -1,0 +1,115 @@
+<template>
+    <template lwc:if={isOpen}>
+        <section
+            class="currency-popover slds-popover slds-popover_medium"
+            role="dialog"
+            aria-label="Insert currency symbol"
+            tabindex="-1"
+            style={popoverStyle}
+            onkeydown={handleKeyDown}>
+            <header class="popover-header">
+                <h2 class="popover-title">Insert Currency Symbol</h2>
+                <button
+                    type="button"
+                    class="close-btn"
+                    title="Close currency picker"
+                    aria-label="Close currency picker"
+                    onclick={handleCloseClick}>
+                    <lightning-icon icon-name="utility:close" size="xx-small" alternative-text="Close currency picker"></lightning-icon>
+                </button>
+            </header>
+
+            <div class="search-row">
+                <lightning-input
+                    class="search-input"
+                    type="text"
+                    label="Search currency symbols"
+                    variant="label-hidden"
+                    placeholder="Search by name or code (e.g. INR, rupee, 20B9)"
+                    aria-label="Search currency symbols"
+                    value={searchQuery}
+                    onchange={handleSearchChange}
+                    oninput={handleSearchChange}>
+                </lightning-input>
+                <template lwc:if={hasSearchQuery}>
+                    <button
+                        type="button"
+                        class="clear-search-btn"
+                        title="Clear search"
+                        aria-label="Clear search"
+                        onclick={handleClearSearch}>
+                        <lightning-icon icon-name="utility:clear" size="xx-small" alternative-text="Clear search"></lightning-icon>
+                    </button>
+                </template>
+            </div>
+
+            <div class="popover-body">
+                <template lwc:if={hasSearchQuery}>
+                    <div class="group-section" role="group" aria-label="Matching symbols">
+                        <div class="group-heading">Matching Symbols ({matchCount})</div>
+                        <template lwc:if={hasMatches}>
+                            <div class="symbol-grid is-search">
+                                <template for:each={searchTiles} for:item="tile">
+                                    <button
+                                        key={tile.key}
+                                        type="button"
+                                        class={tile.buttonClass}
+                                        data-tile-index={tile.flatIndex}
+                                        data-symbol={tile.symbol}
+                                        data-iso={tile.primaryIso}
+                                        title={tile.title}
+                                        aria-label={tile.ariaLabel}
+                                        tabindex={tile.tabIndex}
+                                        onclick={handleTileClick}>
+                                        <span class="tile-symbol" aria-hidden="true">{tile.symbol}</span>
+                                        <span class="tile-meta" aria-hidden="true">{tile.matchLabel}</span>
+                                    </button>
+                                </template>
+                            </div>
+                        </template>
+                        <template lwc:else>
+                            <p class="empty-state" role="status">No matching currency symbols.</p>
+                        </template>
+                    </div>
+                </template>
+                <template lwc:else>
+                    <template for:each={groups} for:item="group">
+                        <div key={group.key} class="group-section" role="group" aria-label={group.ariaLabel}>
+                            <div class="group-heading">{group.heading}</div>
+                            <div class="symbol-grid">
+                                <template for:each={group.tiles} for:item="tile">
+                                    <button
+                                        key={tile.key}
+                                        type="button"
+                                        class={tile.buttonClass}
+                                        data-tile-index={tile.flatIndex}
+                                        data-symbol={tile.symbol}
+                                        data-iso={tile.primaryIso}
+                                        title={tile.title}
+                                        aria-label={tile.ariaLabel}
+                                        tabindex={tile.tabIndex}
+                                        onclick={handleTileClick}>
+                                        <span class="tile-iso" aria-hidden="true">{tile.compactIso}</span>
+                                        <span class="tile-symbol" aria-hidden="true">{tile.symbol}</span>
+                                        <template lwc:if={tile.isCorporate}>
+                                            <span class="corp-dot" aria-hidden="true"></span>
+                                        </template>
+                                    </button>
+                                </template>
+                            </div>
+                        </div>
+                    </template>
+                </template>
+            </div>
+
+            <footer class="popover-footer">
+                <template lwc:if={hasSearchQuery}>
+                    <span>Press Enter to insert first match, Arrows to move</span>
+                </template>
+                <template lwc:else>
+                    <span>Arrows to move · Enter to insert · Esc to close</span>
+                </template>
+            </footer>
+        </section>
+    </template>
+</template>

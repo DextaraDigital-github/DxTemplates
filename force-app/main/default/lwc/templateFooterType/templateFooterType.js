@@ -3,7 +3,7 @@ import getContentVersions from '@salesforce/apex/FooterClass.getContentVersions'
 import getSearchedContentVersions from '@salesforce/apex/FooterClass.getSearchedContentVersions';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import { copyText } from 'c/dxClipboard';
-import { upgradeEditorFonts, EDITOR_FONT_OPTIONS, EDITOR_SIZE_OPTIONS, applyEditorFormat, currentSelection, captureSelection, hasTextSelection, formatLinkUrl, formatSelection, insertAtCursor } from 'c/dxPdfFonts';
+import { upgradeEditorFonts, EDITOR_FONT_OPTIONS, EDITOR_SIZE_OPTIONS, applyEditorFormat, currentSelection, captureSelection, hasTextSelection, formatLinkUrl, formatSelection, insertAtCursor, insertPlainText } from 'c/dxPdfFonts';
 import LightningPrompt from 'lightning/prompt';
 
 export default class TemplateFooterType extends LightningElement {
@@ -222,6 +222,57 @@ export default class TemplateFooterType extends LightningElement {
     // Called before a toolbar box takes the focus away from the text or when the cursor moves in the editor.
     handleRememberSelection(event) {
         this.savedRange = captureSelection(this.savedRange, event);
+    }
+
+    handleCurrencyPickerOpen(event) {
+        if (this.isDisabled) {
+            return;
+        }
+        const picker = this.template.querySelector('c-dx-currency-picker');
+        if (!picker) {
+            return;
+        }
+        if (picker.isOpen) {
+            picker.close('button');
+        } else {
+            picker.open(event && event.currentTarget);
+        }
+    }
+
+    async handleCurrencySelect(event) {
+        if (this.isDisabled) {
+            return;
+        }
+        const symbol = event.detail && event.detail.symbol;
+        if (!symbol) {
+            return;
+        }
+        const range = this.savedRange;
+        const editor = this.template.querySelector('lightning-input-rich-text');
+        this.richtextVal = range
+            ? await insertPlainText(editor, range, symbol, this.richtextVal)
+            : (this.richtextVal || '') + symbol;
+        this.savedRange = null;
+        this.notifyFooter();
+        if (editor && typeof editor.focus === 'function') {
+            editor.focus();
+        }
+    }
+
+    handleCurrencyPickerClose(event) {
+        if (event.detail && event.detail.reason === 'escape') {
+            const editor = this.template.querySelector('lightning-input-rich-text');
+            if (editor && typeof editor.focus === 'function') {
+                editor.focus();
+            }
+            if (this.savedRange) {
+                const selection = window.getSelection();
+                if (selection && (!this.savedRange.startContainer || this.savedRange.startContainer.isConnected !== false)) {
+                    selection.removeAllRanges();
+                    selection.addRange(this.savedRange);
+                }
+            }
+        }
     }
 
     async handleAddLink() {

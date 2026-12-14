@@ -16,6 +16,10 @@ jest.mock('@salesforce/apex/FooterClass.getContentVersions', () => {
     return { __esModule: true, default: createApexTestWireAdapter(jest.fn()) };
 }, { virtual: true });
 jest.mock('@salesforce/apex/FooterClass.getSearchedContentVersions', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/DxCurrencyController.getActiveCurrencies', () => {
+    const { createApexTestWireAdapter } = require('@salesforce/sfdx-lwc-jest');
+    return { __esModule: true, default: createApexTestWireAdapter(jest.fn()) };
+}, { virtual: true });
 
 // Microtasks only, so it also works while timers are faked.
 const flush = async () => {
@@ -140,6 +144,65 @@ describe('c-template-footer-type', () => {
 
         expect(seen).toHaveLength(1);
         expect(seen[0].value).toContain('<img src="/sfc/servlet.shepherd/version/download/068IMAGE"');
+    });
+
+    it('inserts a currency symbol at saved caret keeping formatting, appends without caret, and does nothing when disabled', async () => {
+        const element = mount({ editorcontent: '<p><b>Price 100</b></p>' });
+        const seen = listen(element);
+        await flush();
+
+        const currencyBtn = toolbarButton(element, 'Insert currency symbol');
+        expect(currencyBtn).toBeDefined();
+        expect(currencyBtn.title).toBe('Insert currency symbol');
+
+        const editor = richText(element);
+        editor.focus = jest.fn();
+        editor.insertTextAtCursor = jest.fn(mark => {
+            editor.value = `<p><b>Price ${mark}100</b></p>`;
+        });
+        const savedRange = { collapsed: true, startContainer: { isConnected: true }, toString: () => '' };
+        window.getSelection = jest.fn(() => ({
+            rangeCount: 1,
+            getRangeAt: () => ({ cloneRange: () => savedRange }),
+            removeAllRanges: jest.fn(),
+            addRange: jest.fn()
+        }));
+
+        editor.dispatchEvent(new CustomEvent('mouseup'));
+        currencyBtn.click();
+        await flush();
+
+        const picker = element.shadowRoot.querySelector('c-dx-currency-picker');
+        expect(picker.isOpen).toBe(true);
+        picker.shadowRoot.querySelector('.symbol-tile[data-symbol="₹"]').click();
+
+        jest.advanceTimersByTime(400);
+        await flush();
+        for (let i = 0; i < 3; i++) {
+            jest.advanceTimersByTime(50);
+            // eslint-disable-next-line no-await-in-loop
+            await flush();
+        }
+
+        expect(seen[0].value).toBe('<p><b>Price ₹100</b></p>');
+
+        // Append at end when no caret exists
+        currencyBtn.click();
+        await flush();
+        picker.shadowRoot.querySelector('.symbol-tile[data-symbol="€"]').click();
+        await flush();
+        expect(seen[1].value).toBe('<p><b>Price ₹100</b></p>€');
+
+        // Disabled state does nothing
+        element.handleActivateTemplate(true);
+        await flush();
+        expect(currencyBtn.disabled).toBe(true);
+        currencyBtn.click();
+        await flush();
+        expect(picker.isOpen).toBe(false);
+        picker.dispatchEvent(new CustomEvent('select', { detail: { symbol: '$' } }));
+        await flush();
+        expect(seen).toHaveLength(2);
     });
 });
 
