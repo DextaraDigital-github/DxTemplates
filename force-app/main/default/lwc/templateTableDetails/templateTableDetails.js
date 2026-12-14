@@ -696,9 +696,11 @@ export default class TemplateTableDetails extends NavigationMixin(LightningEleme
     */
 
     getMergeField() {
-        let mergeField = this.template.querySelector('c-dx-lookup-fields-displaycmp').getMergeField();
+        const picker = this.template.querySelector('c-dx-lookup-fields-displaycmp');
+        let mergeField = picker && picker.getMergeField();
         if (mergeField != undefined) {
-            let mergefieldname = '{!' + this.selectedObjectName + '.' + mergeField + '}';
+            let mergefieldname = (typeof picker.getMergeFieldToken === 'function' && picker.getMergeFieldToken())
+                || (mergeField.startsWith('Currency.') ? '{!' + mergeField + '}' : '{!' + this.selectedObjectName + '.' + mergeField + '}');
             this.template.querySelector('c-modal').hide();
 
             if (this.isHeaderMergeField == false) {

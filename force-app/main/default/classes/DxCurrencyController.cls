@@ -134,7 +134,7 @@ public with sharing class DxCurrencyController {
             throw failure('Currency style must be symbol, code, or country.');
         }
         if (String.isNotBlank(fallback) && !DxCurrencyFormat.isValidIsoCode(fallback)) {
-            throw failure('Fallback currency must be a 3-letter ISO code.');
+            throw failure('Fallback currency "' + fallback + '" is not a recognized ISO 4217 currency code.');
         }
         if (String.isNotBlank(fieldPath)) {
             if (String.isBlank(relatedObjectName)) {
@@ -223,9 +223,15 @@ public with sharing class DxCurrencyController {
     }
 
     private static List<Option> buildCurrencyOptions() {
-        Map<String, String> names = DxCurrencyFormat.getKnownCurrencyNames();
+        Map<String, String> names = new Map<String, String>();
+        Map<String, String> knownNames = DxCurrencyFormat.getKnownCurrencyNames();
+        for (String code : knownNames.keySet()) {
+            if (DxCurrencyFormat.isValidIsoCode(code)) {
+                names.put(code.trim().toUpperCase(), knownNames.get(code));
+            }
+        }
         String orgDefault = DxCurrencyFormat.defaultCurrency();
-        if (String.isNotBlank(orgDefault)) {
+        if (DxCurrencyFormat.isValidIsoCode(orgDefault)) {
             String normalizedDefault = orgDefault.trim().toUpperCase();
             if (!names.containsKey(normalizedDefault)) {
                 names.put(normalizedDefault, normalizedDefault);
@@ -234,7 +240,7 @@ public with sharing class DxCurrencyController {
         CurrencyContext ctx = getActiveCurrencies();
         if (ctx != null && ctx.currencies != null) {
             for (ActiveCurrency ac : ctx.currencies) {
-                if (ac != null && String.isNotBlank(ac.isoCode)) {
+                if (ac != null && DxCurrencyFormat.isValidIsoCode(ac.isoCode)) {
                     String code = ac.isoCode.trim().toUpperCase();
                     if (!names.containsKey(code)) {
                         names.put(code, code);

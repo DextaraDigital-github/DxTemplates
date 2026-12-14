@@ -14,6 +14,12 @@
  *              This class provides functionality related to merging fields.
  */
 public with sharing class MergeFieldsClass {
+    private static final String VIRTUAL_CURRENCY_CODE = '__dx_currency_code__';
+    private static final String VIRTUAL_CURRENCY_SYMBOL = '__dx_currency_symbol__';
+
+    private static Boolean isVirtualCurrencyTokenPath(String fieldPath) {
+        return fieldPath == VIRTUAL_CURRENCY_CODE || fieldPath == VIRTUAL_CURRENCY_SYMBOL;
+    }
     /**
      * @description    The language keys of the translations to apply, as stored in Translator__c.Language__c (a user
      *                 language key such as en_US or fr), weakest first. The language of the record wins. Without one the
@@ -58,6 +64,10 @@ public with sharing class MergeFieldsClass {
                         ? null
                         : sectionRows[0].Document_Template__r.Currency_Settings__c;
                 }
+            } else if (selectedTemplateContents != null && !selectedTemplateContents.isEmpty()
+                && selectedTemplateContents[0].Document_Template__c != null) {
+                docTemplate = selectedTemplateContents[0].Document_Template__c;
+                rawCurrencySettings = DxCurrencyFormat.loadSettingsJson(docTemplate);
             }
             DxCurrencyFormat.CurrencySettings currencySettings = DxCurrencyFormat.parseSettings(rawCurrencySettings);
             String currencyStyle = currencySettings == null ? null : currencySettings.style;
@@ -480,11 +490,17 @@ public with sharing class MergeFieldsClass {
             }
             String tokenObj = inside.substring(0, dotIdx).trim();
             String fieldPath = inside.substring(dotIdx + 1).replaceAll('(\\s+)', '');
-            if (!tokenObj.equalsIgnoreCase(mainObject) || String.isBlank(fieldPath)) {
+            if (String.isBlank(fieldPath)) {
                 continue;
             }
-            if (MergeValueFormatter.describePath(mainObject, fieldPath) != null) {
+            if (tokenObj.equalsIgnoreCase(mainObject) && MergeValueFormatter.describePath(mainObject, fieldPath) != null) {
                 tokenToFieldPath.put(mergeField, fieldPath);
+            } else if (tokenObj.equalsIgnoreCase('Currency')) {
+                if (fieldPath.equalsIgnoreCase('Code')) {
+                    tokenToFieldPath.put(mergeField, VIRTUAL_CURRENCY_CODE);
+                } else if (fieldPath.equalsIgnoreCase('Symbol')) {
+                    tokenToFieldPath.put(mergeField, VIRTUAL_CURRENCY_SYMBOL);
+                }
             }
         }
         return tokenToFieldPath;
@@ -516,16 +532,14 @@ public with sharing class MergeFieldsClass {
         Boolean includeSettingsWithoutTokens
     ) {
         Boolean hasTokens = tokenToFieldPath != null && !tokenToFieldPath.isEmpty();
-        Boolean hasSettingsField = !DxCurrencyFormat.isMultiCurrency()
-            && currencySettings != null
-            && String.isNotBlank(currencySettings.field)
-            && (hasTokens || includeSettingsWithoutTokens);
-        if (!hasTokens && !hasSettingsField) {
-            return null;
-        }
+        Boolean hasVirtualCurrencyTokens = false;
         Map<String, String> lowerToPath = new Map<String, String>();
         if (hasTokens) {
             for (String fieldPath : tokenToFieldPath.values()) {
+                if (isVirtualCurrencyTokenPath(fieldPath)) {
+                    hasVirtualCurrencyTokens = true;
+                    continue;
+                }
                 String key = fieldPath.toLowerCase();
                 if (!lowerToPath.containsKey(key)) {
                     lowerToPath.put(key, fieldPath);
@@ -535,6 +549,13 @@ public with sharing class MergeFieldsClass {
                     lowerToPath.put(currencyPath.toLowerCase(), currencyPath);
                 }
             }
+        }
+        Boolean hasSettingsField = !DxCurrencyFormat.isMultiCurrency()
+            && currencySettings != null
+            && String.isNotBlank(currencySettings.field)
+            && (hasTokens || includeSettingsWithoutTokens);
+        if (!hasTokens && !hasSettingsField) {
+            return null;
         }
         if (hasSettingsField) {
             if (MergeValueFormatter.describePath(mainObject, currencySettings.field) == null) {
@@ -546,7 +567,7 @@ public with sharing class MergeFieldsClass {
                 }
             }
         }
-        if (lowerToPath.isEmpty()) {
+        if (lowerToPath.isEmpty() && !hasVirtualCurrencyTokens) {
             return null;
         }
         if (UserInfo.isMultiCurrencyOrganization()) {
@@ -555,6 +576,9 @@ public with sharing class MergeFieldsClass {
                 && !lowerToPath.containsKey('currencyisocode')) {
                 lowerToPath.put('currencyisocode', 'CurrencyIsoCode');
             }
+        }
+        if (lowerToPath.isEmpty()) {
+            lowerToPath.put('id', 'Id');
         }
         return String.join(lowerToPath.values(), ', ');
     }
@@ -632,16 +656,27 @@ public with sharing class MergeFieldsClass {
                 continue;
             }
             String fieldPath = tokenToFieldPath.get(token);
-            Object rawValue = resolveRawValue(recordMap, fieldPath);
             String replacement = '';
-            if (rawValue != null) {
-                String rawText = String.valueOf(rawValue);
-                if (nameTransValueMap != null && nameTransValueMap.get(rawText) != null) {
-                    replacement = String.valueOf(nameTransValueMap.get(rawText));
+            if (isVirtualCurrencyTokenPath(fieldPath)) {
+                String effectiveIso = String.isNotBlank(overrideIsoCode)
+                    ? overrideIsoCode
+                    : DxCurrencyFormat.currencyOf(record);
+                if (fieldPath == VIRTUAL_CURRENCY_CODE) {
+                    replacement = String.isBlank(effectiveIso) ? '' : effectiveIso.trim().toUpperCase().escapeHtml4();
                 } else {
-                    Schema.DescribeFieldResult fieldDescribe = MergeValueFormatter.describePath(mainObject, fieldPath);
-                    SObject currencyHolder = resolveCurrencyHolder(record, fieldPath);
-                    replacement = MergeValueFormatter.format(fieldDescribe, rawValue, currencyHolder, forceIsoCode, overrideIsoCode, currencyStyle);
+                    replacement = DxCurrencyFormat.symbolForStyle(effectiveIso, currencyStyle);   // fixed symbols or a checked 3-letter code, printed like the amounts
+                }
+            } else {
+                Object rawValue = resolveRawValue(recordMap, fieldPath);
+                if (rawValue != null) {
+                    String rawText = String.valueOf(rawValue);
+                    if (nameTransValueMap != null && nameTransValueMap.get(rawText) != null) {
+                        replacement = String.valueOf(nameTransValueMap.get(rawText));
+                    } else {
+                        Schema.DescribeFieldResult fieldDescribe = MergeValueFormatter.describePath(mainObject, fieldPath);
+                        SObject currencyHolder = resolveCurrencyHolder(record, fieldPath);
+                        replacement = MergeValueFormatter.format(fieldDescribe, rawValue, currencyHolder, forceIsoCode, overrideIsoCode, currencyStyle);
+                    }
                 }
             }
             String bracketToken = '&lt;&lt;' + token + '&gt;&gt;';
@@ -1257,6 +1292,9 @@ public with sharing class MergeFieldsClass {
         Map<String, String> tokenToFieldPath = collectMergeTokens(templateRow, childObject);
         Map<String, String> pathByLowercase = new Map<String, String>();
         for (String path : tokenToFieldPath.values()) {
+            if (isVirtualCurrencyTokenPath(path)) {
+                continue;
+            }
             pathByLowercase.put(path.toLowerCase(), path);
             String relCurrencyPath = MergeValueFormatter.currencyCodePath(childObject, path);
             if (String.isNotBlank(relCurrencyPath)) {

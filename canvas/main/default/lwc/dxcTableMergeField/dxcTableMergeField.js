@@ -11,8 +11,10 @@ export default class DxcTableMergeField extends LightningModal {
         if (!field) {
             return;
         }
+        const token = (typeof picker.getMergeFieldToken === 'function' && picker.getMergeFieldToken())
+            || (field.startsWith('Currency.') ? `{!${field}}` : `{!${this.selectedObjectName}.${field}}`);
         if (this.whenInsert) {
-            this.whenInsert(`{!${this.selectedObjectName}.${field}}`);
+            this.whenInsert(token);
         }
         this.close();
     }

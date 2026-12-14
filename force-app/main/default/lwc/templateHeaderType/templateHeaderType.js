@@ -113,14 +113,24 @@ export default class TemplateHeaderType extends LightningElement {
         }
     }
 
-    getMergeFieldCopy() {
-        const mergeField = this.template.querySelector('c-dx-lookup-fields-displaycmp').getMergeField();
+    selectedMergeToken() {
+        const picker = this.template.querySelector('c-dx-lookup-fields-displaycmp');
+        const mergeField = picker && picker.getMergeField();
         if (!mergeField) {
+            return null;
+        }
+        return (typeof picker.getMergeFieldToken === 'function' && picker.getMergeFieldToken())
+            || (mergeField.startsWith('Currency.') ? '{!' + mergeField + '}' : '{!' + this.objectName + '.' + mergeField + '}');
+    }
+
+    getMergeFieldCopy() {
+        const token = this.selectedMergeToken();
+        if (!token) {
             this.mergeFieldError = 'Choose a field first. If you selected a related object, pick a field from its list.';
             return;
         }
         this.mergeFieldError = '';
-        this.mergefieldname = '{!' + this.objectName + '.' + mergeField + '}';
+        this.mergefieldname = token;
         copyText(this.mergefieldname);
         this.selectedMergefields.push(this.mergefieldname);
         this.template.querySelector('c-modal').hide();
@@ -128,13 +138,13 @@ export default class TemplateHeaderType extends LightningElement {
     }
 
     async getMergeField() {
-        const mergeField = this.template.querySelector('c-dx-lookup-fields-displaycmp').getMergeField();
-        if (!mergeField) {
+        const token = this.selectedMergeToken();
+        if (!token) {
             this.mergeFieldError = 'Choose a field first. If you selected a related object, pick a field from its list.';
             return;
         }
         this.mergeFieldError = '';
-        this.mergefieldname = '{!' + this.objectName + '.' + mergeField + '}';
+        this.mergefieldname = token;
 
         this.template.querySelector('c-modal').hide();
         this.showmergefield = false;

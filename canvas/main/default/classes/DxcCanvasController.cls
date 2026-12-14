@@ -333,13 +333,14 @@ public with sharing class DxcCanvasController {
         }
 
         // the product's merge function finds the template through the id of the first section it is given, so typed text travels with one
-        Id anchor = [SELECT Id FROM Document_Template_Section__c WHERE Document_Template__c = :templateId WITH USER_MODE LIMIT 1].Id;
+        List<Document_Template_Section__c> anchorRows = [SELECT Id FROM Document_Template_Section__c WHERE Document_Template__c = :templateId WITH USER_MODE LIMIT 1];
+        Id anchor = anchorRows.isEmpty() ? null : anchorRows[0].Id;
         List<Object> pinned = (List<Object>) payload.get('pinned');
         Set<Id> validImages = validatePinImages(pinned);
         // First page pins are measured from the start of the text area (as drawn on the canvas), so they get a box of no height there as their origin.
-        String firstPage = pinnedHtml(pinned, 'first', null, anchor, recordId, processValues, validImages, bounds, previewTranslations);
+        String firstPage = pinnedHtml(pinned, 'first', null, anchor, templateId, recordId, processValues, validImages, bounds, previewTranslations);
         String body = (String.isBlank(firstPage) ? '' : '<div style="position:relative; height:0;">' + firstPage + '</div>')
-            + pinnedHtml(pinned, 'every', null, anchor, recordId, processValues, validImages, bounds, previewTranslations);
+            + pinnedHtml(pinned, 'every', null, anchor, templateId, recordId, processValues, validImages, bounds, previewTranslations);
         for (Object item : (List<Object>) payload.get('blocks')) {
             Map<String, Object> block = (Map<String, Object>) item;
             String content;
@@ -347,13 +348,13 @@ public with sharing class DxcCanvasController {
             if (sectionId == null && block.get('spaceMm') != null) {
                 content = DxcCanvasLayoutController.spaceHtml(block.get('spaceMm'));
             } else if (sectionId == null) {
-                content = '<div><p>' + mergeFields(toHtml((String) block.get('text')), anchor, recordId, processValues, previewTranslations) + '</p></div>';
+                content = '<div><p>' + mergeFields(toHtml((String) block.get('text')), anchor, templateId, recordId, processValues, previewTranslations) + '</p></div>';
             } else {
                 Document_Template_Section__c section = merged.get(sectionId);
                 if (section == null) { continue; }   // hidden by its rule for this record
                 content = section.Type__c == 'Related Objects' ? relatedList(section, recordId) : section.Section_Content__c;
             }
-            String own = pinnedHtml(pinned, 'section', (String) block.get('key'), anchor, recordId, processValues, validImages, bounds, previewTranslations);
+            String own = pinnedHtml(pinned, 'section', (String) block.get('key'), anchor, templateId, recordId, processValues, validImages, bounds, previewTranslations);
             if (String.isNotBlank(own)) { content = '<div style="position:relative;">' + own + content + '</div>'; }
             if (block.get('newPage') == true && sectionId == null) { content = '<div style="page-break-before: always;">' + content + '</div>'; }
             body += content;
@@ -435,7 +436,7 @@ public with sharing class DxcCanvasController {
         }
 
         Id anchor = allSections.isEmpty() ? null : allSections[0].Id;
-        result.texts = mergeTextsBatch(texts, anchor, recordId, processValues, previewTranslations);
+        result.texts = mergeTextsBatch(texts, anchor, templateId, recordId, processValues, previewTranslations);
         result.warnings = DxCurrencyFormat.getWarnings();
         return result;
     }
@@ -523,19 +524,27 @@ public with sharing class DxcCanvasController {
         return fallback;
     }
 
-    private static List<String> mergeTextsBatch(List<String> texts, Id anchor, Id recordId, Map<String, Object> processValues, Map<String, String> translations) {
+    private static List<String> mergeTextsBatch(List<String> texts, Id anchor, Id templateId, Id recordId, Map<String, Object> processValues, Map<String, String> translations) {
         List<String> out = new List<String>();
         if (texts == null || texts.isEmpty()) {
             return out;
         }
-        if (anchor == null) {
+        if (anchor == null && templateId == null) {
             for (String text : texts) {
                 out.add(toHtml(text));
             }
             return out;
         }
+        Document_Template_Section__c carrierAnchor = new Document_Template_Section__c(
+            Document_Template__c = templateId,
+            Type__c = 'Context',
+            Section_Content__c = ''
+        );
+        if (anchor != null) {
+            carrierAnchor.Id = anchor;
+        }
         List<Document_Template_Section__c> carriers = new List<Document_Template_Section__c>{
-            new Document_Template_Section__c(Id = anchor, Type__c = 'Context', Section_Content__c = '')
+            carrierAnchor
         };
         for (String text : texts) {
             carriers.add(new Document_Template_Section__c(Type__c = 'Context', Section_Content__c = toHtml(text)));
@@ -670,8 +679,15 @@ public with sharing class DxcCanvasController {
         return String.valueOf(text == null ? '' : text).escapeHtml4().replace('\r', '').replace('\n', '<br/>');
     }
 
-    private static String mergeFields(String html, Id anchor, Id recordId, Map<String, Object> processValues, Map<String, String> translations) {
-        Document_Template_Section__c first = new Document_Template_Section__c(Id = anchor, Type__c = 'Context', Section_Content__c = '');
+    private static String mergeFields(String html, Id anchor, Id templateId, Id recordId, Map<String, Object> processValues, Map<String, String> translations) {
+        Document_Template_Section__c first = new Document_Template_Section__c(
+            Document_Template__c = templateId,
+            Type__c = 'Context',
+            Section_Content__c = ''
+        );
+        if (anchor != null) {
+            first.Id = anchor;
+        }
         Document_Template_Section__c carrier = new Document_Template_Section__c(
             Type__c = 'Context', Section_Content__c = applyPreviewTranslations(html, translations)
         );
@@ -738,7 +754,7 @@ public with sharing class DxcCanvasController {
         };
     }
 
-    private static String pinnedHtml(List<Object> pinned, String attach, String blockKey, Id anchor, Id recordId, Map<String, Object> processValues, Set<Id> validImages, Map<String, Integer> bounds, Map<String, String> translations) {
+    private static String pinnedHtml(List<Object> pinned, String attach, String blockKey, Id anchor, Id templateId, Id recordId, Map<String, Object> processValues, Set<Id> validImages, Map<String, Integer> bounds, Map<String, String> translations) {
         String html = '';
         if (pinned == null) { return html; }
         Integer maxX = bounds == null ? MAX_X_MM : bounds.get('maxX');
@@ -767,7 +783,7 @@ public with sharing class DxcCanvasController {
                 if (String.isNotBlank(innerBody)) {
                     innerBody += '<br/>';
                 }
-                innerBody += mergeFields(toHtml(text), anchor, recordId, processValues, translations);
+                innerBody += mergeFields(toHtml(text), anchor, templateId, recordId, processValues, translations);
             }
             html += '<div style="position:' + position + '; left:' + xMm + 'mm;' + inset + ' top:' + yMm + 'mm; width:' + widthMm + 'mm;">'
                 + innerBody + '</div>';

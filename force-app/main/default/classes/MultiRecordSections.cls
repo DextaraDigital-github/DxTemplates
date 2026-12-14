@@ -22,6 +22,13 @@ public with sharing class MultiRecordSections {
             }
             if (section.Section_Visibility_Rule__c != null) { ruleBySection.put(section.Id, section.Section_Visibility_Rule__c); }
         }
+        if (templateIds.isEmpty() && sections != null) {
+            for (Document_Template_Section__c section : sections) {
+                if (section.Document_Template__c != null) {
+                    templateIds.add(section.Document_Template__c);
+                }
+            }
+        }
         Id templateId = templateIds.isEmpty() ? null : templateIds.iterator().next();
         this.currencySettings = DxCurrencyFormat.parseSettings(DxCurrencyFormat.loadSettingsJson(templateId));
         for (Translator__c row : [SELECT Name, FieldValue__c, Translated_Value__c, Language__c FROM Translator__c WHERE DocumentTemplate__c IN :templateIds WITH SECURITY_ENFORCED]) {

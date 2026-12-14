@@ -528,4 +528,245 @@ private class MergeFieldsClass_Test {
             DxCurrencyFormat.multiCurrencyTestOverride = null;
         }
     }
+
+    @IsTest
+    static void currencyTokensResolveAcrossAllPathsStylesCurrencyOnlyTemplatesAndPlaceholders() {
+        Account accInr = new Account(Name = 'INR Account', AccountNumber = 'inr', AnnualRevenue = 1000);
+        Account accCad = new Account(Name = 'CAD Account', AccountNumber = 'cad', AnnualRevenue = 2000);
+        Account accFallback = new Account(Name = 'Fallback Account', AccountNumber = 'N/A', AnnualRevenue = 3000);
+        insert new List<Account>{ accInr, accCad, accFallback };
+
+        // 1. Template with NO saved Currency_Settings__c and ONLY {!Currency.*} tokens (no record fields)
+        Document_Template__c noSettingsTpl = new Document_Template__c(
+            Name = 'Currency Only No Settings',
+            Related_To_Type__c = 'Account'
+        );
+        insert noSettingsTpl;
+        Document_Template_Section__c noSettingsSec = new Document_Template_Section__c(
+            Name = 'Only Currency',
+            Document_Template__c = noSettingsTpl.Id,
+            Type__c = 'Context',
+            Sequence__c = 1,
+            Section_Content__c = '<p>{!Currency.Code}|{! currency . symbol }|{!Currency.Unknown}</p>'
+        );
+        insert noSettingsSec;
+
+        String defaultIso = DxCurrencyFormat.defaultCurrency();
+        String defaultSymTrimmed = DxCurrencyFormat.prefix(defaultIso).trim();
+
+        List<Document_Template_Section__c> singleNoSettings = MergeFieldsClass.mergefieldsMethod(
+            new List<Document_Template_Section__c>{ noSettingsSec.clone(true, true, true, true) },
+            accInr.Id,
+            null
+        );
+        System.assertEquals('<p>' + defaultIso + '|' + defaultSymTrimmed + '|{!Currency.Unknown}</p>', singleNoSettings[0].Section_Content__c);
+
+        List<Document_Template_Section__c> multiNoSettings = MergeFieldsClass.mergefieldsMethodMultiple(
+            new List<Document_Template_Section__c>{ noSettingsSec.clone(true, true, true, true) },
+            new List<String>{ accInr.Id, accCad.Id }
+        );
+        System.assertEquals(2, multiNoSettings.size());
+        System.assertEquals('<p>' + defaultIso + '|' + defaultSymTrimmed + '|{!Currency.Unknown}</p>', multiNoSettings[0].Section_Content__c);
+        System.assertEquals('<p>' + defaultIso + '|' + defaultSymTrimmed + '|{!Currency.Unknown}</p>', multiNoSettings[1].Section_Content__c);
+
+        Map<Id, List<Document_Template_Section__c>> multiPdfNoSettings = MergeFieldsClass.mergefieldsMethodMultiplePdf(
+            new List<Document_Template_Section__c>{ noSettingsSec.clone(true, true, true, true) },
+            new List<String>{ accInr.Id, accCad.Id }
+        );
+        System.assertEquals('<p>' + defaultIso + '|' + defaultSymTrimmed + '|{!Currency.Unknown}</p>', multiPdfNoSettings.get(accInr.Id)[0].Section_Content__c);
+
+        // 2. Single-currency settings across Header, Footer, Context, Clause, Table, Translations, and %%Placeholders%%
+        Document_Template__c styledTpl = new Document_Template__c(
+            Name = 'Styled Currency Tokens',
+            Related_To_Type__c = 'Account',
+            Currency_Settings__c = '{"field":"AccountNumber","fallback":"EUR","style":"symbol"}'
+        );
+        insert styledTpl;
+        String userLang = UserInfo.getLanguage();
+        insert new Translator__c(
+            DocumentTemplate__c = styledTpl.Id,
+            Name = 'CUR_TAG',
+            Language__c = userLang,
+            Translated_Value__c = 'Cur: {!Currency.Code} ({!Currency.Symbol})'
+        );
+        Document_Template_Section__c hdr = new Document_Template_Section__c(
+            Name = 'Hdr', Document_Template__c = styledTpl.Id, Type__c = 'Header', Sequence__c = 1,
+            Section_Content__c = '{"sectionsContent":[{"value":"<p>{!CURRENCY.CODE}-{!currency.symbol}</p>"}]}'
+        );
+        Document_Template_Section__c body = new Document_Template_Section__c(
+            Name = 'Body', Document_Template__c = styledTpl.Id, Type__c = 'Context', Sequence__c = 2,
+            Section_Content__c = '<p>&lt;&lt;CUR_TAG&gt;&gt;|%%DynCur%%|##EmbTbl##</p>'
+        );
+        Document_Template_Section__c clauseSec = new Document_Template_Section__c(
+            Name = 'ClauseSec', Document_Template__c = styledTpl.Id, Type__c = 'Clause', Sequence__c = 3,
+            Section_Content__c = '<p>{! Currency.Code }-{! Currency.Symbol }</p>'
+        );
+        Document_Template_Section__c embTbl = new Document_Template_Section__c(
+            Name = 'EmbTbl', Document_Template__c = styledTpl.Id, Type__c = 'Table', Sequence__c = 4,
+            Section_Content__c = '<table><thead><tr><th>{!Currency.Code}</th></tr></thead><tbody><tr><td>{!Currency.Symbol}</td></tr></tbody><tfoot><tr><td>{!Currency.Code}</td></tr></tfoot></table>'
+        );
+        Document_Template_Section__c ftr = new Document_Template_Section__c(
+            Name = 'Ftr', Document_Template__c = styledTpl.Id, Type__c = 'Footer', Sequence__c = 5,
+            Section_Content__c = '{"sectionsContent":[{"value":"<p>{!Currency.Code}/{!Currency.Symbol}</p>"}]}'
+        );
+        List<Document_Template_Section__c> allSecs = new List<Document_Template_Section__c>{ hdr, body, clauseSec, embTbl, ftr };
+        insert allSecs;
+
+        DxCurrencyFormat.multiCurrencyTestOverride = false;
+        DxCurrencyFormat.clearWarnings();
+        try {
+            List<Document_Template_Section__c> singleStyled = MergeFieldsClass.mergefieldsMethod(
+                new List<Document_Template_Section__c>{
+                    hdr.clone(true, true, true, true),
+                    body.clone(true, true, true, true),
+                    clauseSec.clone(true, true, true, true),
+                    embTbl.clone(true, true, true, true),
+                    ftr.clone(true, true, true, true)
+                },
+                accInr.Id,
+                new Map<String, Object>{ 'DynCur' => '{!Currency.Code}' }
+            );
+            System.assert(singleStyled[0].Section_Content__c.contains('INR-₹'), singleStyled[0].Section_Content__c);
+            System.assert(singleStyled[1].Section_Content__c.contains('Cur: INR (₹)|INR|<table>'), singleStyled[1].Section_Content__c);
+            System.assert(singleStyled[1].Section_Content__c.contains('<th>INR</th>'), singleStyled[1].Section_Content__c);
+            System.assert(singleStyled[1].Section_Content__c.contains('<td>₹</td>'), singleStyled[1].Section_Content__c);
+            System.assert(singleStyled[2].Section_Content__c.contains('INR-₹'), singleStyled[2].Section_Content__c);
+            System.assert(singleStyled[3].Section_Content__c.contains('INR/₹'), singleStyled[3].Section_Content__c);
+
+            // Switch style to 'country' (CAD -> C$) and 'code' (CAD -> CAD with no trailing space)
+            styledTpl.Currency_Settings__c = '{"field":"AccountNumber","fallback":"CHF","style":"country"}';
+            update styledTpl;
+            Map<Id, List<Document_Template_Section__c>> multiCountryPdf = MergeFieldsClass.mergefieldsMethodMultiplePdf(
+                new List<Document_Template_Section__c>{
+                    hdr.clone(true, true, true, true),
+                    clauseSec.clone(true, true, true, true)
+                },
+                new List<String>{ accCad.Id, accFallback.Id }
+            );
+            System.assert(multiCountryPdf.get(accCad.Id)[0].Section_Content__c.contains('CAD-C$'), multiCountryPdf.get(accCad.Id)[0].Section_Content__c);
+            System.assert(multiCountryPdf.get(accFallback.Id)[1].Section_Content__c.contains('CHF-CHF'), multiCountryPdf.get(accFallback.Id)[1].Section_Content__c);
+
+            styledTpl.Currency_Settings__c = '{"field":"AccountNumber","fallback":"EUR","style":"code"}';
+            update styledTpl;
+            List<Document_Template_Section__c> multiCode = MergeFieldsClass.mergefieldsMethodMultiple(
+                new List<Document_Template_Section__c>{
+                    clauseSec.clone(true, true, true, true)
+                },
+                new List<String>{ accCad.Id, accInr.Id }
+            );
+            System.assertEquals('<p>CAD-CAD</p>', multiCode[0].Section_Content__c);
+            System.assertEquals('<p>INR-INR</p>', multiCode[1].Section_Content__c);
+        } finally {
+            DxCurrencyFormat.multiCurrencyTestOverride = null;
+            DxCurrencyFormat.clearWarnings();
+        }
+    }
+
+    @IsTest
+    static void currencyTokensResolveInsideRepeatingRowsAndMultiCurrencyOrg() {
+        Account acc = new Account(Name = 'Repeat Currency Co', AccountNumber = 'cad', AnnualRevenue = 5000);
+        List<String> activeCodes = activeOrgCurrencies();
+        String parentIso = activeCodes.size() >= 2 ? activeCodes[0] : UserInfo.getDefaultCurrency();
+        String childIsoB = activeCodes.size() >= 2 ? activeCodes[1] : UserInfo.getDefaultCurrency();
+        if (activeCodes.size() >= 2) {
+            acc.put('CurrencyIsoCode', parentIso);
+        }
+        insert acc;
+
+        Opportunity opp1 = new Opportunity(Name = 'Alpha', AccountId = acc.Id, StageName = 'Prospecting', CloseDate = Date.today(), Amount = 100);
+        Opportunity opp2 = new Opportunity(Name = 'Beta', AccountId = acc.Id, StageName = 'Prospecting', CloseDate = Date.today(), Amount = 200);
+        if (activeCodes.size() >= 2) {
+            opp1.put('CurrencyIsoCode', parentIso);
+            opp2.put('CurrencyIsoCode', childIsoB);
+        }
+        insert new List<Opportunity>{ opp1, opp2 };
+
+        Document_Template__c tpl = new Document_Template__c(
+            Name = 'Repeating Row Currency Tokens',
+            Related_To_Type__c = 'Account',
+            Currency_Settings__c = '{"field":"AccountNumber","fallback":"USD","style":"country"}'
+        );
+        insert tpl;
+
+        String tableHtml = '<table><thead><tr><th>Doc:{!Currency.Code}</th><th>DocSym:{!Currency.Symbol}</th></tr></thead>'
+            + '<tbody><tr data-rowvalue="1"><td>{!Currency.Code}</td><td>{!Currency.Symbol}</td></tr></tbody>'
+            + '<tfoot><tr><td>Footer:{!Currency.Code}</td><td>{!Account.AnnualRevenue}</td></tr></tfoot></table>';
+        String tableDetails = JSON.serialize(new Map<String, Object>{
+            'dxTableV1' => new Map<String, Object>{
+                'version' => 1,
+                'repeat' => new Map<String, Object>{
+                    'enabled' => true,
+                    'relationship' => 'Opportunities',
+                    'templateRowId' => 'row1',
+                    'sortField' => 'Name',
+                    'sortDirection' => 'ASC'
+                }
+            }
+        });
+        Document_Template_Section__c sec = new Document_Template_Section__c(
+            Name = 'Repeat Only Currency',
+            Document_Template__c = tpl.Id,
+            Type__c = 'Table',
+            Sequence__c = 1,
+            Section_Content__c = tableHtml,
+            Section_Details__c = tableDetails
+        );
+        insert sec;
+
+        // Single-currency mode: document, header, repeating rows, and footer all follow settings (CAD / C$; AnnualRevenue 0 decimals)
+        DxCurrencyFormat.multiCurrencyTestOverride = false;
+        try {
+            List<Document_Template_Section__c> singleMode = MergeFieldsClass.mergefieldsMethod(
+                new List<Document_Template_Section__c>{ sec.clone(true, true, true, true) },
+                acc.Id,
+                null
+            );
+            String html = singleMode[0].Section_Content__c;
+            System.assert(html.contains('<th>Doc:CAD</th><th>DocSym:C$</th>'), html);
+            System.assert(html.contains('<td>CAD</td><td>C$</td>'), html);
+            System.assert(html.contains('<td>Footer:CAD</td><td>' + DxCurrencyFormat.formatAmount(5000, 'C$', 0) + '</td>'), html);
+
+            List<Document_Template_Section__c> multiMode = MergeFieldsClass.mergefieldsMethodMultiple(
+                new List<Document_Template_Section__c>{ sec.clone(true, true, true, true) },
+                new List<String>{ acc.Id }
+            );
+            System.assert(multiMode[0].Section_Content__c.contains('<td>CAD</td><td>C$</td>'), multiMode[0].Section_Content__c);
+
+            Map<Id, List<Document_Template_Section__c>> multiPdf = MergeFieldsClass.mergefieldsMethodMultiplePdf(
+                new List<Document_Template_Section__c>{ sec.clone(true, true, true, true) },
+                new List<String>{ acc.Id }
+            );
+            System.assert(multiPdf.get(acc.Id)[0].Section_Content__c.contains('<td>CAD</td><td>C$</td>'), multiPdf.get(acc.Id)[0].Section_Content__c);
+        } finally {
+            DxCurrencyFormat.multiCurrencyTestOverride = null;
+        }
+
+        // Multi-currency mode (works via testRecordCurrencies in single-currency orgs AND via real CurrencyIsoCode in multi-currency orgs)
+        DxCurrencyFormat.multiCurrencyTestOverride = true;
+        String expectedRowA = activeCodes.size() >= 2 ? parentIso : 'INR';
+        String expectedRowB = activeCodes.size() >= 2 ? childIsoB : 'CAD';
+        String expectedParent = activeCodes.size() >= 2 ? parentIso : 'EUR';
+        if (activeCodes.size() < 2) {
+            DxCurrencyFormat.testRecordCurrencies = new Map<Id, String>{
+                acc.Id => expectedParent,
+                opp1.Id => expectedRowA,
+                opp2.Id => expectedRowB
+            };
+        }
+        try {
+            List<Document_Template_Section__c> mcResult = MergeFieldsClass.mergefieldsMethod(
+                new List<Document_Template_Section__c>{ sec.clone(true, true, true, true) },
+                acc.Id,
+                null
+            );
+            String mcHtml = mcResult[0].Section_Content__c;
+            System.assert(mcHtml.contains('<th>Doc:' + expectedParent + '</th>'), mcHtml);
+            System.assert(mcHtml.contains('<td>' + expectedRowA + '</td><td>' + DxCurrencyFormat.symbolForStyle(expectedRowA, 'country') + '</td>'), mcHtml);
+            System.assert(mcHtml.contains('<td>' + expectedRowB + '</td><td>' + DxCurrencyFormat.symbolForStyle(expectedRowB, 'country') + '</td>'), mcHtml);
+            System.assert(mcHtml.contains('<td>Footer:' + expectedParent + '</td>'), mcHtml);
+        } finally {
+            DxCurrencyFormat.multiCurrencyTestOverride = null;
+            DxCurrencyFormat.testRecordCurrencies = null;
+        }
+    }
 }

@@ -162,4 +162,50 @@ private class DxCurrencyController_Test {
             DxCurrencyFormat.testOrgDefaultCurrency = null;
         }
     }
+
+    @IsTest
+    static void saveSettingsValidatesRealIsoCodesAndOptionsExcludeNonIsoCodes() {
+        Document_Template__c tpl = new Document_Template__c(
+            Name = 'ISO 4217 Validation Test',
+            Related_To_Type__c = 'Account'
+        );
+        insert tpl;
+
+        DxCurrencyController.multiCurrencyOverride = true;
+        DxCurrencyController.activeCurrenciesOverride = new List<DxCurrencyController.ActiveCurrency>{
+            new DxCurrencyController.ActiveCurrency('USD', true),
+            new DxCurrencyController.ActiveCurrency('XTS', false),
+            new DxCurrencyController.ActiveCurrency('HRK', false)
+        };
+        DxCurrencyFormat.testOrgDefaultCurrency = 'TBD';
+        try {
+            DxCurrencyController.SettingsView view = DxCurrencyController.getSettings(tpl.Id);
+            Set<String> optionCodes = new Set<String>();
+            for (DxCurrencyController.Option opt : view.currencyOptions) {
+                optionCodes.add(opt.value);
+                System.assert(DxCurrencyFormat.isValidIsoCode(opt.value), 'Unexpected non-ISO option: ' + opt.value);
+            }
+            System.assert(!optionCodes.contains('TBD'), 'Non-ISO org default must not appear in currencyOptions');
+            System.assert(!optionCodes.contains('XTS'), 'Test code XTS must not appear in currencyOptions');
+            System.assert(optionCodes.contains('HRK'), 'Withdrawn ISO code HRK should be allowed in options');
+
+            try {
+                DxCurrencyController.saveSettings(tpl.Id, '{"field":"","fallback":"TBD","style":"symbol"}');
+                System.assert(false, 'Unrecognised 3-letter fallback TBD must be refused');
+            } catch (AuraHandledException expected) {
+                System.assert(expected.getMessage().contains('TBD'), expected.getMessage());
+                System.assert(expected.getMessage().contains('ISO 4217'), expected.getMessage());
+            }
+
+            DxCurrencyController.saveSettings(tpl.Id, '{"field":"","fallback":"inr","style":"symbol"}');
+            System.assertEquals('INR', DxCurrencyFormat.parseSettings(DxCurrencyController.getSettings(tpl.Id).settingsJson).fallback);
+
+            DxCurrencyController.saveSettings(tpl.Id, '{"field":"","fallback":"HRK","style":"symbol"}');
+            System.assertEquals('HRK', DxCurrencyFormat.parseSettings(DxCurrencyController.getSettings(tpl.Id).settingsJson).fallback);
+        } finally {
+            DxCurrencyController.multiCurrencyOverride = null;
+            DxCurrencyController.activeCurrenciesOverride = null;
+            DxCurrencyFormat.testOrgDefaultCurrency = null;
+        }
+    }
 }

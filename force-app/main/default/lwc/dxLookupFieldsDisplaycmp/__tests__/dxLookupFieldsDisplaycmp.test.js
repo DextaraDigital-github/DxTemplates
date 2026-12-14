@@ -70,30 +70,50 @@ describe('c-dx-lookup-fields-displaycmp', () => {
         search.dispatchEvent(new CustomEvent("change"));
         await flush();
         options = [...element.shadowRoot.querySelectorAll('select option')].map(o => o.value);
-        expect(options).toEqual(['Name', 'BillingCity', 'OwnerId']);
+        expect(options).toEqual(['Name', 'BillingCity', 'OwnerId', 'Currency.Code', 'Currency.Symbol']);
+        const optgroup = element.shadowRoot.querySelector('select[data-id="0"] optgroup');
+        expect(optgroup).toBeTruthy();
+        expect(optgroup.label).toBe('Currency');
+        expect([...optgroup.querySelectorAll('option')].map(o => o.textContent)).toEqual(['Currency code', 'Currency symbol']);
+
+        search.value = 'symbol';
+        search.dispatchEvent(new CustomEvent('change'));
+        await flush();
+        options = [...element.shadowRoot.querySelectorAll('select option')].map(o => o.value);
+        expect(options).toEqual(['Currency.Symbol']);
     });
 
-    it('clears the selected leaf field when the user switches to a reference field', async () => {
+    it('clears the selected leaf field when the user switches to a reference field and keeps Currency on column 0 only', async () => {
         const element = mount();
         await flush();
 
         const select = element.shadowRoot.querySelector('select[data-id="0"]');
+        select.value = 'Currency.Code';
+        select.dispatchEvent(new CustomEvent('change'));
+        await flush();
+        expect(element.getMergeField()).toBe('Currency.Code');
+        expect(element.getMergeFieldToken()).toBe('{!Currency.Code}');
+
         select.value = 'Name';
         select.dispatchEvent(new CustomEvent('change'));
         await flush();
         expect(element.getMergeField()).toBe('Name');
+        expect(element.getMergeFieldToken()).toBe('{!Account.Name}');
 
         select.value = 'OwnerId';
         select.dispatchEvent(new CustomEvent('change'));
         await flush();
         expect(element.getMergeField()).toBeUndefined();
+        expect(element.getMergeFieldToken()).toBeUndefined();
 
         const userSearch = element.shadowRoot.querySelector('lightning-input[data-id="1"]');
         expect(userSearch).toBeTruthy();
         const userSelect = element.shadowRoot.querySelector('select[data-id="1"]');
+        expect(userSelect.querySelector('optgroup')).toBeNull();
         userSelect.value = 'Email';
         userSelect.dispatchEvent(new CustomEvent('change'));
         await flush();
         expect(element.getMergeField()).toBe('Owner.Email');
+        expect(element.getMergeFieldToken()).toBe('{!Account.Owner.Email}');
     });
 });

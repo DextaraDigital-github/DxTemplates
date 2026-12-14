@@ -208,4 +208,79 @@ private class DxCurrencyFormat_Test {
         System.assertEquals('-C$1,250.00', DxCurrencyFormat.formatAmount(-1250, 'C$', 2));
         System.assertEquals('₲1,250', DxCurrencyFormat.formatAmount(1250, '₲', 0));
     }
+
+    @IsTest
+    static void symbolForStyleReturnsTrimmedLabelsAndFallsBackToCodeOrPrefix() {
+        System.assertEquals('₹', DxCurrencyFormat.symbolForStyle('INR', 'symbol'));
+        System.assertEquals('$', DxCurrencyFormat.symbolForStyle('USD', 'symbol'));
+        System.assertEquals('$', DxCurrencyFormat.symbolForStyle('CAD', 'symbol'));
+        System.assertEquals('C$', DxCurrencyFormat.symbolForStyle('CAD', 'country'));
+        System.assertEquals('US$', DxCurrencyFormat.symbolForStyle('USD', 'country'));
+        System.assertEquals('CAD', DxCurrencyFormat.symbolForStyle('cad', 'code'));
+        System.assertEquals('CHF', DxCurrencyFormat.symbolForStyle('CHF', 'symbol'));
+        System.assertEquals('XYZ', DxCurrencyFormat.symbolForStyle('xyz', 'country'));
+
+        // Without saved settings (null/blank style), trims DxCurrencyFormat.prefix
+        System.assertEquals('$', DxCurrencyFormat.symbolForStyle('USD', null));
+        System.assertEquals('₹', DxCurrencyFormat.symbolForStyle('INR', ''));
+        System.assertEquals('CAD', DxCurrencyFormat.symbolForStyle('CAD', null));
+        System.assertEquals('', DxCurrencyFormat.symbolForStyle('', 'symbol'));
+    }
+
+    @IsTest
+    static void isValidIsoCodeAcceptsRealAndWithdrawnIsoCodesAndRejectsNonIsoThreeLetterValues() {
+        System.assertEquals(true, DxCurrencyFormat.isValidIsoCode('USD'));
+        System.assertEquals(true, DxCurrencyFormat.isValidIsoCode(' inr '));
+        System.assertEquals(true, DxCurrencyFormat.isValidIsoCode('HRK'));
+        System.assertEquals(true, DxCurrencyFormat.isValidIsoCode('hrk'));
+        System.assertEquals(true, DxCurrencyFormat.isValidIsoCode('XCG'));
+        System.assertEquals(true, DxCurrencyFormat.isValidIsoCode('ZWG'));
+        System.assertEquals(true, DxCurrencyFormat.isValidIsoCode('BGN'));
+        System.assertEquals(true, DxCurrencyFormat.isValidIsoCode('ZWL'));
+
+        System.assertEquals(false, DxCurrencyFormat.isValidIsoCode('TBD'));
+        System.assertEquals(false, DxCurrencyFormat.isValidIsoCode('XTS'));
+        System.assertEquals(false, DxCurrencyFormat.isValidIsoCode('XAU'));
+        System.assertEquals(false, DxCurrencyFormat.isValidIsoCode('XXX'));
+        System.assertEquals(false, DxCurrencyFormat.isValidIsoCode('USN'));
+        System.assertEquals(false, DxCurrencyFormat.isValidIsoCode('12'));
+        System.assertEquals(false, DxCurrencyFormat.isValidIsoCode(''));
+        System.assertEquals(false, DxCurrencyFormat.isValidIsoCode(null));
+    }
+
+    @IsTest
+    static void resolveEffectiveCurrencyRejectsTbdWithWarningAndAcceptsLowercaseInrAndWithdrawnHrk() {
+        DxCurrencyFormat.multiCurrencyTestOverride = false;
+        DxCurrencyFormat.testOrgDefaultCurrency = 'GBP';
+        DxCurrencyFormat.clearWarnings();
+        try {
+            Account tbdAcc = new Account(Name = 'TBD Acc', AccountNumber = 'TBD');
+            Account inrAcc = new Account(Name = 'INR Acc', AccountNumber = ' inr ');
+            Account hrkAcc = new Account(Name = 'HRK Acc', AccountNumber = 'HRK');
+            insert new List<Account>{ tbdAcc, inrAcc, hrkAcc };
+
+            DxCurrencyFormat.CurrencySettings settings = DxCurrencyFormat.parseSettings(
+                '{"field":"AccountNumber","fallback":"EUR","style":"symbol"}'
+            );
+
+            System.assertEquals('EUR', DxCurrencyFormat.resolveEffectiveCurrency(settings, tbdAcc, null, true));
+            System.assertEquals(1, DxCurrencyFormat.getWarnings().size());
+            System.assert(DxCurrencyFormat.getWarnings()[0].contains('TBD'), DxCurrencyFormat.getWarnings()[0]);
+
+            DxCurrencyFormat.clearWarnings();
+            System.assertEquals('INR', DxCurrencyFormat.resolveEffectiveCurrency(settings, inrAcc, null, true));
+            System.assertEquals('HRK', DxCurrencyFormat.resolveEffectiveCurrency(settings, hrkAcc, null, true));
+            System.assertEquals(0, DxCurrencyFormat.getWarnings().size());
+
+            DxCurrencyFormat.CurrencySettings badFallbackSettings = DxCurrencyFormat.parseSettings(
+                '{"field":"","fallback":"TBD","style":"symbol"}'
+            );
+            System.assertEquals('GBP', DxCurrencyFormat.resolveEffectiveCurrency(badFallbackSettings, tbdAcc, null, true));
+            System.assertEquals(1, DxCurrencyFormat.getWarnings().size());
+        } finally {
+            DxCurrencyFormat.multiCurrencyTestOverride = null;
+            DxCurrencyFormat.testOrgDefaultCurrency = null;
+            DxCurrencyFormat.clearWarnings();
+        }
+    }
 }

@@ -11,6 +11,13 @@
                             <template for:each={obj.fieldList} for:item="field">
                                 <option key={field.value} value={field.value} style="font-size:12px; padding:3px 6px;" title={field.label}>{field.label}</option>
                             </template>
+                            <template if:true={obj.hasCurrencyFields}>
+                                <optgroup label="Currency">
+                                    <template for:each={obj.currencyFields} for:item="field">
+                                        <option key={field.value} value={field.value} style="font-size:12px; padding:3px 6px;" title={field.label}>{field.label}</option>
+                                    </template>
+                                </optgroup>
+                            </template>
 					    </select>
 					</form>
 					<p if:true={obj.hasNoMatches} class="slds-text-body_small slds-text-color_weak slds-m-top_xx-small">No matching fields.</p>

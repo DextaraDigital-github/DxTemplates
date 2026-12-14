@@ -1,11 +1,18 @@
 import { LightningElement, track, api } from 'lwc';
 import getFields from '@salesforce/apex/MergeFieldsClass.getFields';
+
+const CURRENCY_FIELDS = [
+    { name: 'Currency code', apiName: 'Currency.Code', dataType: 'STRING', isVirtualCurrency: true },
+    { name: 'Currency symbol', apiName: 'Currency.Symbol', dataType: 'STRING', isVirtualCurrency: true }
+];
+
 export default class DxLookupFieldsDisplaycmp extends LightningElement {
 
     @track lstOfObjects = [];
     @api selectionObject;
     @track flag1 = false;
     selectedField;
+    selectedIsVirtualCurrency = false;
     showStatement = false;
     showLstOfObj = false;
 
@@ -28,13 +35,20 @@ export default class DxLookupFieldsDisplaycmp extends LightningElement {
 
     buildColumn(index, result) {
         const allFields = result.map(field => ({ label: field.name, value: field.apiName }));
+        const includeCurrency = index === 0;
+        const allCurrencyFields = includeCurrency
+            ? CURRENCY_FIELDS.map(field => ({ label: field.name, value: field.apiName }))
+            : [];
         return {
             index,
             allFields,
             fieldList: allFields.slice(),
+            allCurrencyFields,
+            currencyFields: allCurrencyFields.slice(),
+            hasCurrencyFields: allCurrencyFields.length > 0,
             searchTerm: '',
             hasNoMatches: false,
-            fieldWrap: result,
+            fieldWrap: includeCurrency ? [...result, ...CURRENCY_FIELDS] : result,
             uKey: (new Date()).getTime() + ":" + index
         };
     }
@@ -42,19 +56,23 @@ export default class DxLookupFieldsDisplaycmp extends LightningElement {
     handleSearchChange(event) {
         const index = event.currentTarget.dataset.id;
         const term = (event.target.value || '').trim().toLowerCase();
+        const matchesTerm = field =>
+            (field.label || '').toLowerCase().includes(term) || (field.value || '').toLowerCase().includes(term);
         this.lstOfObjects = this.lstOfObjects.map(obj => {
             if (String(obj.index) !== String(index)) {
                 return obj;
             }
             const base = obj.allFields || obj.fieldList || [];
-            const filtered = term
-                ? base.filter(field => (field.label || '').toLowerCase().includes(term) || (field.value || '').toLowerCase().includes(term))
-                : base.slice();
+            const filtered = term ? base.filter(matchesTerm) : base.slice();
+            const baseCurrency = obj.allCurrencyFields || [];
+            const filteredCurrency = term ? baseCurrency.filter(matchesTerm) : baseCurrency.slice();
             return {
                 ...obj,
                 searchTerm: event.target.value || '',
                 fieldList: filtered,
-                hasNoMatches: filtered.length === 0
+                currencyFields: filteredCurrency,
+                hasCurrencyFields: filteredCurrency.length > 0,
+                hasNoMatches: filtered.length === 0 && filteredCurrency.length === 0
             };
         });
     }
@@ -75,6 +93,7 @@ export default class DxLookupFieldsDisplaycmp extends LightningElement {
                         if (field.dataType == 'REFERENCE') {
                             this.showStatement = false;
                             this.selectedField = undefined;
+                            this.selectedIsVirtualCurrency = false;
                             obj.selectedObject = field.sObjectName;
                             obj.relationshipName = field.relationshipName;
                             this.dispatchEvent(new CustomEvent('fieldselect', { detail: { hasSelection: false } }));
@@ -103,8 +122,11 @@ export default class DxLookupFieldsDisplaycmp extends LightningElement {
                                 }
                             }
                             this.selectedField = tempstr;
+                            this.selectedIsVirtualCurrency = Boolean(field.isVirtualCurrency);
                             this.showStatement = true;
-                            this.dispatchEvent(new CustomEvent('fieldselect', { detail: { hasSelection: true, field: tempstr } }));
+                            this.dispatchEvent(new CustomEvent('fieldselect', {
+                                detail: { hasSelection: true, field: tempstr, token: this.getMergeFieldToken() }
+                            }));
                         }
 
 
@@ -117,5 +139,14 @@ export default class DxLookupFieldsDisplaycmp extends LightningElement {
 
     @api getMergeField() {
         return this.selectedField;
+    }
+
+    @api getMergeFieldToken() {
+        if (!this.selectedField) {
+            return undefined;
+        }
+        return this.selectedIsVirtualCurrency
+            ? `{!${this.selectedField}}`
+            : `{!${this.selectionObject}.${this.selectedField}}`;
     }
 }

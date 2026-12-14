@@ -39,4 +39,21 @@ describe('c-dxc-table-merge-field', () => {
 
         expect(whenInsert).toHaveBeenCalledWith('{!Account.Name}');
     });
+
+    it('inserts document-level Currency tokens without prefixing the selected object name', async () => {
+        const whenInsert = jest.fn();
+        const element = createElement('c-dxc-table-merge-field', { is: DxcTableMergeField });
+        Object.assign(element, { selectedObjectName: 'Account', whenInsert });
+        document.body.appendChild(element);
+        await flush();
+
+        const fieldPicker = element.shadowRoot.querySelector('c-dx-lookup-fields-displaycmp');
+        const select = fieldPicker.shadowRoot.querySelector('select[data-id="0"]');
+        select.value = 'Currency.Symbol';
+        select.dispatchEvent(new CustomEvent('change', { bubbles: true }));
+        await flush();
+        element.shadowRoot.querySelector('lightning-button[title="Insert merge field"]').click();
+
+        expect(whenInsert).toHaveBeenCalledWith('{!Currency.Symbol}');
+    });
 });

@@ -3,6 +3,38 @@
  */
 public with sharing class DxCurrencyFormat {
 
+    // SIX List One (dated 2026-09-17) active codes excluding funds/metals/test codes, plus recently withdrawn codes.
+    private static final Set<String> VALID_ISO_CODES = new Set<String>{
+        'AED', 'AFN', 'ALL', 'AMD', 'AOA', 'ARS', 'AUD', 'AWG', 'AZN',
+        'BAM', 'BBD', 'BDT', 'BHD', 'BIF', 'BMD', 'BND', 'BOB', 'BRL', 'BSD', 'BTN', 'BWP', 'BYN', 'BZD',
+        'CAD', 'CDF', 'CHF', 'CLP', 'CNY', 'COP', 'CRC', 'CUP', 'CVE', 'CZK',
+        'DJF', 'DKK', 'DOP', 'DZD',
+        'EGP', 'ERN', 'ETB', 'EUR',
+        'FJD', 'FKP',
+        'GBP', 'GEL', 'GHS', 'GIP', 'GMD', 'GNF', 'GTQ', 'GYD',
+        'HKD', 'HNL', 'HTG', 'HUF',
+        'IDR', 'ILS', 'INR', 'IQD', 'IRR', 'ISK',
+        'JMD', 'JOD', 'JPY',
+        'KES', 'KGS', 'KHR', 'KMF', 'KPW', 'KRW', 'KWD', 'KYD', 'KZT',
+        'LAK', 'LBP', 'LKR', 'LRD', 'LSL', 'LYD',
+        'MAD', 'MDL', 'MGA', 'MKD', 'MMK', 'MNT', 'MOP', 'MRU', 'MUR', 'MVR', 'MWK', 'MXN', 'MYR', 'MZN',
+        'NAD', 'NGN', 'NIO', 'NOK', 'NPR', 'NZD',
+        'OMR',
+        'PAB', 'PEN', 'PGK', 'PHP', 'PKR', 'PLN', 'PYG',
+        'QAR',
+        'RON', 'RSD', 'RUB', 'RWF',
+        'SAR', 'SBD', 'SCR', 'SDG', 'SEK', 'SGD', 'SHP', 'SLE', 'SOS', 'SRD', 'SSP', 'STN', 'SVC', 'SYP', 'SZL',
+        'THB', 'TJS', 'TMT', 'TND', 'TOP', 'TRY', 'TTD', 'TWD', 'TZS',
+        'UAH', 'UGX', 'USD', 'UYU', 'UZS',
+        'VED', 'VES', 'VND', 'VUV',
+        'WST',
+        'XAF', 'XCD', 'XCG', 'XOF', 'XPF',
+        'YER',
+        'ZAR', 'ZMW', 'ZWG',
+        // Withdrawn ISO 4217 codes that older records may still hold
+        'ANG', 'BGN', 'BYR', 'CUC', 'HRK', 'MRO', 'SLL', 'STD', 'VEF', 'ZWL'
+    };
+
     private static final Map<String, String> SYMBOLS = new Map<String, String>{
         'USD' => '$',
         'EUR' => '€',
@@ -181,10 +213,10 @@ public with sharing class DxCurrencyFormat {
     }
 
     /**
-     * @description Validates whether a value is a 3-letter ASCII ISO currency code (any case).
+     * @description Validates whether a value is a recognized ISO 4217 currency code (case-insensitive, trimmed).
      */
     public static Boolean isValidIsoCode(String code) {
-        return String.isNotBlank(code) && Pattern.matches('^[A-Za-z]{3}$', code.trim());
+        return String.isNotBlank(code) && VALID_ISO_CODES.contains(code.trim().toUpperCase());
     }
 
     /**
@@ -301,6 +333,19 @@ public with sharing class DxCurrencyFormat {
     }
 
     /**
+     * @description Returns the currency label matching a template style without trailing whitespace
+     *              ('symbol' -> '$', 'country' -> 'C$', 'code' -> 'CAD'; when style is blank,
+     *              uses DxCurrencyFormat.prefix trimmed).
+     */
+    public static String symbolForStyle(String isoCode, String style) {
+        if (String.isBlank(isoCode)) {
+            return '';
+        }
+        String raw = String.isNotBlank(style) ? prefixForStyle(isoCode, style) : prefix(isoCode);
+        return raw == null ? '' : raw.trim();
+    }
+
+    /**
      * @description Resolves the effective ISO currency code for an amount based on org mode and template settings.
      */
     public static String resolveEffectiveCurrency(
@@ -323,13 +368,19 @@ public with sharing class DxCurrencyFormat {
                 if (isValidIsoCode(trimmed)) {
                     return trimmed.toUpperCase();
                 }
-                if (recordWarnings) {
+                if (recordWarnings == true) {
                     addWarning('Invalid currency code "' + trimmed + '" in field ' + settings.field + '; using fallback.');
                 }
             }
         }
-        if (String.isNotBlank(settings.fallback) && isValidIsoCode(settings.fallback)) {
-            return settings.fallback.trim().toUpperCase();
+        if (String.isNotBlank(settings.fallback)) {
+            String trimmedFallback = settings.fallback.trim();
+            if (isValidIsoCode(trimmedFallback)) {
+                return trimmedFallback.toUpperCase();
+            }
+            if (recordWarnings == true) {
+                addWarning('Invalid fallback currency code "' + trimmedFallback + '"; using org default currency.');
+            }
         }
         return defaultCurrency();
     }

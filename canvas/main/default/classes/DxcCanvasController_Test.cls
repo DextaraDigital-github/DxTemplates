@@ -1126,4 +1126,88 @@ private class DxcCanvasController_Test {
         System.assert(live.warnings.contains('Mixed currencies in chart rows; chart omitted.'), 'Expected mixed currency chart warning: ' + live.warnings);
         System.assert(!live.sections.get(tableSec.Id).contains('Mixed Deals'), 'Mixed-currency chart should be omitted');
     }
+
+    @IsTest
+    static void livePreviewAndCreatePreviewResolveCurrencyTokensInSectionsBandsTextsAndEmptyTemplates() {
+        Document_Template__c t = template();
+        t.Currency_Settings__c = '{"field":"AccountNumber","fallback":"EUR","style":"country"}';
+        update t;
+
+        Account a = new Account(Name = 'Canvas Currency Co', AccountNumber = 'cad', AnnualRevenue = 2500);
+        insert a;
+
+        List<Document_Template_Section__c> existing = [
+            SELECT Id, Name, Type__c, Section_Content__c
+            FROM Document_Template_Section__c
+            WHERE Document_Template__c = :t.Id
+        ];
+        Map<String, Document_Template_Section__c> byName = new Map<String, Document_Template_Section__c>();
+        for (Document_Template_Section__c s : existing) {
+            byName.put(s.Name, s);
+        }
+        // Currency-only sections (no {!Account.*} fields)
+        byName.get('Header').Section_Content__c = '{"sectionsCount":"1","sectionsContent":[{"value":"<p>{!Currency.Code}:{!Currency.Symbol}</p>","indexvar":0}]}';
+        byName.get('Footer').Section_Content__c = '{"sectionsCount":"1","sectionsContent":[{"value":"<p>{!currency.symbol} {!currency.code}</p>","indexvar":0}]}';
+        byName.get('First').Section_Content__c = '<p>{!Currency.Code}|{!Currency.Symbol}</p>';
+        byName.get('Second').Section_Content__c = '<p>&lt;&lt;CUR&gt;&gt;</p>';
+        update byName.values();
+
+        DxcCanvasController.TranslationRow tr = new DxcCanvasController.TranslationRow();
+        tr.name = 'CUR';
+        tr.fieldValue = 'CUR';
+        tr.translatedValue = 'Sym {!Currency.Symbol} Code {!Currency.Code}';
+        DxcCanvasController.saveCanvasTranslations(t.Id, 'fr', JSON.serialize(new List<DxcCanvasController.TranslationRow>{ tr }));
+
+        DxCurrencyFormat.multiCurrencyTestOverride = false;
+        try {
+            DxcCanvasController.LivePreview live = DxcCanvasController.getLivePreviewForLanguage(
+                t.Id,
+                a.Id,
+                new List<String>{ 'Text {!Currency.Code} ({! Currency . Symbol })' },
+                'fr'
+            );
+            System.assert(live.header.contains('CAD:C$'), live.header);
+            System.assert(!live.header.contains('{!Currency.'), live.header);
+            System.assert(live.footer.contains('C$ CAD'), live.footer);
+            System.assert(live.sections.get(byName.get('First').Id).contains('CAD|C$'), live.sections.get(byName.get('First').Id));
+            System.assert(live.sections.get(byName.get('Second').Id).contains('Sym C$ Code CAD'), live.sections.get(byName.get('Second').Id));
+            System.assertEquals(1, live.texts.size());
+            System.assert(live.texts[0].contains('Text CAD (C$)'), live.texts[0]);
+
+            // Create PDF preview with freeform text block and pinned item containing Currency tokens
+            String payload = JSON.serialize(new Map<String, Object>{
+                'blocks' => new List<Object>{
+                    new Map<String, Object>{ 'key' => 'b1', 'sectionId' => null, 'text' => 'Block {!Currency.Code} {!Currency.Symbol}', 'newPage' => false },
+                    new Map<String, Object>{ 'key' => 'b2', 'sectionId' => byName.get('First').Id, 'text' => null, 'newPage' => false }
+                },
+                'pinned' => new List<Object>{
+                    new Map<String, Object>{ 'key' => 'p1', 'text' => 'Pin {!Currency.Symbol}', 'xMm' => 10, 'yMm' => 10, 'widthMm' => 30, 'attach' => 'first', 'blockKey' => null }
+                }
+            });
+            Id docId = DxcCanvasController.createPreviewForLanguage(t.Id, a.Id, payload, 'fr');
+            Document__c doc = [SELECT Document_Body__c, Document_Content__c FROM Document__c WHERE Id = :docId];
+            System.assert(doc.Document_Body__c.contains('Pin C$'), doc.Document_Body__c);
+            System.assert(doc.Document_Body__c.contains('Block CAD C$'), doc.Document_Body__c);
+            System.assert(doc.Document_Body__c.contains('CAD|C$'), doc.Document_Body__c);
+            System.assert(doc.Document_Content__c.contains('CAD:C$'), doc.Document_Content__c);
+
+            // Template with NO saved sections: texts batch still resolves Currency tokens
+            Document_Template__c emptyTpl = new Document_Template__c(
+                Name = 'Empty Canvas Template',
+                Related_To_Type__c = 'Account',
+                Currency_Settings__c = '{"field":"","fallback":"INR","style":"symbol"}'
+            );
+            insert emptyTpl;
+            DxcCanvasController.LivePreview emptyLive = DxcCanvasController.getLivePreview(
+                emptyTpl.Id,
+                a.Id,
+                new List<String>{ 'Freeform {!Currency.Code} {!Currency.Symbol}' }
+            );
+            System.assertEquals(1, emptyLive.texts.size());
+            System.assert(emptyLive.texts[0].contains('Freeform INR ₹'), emptyLive.texts[0]);
+            System.assert(!emptyLive.texts[0].contains('{!Currency.'), emptyLive.texts[0]);
+        } finally {
+            DxCurrencyFormat.multiCurrencyTestOverride = null;
+        }
+    }
 }
