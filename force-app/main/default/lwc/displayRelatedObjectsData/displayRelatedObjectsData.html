@@ -43,7 +43,7 @@
 									<template if:false={colvar.imgcell}>
 										<template if:true={colvar.hasLines}>
 											<template for:each={colvar.lines} for:item="line">
-												<div key={line.key}>{line.value}</div>
+												<div key={line.key} style="white-space: nowrap;">{line.value}</div>
 											</template>
 										</template>
 										<template if:false={colvar.hasLines}>

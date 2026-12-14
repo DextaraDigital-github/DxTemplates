@@ -249,4 +249,283 @@ private class MergeFieldsClass_Test {
             System.assert(!mixedContent.contains('Chart unavailable'), 'Omitted chart must not render unavailable text: ' + mixedContent);
         }
     }
+
+    @IsTest
+    static void singleCurrencySettingsApplyPerRecordWithoutLeakingAndEmitWarnings() {
+        Account accCad = new Account(Name = 'Acc CAD', AccountNumber = 'cad', AnnualRevenue = 1250);
+        Account accJpy = new Account(Name = 'Acc JPY', AccountNumber = 'jpy', AnnualRevenue = 2500);
+        Account accInvalid = new Account(Name = 'Acc Bad', AccountNumber = 'INVALID', AnnualRevenue = 500);
+        insert new List<Account>{ accCad, accJpy, accInvalid };
+
+        insert new Opportunity(Name = 'Opp CAD', AccountId = accCad.Id, StageName = 'Prospecting', CloseDate = Date.today(), Amount = 1250);
+
+        Document_Template__c tpl = new Document_Template__c(
+            Name = 'Per Record Currency',
+            Related_To_Type__c = 'Account',
+            Currency_Settings__c = '{"field":"AccountNumber","fallback":"EUR","style":"country"}'
+        );
+        insert tpl;
+
+        String tableHtml = '<table><tbody><tr data-rowvalue="1"><td>{!Opportunity.Name}</td><td>{!Opportunity.Amount}</td></tr></tbody>'
+            + '<tfoot><tr><td>Total</td><td>{{total:Amount}}</td></tr></tfoot></table>';
+        String tableDetails = JSON.serialize(new Map<String, Object>{
+            'dxTableV1' => new Map<String, Object>{
+                'version' => 1,
+                'repeat' => new Map<String, Object>{
+                    'enabled' => true,
+                    'relationship' => 'Opportunities',
+                    'templateRowId' => 'row1',
+                    'sortField' => 'Name',
+                    'sortDirection' => 'ASC'
+                }
+            },
+            'dxChartV1' => new Map<String, Object>{
+                'version' => 1,
+                'enabled' => true,
+                'type' => 'verticalBar',
+                'title' => 'Customer Deals',
+                'categoryField' => 'Name',
+                'series' => new List<Object>{
+                    new Map<String, Object>{ 'field' => 'Amount', 'label' => 'Amount' }
+                }
+            }
+        });
+        List<Document_Template_Section__c> secs = new List<Document_Template_Section__c>{
+            new Document_Template_Section__c(Name = 'Header', Document_Template__c = tpl.Id, Type__c = 'Header', Sequence__c = 1,
+                Section_Content__c = '{"sectionsContent":[{"value":"<p>{!Account.AnnualRevenue}</p>"}]}'),
+            new Document_Template_Section__c(Name = 'Body', Document_Template__c = tpl.Id, Type__c = 'Context', Sequence__c = 2,
+                Section_Content__c = '<p>{!Account.AnnualRevenue}</p>'),
+            new Document_Template_Section__c(Name = 'Opps', Document_Template__c = tpl.Id, Type__c = 'Table', Sequence__c = 3,
+                Section_Content__c = tableHtml, Section_Details__c = tableDetails),
+            new Document_Template_Section__c(Name = 'Footer', Document_Template__c = tpl.Id, Type__c = 'Footer', Sequence__c = 4,
+                Section_Content__c = '{"sectionsContent":[{"value":"<p>{!Account.AnnualRevenue}</p>"}]}')
+        };
+        insert secs;
+
+        DxCurrencyFormat.multiCurrencyTestOverride = false;
+        DxCurrencyFormat.clearWarnings();
+        try {
+            List<Document_Template_Section__c> singleRes = MergeFieldsClass.mergefieldsMethod(
+                new List<Document_Template_Section__c>{
+                    secs[0].clone(true, true, true, true),
+                    secs[1].clone(true, true, true, true),
+                    secs[2].clone(true, true, true, true),
+                    secs[3].clone(true, true, true, true)
+                },
+                accCad.Id,
+                null
+            );
+            String expectedCad = DxCurrencyFormat.formatAmount(1250, 'C$', 2);
+            // AnnualRevenue has no decimal places, Opportunity Amount has two
+            String revenueCad = DxCurrencyFormat.formatAmount(1250, 'C$', 0);
+            String expectedJpy = DxCurrencyFormat.formatAmount(2500, 'JP¥', 0);
+            String expectedEur = DxCurrencyFormat.formatAmount(500, '€', 0);
+
+            System.assert(singleRes[0].Section_Content__c.contains(revenueCad), singleRes[0].Section_Content__c);
+            System.assert(singleRes[1].Section_Content__c.contains(revenueCad), singleRes[1].Section_Content__c);
+            System.assert(singleRes[2].Section_Content__c.contains('<td>' + expectedCad + '</td>'), singleRes[2].Section_Content__c);
+            System.assert(singleRes[2].Section_Content__c.contains(expectedCad), singleRes[2].Section_Content__c);
+            System.assert(singleRes[3].Section_Content__c.contains(revenueCad), singleRes[3].Section_Content__c);
+
+            Map<Id, List<Document_Template_Section__c>> multiPdf = MergeFieldsClass.mergefieldsMethodMultiplePdf(
+                new List<Document_Template_Section__c>{
+                    secs[0].clone(true, true, true, true),
+                    secs[1].clone(true, true, true, true),
+                    secs[2].clone(true, true, true, true),
+                    secs[3].clone(true, true, true, true)
+                },
+                new List<String>{ accCad.Id, accJpy.Id, accInvalid.Id }
+            );
+            System.assert(multiPdf.get(accCad.Id)[1].Section_Content__c.contains(revenueCad));
+            System.assert(multiPdf.get(accJpy.Id)[1].Section_Content__c.contains(expectedJpy), multiPdf.get(accJpy.Id)[1].Section_Content__c);
+            System.assert(multiPdf.get(accInvalid.Id)[1].Section_Content__c.contains(expectedEur), multiPdf.get(accInvalid.Id)[1].Section_Content__c);
+            System.assert(!DxCurrencyFormat.getWarnings().isEmpty(), 'Invalid currency field value must record a warning');
+
+            // Multi-currency mode ignores field/fallback while still applying template style.
+            DxCurrencyFormat.multiCurrencyTestOverride = true;
+            DxCurrencyFormat.testRecordCurrencies = new Map<Id, String>{ accCad.Id => 'USD' };
+            List<Document_Template_Section__c> multiModeRes = MergeFieldsClass.mergefieldsMethod(
+                new List<Document_Template_Section__c>{
+                    secs[1].clone(true, true, true, true)
+                },
+                accCad.Id,
+                null
+            );
+            System.assert(multiModeRes[0].Section_Content__c.contains(DxCurrencyFormat.formatAmount(1250, 'US$', 0)), multiModeRes[0].Section_Content__c);
+        } finally {
+            DxCurrencyFormat.multiCurrencyTestOverride = null;
+            DxCurrencyFormat.testRecordCurrencies = null;
+            DxCurrencyFormat.clearWarnings();
+        }
+    }
+
+    @IsTest
+    static void mergefieldsMethodHandlesUnqueriedDocumentTemplateAndWarnsOnDeletedCurrencyField() {
+        Account acc = new Account(Name = 'No DocTemplate Query Co', AnnualRevenue = 1250);
+        insert acc;
+
+        Document_Template__c tpl = new Document_Template__c(
+            Name = 'Unqueried Section Test',
+            Related_To_Type__c = 'Account',
+            Currency_Settings__c = '{"field":"Deleted_Field__c","fallback":"EUR","style":"symbol"}'
+        );
+        insert tpl;
+        Document_Template_Section__c sec = new Document_Template_Section__c(
+            Name = 'Body',
+            Document_Template__c = tpl.Id,
+            Type__c = 'Context',
+            Sequence__c = 1,
+            Section_Content__c = '<p>{!Account.AnnualRevenue}</p>'
+        );
+        insert sec;
+
+        // Deliberately omit Document_Template__c from the section SOQL query.
+        List<Document_Template_Section__c> queriedWithoutTemplateField = [
+            SELECT Id, Name, Section_Content__c, Section_Details__c, Type__c, New_Page__c, Sequence__c
+            FROM Document_Template_Section__c
+            WHERE Id = :sec.Id
+        ];
+
+        DxCurrencyFormat.multiCurrencyTestOverride = false;
+        DxCurrencyFormat.clearWarnings();
+        try {
+            List<Document_Template_Section__c> merged = MergeFieldsClass.mergefieldsMethod(queriedWithoutTemplateField, acc.Id, null);
+            System.assert(merged[0].Section_Content__c.contains('€1,250<'), merged[0].Section_Content__c);
+            List<String> warnings = DxCurrencyFormat.getWarnings();
+            System.assert(!warnings.isEmpty(), 'Missing currency field should record a warning');
+            System.assert(warnings[0].contains('Deleted_Field__c'), 'Warning must name the missing field: ' + warnings);
+            System.assertEquals(0, [SELECT COUNT() FROM TransactionLog__c WHERE LogType__c = 'Exception']);
+        } finally {
+            DxCurrencyFormat.multiCurrencyTestOverride = null;
+            DxCurrencyFormat.clearWarnings();
+        }
+    }
+
+    @IsTest
+    static void dynamicTableChartFormatsCurrencyAndRoundsZeroDecimalCurrencies() {
+        Account acc = new Account(Name = 'Dynamic Chart Currency Account');
+        insert acc;
+        insert new List<Opportunity>{
+            new Opportunity(
+                Name = 'Deal Fractional',
+                AccountId = acc.Id,
+                StageName = 'Prospecting',
+                CloseDate = Date.today().addDays(1),
+                Amount = 1250.5,
+                Probability = 12.5
+            ),
+            new Opportunity(
+                Name = 'Deal Whole',
+                AccountId = acc.Id,
+                StageName = 'Qualification',
+                CloseDate = Date.today().addDays(2),
+                Amount = 1250,
+                Probability = 25
+            )
+        };
+
+        Document_Template__c tpl = new Document_Template__c(
+            Name = 'Dynamic Chart Decimal Test',
+            Related_To_Type__c = 'Account',
+            Currency_Settings__c = '{"field":"","fallback":"EUR","style":"symbol"}'
+        );
+        insert tpl;
+
+        String tableHtml = '<table><tbody><tr data-rowvalue="1"><td>{!Opportunity.Name}</td><td>{!Opportunity.Amount}</td></tr></tbody></table>';
+        Map<String, Object> repeatCfg = new Map<String, Object>{
+            'enabled' => true,
+            'relationship' => 'Opportunities',
+            'templateRowId' => 'row1',
+            'sortField' => 'Name',
+            'sortDirection' => 'ASC'
+        };
+        Document_Template_Section__c sec = new Document_Template_Section__c(
+            Name = 'Opps Chart Table',
+            Document_Template__c = tpl.Id,
+            Type__c = 'Table',
+            Sequence__c = 1,
+            Section_Content__c = tableHtml,
+            Section_Details__c = JSON.serialize(new Map<String, Object>{
+                'dxTableV1' => new Map<String, Object>{ 'version' => 1, 'repeat' => repeatCfg },
+                'dxChartV1' => new Map<String, Object>{
+                    'version' => 1,
+                    'enabled' => true,
+                    'showValues' => true,
+                    'type' => 'verticalBar',
+                    'title' => 'EUR Deals',
+                    'categoryField' => 'StageName',
+                    'series' => new List<Object>{ new Map<String, Object>{ 'field' => 'Amount', 'label' => 'Amount' } }
+                }
+            })
+        );
+        insert sec;
+
+        DxCurrencyFormat.multiCurrencyTestOverride = false;
+        try {
+            List<Document_Template_Section__c> eurRes = MergeFieldsClass.mergefieldsMethod(
+                new List<Document_Template_Section__c>{ sec.clone(true, true, true, true) },
+                acc.Id,
+                null
+            );
+            String eurChart = eurRes[0].Section_Content__c.substringAfter('</table>');
+            System.assert(eurChart.contains('>€1,250.50<'), eurChart);
+            System.assert(eurChart.contains('>€1,250<'), eurChart);
+            System.assert(!eurChart.contains('€1,250.5<'), eurChart);
+            System.assert(!eurChart.contains('€1,250.00'), eurChart);
+
+            tpl.Currency_Settings__c = '{"field":"","fallback":"JPY","style":"symbol"}';
+            update tpl;
+            sec.Section_Details__c = JSON.serialize(new Map<String, Object>{
+                'dxTableV1' => new Map<String, Object>{ 'version' => 1, 'repeat' => repeatCfg },
+                'dxChartV1' => new Map<String, Object>{
+                    'version' => 1,
+                    'enabled' => true,
+                    'showValues' => true,
+                    'type' => 'donut',
+                    'title' => 'JPY Deals',
+                    'categoryField' => 'StageName',
+                    'showPercentages' => false,
+                    'showValueLabels' => true,
+                    'showLegend' => true,
+                    'series' => new List<Object>{ new Map<String, Object>{ 'field' => 'Amount', 'label' => 'Amount' } }
+                }
+            });
+            update sec;
+
+            List<Document_Template_Section__c> jpyRes = MergeFieldsClass.mergefieldsMethod(
+                new List<Document_Template_Section__c>{ sec.clone(true, true, true, true) },
+                acc.Id,
+                null
+            );
+            String jpyChart = jpyRes[0].Section_Content__c.substringAfter('</table>');
+            System.assert(jpyChart.contains('>¥1,251<'), jpyChart);
+            System.assert(jpyChart.contains('>¥1,250<'), jpyChart);
+            System.assert(!jpyChart.contains('¥1,250.5'), jpyChart);
+
+            sec.Section_Details__c = JSON.serialize(new Map<String, Object>{
+                'dxTableV1' => new Map<String, Object>{ 'version' => 1, 'repeat' => repeatCfg },
+                'dxChartV1' => new Map<String, Object>{
+                    'version' => 1,
+                    'enabled' => true,
+                    'showValues' => true,
+                    'type' => 'verticalBar',
+                    'title' => 'Probabilities',
+                    'categoryField' => 'StageName',
+                    'series' => new List<Object>{ new Map<String, Object>{ 'field' => 'Probability', 'label' => 'Probability' } }
+                }
+            });
+            update sec;
+
+            List<Document_Template_Section__c> probRes = MergeFieldsClass.mergefieldsMethod(
+                new List<Document_Template_Section__c>{ sec.clone(true, true, true, true) },
+                acc.Id,
+                null
+            );
+            String probChart = probRes[0].Section_Content__c.substringAfter('</table>');
+            System.assert(probChart.contains('>25<'), probChart); // whole numbers, no currency formatting
+            System.assert(!probChart.contains('25.00'), probChart);
+        } finally {
+            DxCurrencyFormat.multiCurrencyTestOverride = null;
+        }
+    }
 }

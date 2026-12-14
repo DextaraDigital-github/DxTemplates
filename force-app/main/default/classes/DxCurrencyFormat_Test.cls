@@ -90,4 +90,122 @@ private class DxCurrencyFormat_Test {
         System.assertEquals(true, DxCurrencyFormat.isMixed(new List<String>{ null, 'USD', '', 'CAD' }));
         System.assertEquals(true, DxCurrencyFormat.isMixed(new Set<String>{ 'USD', 'EUR' }));
     }
+
+    @IsTest
+    static void prefixForStyleHandlesSymbolCodeCountryAndUnknown() {
+        System.assertEquals('$', DxCurrencyFormat.prefixForStyle('USD', 'symbol'));
+        System.assertEquals('$', DxCurrencyFormat.prefixForStyle('CAD', 'symbol'));
+        System.assertEquals('$', DxCurrencyFormat.prefixForStyle('AUD', 'symbol'));
+        System.assertEquals('$', DxCurrencyFormat.prefixForStyle('NZD', 'symbol'));
+        System.assertEquals('$', DxCurrencyFormat.prefixForStyle('SGD', 'symbol'));
+        System.assertEquals('$', DxCurrencyFormat.prefixForStyle('HKD', 'symbol'));
+        System.assertEquals('$', DxCurrencyFormat.prefixForStyle('MXN', 'symbol'));
+        System.assertEquals('¥', DxCurrencyFormat.prefixForStyle('CNY', 'symbol'));
+        System.assertEquals('€', DxCurrencyFormat.prefixForStyle('EUR', 'symbol'));
+        System.assertEquals('XXX ', DxCurrencyFormat.prefixForStyle('XXX', 'symbol'));
+
+        System.assertEquals('CAD ', DxCurrencyFormat.prefixForStyle('cad', 'code'));
+        System.assertEquals('US$', DxCurrencyFormat.prefixForStyle('USD', 'country'));
+        System.assertEquals('C$', DxCurrencyFormat.prefixForStyle('CAD', 'country'));
+        System.assertEquals('A$', DxCurrencyFormat.prefixForStyle('AUD', 'country'));
+        System.assertEquals('NZ$', DxCurrencyFormat.prefixForStyle('NZD', 'country'));
+        System.assertEquals('S$', DxCurrencyFormat.prefixForStyle('SGD', 'country'));
+        System.assertEquals('HK$', DxCurrencyFormat.prefixForStyle('HKD', 'country'));
+        System.assertEquals('MX$', DxCurrencyFormat.prefixForStyle('MXN', 'country'));
+        System.assertEquals('CN¥', DxCurrencyFormat.prefixForStyle('CNY', 'country'));
+        System.assertEquals('JP¥', DxCurrencyFormat.prefixForStyle('JPY', 'country'));
+        System.assertEquals('€', DxCurrencyFormat.prefixForStyle('EUR', 'country'));
+        System.assertEquals('CHF ', DxCurrencyFormat.prefixForStyle('CHF', 'country'));
+    }
+
+    @IsTest
+    static void parseSettingsAndResolveEffectiveCurrencyRespectPrecedenceAndWarnings() {
+        System.assertEquals(null, DxCurrencyFormat.parseSettings(null));
+        System.assertEquals(null, DxCurrencyFormat.parseSettings('   '));
+        System.assertEquals(null, DxCurrencyFormat.parseSettings('{invalid'));
+
+        DxCurrencyFormat.CurrencySettings emptySaved = DxCurrencyFormat.parseSettings('{"field":"","fallback":"","style":"symbol"}');
+        System.assertNotEquals(null, emptySaved);
+        System.assertEquals('', emptySaved.field);
+        System.assertEquals('', emptySaved.fallback);
+        System.assertEquals('symbol', emptySaved.style);
+
+        DxCurrencyFormat.multiCurrencyTestOverride = false;
+        DxCurrencyFormat.testOrgDefaultCurrency = 'GBP';
+        DxCurrencyFormat.clearWarnings();
+        try {
+            Account parentAcc = new Account(Name = 'Parent Co', AccountNumber = 'cad');
+            insert parentAcc;
+            Account childAcc = new Account(Name = 'Child Co', ParentId = parentAcc.Id, AccountNumber = 'INVALID1');
+            insert childAcc;
+            Account queried = [SELECT Id, AccountNumber, Parent.AccountNumber FROM Account WHERE Id = :childAcc.Id];
+
+            DxCurrencyFormat.CurrencySettings parentPathSettings = DxCurrencyFormat.parseSettings(
+                '{"field":"Parent.AccountNumber","fallback":"EUR","style":"country"}'
+            );
+            System.assertEquals('CAD', DxCurrencyFormat.resolveEffectiveCurrency(parentPathSettings, queried, null, true));
+            System.assertEquals(0, DxCurrencyFormat.getWarnings().size());
+
+            DxCurrencyFormat.CurrencySettings invalidFieldSettings = DxCurrencyFormat.parseSettings(
+                '{"field":"AccountNumber","fallback":"EUR","style":"symbol"}'
+            );
+            System.assertEquals('EUR', DxCurrencyFormat.resolveEffectiveCurrency(invalidFieldSettings, queried, null, true));
+            System.assertEquals(1, DxCurrencyFormat.getWarnings().size());
+            // Deduplicated when invoked repeatedly for the same invalid field value.
+            System.assertEquals('EUR', DxCurrencyFormat.resolveEffectiveCurrency(invalidFieldSettings, queried, null, true));
+            System.assertEquals(1, DxCurrencyFormat.getWarnings().size());
+
+            DxCurrencyFormat.CurrencySettings orgFallbackSettings = DxCurrencyFormat.parseSettings(
+                '{"field":"Site","fallback":"","style":"symbol"}'
+            );
+            System.assertEquals('GBP', DxCurrencyFormat.resolveEffectiveCurrency(orgFallbackSettings, queried, null, true));
+
+            // Multi-currency mode ignores field/fallback and uses value holder's currency.
+            DxCurrencyFormat.multiCurrencyTestOverride = true;
+            DxCurrencyFormat.testRecordCurrencies = new Map<Id, String>{ childAcc.Id => 'JPY' };
+            System.assertEquals('JPY', DxCurrencyFormat.resolveEffectiveCurrency(parentPathSettings, queried, queried, true));
+        } finally {
+            DxCurrencyFormat.multiCurrencyTestOverride = null;
+            DxCurrencyFormat.testOrgDefaultCurrency = null;
+            DxCurrencyFormat.testRecordCurrencies = null;
+            DxCurrencyFormat.clearWarnings();
+        }
+    }
+
+    @IsTest
+    static void loadSettingsJsonSupportsSectionAndTemplateIdsAndKnownNamesIncludeExtendedIsoCodes() {
+        Document_Template__c tpl = new Document_Template__c(
+            Name = 'Loader Template',
+            Related_To_Type__c = 'Account',
+            Currency_Settings__c = '{"field":"","fallback":"UAH","style":"symbol"}'
+        );
+        insert tpl;
+        Document_Template_Section__c sec = new Document_Template_Section__c(
+            Name = 'Loader Section',
+            Document_Template__c = tpl.Id,
+            Type__c = 'Context',
+            Sequence__c = 1,
+            Section_Content__c = '<p>Hi</p>'
+        );
+        insert sec;
+        Account acc = new Account(Name = 'Not a Template');
+        insert acc;
+
+        System.assertEquals(tpl.Currency_Settings__c, DxCurrencyFormat.loadSettingsJson(tpl.Id));
+        System.assertEquals(tpl.Currency_Settings__c, DxCurrencyFormat.loadSettingsJson(sec.Id));
+        System.assertEquals(null, DxCurrencyFormat.loadSettingsJson(null));
+        System.assertEquals(null, DxCurrencyFormat.loadSettingsJson(acc.Id));
+
+        Map<String, String> names = DxCurrencyFormat.getKnownCurrencyNames();
+        for (String code : new List<String>{
+            'AMD', 'AZN', 'BDT', 'BHD', 'BGN', 'DZD', 'GEL', 'GHS', 'IQD', 'JOD',
+            'KHR', 'KWD', 'KZT', 'LAK', 'LKR', 'MAD', 'MNT', 'NPR', 'OMR', 'PKR',
+            'PYG', 'QAR', 'RSD', 'RUB', 'TND', 'UAH', 'CRC', 'XAF', 'XOF'
+        }) {
+            System.assert(names.containsKey(code), 'Missing ISO_CURRENCY_NAMES entry for ' + code);
+        }
+
+        System.assertEquals('-C$1,250.00', DxCurrencyFormat.formatAmount(-1250, 'C$', 2));
+        System.assertEquals('₲1,250', DxCurrencyFormat.formatAmount(1250, '₲', 0));
+    }
 }

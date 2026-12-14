@@ -116,22 +116,37 @@ describe('c-display-related-objects-data', () => {
 
         const rows = [...element.shadowRoot.querySelectorAll('tbody tr')];
         // Row 1 (Deal 1), Row 2 (Deal 2), Row 3 (Deal 3), Row 4 (Sub Total)
-        const deal1Cells = [...rows[1].querySelectorAll('td')].map((td) => td.textContent.trim());
-        const deal2Cells = [...rows[2].querySelectorAll('td')].map((td) => td.textContent.trim());
-        const deal3Cells = [...rows[3].querySelectorAll('td')].map((td) => td.textContent.trim());
+        const deal1Tds = [...rows[1].querySelectorAll('td')];
+        const deal2Tds = [...rows[2].querySelectorAll('td')];
+        const deal3Tds = [...rows[3].querySelectorAll('td')];
+        const deal1Cells = deal1Tds.map((td) => td.textContent.trim());
+        const deal2Cells = deal2Tds.map((td) => td.textContent.trim());
+        const deal3Cells = deal3Tds.map((td) => td.textContent.trim());
         expect(deal1Cells).toEqual(['1', 'Deal 1', '20', 'USD 100.00']);
         expect(deal2Cells).toEqual(['2', 'Deal 2', '30', 'EUR 50.00']);
         expect(deal3Cells).toEqual(['3', 'Deal 3', '10', '']);
+        expect(deal1Tds[1].getAttribute('style')).not.toContain('white-space: nowrap');
+        expect(deal1Tds[3].getAttribute('style')).toContain('white-space: nowrap');
+        expect(deal2Tds[3].getAttribute('style')).toContain('white-space: nowrap');
+        expect(deal3Tds[3].getAttribute('style')).not.toContain('white-space: nowrap');
 
-        const subTotalLines = [...rows[4].querySelectorAll('td')].pop().querySelectorAll('div');
+        const subTotalTd = [...rows[4].querySelectorAll('td')].pop();
+        const subTotalLines = subTotalTd.querySelectorAll('div');
         expect([...subTotalLines].map((d) => d.textContent.trim())).toEqual(['EUR 50.00', 'USD 100.00']);
+        expect(subTotalTd.getAttribute('style')).toContain('white-space: nowrap');
+        [...subTotalLines].forEach((d) => expect(d.getAttribute('style')).toContain('white-space: nowrap'));
         expect(rows[4].textContent).toContain('60.00');
 
-        const emptySubTotalDivs = [...rows[7].querySelectorAll('td')].pop().querySelectorAll('div');
+        const emptySubTotalTd = [...rows[7].querySelectorAll('td')].pop();
+        const emptySubTotalDivs = emptySubTotalTd.querySelectorAll('div');
         expect(emptySubTotalDivs).toHaveLength(0);
+        expect(emptySubTotalTd.getAttribute('style')).not.toContain('white-space: nowrap');
 
-        const grandTotalLines = [...rows[8].querySelectorAll('td')].pop().querySelectorAll('div');
+        const grandTotalTd = [...rows[8].querySelectorAll('td')].pop();
+        const grandTotalLines = grandTotalTd.querySelectorAll('div');
         expect([...grandTotalLines].map((d) => d.textContent.trim())).toEqual(['EUR 50.00', 'USD 100.00']);
+        expect(grandTotalTd.getAttribute('style')).toContain('white-space: nowrap');
+        [...grandTotalLines].forEach((d) => expect(d.getAttribute('style')).toContain('white-space: nowrap'));
 
         // Mixed currency chart is suppressed even if displayChart was true
         expect(element.shadowRoot.querySelector('table.page-break')).toBeNull();
@@ -156,6 +171,109 @@ describe('c-display-related-objects-data', () => {
         expect(chart).not.toBeNull();
         expect(element.shadowRoot.querySelector('.itemvaluein').textContent.trim()).toBe('50');
         expect(element.shadowRoot.textContent).not.toContain('NaN');
+    });
+
+    it('renders the chart using element.numbers when totals are preformatted currency strings', async () => {
+        const element = await mount(sectionJson({
+            headers: ['Name', 'Amount'],
+            showSlNo: true,
+            displayChart: true,
+            selGraphvalue: 'Amount',
+            rowWrapperList: [
+                { type: 'Category', values: ['Prospecting'] },
+                { type: 'Record', values: ['STRING', 'Deal 1', 'CURRENCY', 'C$100.00'] },
+                { type: 'SubTotal', values: ['Empty', 'C$100.00'], numbers: ['Empty', 100] },
+                { type: 'Category', values: ['Closed'] },
+                { type: 'Record', values: ['STRING', 'Deal 2', 'CURRENCY', 'C$300.00'] },
+                { type: 'SubTotal', values: ['Empty', 'C$300.00'], numbers: ['Empty', 300] },
+                { type: 'Total', values: ['Empty', 'C$400.00'], numbers: ['Empty', 400] }
+            ]
+        }));
+
+        expect(element.shadowRoot.textContent).toContain('C$100.00');
+        expect(element.shadowRoot.textContent).toContain('C$300.00');
+        expect(element.shadowRoot.textContent).toContain('C$400.00');
+
+        const chart = element.shadowRoot.querySelector('table.page-break');
+        expect(chart).not.toBeNull();
+        const titles = [...element.shadowRoot.querySelectorAll('.itemtitle')].map((el) => el.textContent.trim());
+        const percents = [...element.shadowRoot.querySelectorAll('.itemvalueout')].map((el) => el.textContent.trim());
+        const values = [...element.shadowRoot.querySelectorAll('.itemvaluein')].map((el) => el.textContent.trim());
+        expect(titles).toEqual(['PROSPECTING', 'CLOSED']);
+        expect(percents).toEqual(['25%', '75%']);
+        expect(values).toEqual(['100', '300']);
+    });
+
+    it('still hides mixed-currency charts when element.numbers carries currency arrays', async () => {
+        const element = await mount(sectionJson({
+            headers: ['Name', 'Amount'],
+            showSlNo: false,
+            displayChart: true,
+            selGraphvalue: 'Amount',
+            rowWrapperList: [
+                { type: 'Category', values: ['Prospecting'] },
+                { type: 'Record', values: ['STRING', 'Deal 1', 'CURRENCY', 'USD 100.00'] },
+                { type: 'Record', values: ['STRING', 'Deal 2', 'CURRENCY', 'EUR 50.00'] },
+                { type: 'SubTotal', values: ['Empty', ['EUR 50.00', 'USD 100.00']], numbers: ['Empty', ['EUR 50.00', 'USD 100.00']] },
+                { type: 'Total', values: ['Empty', ['EUR 50.00', 'USD 100.00']], numbers: ['Empty', ['EUR 50.00', 'USD 100.00']] }
+            ]
+        }));
+
+        expect(element.shadowRoot.querySelector('table.page-break')).toBeNull();
+    });
+
+    it('adds white-space: nowrap only to formatted currency and currency total cells from saved settings', async () => {
+        const element = await mount(sectionJson({
+            headers: ['Name', 'Probability', 'Amount'],
+            showSlNo: true,
+            displayChart: false,
+            rowWrapperList: [
+                { type: 'Category', values: ['Prospecting'] },
+                { type: 'Record', values: ['STRING', 'Deal 1', 'PERCENT', 20, 'CURRENCY', '€2,000,000.00'] },
+                { type: 'Record', values: ['STRING', 'Deal 2', 'PERCENT', 30, 'CURRENCY', null] },
+                { type: 'SubTotal', values: ['Empty', 50, '€2,000,000.00'], numbers: ['Empty', 50, 2000000] },
+                { type: 'Total', values: ['Empty', 50, '€2,000,000.00'], numbers: ['Empty', 50, 2000000] }
+            ]
+        }));
+
+        const rows = [...element.shadowRoot.querySelectorAll('tbody tr')];
+        const deal1Tds = [...rows[1].querySelectorAll('td')];
+        const deal2Tds = [...rows[2].querySelectorAll('td')];
+        const subTotalTds = [...rows[3].querySelectorAll('td')];
+        const grandTotalTds = [...rows[4].querySelectorAll('td')];
+
+        expect(deal1Tds[0].getAttribute('style')).not.toContain('white-space: nowrap');
+        expect(deal1Tds[1].getAttribute('style')).not.toContain('white-space: nowrap');
+        expect(deal1Tds[2].getAttribute('style')).not.toContain('white-space: nowrap');
+        expect(deal1Tds[3].getAttribute('style')).toContain('white-space: nowrap');
+        expect(deal2Tds[3].getAttribute('style')).not.toContain('white-space: nowrap');
+
+        expect(subTotalTds[0].getAttribute('style')).not.toContain('white-space: nowrap');
+        expect(subTotalTds[1].getAttribute('style')).not.toContain('white-space: nowrap');
+        expect(subTotalTds[2].getAttribute('style')).toContain('white-space: nowrap');
+
+        expect(grandTotalTds[0].getAttribute('style')).not.toContain('white-space: nowrap');
+        expect(grandTotalTds[1].getAttribute('style')).not.toContain('white-space: nowrap');
+        expect(grandTotalTds[2].getAttribute('style')).toContain('white-space: nowrap');
+    });
+
+    it('leaves single-currency cells without saved settings free of white-space: nowrap', async () => {
+        const element = await mount(sectionJson({
+            headers: ['Name', 'Amount'],
+            showSlNo: false,
+            displayChart: false,
+            rowWrapperList: [
+                { type: 'Category', values: ['Prospecting'] },
+                { type: 'Record', values: ['STRING', 'Deal 1', 'CURRENCY', 2000000] },
+                { type: 'SubTotal', values: ['Empty', 2000000] },
+                { type: 'Total', values: ['Empty', 2000000] }
+            ]
+        }));
+
+        const allBodyTds = [...element.shadowRoot.querySelectorAll('tbody td')];
+        allBodyTds.forEach((td) => {
+            expect(td.getAttribute('style')).not.toContain('white-space: nowrap');
+        });
     });
 });
 

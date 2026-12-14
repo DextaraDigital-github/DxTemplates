@@ -182,4 +182,15 @@ private class MergeValueFormatter_Test {
             System.assertEquals(null, MergeValueFormatter.currencyCodePath('Opportunity', 'Account.AnnualRevenue'));
         }
     }
+
+    @IsTest
+    static void formatsCurrencyWithTemplateStylesAndOverrides() {
+        Schema.DescribeFieldResult revenueField = Opportunity.Amount.getDescribe();
+        System.assertEquals('$1,250.00', MergeValueFormatter.format(revenueField, 1250, null, false, 'CAD', 'symbol'));
+        System.assertEquals('CAD 1,250.00', MergeValueFormatter.format(revenueField, 1250, null, false, 'CAD', 'code'));
+        System.assertEquals('C$1,250.00', MergeValueFormatter.format(revenueField, 1250, null, false, 'CAD', 'country'));
+        System.assertEquals('-C$1,250.00', MergeValueFormatter.format(revenueField, -1250, null, false, 'CAD', 'country'));
+        System.assertEquals('JP¥1,251', MergeValueFormatter.format(revenueField, 1250.75, null, false, 'JPY', 'country'));
+        System.assertEquals('CAD 1,250.00', MergeValueFormatter.format(revenueField, 1250, null, true, 'CAD', 'country'));
+    }
 }

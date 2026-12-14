@@ -148,6 +148,8 @@
 .live-popover { position: absolute; right: 0; top: calc(100% + 6px); z-index: 8000; width: 300px; }
 .live-popover-actions { display: flex; justify-content: flex-end; }
 .live-banner { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 12px; background: #eef4ff; border-bottom: 1px solid #c9d8f0; color: #0b5cab; font-size: 12px; }
+.live-warnings { padding: 4px 12px; background: #fff8e6; border-bottom: 1px solid #f0d799; color: #5c4500; font-size: 12px; }
+.live-warning-item + .live-warning-item { margin-top: 2px; }
 .limit-banner { padding: 4px 12px; background: #fff8e6; border-bottom: 1px solid #f0d799; color: #5c4500; font-size: 12px; }
 .locked-banner { display: flex; align-items: center; gap: 8px; padding: 4px 12px; background: #fff8e6; border-bottom: 1px solid #f0d799; color: #5c4500; font-size: 12px; }
 .live-banner-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

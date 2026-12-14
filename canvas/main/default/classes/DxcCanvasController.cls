@@ -59,6 +59,7 @@ public with sharing class DxcCanvasController {
         @AuraEnabled public String header;
         @AuraEnabled public String footer;
         @AuraEnabled public List<String> texts;
+        @AuraEnabled public List<String> warnings;
     }
     public class TranslationRow {
         @AuraEnabled public String id;
@@ -386,6 +387,7 @@ public with sharing class DxcCanvasController {
     }
 
     private static LivePreview getLivePreviewForLanguageInternal(Id templateId, Id recordId, List<String> texts, String previewLanguage) {
+        DxCurrencyFormat.clearWarnings();
         Document_Template__c t = [SELECT Id, Related_To_Type__c, PDF_Page_Properties__c FROM Document_Template__c WHERE Id = :templateId WITH USER_MODE];
         validateRecordForTemplate(t, recordId);
 
@@ -434,6 +436,7 @@ public with sharing class DxcCanvasController {
 
         Id anchor = allSections.isEmpty() ? null : allSections[0].Id;
         result.texts = mergeTextsBatch(texts, anchor, recordId, processValues, previewTranslations);
+        result.warnings = DxCurrencyFormat.getWarnings();
         return result;
     }
 

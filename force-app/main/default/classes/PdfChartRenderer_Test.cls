@@ -204,4 +204,106 @@ private class PdfChartRenderer_Test {
         lineKzt.put('symbol', 'KZT ');
         System.assertEquals(PdfChartRenderer.image(lineBase), PdfChartRenderer.image(lineKzt));
     }
+
+    @IsTest
+    static void currencyLabelsFormatFractionsWithTwoDecimalsAndWholeWithoutDecimals() {
+        List<PdfChartRenderer.Point> barPoints = new List<PdfChartRenderer.Point>{
+            new PdfChartRenderer.Point('Fractional', new Map<String, Decimal>{ 'Amount' => 1250.5 }),
+            new PdfChartRenderer.Point('Whole', new Map<String, Decimal>{ 'Amount' => 1250.00 })
+        };
+        for (String typeName : new List<String>{ 'verticalBar', 'horizontalBar', 'stackedBar' }) {
+            Map<String, Object> spec = new Map<String, Object>{
+                'type' => typeName,
+                'currencySymbol' => '€',
+                'showValueLabels' => true,
+                'series' => new List<Object>{ new Map<String, Object>{ 'field' => 'Amount', 'label' => 'Rev' } }
+            };
+            String html = PdfChartRenderer.render(spec, barPoints, false);
+            System.assert(html.contains('>€1,250.50<'), typeName + ': ' + html);
+            System.assert(html.contains('>€1,250<'), typeName + ': ' + html);
+            System.assert(!html.contains('€1,250.5<'), typeName + ': ' + html);
+            System.assert(!html.contains('€1,250.00'), typeName + ': ' + html);
+        }
+
+        String negativeHtml = PdfChartRenderer.render(
+            new Map<String, Object>{
+                'type' => 'verticalBar',
+                'currencySymbol' => '€',
+                'showValueLabels' => true,
+                'series' => new List<Object>{ new Map<String, Object>{ 'field' => 'Amount', 'label' => 'Rev' } }
+            },
+            new List<PdfChartRenderer.Point>{
+                new PdfChartRenderer.Point('Refund', new Map<String, Decimal>{ 'Amount' => -1250.5 })
+            },
+            false
+        );
+        System.assert(negativeHtml.contains('-€1,250.50'), negativeHtml);
+
+        String donutHtml = PdfChartRenderer.render(
+            new Map<String, Object>{
+                'type' => 'donut',
+                'currencySymbol' => '€',
+                'showValueLabels' => true,
+                'showPercentages' => false,
+                'showLegend' => true,
+                'series' => new List<Object>{ new Map<String, Object>{ 'field' => 'Amount' } }
+            },
+            barPoints,
+            false
+        );
+        System.assert(donutHtml.contains('€1,250.50'), donutHtml);
+        System.assert(donutHtml.contains('>€1,250<'), donutHtml);
+        System.assert(!donutHtml.contains('€1,250.00'), donutHtml);
+
+        String printedLegend = PdfChartRenderer.imageBlock(
+            new Map<String, Object>{
+                'type' => 'pie',
+                'title' => 'Printed Legend',
+                'labels' => new List<Object>{ 'Fractional', 'Whole' },
+                'values' => new List<Object>{ 1250.5, 1250 },
+                'colors' => new List<Object>{ '#007CBA', '#C23934' },
+                'showValues' => true,
+                'showPercentages' => false,
+                'showLegend' => true,
+                'symbol' => '€'
+            },
+            '/servlet/servlet.FileDownload?file=00P000000000001'
+        );
+        System.assert(printedLegend.contains('€1,250.50'), printedLegend);
+        System.assert(printedLegend.contains('>€1,250<'), printedLegend);
+        System.assert(!printedLegend.contains('€1,250.00'), printedLegend);
+    }
+
+    @IsTest
+    static void chartsWithoutCurrencyPrefixKeepOriginalDecimalFormatting() {
+        List<PdfChartRenderer.Point> points = new List<PdfChartRenderer.Point>{
+            new PdfChartRenderer.Point('Rate', new Map<String, Decimal>{ 'Score' => 1250.5 }),
+            new PdfChartRenderer.Point('Count', new Map<String, Decimal>{ 'Score' => 100 })
+        };
+        String barHtml = PdfChartRenderer.render(
+            new Map<String, Object>{
+                'type' => 'verticalBar',
+                'showValueLabels' => true,
+                'series' => new List<Object>{ new Map<String, Object>{ 'field' => 'Score', 'label' => 'Score' } }
+            },
+            points,
+            false
+        );
+        System.assert(barHtml.contains('1,250.5'), barHtml);
+        System.assert(!barHtml.contains('1,250.50'), barHtml);
+
+        String pieHtml = PdfChartRenderer.render(
+            new Map<String, Object>{
+                'type' => 'pie',
+                'showValueLabels' => true,
+                'showPercentages' => false,
+                'showLegend' => true,
+                'series' => new List<Object>{ new Map<String, Object>{ 'field' => 'Score' } }
+            },
+            points,
+            false
+        );
+        System.assert(pieHtml.contains('>1,250.5<'), pieHtml);
+        System.assert(!pieHtml.contains('1,250.50'), pieHtml);
+    }
 }

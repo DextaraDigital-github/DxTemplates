@@ -2876,6 +2876,58 @@ describe('c-dxc-canvas: L1 live data preview', () => {
         expect(findAll(element, '.block .html').some(el => el.textContent.includes('Intro'))).toBe(true);
     });
 
+    it('shows LivePreview.warnings as a visible non-blocking note and clears them on the next preview or Stop', async () => {
+        getLivePreviewForLanguage.mockResolvedValueOnce({
+            ...liveResponse(),
+            warnings: ['Mixed currencies in chart rows; chart omitted.']
+        });
+        const element = await openTemplate(['Intro', 'Prices']);
+
+        clickIcon(element, 'c-dxc-icon-button.live-data');
+        await flush();
+        find(element, '.live-popover lightning-record-picker.live-record-picker')
+            .dispatchEvent(new CustomEvent('change', { detail: { recordId: '001000000000001AAA' } }));
+        await flush();
+
+        expect(find(element, '.live-banner')).not.toBeNull();
+        expect(find(element, '.slds-alert_error')).toBeNull();
+        expect(findAll(element, '.block .html').some(el => el.textContent.includes('Hello Acme Corp'))).toBe(true);
+        const warningBanner = find(element, '.live-warnings');
+        expect(warningBanner).not.toBeNull();
+        expect(warningBanner.textContent).toContain('Mixed currencies in chart rows; chart omitted.');
+
+        // Next preview without warnings clears the warning banner
+        getLivePreviewForLanguage.mockResolvedValueOnce({
+            ...liveResponse(),
+            recordLabel: 'Beta Corp',
+            warnings: []
+        });
+        clickIcon(element, 'c-dxc-icon-button.live-data');
+        await flush();
+        find(element, '.live-popover lightning-record-picker.live-record-picker')
+            .dispatchEvent(new CustomEvent('change', { detail: { recordId: '001000000000002AAA' } }));
+        await flush();
+
+        expect(find(element, '.live-banner').textContent).toContain('Beta Corp');
+        expect(find(element, '.live-warnings')).toBeNull();
+
+        // Warnings also clear when Stop is clicked
+        getLivePreviewForLanguage.mockResolvedValueOnce({
+            ...liveResponse(),
+            warnings: ['Mixed currencies in chart rows; chart omitted.']
+        });
+        clickIcon(element, 'c-dxc-icon-button.live-data');
+        await flush();
+        find(element, '.live-popover lightning-record-picker.live-record-picker')
+            .dispatchEvent(new CustomEvent('change', { detail: { recordId: '001000000000001AAA' } }));
+        await flush();
+        expect(find(element, '.live-warnings')).not.toBeNull();
+
+        clickIcon(element, '.live-banner c-dxc-icon-button.live-stop');
+        await flush();
+        expect(find(element, '.live-warnings')).toBeNull();
+    });
+
     it('shows the 500-template limit banner when 500 templates are returned and puts version first in picker options', async () => {
         const element = createElement('c-dxc-canvas', { is: DxcCanvas });
         document.body.appendChild(element);

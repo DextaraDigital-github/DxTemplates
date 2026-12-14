@@ -13,7 +13,9 @@ public with sharing class TemplateMigration {
     private static final Integer MAX_FILE_BYTES = 2500000;
     private static final String FILE_ID_PATTERN = '068[A-Za-z0-9]{12}(?:[A-Za-z0-9]{3})?';
 
-    private static final Set<String> TEMPLATE_FIELDS = new Set<String>{ 'Name', 'Related_To_Type__c', 'PDF_Page_Properties__c', 'Watermark_Data__c', 'Description__c', 'External_ID__c' };
+    private static final Set<String> TEMPLATE_FIELDS = new Set<String>{
+        'Name', 'Related_To_Type__c', 'PDF_Page_Properties__c', 'Watermark_Data__c', 'Currency_Settings__c', 'Description__c', 'External_ID__c'
+    };
     private static final Set<String> SECTION_FIELDS = new Set<String>{ 'Name', 'DisplaySectionName__c', 'ChildObject__c', 'Header_Content__c', 'IsActive__c', 'IsEditable__c', 'New_Page__c',
         'Section_Content__c', 'Section_Details__c', 'Layout_Details__c', 'Sequence__c', 'Type__c' };
     private static final Set<String> RULE_FIELDS = new Set<String>{ 'Evaluation_Object__c', 'External_Id__c', 'Rule_Description__c', 'Rule_Expression__c', 'Rule_Service__c', 'Rule_Type__c', 'Service__c' };
@@ -45,7 +47,7 @@ public with sharing class TemplateMigration {
             Set<Id> ids = new Set<Id>();
             for (String templateId : templateIds) { ids.add((Id) templateId); }
 
-            List<Document_Template__c> templates = [SELECT Name, Related_To_Type__c, Version_Number__c, Parent_Template__c, Watermark_Data__c, PDF_Page_Properties__c, Description__c,
+            List<Document_Template__c> templates = [SELECT Name, Related_To_Type__c, Version_Number__c, Parent_Template__c, Watermark_Data__c, PDF_Page_Properties__c, Currency_Settings__c, Description__c,
                 External_ID__c, ClassId__c, FlowId__c FROM Document_Template__c WHERE Id IN :ids WITH USER_MODE];
             List<Document_Template_Section__c> sections = [SELECT Name, DisplaySectionName__c, Document_Template__c, ChildObject__c, Document_Clause__c, External_Document_Template__c,
                 External_RuleID__c, External_SecVis_Rule_ID__c, Header_Content__c, IsActive__c, IsEditable__c, New_Page__c, Parent_Section__c, RuleId__c, Section_Content__c,

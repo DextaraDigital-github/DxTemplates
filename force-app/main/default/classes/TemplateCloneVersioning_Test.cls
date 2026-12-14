@@ -75,4 +75,22 @@ private class TemplateCloneVersioning_Test {
         System.assertEquals(2, version.Version_Number__c);
         System.assertEquals(made.Id, version.Parent_Template__c);
     }
+
+    @IsTest
+    static void cloneCopiesCurrencySettingsForNewVersionAndNewTemplate() {
+        String settings = '{"field":"AccountNumber","fallback":"CAD","style":"country"}';
+        Document_Template__c source = makeRoot('Currency Source');
+        source.Currency_Settings__c = settings;
+        update source;
+
+        Document_Template__c clonedVersion = [
+            SELECT Currency_Settings__c FROM Document_Template__c WHERE Id = :newVersionOf(source, 'Currency Source v2').Id
+        ];
+        Document_Template__c clonedTemplate = [
+            SELECT Currency_Settings__c FROM Document_Template__c WHERE Id = :newTemplateFrom(source, 'Currency Copy').Id
+        ];
+
+        System.assertEquals(settings, clonedVersion.Currency_Settings__c);
+        System.assertEquals(settings, clonedTemplate.Currency_Settings__c);
+    }
 }

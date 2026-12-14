@@ -60,4 +60,106 @@ private class DxCurrencyController_Test {
         System.assertEquals(0, DxCurrencyController.toActiveCurrencies(null).size());
         System.assertEquals(0, DxCurrencyController.toActiveCurrencies(new List<SObject>()).size());
     }
+
+    @IsTest
+    static void getSettingsAndSaveSettingsRoundTripAndValidate() {
+        Document_Template__c tpl = new Document_Template__c(
+            Name = 'Currency Settings Test',
+            Related_To_Type__c = 'Opportunity'
+        );
+        insert tpl;
+
+        DxCurrencyController.multiCurrencyOverride = false;
+        try {
+            DxCurrencyController.SettingsView initialView = DxCurrencyController.getSettings(tpl.Id);
+            System.assertEquals(null, initialView.settingsJson);
+            System.assertEquals(false, initialView.multiCurrency);
+            System.assert(!initialView.currencyOptions.isEmpty(), 'ISO currency options must be populated even in single-currency mode');
+            Set<String> fieldValues = new Set<String>();
+            Set<String> currencyLabels = new Set<String>();
+            for (DxCurrencyController.Option opt : initialView.fieldOptions) {
+                fieldValues.add(opt.value);
+            }
+            for (DxCurrencyController.Option opt : initialView.currencyOptions) {
+                currencyLabels.add(opt.label);
+            }
+            System.assert(fieldValues.contains('Name'), 'Direct text fields must be exposed');
+            System.assert(fieldValues.contains('StageName'), 'Direct picklist fields must be exposed');
+            System.assert(fieldValues.contains('Account.AccountNumber'), 'Direct parent text fields must be exposed');
+            System.assert(currencyLabels.contains('USD - US Dollar'), 'Currency options must use ISO code - name labels');
+
+            String emptyDefaultPayload = '{"field":"","fallback":"","style":"symbol"}';
+            DxCurrencyController.saveSettings(tpl.Id, emptyDefaultPayload);
+            Document_Template__c reloadedDefault = [SELECT Currency_Settings__c FROM Document_Template__c WHERE Id = :tpl.Id];
+            System.assert(String.isNotBlank(reloadedDefault.Currency_Settings__c), 'All-empty field+fallback with style symbol must still save');
+
+            String customPayload = '{"field":"Account.AccountNumber","fallback":"cad","style":"country"}';
+            DxCurrencyController.saveSettings(tpl.Id, customPayload);
+            DxCurrencyController.SettingsView updatedView = DxCurrencyController.getSettings(tpl.Id);
+            DxCurrencyFormat.CurrencySettings parsed = DxCurrencyFormat.parseSettings(updatedView.settingsJson);
+            System.assertEquals('Account.AccountNumber', parsed.field);
+            System.assertEquals('CAD', parsed.fallback);
+            System.assertEquals('country', parsed.style);
+
+            try {
+                DxCurrencyController.saveSettings(tpl.Id, '{"field":"Amount","fallback":"USD","style":"symbol"}');
+                System.assert(false, 'Non text/picklist field must be rejected');
+            } catch (AuraHandledException expected) {
+                System.assert(String.isNotBlank(expected.getMessage()));
+            }
+            try {
+                DxCurrencyController.saveSettings(tpl.Id, '{"field":"","fallback":"12","style":"symbol"}');
+                System.assert(false, 'Invalid fallback ISO code must be rejected');
+            } catch (AuraHandledException expected) {
+                System.assert(String.isNotBlank(expected.getMessage()));
+            }
+            try {
+                DxCurrencyController.saveSettings(tpl.Id, '{"field":"","fallback":"USD","style":"invalid"}');
+                System.assert(false, 'Invalid style must be rejected');
+            } catch (AuraHandledException expected) {
+                System.assert(String.isNotBlank(expected.getMessage()));
+            }
+
+            tpl.IsActive__c = true;
+            update tpl;
+            try {
+                DxCurrencyController.saveSettings(tpl.Id, emptyDefaultPayload);
+                System.assert(false, 'Active templates must reject currency setting saves');
+            } catch (AuraHandledException expected) {
+                System.assert(expected.getMessage().toLowerCase().contains('cannot be edited'));
+            }
+        } finally {
+            DxCurrencyController.multiCurrencyOverride = null;
+        }
+    }
+
+    @IsTest
+    static void currencyOptionsIncludeExtendedIsoCodesAndOrgDefaultCurrency() {
+        Document_Template__c tpl = new Document_Template__c(
+            Name = 'Currency Options Test',
+            Related_To_Type__c = 'Account'
+        );
+        insert tpl;
+
+        DxCurrencyController.multiCurrencyOverride = false;
+        DxCurrencyFormat.testOrgDefaultCurrency = 'BWP';
+        try {
+            DxCurrencyController.SettingsView view = DxCurrencyController.getSettings(tpl.Id);
+            Set<String> codes = new Set<String>();
+            for (DxCurrencyController.Option opt : view.currencyOptions) {
+                codes.add(opt.value);
+            }
+            System.assert(codes.contains('BWP'), 'Org default currency must always be included in currencyOptions');
+            for (String code : new List<String>{
+                'AMD', 'AZN', 'BDT', 'BHD', 'BGN', 'DZD', 'GEL', 'GHS', 'IQD', 'JOD',
+                'KHR', 'KWD', 'KZT', 'LAK', 'LKR', 'MAD', 'MNT', 'NPR', 'OMR', 'PKR',
+                'PYG', 'QAR', 'RSD', 'RUB', 'TND', 'UAH', 'CRC', 'XAF', 'XOF'
+            }) {
+                System.assert(codes.contains(code), 'Expected currency option for ' + code);
+            }
+        } finally {
+            DxCurrencyController.multiCurrencyOverride = null;
+            DxCurrencyFormat.testOrgDefaultCurrency = null;
+        }
+    }
 }

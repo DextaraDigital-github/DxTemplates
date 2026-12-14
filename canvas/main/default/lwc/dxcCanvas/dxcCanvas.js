@@ -1943,6 +1943,12 @@ export default class DxcCanvas extends LightningElement {
     get liveRecordLabel() {
         return (this.liveValues && this.liveValues.recordLabel) || '';
     }
+    get liveWarnings() {
+        return this.liveValues && Array.isArray(this.liveValues.warnings) ? this.liveValues.warnings : [];
+    }
+    get hasLiveWarnings() {
+        return this.isLiveActive && this.liveWarnings.length > 0;
+    }
     get liveDataVariant() {
         return this.isLiveActive ? 'brand' : 'border';
     }
@@ -2014,6 +2020,9 @@ export default class DxcCanvas extends LightningElement {
 
         const seq = ++this.liveRequestSeq;
         this.liveBusy = true;
+        if (this.liveValues && this.liveValues.warnings && this.liveValues.warnings.length) {
+            this.liveValues = { ...this.liveValues, warnings: [] };
+        }
         try {
             const res = await getLivePreviewForLanguage({
                 templateId: this.templateId,
@@ -2031,6 +2040,9 @@ export default class DxcCanvas extends LightningElement {
                     texts[entry.key] = mergedTexts[idx];
                 }
             });
+            const warnings = Array.isArray(res.warnings)
+                ? res.warnings.filter(w => w !== null && w !== undefined && String(w).trim() !== '').map(w => String(w))
+                : [];
             const pageSetup = this.data && this.data.pageSetup;
             this.liveValues = {
                 recordId,
@@ -2039,7 +2051,8 @@ export default class DxcCanvas extends LightningElement {
                 hiddenIds: new Set(res.hiddenSectionIds || []),
                 headerMap: mergedBandCellMap(res.header, pageSetup, 'header'),
                 footerMap: mergedBandCellMap(res.footer, pageSetup, 'footer'),
-                texts
+                texts,
+                warnings
             };
             this.livePopoverOpen = false;
             this.saveLiveRecord(this.templateId, recordId);

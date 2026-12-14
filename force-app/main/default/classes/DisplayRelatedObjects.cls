@@ -25,6 +25,10 @@ public with sharing class DisplayRelatedObjects {
             if (String.isBlank(dsrec.Section_Content__c)) {
                 return null; // never set up: nothing to print, which is not a failure
             }
+            DxCurrencyFormat.CurrencySettings currencySettings = DxCurrencyFormat.parseSettings(
+                DxCurrencyFormat.loadSettingsJson(dsrec.Id)
+            );
+            String resolvedDocIso = ROsectionAutomationController.resolveSectionCurrencyIso(currencySettings, recordid);
             Map<string,Object> jsonMap = (Map<string,Object>)JSON.deserializeUntyped(dsrec.Section_Content__c);   
             String objectName = 'Document_Template_Section__c';
             List<Object> fieldsObjList = (List<Object>) jsonMap.get('tablelistValues');
@@ -103,6 +107,7 @@ public with sharing class DisplayRelatedObjects {
             Set<String> extraCurrencyFields = ROsectionAutomationController.currencyQueryFields(childObject, fieldsList, fieldNameType);
             Integer currencyScale = ROsectionAutomationController.parseScale(currencyFormat);
             Boolean isMixedList = false;
+            Map<String, String> singleIsoByField = new Map<String, String>();
             
             List<string> headerValues= new List<string> ();
             for(Object rec: fieldsObjListValues){
@@ -125,6 +130,14 @@ public with sharing class DisplayRelatedObjects {
                 String recordsQuery = 'select '+String.escapeSingleQuotes(fieldStringquery)+' from '+String.escapeSingleQuotes(childObject)+' where '+String.escapeSingleQuotes(string.valueof(jsonMap.get('childLookupfieldAPIname')))+'='+'\''+String.escapeSingleQuotes(recordid)+'\''+' '+ whereClauseinQuery+' '+String.escapeSingleQuotes(securityEnforced)+' order by '+String.escapeSingleQuotes(grpby)+' asc nulls last';
                 ChildRecords = Database.query(recordsQuery);
                 isMixedList = ROsectionAutomationController.detectMixedCurrencies(ChildRecords, fieldsList, fieldNameType);
+                singleIsoByField = ROsectionAutomationController.resolveSingleListCurrencies(
+                    ChildRecords,
+                    currencyFieldTotals.keySet(),
+                    fieldNameType,
+                    currencySettings,
+                    resolvedDocIso,
+                    String.isBlank(recordid) ? null : (Id) recordid
+                );
                 
                 Map<Object, List<SObject>> recordCategoryMap = new Map<Object, List<SObject>>();
                 String ptrfield = (String) grpby;
@@ -167,27 +180,25 @@ public with sharing class DisplayRelatedObjects {
                     for(Integer i=0; i<count; i++){
                         Sobject currRecord = (Sobject) recordListofKey[i];
                         //Function Call
-                        RowWrapper recType = RecordDataWrapperCreation(fieldsObjList, currRecord, fieldNameType, isMixedList, currencyScale, mixedCurrencyFieldTotals, mixedCurrencyFieldSubTotals);
+                        RowWrapper recType = RecordDataWrapperCreation(fieldsObjList, currRecord, fieldNameType, isMixedList, currencyScale, mixedCurrencyFieldTotals, mixedCurrencyFieldSubTotals, currencySettings, resolvedDocIso);
                         //Function Call
                         rowWrapperList.add(recType);
                     }
                     
                     //Total and SubTotal insertion in RowWrapper
-                    RowWrapper totSubType = new RowWrapper();
-                    totSubType.type='SubTotal';
-                    for(Object ptrFieldSubTotal : fieldsObjList){
-                        String fieldKey = (String) ptrFieldSubTotal;
-                        if(isMixedList && mixedCurrencyFieldSubTotals.containsKey(fieldKey) && subTotFieldNames.contains(ptrFieldSubTotal)){
-                            totSubType.addValue(ROsectionAutomationController.formatMixedTotalLines(mixedCurrencyFieldSubTotals.get(fieldKey), currencyScale));
-                        } else if(currencyFieldSubTotals.containsKey(fieldKey) && subTotFieldNames.contains(ptrFieldSubTotal)){
-                            totSubType.addValue(currencyFieldSubTotals.get(fieldKey));
-                        } else {
-                            totSubType.addValue('Empty');
-                        }
-                    }
-                    
                     if(subTotFieldNames.size() > 0){
-                        rowWrapperList.add(totSubType);
+                        rowWrapperList.add(buildTotalRow(
+                            'SubTotal',
+                            fieldsObjList,
+                            subTotFieldNames,
+                            isMixedList,
+                            mixedCurrencyFieldSubTotals,
+                            currencyFieldSubTotals,
+                            fieldNameType,
+                            singleIsoByField,
+                            currencyScale,
+                            currencySettings
+                        ));
                     }                    
                     
                     // Resetting the Subtotals to zero for next Category sub-total Calculation
@@ -200,24 +211,19 @@ public with sharing class DisplayRelatedObjects {
                 }
                 
                 //GrandTotals to wrapper
-                RowWrapper totType = new RowWrapper();
-                totType.type='Total';
-                for(Object ptrFieldTotal : fieldsObjList)
-                {
-                    String fieldKey = (String) ptrFieldTotal;
-                    if(isMixedList && mixedCurrencyFieldTotals.containsKey(fieldKey) && subTotFieldNames.contains(ptrFieldTotal)){
-                        totType.addValue(ROsectionAutomationController.formatMixedTotalLines(mixedCurrencyFieldTotals.get(fieldKey), currencyScale));
-                    }
-                    else if(currencyFieldTotals.containsKey(fieldKey) && subTotFieldNames.contains(ptrFieldTotal)){
-                        totType.addValue(currencyFieldTotals.get(fieldKey));
-                    }
-                    else{
-                        totType.addValue('Empty');
-                    }
-                }
-                
                 if(subTotFieldNames.size() > 0){
-                    rowWrapperList.add(totType);
+                    rowWrapperList.add(buildTotalRow(
+                        'Total',
+                        fieldsObjList,
+                        subTotFieldNames,
+                        isMixedList,
+                        mixedCurrencyFieldTotals,
+                        currencyFieldTotals,
+                        fieldNameType,
+                        singleIsoByField,
+                        currencyScale,
+                        currencySettings
+                    ));
                 }
             }
             else{
@@ -231,34 +237,39 @@ public with sharing class DisplayRelatedObjects {
                 String recordsQuery = 'select '+String.escapeSingleQuotes(fieldStringquery)+' from '+String.escapeSingleQuotes(childObject)+' where '+String.escapeSingleQuotes(string.valueof(jsonMap.get('childLookupfieldAPIname')))+'='+'\''+String.escapeSingleQuotes(recordid)+'\''+' '+ whereClauseinQuery+' '+String.escapeSingleQuotes(securityEnforced);
                 ChildRecords = Database.query(recordsQuery);
                 isMixedList = ROsectionAutomationController.detectMixedCurrencies(ChildRecords, fieldsList, fieldNameType);
+                singleIsoByField = ROsectionAutomationController.resolveSingleListCurrencies(
+                    ChildRecords,
+                    currencyFieldTotals.keySet(),
+                    fieldNameType,
+                    currencySettings,
+                    resolvedDocIso,
+                    String.isBlank(recordid) ? null : (Id) recordid
+                );
                 for(Sobject currRecord: ChildRecords) {
                     //qliRecIds.add(currRecord.get('Id'));
                     //Function Call
-                    RowWrapper recType = RecordDataWrapperCreation(fieldsObjList, currRecord, fieldNameType, isMixedList, currencyScale, mixedCurrencyFieldTotals, mixedCurrencyFieldSubTotals);
+                    RowWrapper recType = RecordDataWrapperCreation(fieldsObjList, currRecord, fieldNameType, isMixedList, currencyScale, mixedCurrencyFieldTotals, mixedCurrencyFieldSubTotals, currencySettings, resolvedDocIso);
                     //Function Call
                     rowWrapperList.add(recType);
                 }
                 //Adding GrandTotals to WrapperList
-                RowWrapper totType = new RowWrapper();
-                //totType.addValue('End');
-                totType.type='Total';
-                for(Object ptrFieldTotal : fieldsObjList) {
-                    String fieldKey = (String) ptrFieldTotal;
-                    if(isMixedList && mixedCurrencyFieldTotals.containsKey(fieldKey) && subTotFieldNames.contains(ptrFieldTotal)) {
-                        totType.addValue(ROsectionAutomationController.formatMixedTotalLines(mixedCurrencyFieldTotals.get(fieldKey), currencyScale));
-                    }
-                    else if(currencyFieldTotals.containsKey(fieldKey) && subTotFieldNames.contains(ptrFieldTotal)) {
-                        totType.addValue(currencyFieldTotals.get(fieldKey));
-                    }
-                    else {
-                        totType.addValue('Empty');
-                    }
-                }
                 if(subTotFieldNames.size() > 0){
-                    rowWrapperList.add(totType);
+                    rowWrapperList.add(buildTotalRow(
+                        'Total',
+                        fieldsObjList,
+                        subTotFieldNames,
+                        isMixedList,
+                        mixedCurrencyFieldTotals,
+                        currencyFieldTotals,
+                        fieldNameType,
+                        singleIsoByField,
+                        currencyScale,
+                        currencySettings
+                    ));
                 }                
             }
             if (isMixedList && displayChart == true && ROsectionAutomationController.isChartCurrencyField(selGraphvalue, childObject, fieldsList, headerValues, fieldNameType)) {
+                DxCurrencyFormat.addWarning('Mixed currencies in chart rows; chart omitted.');
                 displayChart = false;
             }
             
@@ -334,7 +345,50 @@ public with sharing class DisplayRelatedObjects {
     }
     
     
-    public class RowWrapper{
+    private static RowWrapper buildTotalRow(
+        String rowType,
+        List<Object> fieldsObjList,
+        List<Object> subTotFieldNames,
+        Boolean isMixedList,
+        Map<String, Map<String, Decimal>> mixedTotals,
+        Map<String, Decimal> scalarTotals,
+        Map<String, String> fieldNameType,
+        Map<String, String> singleIsoByField,
+        Integer currencyScale,
+        DxCurrencyFormat.CurrencySettings currencySettings
+    ) {
+        TotalRowWrapper totalWithNumbers = currencySettings != null ? new TotalRowWrapper() : null;
+        RowWrapper row = totalWithNumbers != null ? totalWithNumbers : new RowWrapper();
+        row.type = rowType;
+        for (Object fieldObj : fieldsObjList) {
+            String fieldKey = (String) fieldObj;
+            Object displayVal;
+            Object numberVal;
+            if (isMixedList && mixedTotals.containsKey(fieldKey) && subTotFieldNames.contains(fieldObj)) {
+                displayVal = ROsectionAutomationController.formatSectionMixedTotalLines(mixedTotals.get(fieldKey), currencyScale, currencySettings);
+                numberVal = displayVal;
+            } else if (scalarTotals.containsKey(fieldKey) && subTotFieldNames.contains(fieldObj)) {
+                Decimal rawTotal = scalarTotals.get(fieldKey);
+                if (currencySettings != null && 'CURRENCY'.equalsIgnoreCase(fieldNameType.get(fieldKey))) {
+                    displayVal = ROsectionAutomationController.formatSectionCurrencyAmount(rawTotal, singleIsoByField.get(fieldKey), currencyScale, currencySettings, false);
+                } else {
+                    displayVal = rawTotal;
+                }
+                numberVal = rawTotal;
+            } else {
+                displayVal = 'Empty';
+                numberVal = 'Empty';
+            }
+            if (totalWithNumbers != null) {
+                totalWithNumbers.addCell(displayVal, numberVal);
+            } else {
+                row.addValue(displayVal);
+            }
+        }
+        return row;
+    }
+
+    public virtual class RowWrapper{
         // the values (cells) making up this row
         public List<Object> values;
         public String type;
@@ -347,6 +401,20 @@ public with sharing class DisplayRelatedObjects {
         // append a value (cell) to the row
         public void addValue(Object value){
             values.add(value);
+        }
+    }
+
+    public class TotalRowWrapper extends RowWrapper {
+        public List<Object> numbers;
+
+        public TotalRowWrapper() {
+            super();
+            numbers = new List<Object>();
+        }
+
+        public void addCell(Object displayValue, Object numericValue) {
+            values.add(displayValue);
+            numbers.add(numericValue);
         }
     }
     
@@ -398,7 +466,7 @@ public with sharing class DisplayRelatedObjects {
     }
     
     public Static RowWrapper RecordDataWrapperCreation(List<Object> fieldsObjList, Sobject currRecord, Map<String,String> fieldNameType){
-        return RecordDataWrapperCreation(fieldsObjList, currRecord, fieldNameType, false, 2, null, null);
+        return RecordDataWrapperCreation(fieldsObjList, currRecord, fieldNameType, false, 2, null, null, null, null);
     }
 
     private static RowWrapper RecordDataWrapperCreation(
@@ -408,7 +476,9 @@ public with sharing class DisplayRelatedObjects {
         Boolean isMixedList,
         Integer currencyScale,
         Map<String, Map<String, Decimal>> mixedTotals,
-        Map<String, Map<String, Decimal>> mixedSubTotals
+        Map<String, Map<String, Decimal>> mixedSubTotals,
+        DxCurrencyFormat.CurrencySettings currencySettings,
+        String resolvedDocIso
     ){
         RowWrapper recType = new RowWrapper();
         recType.type='Record';
@@ -432,7 +502,9 @@ public with sharing class DisplayRelatedObjects {
                             String isoCode = DxCurrencyFormat.currencyOf(ownerRecord);
                             ROsectionAutomationController.addMixedTotal(mixedTotals, fieldStr, isoCode, numVal);
                             ROsectionAutomationController.addMixedTotal(mixedSubTotals, fieldStr, isoCode, numVal);
-                            recVal = ROsectionAutomationController.formatMixedCurrencyValue(isoCode, numVal, currencyScale);
+                            recVal = currencySettings != null
+                                ? ROsectionAutomationController.formatSectionCurrencyAmount(numVal, isoCode, currencyScale, currencySettings, true)
+                                : ROsectionAutomationController.formatMixedCurrencyValue(isoCode, numVal, currencyScale);
                         }
                         recType.addValue(recVal);
                         continue;
@@ -484,6 +556,12 @@ public with sharing class DisplayRelatedObjects {
                             Decimal tempValueSubTotal = currencyFieldSubTotals.get(fieldStr) + (Decimal) recVal;
                             currencyFieldSubTotals.put(fieldStr, tempValueSubTotal);
                         } 
+                    }
+                    if (currencySettings != null && 'CURRENCY'.equalsIgnoreCase(fieldType) && recVal != null && !(recVal instanceof String)) {
+                        String effectiveIso = (!DxCurrencyFormat.isMultiCurrency() && String.isNotBlank(resolvedDocIso))
+                            ? resolvedDocIso
+                            : DxCurrencyFormat.currencyOf(ROsectionAutomationController.resolveOwnerRecord(currRecord, fieldStr));
+                        recVal = ROsectionAutomationController.formatSectionCurrencyAmount(ROsectionAutomationController.toDecimal(recVal), effectiveIso, currencyScale, currencySettings, false);
                     }
                     recType.addValue(recVal);
                 }

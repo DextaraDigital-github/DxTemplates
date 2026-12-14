@@ -330,4 +330,21 @@ private class TemplateMigration_Test {
         System.assert(pin.Layout_Details__c.contains('"imageId":"068'), pin.Layout_Details__c);
         System.assert(String.join((List<String>) result.get('warnings'), ' ').contains('ZZ_Gone__r'), 'a missing relationship is reported');
     }
+
+    @IsTest
+    static void exportAndImportPreserveCurrencySettings() {
+        String settings = '{"field":"AccountNumber","fallback":"EUR","style":"code"}';
+        Document_Template__c source = makeSource('CurrencyMig', makeFile('Logo'), makeFile('Mark'));
+        source.Currency_Settings__c = settings;
+        update source;
+
+        String file = TemplateMigration.exportData(new List<String>{ source.Id });
+        TemplateMigration.importData(file);
+
+        Document_Template__c copy = [
+            SELECT Currency_Settings__c FROM Document_Template__c
+            WHERE Name = 'CurrencyMig' AND Id != :source.Id
+        ];
+        System.assertEquals(settings, copy.Currency_Settings__c, 'export/import must preserve Currency_Settings__c');
+    }
 }

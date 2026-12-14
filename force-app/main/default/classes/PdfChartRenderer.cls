@@ -132,7 +132,14 @@ public with sharing class PdfChartRenderer {
     }
 
     private static String money(Decimal value, String symbol) {
-        return (value < 0 ? '-' : '') + symbol + value.abs().format();
+        Decimal safeValue = value == null ? 0 : value;
+        String safeSymbol = symbol == null ? '' : symbol;
+        if (String.isBlank(safeSymbol)) {
+            return (safeValue < 0 ? '-' : '') + safeValue.abs().format();
+        }
+        Decimal scaled = safeValue.setScale(2, RoundingMode.HALF_UP);
+        Integer scale = (scaled == scaled.setScale(0, RoundingMode.DOWN)) ? 0 : 2;
+        return (scaled < 0 ? '-' : '') + safeSymbol + MergeValueFormatter.formatDecimal(scaled.abs(), scale);
     }
 
     // The document styles every table as a data table (grid, grey cells, full width). Chart layout tables opt out inline.
@@ -471,7 +478,7 @@ public with sharing class PdfChartRenderer {
                 legend += '<tr><td style="width:10px;background-color:' + colors[Math.mod(i, colors.size())] + '">&nbsp;</td>'
                     + '<td style="text-align:left' + (labels[i].length() <= 45 ? ';white-space:nowrap' : '') + '">' + escapeText(labels[i]) + '</td>';
                 if (flag(chart, 'showValues')) {
-                    legend += '<td style="text-align:right">' + escapeText(setting(chart, 'symbol', '') + values[i].format()) + '</td>';
+                    legend += '<td style="text-align:right">' + escapeText(money(values[i], setting(chart, 'symbol', ''))) + '</td>';
                 }
                 if (flag(chart, 'showPercentages')) {
                     legend += '<td style="text-align:right">' + String.valueOf((values[i] * 100 / total).round()) + '%</td>';

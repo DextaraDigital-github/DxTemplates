@@ -1035,4 +1035,95 @@ private class DxcCanvasController_Test {
         System.assert(!live.sections.get(sec.Id).contains('<<Hello>>'), live.sections.get(sec.Id));
         System.assert(live.texts[0].contains('Namaste &amp; &lt;b&gt; &quot;q&quot;'), live.texts[0]);
     }
+
+    @IsTest
+    static void canvasGetCanvasSucceedsAndLivePreviewReturnsWarningsWithoutChangingHtml() {
+        Document_Template__c t = template();
+        t.Currency_Settings__c = '{"field":"AccountNumber","fallback":"CAD","style":"country"}';
+        update t;
+        Document_Template_Section__c sec = [
+            SELECT Id, Section_Content__c
+            FROM Document_Template_Section__c
+            WHERE Document_Template__c = :t.Id AND Name = 'Second'
+            LIMIT 1
+        ];
+        sec.Section_Content__c = '<p>{!Account.AnnualRevenue}</p>';
+        update sec;
+        Account a = new Account(Name = 'Preview Currency', AccountNumber = 'BAD_ISO', AnnualRevenue = 1250);
+        insert a;
+
+        DxCurrencyFormat.multiCurrencyTestOverride = false;
+        try {
+            DxcCanvasController.CanvasData canvasData = DxcCanvasController.getCanvas(t.Id);
+            System.assertEquals(t.Name, canvasData.template.name);
+
+            DxcCanvasController.LivePreview live = DxcCanvasController.getLivePreviewForLanguage(t.Id, a.Id, null, null);
+            System.assert(live.sections.get(sec.Id).contains('C$1,250<'), live.sections.get(sec.Id));
+            System.assertNotEquals(null, live.warnings);
+            System.assert(!live.warnings.isEmpty(), 'Invalid currency field value should surface in LivePreview.warnings');
+        } finally {
+            DxCurrencyFormat.multiCurrencyTestOverride = null;
+            DxCurrencyFormat.clearWarnings();
+        }
+    }
+
+    @IsTest
+    static void livePreviewRaisesMixedCurrencyChartWarningForDynamicTableWhenMultiCurrencyAvailable() {
+        if (!UserInfo.isMultiCurrencyOrganization()) {
+            return;
+        }
+        List<SObject> activeCurrencies = Database.query('SELECT IsoCode FROM CurrencyType WHERE IsActive = true ORDER BY IsoCode');
+        if (activeCurrencies.size() < 2) {
+            return;
+        }
+        String codeA = String.valueOf(activeCurrencies[0].get('IsoCode'));
+        String codeB = String.valueOf(activeCurrencies[1].get('IsoCode'));
+
+        Account acc = new Account(Name = 'Mixed Chart Preview');
+        insert acc;
+        Opportunity opp1 = new Opportunity(AccountId = acc.Id, Name = 'Deal A', StageName = 'Prospecting', CloseDate = Date.today().addDays(1), Amount = 100);
+        opp1.put('CurrencyIsoCode', codeA);
+        Opportunity opp2 = new Opportunity(AccountId = acc.Id, Name = 'Deal B', StageName = 'Qualification', CloseDate = Date.today().addDays(2), Amount = 200);
+        opp2.put('CurrencyIsoCode', codeB);
+        insert new List<Opportunity>{ opp1, opp2 };
+
+        Document_Template__c t = template();
+        String tableHtml = '<table><tbody><tr data-rowvalue="1"><td>{!Opportunity.Name}</td><td>{!Opportunity.Amount}</td></tr></tbody></table>';
+        String tableDetails = JSON.serialize(new Map<String, Object>{
+            'dxTableV1' => new Map<String, Object>{
+                'version' => 1,
+                'repeat' => new Map<String, Object>{
+                    'enabled' => true,
+                    'relationship' => 'Opportunities',
+                    'templateRowId' => 'row1',
+                    'sortField' => 'Name',
+                    'sortDirection' => 'ASC'
+                }
+            },
+            'dxChartV1' => new Map<String, Object>{
+                'version' => 1,
+                'enabled' => true,
+                'type' => 'verticalBar',
+                'title' => 'Mixed Deals',
+                'categoryField' => 'StageName',
+                'series' => new List<Object>{
+                    new Map<String, Object>{ 'field' => 'Amount', 'label' => 'Amount' }
+                }
+            }
+        });
+        Document_Template_Section__c tableSec = new Document_Template_Section__c(
+            Name = 'Mixed Table',
+            Document_Template__c = t.Id,
+            Type__c = 'Table',
+            Sequence__c = 2,
+            Section_Content__c = tableHtml,
+            Section_Details__c = tableDetails
+        );
+        insert tableSec;
+
+        DxcCanvasController.LivePreview live = DxcCanvasController.getLivePreviewForLanguage(t.Id, acc.Id, null, null);
+        System.assertNotEquals(null, live.warnings);
+        System.assert(live.warnings.contains('Mixed currencies in chart rows; chart omitted.'), 'Expected mixed currency chart warning: ' + live.warnings);
+        System.assert(!live.sections.get(tableSec.Id).contains('Mixed Deals'), 'Mixed-currency chart should be omitted');
+    }
 }

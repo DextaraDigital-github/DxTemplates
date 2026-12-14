@@ -420,4 +420,67 @@ private class DisplayRelatedController_Test {
         }
         Test.stopTest(); 
     }
+
+    @IsTest
+    static void displayRelatedObjectsPreformatsWithSettingsAndCachesCurrencyQuery() {
+        Account parent = new Account(Name = 'Display RO Currency', AccountNumber = 'jpy');
+        insert parent;
+        insert new Opportunity(
+            AccountId = parent.Id, Name = 'Deal JPY', StageName = 'Prospecting',
+            CloseDate = Date.today().addDays(1), Amount = 1250.4
+        );
+
+        String contentJson = JSON.serialize(new Map<String, Object>{
+            'whereClause' => '()',
+            'mainChildObject' => 'Opportunity',
+            'childLookupfieldAPIname' => 'AccountId',
+            'mainparentObject' => 'Account',
+            'SerialNumber' => false,
+            'subTotal' => new List<String>{ 'Amount' },
+            'displayChart' => false,
+            'newPage' => false,
+            'tablelistValues' => new List<String>{ 'Name', 'Amount' },
+            'tablelistLabels' => new List<String>{ 'Name', 'Amount' },
+            'grouping' => '',
+            'dateFormat' => '564/',
+            'timeFormat' => '124',
+            'numberFormat' => '2',
+            'currencyFormat' => '2',
+            'style' => new Map<String, Object>{
+                'category' => new Map<String, Object>{ 'fontcolor' => '#000000', 'backgroundColor' => '#ffffff', 'fontfamily' => 'Verdana', 'fontsize' => '10px' },
+                'header' => new Map<String, Object>{ 'fontcolor' => '#000000', 'backgroundColor' => '#ffffff', 'fontfamily' => 'Verdana', 'fontsize' => '10px' }
+            }
+        });
+        Document_Template__c tpl = new Document_Template__c(
+            Name = 'Display RO Settings', Related_To_Type__c = 'Account',
+            Currency_Settings__c = '{"field":"AccountNumber","fallback":"USD","style":"country"}'
+        );
+        insert tpl;
+        Document_Template_Section__c sec1 = new Document_Template_Section__c(
+            Name = 'List 1', Document_Template__c = tpl.Id, Type__c = 'Related Objects', Sequence__c = 1, Section_Content__c = contentJson
+        );
+        Document_Template_Section__c sec2 = new Document_Template_Section__c(
+            Name = 'List 2', Document_Template__c = tpl.Id, Type__c = 'Related Objects', Sequence__c = 2, Section_Content__c = contentJson
+        );
+        insert new List<Document_Template_Section__c>{ sec1, sec2 };
+
+        DxCurrencyFormat.multiCurrencyTestOverride = false;
+        try {
+            Integer queriesBeforeFirst = Limits.getQueries();
+            String json1 = DisplayRelatedObjects.getsectionData(parent.Id, sec1.Id);
+            Integer queriesAfterFirst = Limits.getQueries() - queriesBeforeFirst;
+
+            Integer queriesBeforeSecond = Limits.getQueries();
+            String json2 = DisplayRelatedObjects.getsectionData(parent.Id, sec2.Id);
+            Integer queriesAfterSecond = Limits.getQueries() - queriesBeforeSecond;
+
+            System.assert(queriesAfterSecond < queriesAfterFirst,
+                'Chosen currency field must be queried at most once per record/transaction');
+            String expectedJpy = DxCurrencyFormat.formatAmount(1250, 'JP¥', 0);
+            System.assert(json1.contains(expectedJpy), 'Zero-decimal effective currency must format rows and totals: ' + json1);
+            System.assert(json2.contains(expectedJpy), json2);
+        } finally {
+            DxCurrencyFormat.multiCurrencyTestOverride = null;
+        }
+    }
 }

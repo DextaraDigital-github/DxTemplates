@@ -10,15 +10,20 @@ public with sharing class MultiRecordSections {
     private Map<Id, Rule__c> rules = new Map<Id, Rule__c>();
     private final Map<Id, Map<String, Object>> records = new Map<Id, Map<String, Object>>();
     private final Map<Id, Map<String, String>> translationCache = new Map<Id, Map<String, String>>();
+    private final DxCurrencyFormat.CurrencySettings currencySettings;
 
     public MultiRecordSections(List<Document_Template_Section__c> sections, List<String> recordIds) {
         List<Id> ids = new List<Id>();
         for (String recordId : recordIds) { ids.add((Id) recordId); }
         Set<Id> templateIds = new Set<Id>();
         for (Document_Template_Section__c section : [SELECT Id, Document_Template__c, Section_Visibility_Rule__c FROM Document_Template_Section__c WHERE Id IN :sections WITH SECURITY_ENFORCED]) {
-            templateIds.add(section.Document_Template__c);
+            if (section.Document_Template__c != null) {
+                templateIds.add(section.Document_Template__c);
+            }
             if (section.Section_Visibility_Rule__c != null) { ruleBySection.put(section.Id, section.Section_Visibility_Rule__c); }
         }
+        Id templateId = templateIds.isEmpty() ? null : templateIds.iterator().next();
+        this.currencySettings = DxCurrencyFormat.parseSettings(DxCurrencyFormat.loadSettingsJson(templateId));
         for (Translator__c row : [SELECT Name, FieldValue__c, Translated_Value__c, Language__c FROM Translator__c WHERE DocumentTemplate__c IN :templateIds WITH SECURITY_ENFORCED]) {
             if (!translationsByLanguage.containsKey(row.Language__c)) { translationsByLanguage.put(row.Language__c, new List<Translator__c>()); }
             translationsByLanguage.get(row.Language__c).add(row);
@@ -37,6 +42,10 @@ public with sharing class MultiRecordSections {
 
     public Boolean isNeeded() {
         return !translationsByLanguage.isEmpty() || !ruleBySection.isEmpty();
+    }
+
+    public DxCurrencyFormat.CurrencySettings getCurrencySettings() {
+        return currencySettings;
     }
 
     // Every translated text, so that merge fields written inside a translation are read from the records too.

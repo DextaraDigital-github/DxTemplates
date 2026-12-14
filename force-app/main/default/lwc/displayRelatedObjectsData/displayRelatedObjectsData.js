@@ -3,6 +3,10 @@ import getsectionData from '@salesforce/apex/DisplayRelatedObjects.getsectionDat
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import { logError } from 'c/dxError';
 
+function isFormattedCurrencyText(value) {
+    return typeof value === 'string' && value.trim() !== '' && Number.isNaN(Number(value));
+}
+
 export default class DisplayRelatedObjectsData extends LightningElement {
 
     @api parentrecordid;
@@ -115,7 +119,8 @@ export default class DisplayRelatedObjectsData extends LightningElement {
                         } else if (element.type == "Total" || element.type == "SubTotal") {
                             rowData.rowType = 'Totals';
                             var records = element.values;
-                            this.subtotalVal.push(records);
+                            var chartRow = Array.isArray(element.numbers) ? [...element.numbers] : records;
+                            this.subtotalVal.push(chartRow);
                             var cellList = [];
                             var countEmpty = 0;
                             var span = 0;
@@ -132,10 +137,13 @@ export default class DisplayRelatedObjectsData extends LightningElement {
                             if (this.showslno) {
                                 span = countEmpty;
                                 records.unshift('Empty');
+                                if (chartRow !== records) {
+                                    chartRow.unshift('Empty');
+                                }
                             }
 
                             if (element.type == 'Total') {
-                                this.grandTotalVals = records;
+                                this.grandTotalVals = chartRow;
                             }
                             var find = true;
                             for (let i = span; i < records.length; i++) {
@@ -164,10 +172,11 @@ export default class DisplayRelatedObjectsData extends LightningElement {
                                     }
                                 }  else {
                                     this.assignTotalCellValue(cellData, records[i], i, rowData.rownumber);
+                                    const nowrapStyle = cellData.nowrap ? '; white-space: nowrap;' : '';
                                     if (element.type == 'SubTotal') {
-                                        cellData.style = `border: 1px solid black; background-color: #0077b6 ; color: white; font-size: 12px; text-align: center; font-family: ${this.recordDataFontFamily}`;
+                                        cellData.style = `border: 1px solid black; background-color: #0077b6 ; color: white; font-size: 12px; text-align: center; font-family: ${this.recordDataFontFamily}${nowrapStyle}`;
                                     } else {
-                                        cellData.style = `border: 1px solid black; background-color:#03045e ; color: white; font-size: 12px; text-align: center; font-family: ${this.recordDataFontFamily}`;
+                                        cellData.style = `border: 1px solid black; background-color:#03045e ; color: white; font-size: 12px; text-align: center; font-family: ${this.recordDataFontFamily}${nowrapStyle}`;
                                     }
                                 }
                                 cellList.push(cellData);
@@ -230,6 +239,7 @@ export default class DisplayRelatedObjectsData extends LightningElement {
             cellData.imgcell = true;
             cellData.width = '100px';
         } else {
+            let isFormattedCurrency = false;
             if (records[i] == null) {
                 cellData.value = '';
             } else if (records[i - 1] == 'DATETIME') {
@@ -247,8 +257,9 @@ export default class DisplayRelatedObjectsData extends LightningElement {
                 this.currencyIndexCounter.push(Math.floor(i/2));
                 if (records[i] === '' || typeof records[i] === 'object') {
                     cellData.value = '';
-                } else if (typeof records[i] === 'string' && records[i].trim() !== '' && Number.isNaN(Number(records[i]))) {
+                } else if (isFormattedCurrencyText(records[i])) {
                     cellData.value = records[i];
+                    isFormattedCurrency = true;
                 } else {
                     const scale = Number.isFinite(this.currencyFormat) ? this.currencyFormat : 0;
                     cellData.value = this.currencySymbols[this.currencyLabel] + '' + Number(records[i]).toFixed(scale);
@@ -258,10 +269,12 @@ export default class DisplayRelatedObjectsData extends LightningElement {
             } else { 
                 cellData.value = records[i]; 
             }
-            cellData.style = (index%2 == 0) ? `border: 1px solid black; text-align: center; background-color:transparent;font-family:${this.recordDataFontFamily}` : `border: 1px solid black; text-align: center; background-color:#d9d9d9; font-family:${this.recordDataFontFamily}`;                                    
+            const nowrapStyle = isFormattedCurrency ? '; white-space: nowrap;' : '';
+            cellData.style = (index%2 == 0) ? `border: 1px solid black; text-align: center; background-color:transparent;font-family:${this.recordDataFontFamily}${nowrapStyle}` : `border: 1px solid black; text-align: center; background-color:#d9d9d9; font-family:${this.recordDataFontFamily}${nowrapStyle}`;                                    
             cellData.imgcell = false;
             if (records[i - 1] == 'CURRENCY' || records[i - 1] == 'NUMBER' || records[i - 1] == 'BOOLEAN') {
-                cellData.width = '30px';
+                // an amount that may not wrap needs a column wide enough for it, or it runs into the next cell
+                cellData.width = isFormattedCurrency ? `${Math.max(30, String(cellData.value).length * 7 + 12)}px` : '30px';
             }
             else if (records[i - 1] == 'ID') {
                 cellData.width = '60px';
@@ -283,6 +296,7 @@ export default class DisplayRelatedObjectsData extends LightningElement {
                 }));
             cellData.lines = lines;
             cellData.hasLines = lines.length > 0;
+            cellData.nowrap = lines.length > 0;
             cellData.value = '';
             return;
         }
@@ -290,8 +304,9 @@ export default class DisplayRelatedObjectsData extends LightningElement {
             cellData.value = '';
             return;
         }
-        if (typeof rawValue === 'string' && Number.isNaN(Number(rawValue))) {
+        if (isFormattedCurrencyText(rawValue)) {
             cellData.value = rawValue;
+            cellData.nowrap = true;
             return;
         }
         const scale = Number.isFinite(this.currencyFormat) ? this.currencyFormat : 0;

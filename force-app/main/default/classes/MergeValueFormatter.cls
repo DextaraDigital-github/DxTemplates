@@ -130,13 +130,37 @@ public with sharing class MergeValueFormatter {
      * @return Formatted, HTML-safe string representation
      */
     public static String format(Schema.DescribeFieldResult field, Object rawValue, SObject currencyHolder, Boolean forceIsoCode) {
+        return format(field, rawValue, currencyHolder, forceIsoCode, null, null);
+    }
+
+    /**
+     * @description Formats a raw field value using explicit currency override and display style when provided.
+     * @param field DescribeFieldResult of the field being formatted
+     * @param rawValue Raw value from SObject JSON deserialization or Apex
+     * @param currencyHolder Optional SObject carrying CurrencyIsoCode in multi-currency orgs
+     * @param forceIsoCode When true, currency values use "ISO " prefix instead of symbol
+     * @param overrideIsoCode Optional resolved ISO code (used for single-currency per-template settings)
+     * @param currencyStyle Optional display style ('symbol', 'code', 'country'); null preserves legacy prefix()
+     * @return Formatted, HTML-safe string representation
+     */
+    public static String format(
+        Schema.DescribeFieldResult field,
+        Object rawValue,
+        SObject currencyHolder,
+        Boolean forceIsoCode,
+        String overrideIsoCode,
+        String currencyStyle
+    ) {
         if (field == null || rawValue == null) {
             return '';
         }
 
         Schema.DisplayType displayType = field.getType();
         if (displayType == Schema.DisplayType.CURRENCY) {
-            return formatCurrency(field, rawValue, DxCurrencyFormat.currencyOf(currencyHolder), forceIsoCode);
+            String effectiveIso = String.isNotBlank(overrideIsoCode)
+                ? overrideIsoCode
+                : DxCurrencyFormat.currencyOf(currencyHolder);
+            return formatCurrency(field, rawValue, effectiveIso, forceIsoCode, currencyStyle);
         }
 
         if (displayType == Schema.DisplayType.DOUBLE
@@ -244,6 +268,25 @@ public with sharing class MergeValueFormatter {
      * @return Formatted currency string
      */
     public static String formatCurrency(Schema.DescribeFieldResult field, Object rawValue, String isoCode, Boolean forceIsoCode) {
+        return formatCurrency(field, rawValue, isoCode, forceIsoCode, null);
+    }
+
+    /**
+     * @description Formats a currency value using an explicit ISO 4217 currency code and optional template style.
+     * @param field DescribeFieldResult of the currency field
+     * @param rawValue Raw numeric value
+     * @param isoCode ISO currency code (falls back to UserInfo.getDefaultCurrency() when blank)
+     * @param forceIsoCode When true, uses "ISO " prefix regardless of style
+     * @param currencyStyle Optional template style ('symbol', 'code', 'country'); null keeps legacy DxCurrencyFormat.prefix
+     * @return Formatted currency string
+     */
+    public static String formatCurrency(
+        Schema.DescribeFieldResult field,
+        Object rawValue,
+        String isoCode,
+        Boolean forceIsoCode,
+        String currencyStyle
+    ) {
         if (field == null || rawValue == null) {
             return '';
         }
@@ -254,9 +297,14 @@ public with sharing class MergeValueFormatter {
         String effectiveCode = String.isBlank(isoCode) ? UserInfo.getDefaultCurrency() : isoCode.trim().toUpperCase();
         Integer scale = DxCurrencyFormat.decimals(effectiveCode, field.getScale());
         Decimal scaled = num.setScale(scale, RoundingMode.HALF_UP);
-        String prefix = forceIsoCode == true
-            ? (String.isBlank(effectiveCode) ? '' : effectiveCode + ' ')
-            : DxCurrencyFormat.prefix(effectiveCode);
+        String prefix;
+        if (forceIsoCode == true) {
+            prefix = String.isBlank(effectiveCode) ? '' : effectiveCode + ' ';
+        } else if (String.isNotBlank(currencyStyle)) {
+            prefix = DxCurrencyFormat.prefixForStyle(effectiveCode, currencyStyle);
+        } else {
+            prefix = DxCurrencyFormat.prefix(effectiveCode);
+        }
         return scaled < 0
             ? '-' + prefix + formatDecimal(scaled.abs(), scale)
             : prefix + formatDecimal(scaled, scale);
@@ -270,7 +318,16 @@ public with sharing class MergeValueFormatter {
         return String.isBlank(text) ? null : Decimal.valueOf(text);
     }
 
-    private static String formatDecimal(Decimal value, Integer scale) {
+    /**
+     * @description Formats a non-null Decimal with fixed trailing zeroes for the given scale.
+     * @param value Decimal value to format
+     * @param scale Number of fractional digits
+     * @return Locale-formatted decimal string
+     */
+    public static String formatDecimal(Decimal value, Integer scale) {
+        if (value == null) {
+            return '';
+        }
         Integer safeScale = (scale == null || scale < 0) ? 0 : scale;
         Decimal scaled = value.setScale(safeScale, RoundingMode.HALF_UP);
         if (safeScale == 0) {

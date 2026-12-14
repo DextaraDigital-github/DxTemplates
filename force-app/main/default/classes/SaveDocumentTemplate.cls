@@ -16,6 +16,9 @@ public with sharing class SaveDocumentTemplate {
                 DocTemp.DxCPQ__PDF_Page_Properties__c= Recorddetails.DxCPQ__PDF_Page_Properties__c;
                 DocTemp.FlowId__c = Recorddetails.FlowId__c;
                 DocTemp.ClassId__c = Recorddetails.ClassId__c;
+                if (Recorddetails.isSet('Currency_Settings__c')) {
+                    DocTemp.Currency_Settings__c = Recorddetails.Currency_Settings__c;
+                }
                 List<Document_Template__c> listtobecreated=new List<Document_Template__c>();
                 listtobecreated.add(DocTemp);
                 if (sp1 == null) sp1 = Database.setSavepoint();
@@ -31,6 +34,9 @@ public with sharing class SaveDocumentTemplate {
                 DocTemp.ID = hasRecordId;
                 DocTemp.Description__c = Recorddetails.Description__c;
                 DocTemp.DxCPQ__PDF_Page_Properties__c= Recorddetails.DxCPQ__PDF_Page_Properties__c;
+                if (Recorddetails.isSet('Currency_Settings__c')) {
+                    DocTemp.Currency_Settings__c = Recorddetails.Currency_Settings__c;
+                }
                 List<Document_Template__c> listtobeupdated=new List<Document_Template__c>();
                 listtobeupdated.add(DocTemp);
                 if (sp1 == null) sp1 = Database.setSavepoint();
@@ -59,6 +65,11 @@ public with sharing class SaveDocumentTemplate {
             List<Document_Template__c> docCloneTemplate = isNewTemplate ? new List<Document_Template__c>() : [SELECT ID, Name,Version_Number__c,Watermark_Data__c,PDF_Page_Properties__c, FlowId__c, ClassId__c  FROM Document_Template__c WHERE Parent_Template__c= :docTemp.Parent_Template__c WITH SECURITY_ENFORCED order by Version_Number__c desc limit 1];
             
             if(docTemp!=null){
+                // set only when there is something to copy, so that a copy without settings never touches the field
+                String sourceSettings = docTemp.isSet('Currency_Settings__c') || docTempId == null ? null : DxCurrencyFormat.loadSettingsJson(docTempId);
+                if (String.isNotBlank(sourceSettings)) {
+                    docTemp.Currency_Settings__c = sourceSettings;
+                }
                 docTemp.Version_Number__c = docCloneTemplate.isEmpty() ? 1 : docCloneTemplate[0].Version_Number__c + 1;
                 if (sp1 == null) sp1 = Database.setSavepoint();
                 Database.SaveResult[] urListsave = safe.doInsert(new List<Document_Template__c> {docTemp});

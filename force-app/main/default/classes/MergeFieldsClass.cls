@@ -38,11 +38,30 @@ public with sharing class MergeFieldsClass {
       
      public static List<Document_Template_Section__c> mergefieldsMethod(List<Document_Template_Section__c> selectedTemplateContents, Id recordId, Map<String,Object> replaceData) {   
         try{
-            Id templateSectionId;
+            Id templateSectionId = selectedTemplateContents != null && !selectedTemplateContents.isEmpty()
+                ? selectedTemplateContents[0].Id
+                : null;
             String objectName = recordId.getSObjectType().getDescribe().getName();
             String mainstr;
-            templateSectionId = selectedTemplateContents[0].Id;
-            Id  docTemplate = [Select id,Document_Template__c from Document_Template_Section__c where Id =: templateSectionId].Document_Template__c;
+            Id docTemplate;
+            String rawCurrencySettings;
+            if (templateSectionId != null) {
+                List<Document_Template_Section__c> sectionRows = [
+                    SELECT Id, Document_Template__c, Document_Template__r.Currency_Settings__c
+                    FROM Document_Template_Section__c
+                    WHERE Id = :templateSectionId
+                    LIMIT 1
+                ];
+                if (!sectionRows.isEmpty()) {
+                    docTemplate = sectionRows[0].Document_Template__c;
+                    rawCurrencySettings = sectionRows[0].Document_Template__r == null
+                        ? null
+                        : sectionRows[0].Document_Template__r.Currency_Settings__c;
+                }
+            }
+            DxCurrencyFormat.CurrencySettings currencySettings = DxCurrencyFormat.parseSettings(rawCurrencySettings);
+            String currencyStyle = currencySettings == null ? null : currencySettings.style;
+            String resolvedDocIso;
             Map<String, String> nameTransValueMap;
             //getting Document Language from the Custom Metadata
             List<String> locales = translationLocales(LanguageTranslatorClass.getLanguageSelected(recordId), UserInfo.getLanguage());
@@ -62,7 +81,11 @@ public with sharing class MergeFieldsClass {
             // A table placed inside another section with ##Section name## is embedded first (tables of this template only), then the
             // values of a Flow or Apex class (%%token%%) are placed; the merge fields of the record come last so that fields inside
             // an embedded table are found too.
-            expandDynamicTables(selectedTemplateContents, recordId);
+            if (currencySettings != null && !DxCurrencyFormat.isMultiCurrency()) {
+                SObject sourceRec = queryCurrencySourceRecord(mainObject, recordId, currencySettings);
+                resolvedDocIso = DxCurrencyFormat.resolveEffectiveCurrency(currencySettings, sourceRec, null, true);
+            }
+            expandDynamicTables(selectedTemplateContents, recordId, currencySettings, resolvedDocIso);
             Set<String> embeddedNames = embedTables(selectedTemplateContents);
             for (Document_Template_Section__c sec : selectedTemplateContents) {
                 sec.Section_Content__c = customLogic(replaceData == null ? new Map<String, Object>() : replaceData, sec.Section_Content__c);
@@ -83,7 +106,7 @@ public with sharing class MergeFieldsClass {
                 SObject qrec = Database.query(mainSOQL);
                 Map<String, Object> mainMap = (Map<String, Object>) JSON.deserializeUntyped(JSON.serialize(qrec));
                 for (Document_Template_Section__c sec : selectedTemplateContents) {
-                    sec.Section_Content__c = replaceMergeTokens(sec.Section_Content__c, qrec, mainMap, mainObject, tokenToFieldPath, nameTransValueMap);
+                    sec.Section_Content__c = replaceMergeTokens(sec.Section_Content__c, qrec, mainMap, mainObject, tokenToFieldPath, nameTransValueMap, false, resolvedDocIso, currencyStyle);
                 }
             }
             
@@ -239,8 +262,10 @@ public with sharing class MergeFieldsClass {
 				}
 				String mainObject = objectName;
 				MultiRecordSections perRecord = new MultiRecordSections(selectedTemplateContents, recordIds);
+				DxCurrencyFormat.CurrencySettings currencySettings = perRecord.getCurrencySettings();
+				String currencyStyle = currencySettings == null ? null : currencySettings.style;
 				Map<String, String> tokenToFieldPath = collectMergeTokens((mainstr == null ? '' : mainstr) + perRecord.translatedText(), mainObject);
-				String mainfields = buildSoqlFields(mainObject, tokenToFieldPath);
+				String mainfields = buildSoqlFields(mainObject, tokenToFieldPath, currencySettings, false);
 				if (mainfields == null) {
 					if (!perRecord.isNeeded() && !hasRelatedList(selectedTemplateContents)) { return selectedTemplateContents; }
 					mainfields = 'Id';
@@ -252,6 +277,9 @@ public with sharing class MergeFieldsClass {
             for (String chosen : recordIds) {
                 SObject qrec = found.remove((Id) chosen);
                 if (qrec == null) { continue; }
+                String resolvedDocIso = (currencySettings != null && !DxCurrencyFormat.isMultiCurrency())
+                    ? DxCurrencyFormat.resolveEffectiveCurrency(currencySettings, qrec, null, true)
+                    : null;
                     
                     Boolean executeVar = false;
                         Map<String, Object> mainMap = (Map<String, Object>) JSON.deserializeUntyped(JSON.serialize(qrec));
@@ -266,7 +294,7 @@ public with sharing class MergeFieldsClass {
                                 }
                             }
                             if(executeVar){
-                                tempSec.Section_Content__c = replaceMergeTokens(tempSec.Section_Content__c, qrec, mainMap, mainObject, tokenToFieldPath, null);
+                                tempSec.Section_Content__c = replaceMergeTokens(tempSec.Section_Content__c, qrec, mainMap, mainObject, tokenToFieldPath, null, false, resolvedDocIso, currencyStyle);
                                 docsTempLst.add(tempSec);
                             }
                             executeVar = false;
@@ -304,8 +332,10 @@ public with sharing class MergeFieldsClass {
             }
             String mainObject = objectName;
             MultiRecordSections perRecord = new MultiRecordSections(selectedTemplateContents, recordIds);
+            DxCurrencyFormat.CurrencySettings currencySettings = perRecord.getCurrencySettings();
+            String currencyStyle = currencySettings == null ? null : currencySettings.style;
             Map<String, String> tokenToFieldPath = collectMergeTokens((mainstr == null ? '' : mainstr) + perRecord.translatedText(), mainObject);
-            String mainfields = buildSoqlFields(mainObject, tokenToFieldPath);
+            String mainfields = buildSoqlFields(mainObject, tokenToFieldPath, currencySettings, false);
             if (mainfields == null) {
                 if (!perRecord.isNeeded()) { return docsTempLstMap; }
                 mainfields = 'Id';
@@ -313,6 +343,9 @@ public with sharing class MergeFieldsClass {
             Integer executeHeadFoot = 0;
             string mainSOQL='Select '+String.escapeSingleQuotes(mainfields)+' from '+String.escapeSingleQuotes(mainObject)+' where Id IN :recordIds WITH SECURITY_ENFORCED';
             for(Sobject qrec : Database.query(mainSOQL)){
+                String resolvedDocIso = (currencySettings != null && !DxCurrencyFormat.isMultiCurrency())
+                    ? DxCurrencyFormat.resolveEffectiveCurrency(currencySettings, qrec, null, true)
+                    : null;
                 Boolean executeVar = false;
                     Map<String, Object> mainMap = (Map<String, Object>) JSON.deserializeUntyped(JSON.serialize(qrec));
                     for(Document_Template_Section__c tempSec: perRecord.forRecord(copySections(selectedTemplateContents), qrec.Id)) {
@@ -326,7 +359,7 @@ public with sharing class MergeFieldsClass {
                             }
                         }
                         if(executeVar){
-                            tempSec.Section_Content__c = replaceMergeTokens(tempSec.Section_Content__c, qrec, mainMap, mainObject, tokenToFieldPath, null);
+                            tempSec.Section_Content__c = replaceMergeTokens(tempSec.Section_Content__c, qrec, mainMap, mainObject, tokenToFieldPath, null, false, resolvedDocIso, currencyStyle);
                             docsTempLst.add(tempSec);
                         }
                         executeVar = false;
@@ -465,19 +498,56 @@ public with sharing class MergeFieldsClass {
      * @return Comma-separated SOQL field list, or null when no valid tokens exist
      */
     private static String buildSoqlFields(String mainObject, Map<String, String> tokenToFieldPath) {
-        if (tokenToFieldPath == null || tokenToFieldPath.isEmpty()) {
+        return buildSoqlFields(mainObject, tokenToFieldPath, null, false);
+    }
+
+    private static String buildSoqlFields(
+        String mainObject,
+        Map<String, String> tokenToFieldPath,
+        DxCurrencyFormat.CurrencySettings currencySettings
+    ) {
+        return buildSoqlFields(mainObject, tokenToFieldPath, currencySettings, true);
+    }
+
+    private static String buildSoqlFields(
+        String mainObject,
+        Map<String, String> tokenToFieldPath,
+        DxCurrencyFormat.CurrencySettings currencySettings,
+        Boolean includeSettingsWithoutTokens
+    ) {
+        Boolean hasTokens = tokenToFieldPath != null && !tokenToFieldPath.isEmpty();
+        Boolean hasSettingsField = !DxCurrencyFormat.isMultiCurrency()
+            && currencySettings != null
+            && String.isNotBlank(currencySettings.field)
+            && (hasTokens || includeSettingsWithoutTokens);
+        if (!hasTokens && !hasSettingsField) {
             return null;
         }
         Map<String, String> lowerToPath = new Map<String, String>();
-        for (String fieldPath : tokenToFieldPath.values()) {
-            String key = fieldPath.toLowerCase();
-            if (!lowerToPath.containsKey(key)) {
-                lowerToPath.put(key, fieldPath);
+        if (hasTokens) {
+            for (String fieldPath : tokenToFieldPath.values()) {
+                String key = fieldPath.toLowerCase();
+                if (!lowerToPath.containsKey(key)) {
+                    lowerToPath.put(key, fieldPath);
+                }
+                String currencyPath = MergeValueFormatter.currencyCodePath(mainObject, fieldPath);
+                if (String.isNotBlank(currencyPath) && !lowerToPath.containsKey(currencyPath.toLowerCase())) {
+                    lowerToPath.put(currencyPath.toLowerCase(), currencyPath);
+                }
             }
-            String currencyPath = MergeValueFormatter.currencyCodePath(mainObject, fieldPath);
-            if (String.isNotBlank(currencyPath) && !lowerToPath.containsKey(currencyPath.toLowerCase())) {
-                lowerToPath.put(currencyPath.toLowerCase(), currencyPath);
+        }
+        if (hasSettingsField) {
+            if (MergeValueFormatter.describePath(mainObject, currencySettings.field) == null) {
+                DxCurrencyFormat.addWarning('Currency source field ' + currencySettings.field + ' does not exist on ' + mainObject + '; using fallback.');
+            } else {
+                String settingsKey = currencySettings.field.trim().toLowerCase();
+                if (!lowerToPath.containsKey(settingsKey)) {
+                    lowerToPath.put(settingsKey, currencySettings.field.trim());
+                }
             }
+        }
+        if (lowerToPath.isEmpty()) {
+            return null;
         }
         if (UserInfo.isMultiCurrencyOrganization()) {
             Schema.SObjectType sObjType = Schema.getGlobalDescribe().get(mainObject.toLowerCase());
@@ -487,6 +557,26 @@ public with sharing class MergeFieldsClass {
             }
         }
         return String.join(lowerToPath.values(), ', ');
+    }
+
+    private static SObject queryCurrencySourceRecord(
+        String mainObject,
+        Id recordId,
+        DxCurrencyFormat.CurrencySettings settings
+    ) {
+        if (recordId == null || settings == null || String.isBlank(settings.field)) {
+            return null;
+        }
+        Schema.DescribeFieldResult dfr = MergeValueFormatter.describePath(mainObject, settings.field);
+        if (dfr == null) {
+            DxCurrencyFormat.addWarning('Currency source field ' + settings.field + ' does not exist on ' + mainObject + '; using fallback.');
+            return null;
+        }
+        String query = 'SELECT Id, ' + String.escapeSingleQuotes(settings.field.trim())
+            + ' FROM ' + String.escapeSingleQuotes(mainObject)
+            + ' WHERE Id = :recordId WITH SECURITY_ENFORCED LIMIT 1';
+        List<SObject> rows = Database.query(query);
+        return rows.isEmpty() ? null : rows[0];
     }
 
     /**
@@ -520,6 +610,20 @@ public with sharing class MergeFieldsClass {
         Map<String, String> nameTransValueMap,
         Boolean forceIsoCode
     ) {
+        return replaceMergeTokens(content, record, recordMap, mainObject, tokenToFieldPath, nameTransValueMap, forceIsoCode, null, null);
+    }
+
+    private static String replaceMergeTokens(
+        String content,
+        SObject record,
+        Map<String, Object> recordMap,
+        String mainObject,
+        Map<String, String> tokenToFieldPath,
+        Map<String, String> nameTransValueMap,
+        Boolean forceIsoCode,
+        String overrideIsoCode,
+        String currencyStyle
+    ) {
         if (String.isBlank(content) || tokenToFieldPath == null || tokenToFieldPath.isEmpty()) {
             return content;
         }
@@ -537,7 +641,7 @@ public with sharing class MergeFieldsClass {
                 } else {
                     Schema.DescribeFieldResult fieldDescribe = MergeValueFormatter.describePath(mainObject, fieldPath);
                     SObject currencyHolder = resolveCurrencyHolder(record, fieldPath);
-                    replacement = MergeValueFormatter.format(fieldDescribe, rawValue, currencyHolder, forceIsoCode);
+                    replacement = MergeValueFormatter.format(fieldDescribe, rawValue, currencyHolder, forceIsoCode, overrideIsoCode, currencyStyle);
                 }
             }
             String bracketToken = '&lt;&lt;' + token + '&gt;&gt;';
@@ -814,7 +918,12 @@ public with sharing class MergeFieldsClass {
         return copies;
     }
 
-    private static void expandDynamicTables(List<Document_Template_Section__c> sections, Id parentId) {
+    private static void expandDynamicTables(
+        List<Document_Template_Section__c> sections,
+        Id parentId,
+        DxCurrencyFormat.CurrencySettings currencySettings,
+        String resolvedDocIso
+    ) {
         if (parentId == null) { return; }
         Map<String, Object> parentRuleValues = tableParentRuleValues(sections, parentId);
         Map<String, Schema.SObjectField> parentFields = parentId.getSObjectType().getDescribe().fields.getMap();
@@ -855,7 +964,9 @@ public with sharing class MergeFieldsClass {
                 repeat,
                 rowRuleValue instanceof Map<String, Object> ? (Map<String, Object>) rowRuleValue : null,
                 chartSpec,
-                parentId
+                parentId,
+                currencySettings,
+                resolvedDocIso
             );
         }
     }
@@ -1003,13 +1114,14 @@ public with sharing class MergeFieldsClass {
         String combined = '';
         for (Document_Template_Section__c section : sourceSections) { combined += section.Section_Content__c; }
         MultiRecordSections perRecord = new MultiRecordSections(sourceSections, recordIds);
+        DxCurrencyFormat.CurrencySettings currencySettings = perRecord.getCurrencySettings();
         Map<String, String> parentTokens = collectMergeTokens(combined + perRecord.translatedText(), mainObject);
-        String fields = buildSoqlFields(mainObject, parentTokens);
+        String fields = buildSoqlFields(mainObject, parentTokens, currencySettings);
         String query = 'SELECT ' + (String.isBlank(fields) ? 'Id' : fields) + ' FROM ' + mainObject
             + ' WHERE Id IN :recordIds WITH SECURITY_ENFORCED';
         Integer recordIndex = 0;
         for (SObject parentRecord : Database.query(query)) {
-            List<Document_Template_Section__c> rendered = renderDynamicSectionsForRecord(sourceSections, parentRecord, mainObject, parentTokens, perRecord);
+            List<Document_Template_Section__c> rendered = renderDynamicSectionsForRecord(sourceSections, parentRecord, mainObject, parentTokens, perRecord, currencySettings);
             for (Document_Template_Section__c section : rendered) {
                 if (recordIndex == 0 || (section.Type__c != 'Header' && section.Type__c != 'Footer')) {
                     output.add(section);
@@ -1030,12 +1142,13 @@ public with sharing class MergeFieldsClass {
         String combined = '';
         for (Document_Template_Section__c section : sourceSections) { combined += section.Section_Content__c; }
         MultiRecordSections perRecord = new MultiRecordSections(sourceSections, recordIds);
+        DxCurrencyFormat.CurrencySettings currencySettings = perRecord.getCurrencySettings();
         Map<String, String> parentTokens = collectMergeTokens(combined + perRecord.translatedText(), mainObject);
-        String fields = buildSoqlFields(mainObject, parentTokens);
+        String fields = buildSoqlFields(mainObject, parentTokens, currencySettings);
         String query = 'SELECT ' + (String.isBlank(fields) ? 'Id' : fields) + ' FROM ' + mainObject
             + ' WHERE Id IN :recordIds WITH SECURITY_ENFORCED';
         for (SObject parentRecord : Database.query(query)) {
-            output.put(parentRecord.Id, renderDynamicSectionsForRecord(sourceSections, parentRecord, mainObject, parentTokens, perRecord));
+            output.put(parentRecord.Id, renderDynamicSectionsForRecord(sourceSections, parentRecord, mainObject, parentTokens, perRecord, currencySettings));
         }
         return output;
     }
@@ -1045,10 +1158,15 @@ public with sharing class MergeFieldsClass {
         SObject parentRecord,
         String mainObject,
         Map<String, String> parentTokens,
-        MultiRecordSections perRecord
+        MultiRecordSections perRecord,
+        DxCurrencyFormat.CurrencySettings currencySettings
     ) {
+        String currencyStyle = currencySettings == null ? null : currencySettings.style;
+        String resolvedDocIso = (currencySettings != null && !DxCurrencyFormat.isMultiCurrency())
+            ? DxCurrencyFormat.resolveEffectiveCurrency(currencySettings, parentRecord, null, true)
+            : null;
         List<Document_Template_Section__c> sections = copySections(sourceSections);
-        expandDynamicTables(sections, parentRecord.Id);
+        expandDynamicTables(sections, parentRecord.Id, currencySettings, resolvedDocIso);
         sections = perRecord.forRecord(withoutEmbeddedTables(sections, embedTables(sections)), parentRecord.Id);
         for (Document_Template_Section__c section : sections) {
             section.Section_Content__c = customLogic(new Map<String, Object>(), section.Section_Content__c);
@@ -1061,7 +1179,10 @@ public with sharing class MergeFieldsClass {
                 parentMap,
                 mainObject,
                 parentTokens,
-                null
+                null,
+                false,
+                resolvedDocIso,
+                currencyStyle
             );
         }
         return sections;
@@ -1072,7 +1193,9 @@ public with sharing class MergeFieldsClass {
         Map<String, Object> config,
         Map<String, Object> rowRule,
         Map<String, Object> chartSpec,
-        Id parentId
+        Id parentId,
+        DxCurrencyFormat.CurrencySettings currencySettings,
+        String resolvedDocIso
     ) {
         String relationshipName = config.get('relationship') == null ? '' : String.valueOf(config.get('relationship')).trim();
         String templateRowId = config.get('templateRowId') == null ? '' : String.valueOf(config.get('templateRowId')).trim();
@@ -1229,9 +1352,11 @@ public with sharing class MergeFieldsClass {
             childRows.add(child);
         }
 
+        String currencyStyle = currencySettings == null ? null : currencySettings.style;
+        Boolean useResolvedDocIso = currencySettings != null && !DxCurrencyFormat.isMultiCurrency() && String.isNotBlank(resolvedDocIso);
         List<String> rowIsoCodes = new List<String>();
         for (SObject child : childRows) {
-            rowIsoCodes.add(DxCurrencyFormat.currencyOf(child));
+            rowIsoCodes.add(useResolvedDocIso ? resolvedDocIso : DxCurrencyFormat.currencyOf(child));
         }
         Boolean mixedCurrencies = DxCurrencyFormat.isMixed(rowIsoCodes);
 
@@ -1245,7 +1370,7 @@ public with sharing class MergeFieldsClass {
             for (SObject child : childRows) {
                 expandedRowNumber++;
                 Map<String, Object> childMap = (Map<String, Object>) JSON.deserializeUntyped(JSON.serialize(child));
-                String repeatedRow = replaceMergeTokens(templateRow, child, childMap, childObject, tokenToFieldPath, null, mixedCurrencies);
+                String repeatedRow = replaceMergeTokens(templateRow, child, childMap, childObject, tokenToFieldPath, null, mixedCurrencies, useResolvedDocIso ? resolvedDocIso : null, currencyStyle);
                 repeatedRow = repeatedRow.replace('data-rowvalue="' + templateRowNumber + '"', 'data-rowvalue="' + expandedRowNumber + '"');
                 repeatedRow = replaceSerialNumber(repeatedRow, expandedRowNumber);
                 replacementRows.add(repeatedRow);
@@ -1261,14 +1386,14 @@ public with sharing class MergeFieldsClass {
         }
         String rebuilt = content.substring(0, tbodyStart + 1) + String.join(replacementRows, '')
             + content.substring(tbodyEnd);
-        SObject emptyCurrencyHolder = childRows.isEmpty() && hasCurrencyTotalField(totalFields)
+        SObject emptyCurrencyHolder = !useResolvedDocIso && childRows.isEmpty() && hasCurrencyTotalField(totalFields)
             ? queryParentCurrencyHolder(parentId)
             : null;
-        rebuilt = replaceDynamicTotals(rebuilt, childRows, totalFields, emptyCurrencyHolder);
+        rebuilt = replaceDynamicTotals(rebuilt, childRows, totalFields, emptyCurrencyHolder, useResolvedDocIso ? resolvedDocIso : null, currencyStyle);
         if (renderChart) {
             // A chart must never stop the document: its table and merge fields still print.
             try {
-                rebuilt += renderDynamicTableChart(chartSpec, chartCategoryField, chartSeriesFields, childRows);
+                rebuilt += renderDynamicTableChart(chartSpec, chartCategoryField, chartSeriesFields, childRows, useResolvedDocIso ? resolvedDocIso : null, currencyStyle);
             } catch (Exception error) {
                 LogHandler.createLog((Id) null, 'MergeFieldsClass.expandDynamicTable()', 'chart', error.getMessage(), 'Exception');
                 rebuilt += PdfChartRenderer.unavailable();
@@ -1283,6 +1408,17 @@ public with sharing class MergeFieldsClass {
         String categoryField,
         Map<String, String> seriesFields,
         List<SObject> rows
+    ) {
+        return renderDynamicTableChart(configuredSpec, categoryField, seriesFields, rows, null, null);
+    }
+
+    private static String renderDynamicTableChart(
+        Map<String, Object> configuredSpec,
+        String categoryField,
+        Map<String, String> seriesFields,
+        List<SObject> rows,
+        String resolvedDocIso,
+        String currencyStyle
     ) {
         List<Object> rendererSeries = new List<Object>();
         Object rawSeries = configuredSpec.get('series');
@@ -1299,6 +1435,8 @@ public with sharing class MergeFieldsClass {
         }
 
         String chartSymbol = '';
+        String chartIso = '';
+        Set<String> currencySeriesFields = new Set<String>();
         if (!rows.isEmpty() && !rendererSeries.isEmpty()) {
             Map<String, Schema.SObjectField> rowFields = rows[0].getSObjectType().getDescribe().fields.getMap();
             Boolean hasCurrencySeries = false;
@@ -1307,16 +1445,24 @@ public with sharing class MergeFieldsClass {
                 Schema.SObjectField described = rowFields.get(field.toLowerCase());
                 if (described != null && described.getDescribe().getType() == Schema.DisplayType.CURRENCY) {
                     hasCurrencySeries = true;
-                    break;
+                    currencySeriesFields.add(field);
                 }
             }
             List<String> rowIsoCodes = new List<String>();
             for (SObject row : rows) {
-                rowIsoCodes.add(DxCurrencyFormat.currencyOf(row));
+                rowIsoCodes.add(String.isNotBlank(resolvedDocIso) ? resolvedDocIso : DxCurrencyFormat.currencyOf(row));
             }
-            chartSymbol = resolveChartCurrencySymbol(hasCurrencySeries, rowIsoCodes);
+            chartSymbol = resolveChartCurrencySymbol(hasCurrencySeries, rowIsoCodes, currencyStyle);
             if (chartSymbol == null) {
                 return '';
+            }
+            if (hasCurrencySeries) {
+                for (String code : rowIsoCodes) {
+                    if (String.isNotBlank(code)) {
+                        chartIso = code;
+                        break;
+                    }
+                }
             }
         }
 
@@ -1334,8 +1480,19 @@ public with sharing class MergeFieldsClass {
         }
         List<String> categories = new List<String>(groupedValues.keySet());
         categories.sort();
+        Boolean roundZeroDecimals = String.isNotBlank(chartIso) && DxCurrencyFormat.decimals(chartIso, 2) == 0;
         List<PdfChartRenderer.Point> points = new List<PdfChartRenderer.Point>();
-        for (String category : categories) { points.add(new PdfChartRenderer.Point(category, groupedValues.get(category))); }
+        for (String category : categories) {
+            Map<String, Decimal> pointValues = groupedValues.get(category);
+            if (roundZeroDecimals) {
+                for (String currencyField : currencySeriesFields) {
+                    if (pointValues.containsKey(currencyField) && pointValues.get(currencyField) != null) {
+                        pointValues.put(currencyField, pointValues.get(currencyField).setScale(0, RoundingMode.HALF_UP));
+                    }
+                }
+            }
+            points.add(new PdfChartRenderer.Point(category, pointValues));
+        }
 
         Map<String, Object> rendererSpec = new Map<String, Object>();
         rendererSpec.putAll(configuredSpec);
@@ -1346,16 +1503,23 @@ public with sharing class MergeFieldsClass {
 
     @TestVisible
     private static String resolveChartCurrencySymbol(Boolean hasCurrencySeries, List<String> rowIsoCodes) {
+        return resolveChartCurrencySymbol(hasCurrencySeries, rowIsoCodes, null);
+    }
+
+    private static String resolveChartCurrencySymbol(Boolean hasCurrencySeries, List<String> rowIsoCodes, String currencyStyle) {
         if (!hasCurrencySeries || rowIsoCodes == null || rowIsoCodes.isEmpty()) {
             return '';
         }
         if (DxCurrencyFormat.isMixed(rowIsoCodes)) {
+            DxCurrencyFormat.addWarning('Mixed currencies in chart rows; chart omitted.');
             System.debug(LoggingLevel.WARN, 'MergeFieldsClass.renderDynamicTableChart: mixed currencies in chart rows; chart omitted.');
             return null;
         }
         for (String code : rowIsoCodes) {
             if (String.isNotBlank(code)) {
-                return DxCurrencyFormat.prefix(code);
+                return String.isNotBlank(currencyStyle)
+                    ? DxCurrencyFormat.prefixForStyle(code, currencyStyle)
+                    : DxCurrencyFormat.prefix(code);
             }
         }
         return '';
@@ -1442,7 +1606,9 @@ public with sharing class MergeFieldsClass {
         String content,
         List<SObject> childRows,
         Map<String, Schema.DescribeFieldResult> totalFields,
-        SObject emptyCurrencyHolder
+        SObject emptyCurrencyHolder,
+        String resolvedDocIso,
+        String currencyStyle
     ) {
         Matcher matcher = Pattern.compile('(?i)\\{\\{total:([a-zA-Z0-9_]+)\\}\\}').matcher(content);
         List<String> parts = new List<String>();
@@ -1461,7 +1627,7 @@ public with sharing class MergeFieldsClass {
                 if (rowIsoCodes == null) {
                     rowIsoCodes = new List<String>();
                     for (SObject child : childRows) {
-                        rowIsoCodes.add(DxCurrencyFormat.currencyOf(child));
+                        rowIsoCodes.add(String.isNotBlank(resolvedDocIso) ? resolvedDocIso : DxCurrencyFormat.currencyOf(child));
                     }
                 }
                 List<Decimal> values = new List<Decimal>();
@@ -1469,7 +1635,8 @@ public with sharing class MergeFieldsClass {
                     Object raw = child.get(fieldDescribe.getName());
                     values.add(raw == null ? null : Decimal.valueOf(String.valueOf(raw)));
                 }
-                formatted = formatCurrencyTotal(fieldDescribe, values, rowIsoCodes, DxCurrencyFormat.currencyOf(emptyCurrencyHolder));
+                String emptyIso = String.isNotBlank(resolvedDocIso) ? resolvedDocIso : DxCurrencyFormat.currencyOf(emptyCurrencyHolder);
+                formatted = formatCurrencyTotal(fieldDescribe, values, rowIsoCodes, emptyIso, currencyStyle);
             } else {
                 Decimal total = 0;
                 for (SObject child : childRows) {
@@ -1494,11 +1661,22 @@ public with sharing class MergeFieldsClass {
         List<String> rowIsoCodes,
         String emptyIsoCode
     ) {
+        return formatCurrencyTotal(fieldDescribe, values, rowIsoCodes, emptyIsoCode, null);
+    }
+
+    @TestVisible
+    private static String formatCurrencyTotal(
+        Schema.DescribeFieldResult fieldDescribe,
+        List<Decimal> values,
+        List<String> rowIsoCodes,
+        String emptyIsoCode,
+        String currencyStyle
+    ) {
         if (fieldDescribe == null) {
             return '';
         }
         if (values == null || values.isEmpty()) {
-            return MergeValueFormatter.formatCurrency(fieldDescribe, 0, emptyIsoCode, false);
+            return MergeValueFormatter.formatCurrency(fieldDescribe, 0, emptyIsoCode, false, currencyStyle);
         }
         if (!DxCurrencyFormat.isMixed(rowIsoCodes)) {
             Decimal total = 0;
@@ -1516,7 +1694,7 @@ public with sharing class MergeFieldsClass {
                     }
                 }
             }
-            return MergeValueFormatter.formatCurrency(fieldDescribe, total, singleCode, false);
+            return MergeValueFormatter.formatCurrency(fieldDescribe, total, singleCode, false, currencyStyle);
         }
         Map<String, Decimal> totalsByCode = new Map<String, Decimal>();
         for (Integer i = 0; i < values.size(); i++) {
@@ -1534,7 +1712,7 @@ public with sharing class MergeFieldsClass {
         sortedCodes.sort();
         List<String> lines = new List<String>();
         for (String code : sortedCodes) {
-            lines.add(MergeValueFormatter.formatCurrency(fieldDescribe, totalsByCode.get(code), code, true));
+            lines.add(MergeValueFormatter.formatCurrency(fieldDescribe, totalsByCode.get(code), code, true, currencyStyle));
         }
         return String.join(lines, '<br/>');
     }

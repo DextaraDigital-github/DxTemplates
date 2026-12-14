@@ -49,7 +49,7 @@ public class ImportExportData {
         try{
             Map<String, Object> dTMap = new Map<String, Object>();
             Map<String,String> holdCVData = new Map<String,String>();
-            List<Document_Template__c> docTemp = [SELECT Name, Related_To_Type__c, Version_Number__c, Parent_Template__c, Watermark_Data__c, PDF_Page_Properties__c, External_Id__c FROM Document_Template__c WITH SECURITY_ENFORCED order by CreatedDate Desc limit 50000];
+            List<Document_Template__c> docTemp = [SELECT Name, Related_To_Type__c, Version_Number__c, Parent_Template__c, Watermark_Data__c, PDF_Page_Properties__c, Currency_Settings__c, External_ID__c FROM Document_Template__c WITH SECURITY_ENFORCED order by CreatedDate Desc limit 50000];
 
             //document template sections
             List<Document_Template_Section__c> dts = [select Name, DisplaySectionName__c, Document_Template__c, ChildObject__c,  Document_Clause__c, External_Document_Template__c, External_RuleID__c, External_SecVis_Rule_ID__c, Header_Content__c, IsActive__c, IsEditable__c, New_Page__c, Parent_Section__c, RuleId__c, Section_Content__c, Section_Details__c, Layout_Details__c, Section_Visibility_Rule__c,  Sequence__c, Type__c  from Document_Template_Section__c with USER_MODE LIMIT 50000];
@@ -109,7 +109,7 @@ public class ImportExportData {
         List<Map<String,String>> recordIds = new List<Map<String,String>>();
         List<Document_Template__c> templateLst = (List<Document_Template__c>) JSON.deserialize(tempLst, List<Document_Template__c>.class);
         List<Document_Template__c> createdRecords = new List<Document_Template__c>();
-        List<Document_Template__c> docTemplst = [SELECT ID, Name,Version_Number__c,Watermark_Data__c FROM Document_Template__c WITH SECURITY_ENFORCED];
+        List<Document_Template__c> docTemplst = [SELECT ID, Name,Version_Number__c,Watermark_Data__c,Currency_Settings__c FROM Document_Template__c WITH SECURITY_ENFORCED];
 		for (Document_Template__c obj : templateLst) {
             decimal tempVersion= 0;
             for (Document_Template__c objdoc : docTemplst) {

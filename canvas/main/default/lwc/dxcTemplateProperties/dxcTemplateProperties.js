@@ -2,13 +2,37 @@
 // name and description are saved by the record form, the Apex class or autolaunched Flow that supplies values at generation by updateTemplateDetails
 // (the designer clears a choice by sending a single space). A template that was active stays locked.
 import { api } from 'lwc';
+import CURRENCY from '@salesforce/i18n/currency';
 import LightningModal from 'lightning/modal';
 import updateTemplateDetails from '@salesforce/apex/SaveDocumentTemplate.updateTemplateDetails';
+import getSettings from '@salesforce/apex/DxCurrencyController.getSettings';
+import saveSettings from '@salesforce/apex/DxCurrencyController.saveSettings';
+import getActiveCurrencies from '@salesforce/apex/DxCurrencyController.getActiveCurrencies';
 import { getClassNames, getFlowNames } from 'c/dxApexCache';
+import { formatCurrencyExample } from './currencyExample';
 
 const CLEAR = ' ';
+const EMPTY_CURRENCY = { field: '', fallback: '', style: 'symbol' };
+const VALID_STYLES = new Set(['symbol', 'code', 'country']);
 const optionsOf = byId => Object.keys(byId || {}).map(value => ({ label: byId[value], value }));
 const reason = error => (error && error.body && error.body.message) || (error && error.message) || String(error);
+
+function parseCurrencySettings(settingsJson) {
+    if (!settingsJson || !String(settingsJson).trim()) {
+        return { ...EMPTY_CURRENCY };
+    }
+    try {
+        const parsed = JSON.parse(settingsJson);
+        const style = parsed && VALID_STYLES.has(parsed.style) ? parsed.style : 'symbol';
+        return {
+            field: parsed && typeof parsed.field === 'string' ? parsed.field : '',
+            fallback: parsed && typeof parsed.fallback === 'string' ? parsed.fallback.trim().toUpperCase() : '',
+            style
+        };
+    } catch (e) {
+        return { ...EMPTY_CURRENCY };
+    }
+}
 
 export default class DxcTemplateProperties extends LightningModal {
     @api templateInfo; // id, name, relatedTo, active, previouslyActive, classId, flowId
@@ -19,6 +43,16 @@ export default class DxcTemplateProperties extends LightningModal {
     flowId;
     classOptions = [];
     flowOptions = [];
+    multiCurrency = false;
+    fieldOptions = [];
+    currencyOptions = [];
+    currencyField = '';
+    currencyFallback = '';
+    currencyStyle = 'symbol';
+    initialCurrency = { ...EMPTY_CURRENCY };
+    orgCurrency = CURRENCY || 'USD';
+    currencyLoading = false;
+    currencyLoadFailed = false;
     error;
     busy = false;
 
@@ -34,10 +68,53 @@ export default class DxcTemplateProperties extends LightningModal {
         getFlowNames().then(byId => {
             this.flowOptions = optionsOf(byId);
         });
+        this.loadCurrencySettings(t.id);
+    }
+
+    async loadCurrencySettings(templateId) {
+        if (!templateId) {
+            return;
+        }
+        this.currencyLoading = true;
+        this.currencyLoadFailed = false;
+        try {
+            const view = await getSettings({ templateId });
+            if (view) {
+                this.multiCurrency = !!view.multiCurrency;
+                this.fieldOptions = Array.isArray(view.fieldOptions) ? view.fieldOptions : [];
+                this.currencyOptions = Array.isArray(view.currencyOptions) ? view.currencyOptions : [];
+                const parsed = parseCurrencySettings(view.settingsJson);
+                this.currencyField = parsed.field;
+                this.currencyFallback = parsed.fallback;
+                this.currencyStyle = parsed.style;
+                this.initialCurrency = { ...parsed };
+                if (this.multiCurrency) {
+                    await this.loadCorporateCurrency();
+                }
+            }
+        } catch (e) {
+            this.currencyLoadFailed = true;
+            this.error = reason(e);
+        } finally {
+            this.currencyLoading = false;
+        }
+    }
+
+    async loadCorporateCurrency() {
+        try {
+            const ctx = await getActiveCurrencies();
+            const list = ctx && Array.isArray(ctx.currencies) ? ctx.currencies : [];
+            const corporate = list.find(c => c && c.isCorporate && c.isoCode) || list[0];
+            if (corporate && corporate.isoCode) {
+                this.orgCurrency = String(corporate.isoCode).trim().toUpperCase();
+            }
+        } catch (e) {
+            // Fall back to @salesforce/i18n/currency when CurrencyType cannot be queried.
+        }
     }
 
     get locked() {
-        return !!(this.templateInfo.previouslyActive || this.templateInfo.active);
+        return !!(this.templateInfo && (this.templateInfo.previouslyActive || this.templateInfo.active));
     }
     get lockedMessage() {
         const verb = this.templateInfo && this.templateInfo.active ? 'is' : 'was';
@@ -45,6 +122,31 @@ export default class DxcTemplateProperties extends LightningModal {
     }
     get editable() {
         return !this.locked;
+    }
+    get currencyDisabled() {
+        return this.locked || this.currencyLoading || this.currencyLoadFailed;
+    }
+    get saveDisabled() {
+        return this.busy || this.currencyLoading;
+    }
+    get currencyFieldOptions() {
+        const rest = (this.fieldOptions || []).filter(opt => opt && opt.value);
+        return [{ label: 'None', value: '' }, ...rest];
+    }
+    get currencyFallbackOptions() {
+        const rest = (this.currencyOptions || []).filter(opt => opt && opt.value);
+        return [{ label: 'Org currency', value: '' }, ...rest];
+    }
+    get currencyStyleOptions() {
+        return [
+            { label: 'Symbol', value: 'symbol' },
+            { label: 'Code', value: 'code' },
+            { label: 'Symbol with country', value: 'country' }
+        ];
+    }
+    get currencyExample() {
+        const iso = !this.multiCurrency && this.currencyFallback ? this.currencyFallback : this.orgCurrency;
+        return `Example: ${formatCurrencyExample(iso, this.currencyStyle, 1250)}`;
     }
     get processOptions() {
         return [
@@ -72,6 +174,15 @@ export default class DxcTemplateProperties extends LightningModal {
         }
         this.error = undefined;
     }
+    handleCurrencyField(event) {
+        this.currencyField = event.detail.value ?? '';
+    }
+    handleCurrencyFallback(event) {
+        this.currencyFallback = event.detail.value ?? '';
+    }
+    handleCurrencyStyle(event) {
+        this.currencyStyle = event.detail.value || 'symbol';
+    }
     handleProcessType(event) {
         this.processType = event.detail.value;
     }
@@ -92,6 +203,21 @@ export default class DxcTemplateProperties extends LightningModal {
     get processChanged() {
         const was = { classId: this.templateInfo.classId || undefined, flowId: this.templateInfo.flowId || undefined };
         return was.classId !== this.chosen.classId || was.flowId !== this.chosen.flowId;
+    }
+    get currencyPayload() {
+        return {
+            field: this.currencyField || '',
+            fallback: this.currencyFallback || '',
+            style: this.currencyStyle || 'symbol'
+        };
+    }
+    get currencyChanged() {
+        if (this.currencyLoading || this.currencyLoadFailed) {
+            return false;
+        }
+        const now = this.currencyPayload;
+        const was = this.initialCurrency;
+        return was.field !== now.field || was.fallback !== now.fallback || was.style !== now.style;
     }
 
     // an emptied name renamed the template to its record id
@@ -121,6 +247,12 @@ export default class DxcTemplateProperties extends LightningModal {
             if (this.processChanged) {
                 const now = this.chosen;
                 await updateTemplateDetails({ templateData: { classId: now.classId || CLEAR, flowId: now.flowId || CLEAR }, idval: this.templateInfo.id });
+            }
+            if (this.currencyChanged) {
+                await saveSettings({
+                    templateId: this.templateInfo.id,
+                    settingsJson: JSON.stringify(this.currencyPayload)
+                });
             }
             if (this.whenChanged) {
                 this.whenChanged();

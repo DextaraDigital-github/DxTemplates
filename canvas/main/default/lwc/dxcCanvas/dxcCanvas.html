@@ -65,6 +65,13 @@
                 <c-dxc-icon-button class="live-stop" icon="utility:close" label="Stop" tooltip="Back to merge fields" size="small" variant="border" when-click={handleStopLive}></c-dxc-icon-button>
             </div>
         </template>
+        <template lwc:if={hasLiveWarnings}>
+            <div class="live-warnings" role="status">
+                <template for:each={liveWarnings} for:item="warning">
+                    <div key={warning} class="live-warning-item">{warning}</div>
+                </template>
+            </div>
+        </template>
         <template lwc:if={error}>
             <div class="slds-notify slds-notify_alert slds-alert_error" role="alert">{error}</div>
         </template>
