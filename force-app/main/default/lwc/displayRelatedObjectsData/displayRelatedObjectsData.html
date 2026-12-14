@@ -41,7 +41,14 @@
 					                </template>
 
 									<template if:false={colvar.imgcell}>
-										{colvar.value}
+										<template if:true={colvar.hasLines}>
+											<template for:each={colvar.lines} for:item="line">
+												<div key={line.key}>{line.value}</div>
+											</template>
+										</template>
+										<template if:false={colvar.hasLines}>
+											{colvar.value}
+										</template>
 									</template>
 											<!--
 											<template if:false={colvar.attr}>

@@ -474,6 +474,10 @@ public with sharing class MergeFieldsClass {
             if (!lowerToPath.containsKey(key)) {
                 lowerToPath.put(key, fieldPath);
             }
+            String currencyPath = MergeValueFormatter.currencyCodePath(mainObject, fieldPath);
+            if (String.isNotBlank(currencyPath) && !lowerToPath.containsKey(currencyPath.toLowerCase())) {
+                lowerToPath.put(currencyPath.toLowerCase(), currencyPath);
+            }
         }
         if (UserInfo.isMultiCurrencyOrganization()) {
             Schema.SObjectType sObjType = Schema.getGlobalDescribe().get(mainObject.toLowerCase());
@@ -504,6 +508,18 @@ public with sharing class MergeFieldsClass {
         Map<String, String> tokenToFieldPath,
         Map<String, String> nameTransValueMap
     ) {
+        return replaceMergeTokens(content, record, recordMap, mainObject, tokenToFieldPath, nameTransValueMap, false);
+    }
+
+    private static String replaceMergeTokens(
+        String content,
+        SObject record,
+        Map<String, Object> recordMap,
+        String mainObject,
+        Map<String, String> tokenToFieldPath,
+        Map<String, String> nameTransValueMap,
+        Boolean forceIsoCode
+    ) {
         if (String.isBlank(content) || tokenToFieldPath == null || tokenToFieldPath.isEmpty()) {
             return content;
         }
@@ -520,7 +536,8 @@ public with sharing class MergeFieldsClass {
                     replacement = String.valueOf(nameTransValueMap.get(rawText));
                 } else {
                     Schema.DescribeFieldResult fieldDescribe = MergeValueFormatter.describePath(mainObject, fieldPath);
-                    replacement = MergeValueFormatter.format(fieldDescribe, rawValue, record);
+                    SObject currencyHolder = resolveCurrencyHolder(record, fieldPath);
+                    replacement = MergeValueFormatter.format(fieldDescribe, rawValue, currencyHolder, forceIsoCode);
                 }
             }
             String bracketToken = '&lt;&lt;' + token + '&gt;&gt;';
@@ -530,6 +547,26 @@ public with sharing class MergeFieldsClass {
             content = content.replace(token, replacement);
         }
         return content;
+    }
+
+    @TestVisible
+    private static SObject resolveCurrencyHolder(SObject record, String fieldPath) {
+        if (record == null || String.isBlank(fieldPath) || !fieldPath.contains('.')) {
+            return record;
+        }
+        List<String> parts = fieldPath.split('\\.');
+        SObject current = record;
+        for (Integer i = 0; i < parts.size() - 1; i++) {
+            if (current == null) {
+                return null;
+            }
+            try {
+                current = current.getSObject(parts[i].trim());
+            } catch (Exception ignored) {
+                return null;
+            }
+        }
+        return current;
     }
 
     private static Object resolveRawValue(Map<String, Object> recordMap, String fieldPath) {
@@ -1096,7 +1133,13 @@ public with sharing class MergeFieldsClass {
         String templateRow = originalRows[templateRowNumber - 1];
         Map<String, String> tokenToFieldPath = collectMergeTokens(templateRow, childObject);
         Map<String, String> pathByLowercase = new Map<String, String>();
-        for (String path : tokenToFieldPath.values()) { pathByLowercase.put(path.toLowerCase(), path); }
+        for (String path : tokenToFieldPath.values()) {
+            pathByLowercase.put(path.toLowerCase(), path);
+            String relCurrencyPath = MergeValueFormatter.currencyCodePath(childObject, path);
+            if (String.isNotBlank(relCurrencyPath)) {
+                pathByLowercase.put(relCurrencyPath.toLowerCase(), relCurrencyPath);
+            }
+        }
         String chartCategoryField = '';
         Map<String, String> chartSeriesFields = new Map<String, String>();
         Boolean renderChart = chartSpec != null && 'true' == String.valueOf(chartSpec.get('enabled'));
@@ -1186,6 +1229,12 @@ public with sharing class MergeFieldsClass {
             childRows.add(child);
         }
 
+        List<String> rowIsoCodes = new List<String>();
+        for (SObject child : childRows) {
+            rowIsoCodes.add(DxCurrencyFormat.currencyOf(child));
+        }
+        Boolean mixedCurrencies = DxCurrencyFormat.isMixed(rowIsoCodes);
+
         List<String> replacementRows = new List<String>();
         Integer expandedRowNumber = 0;
         for (Integer rowIndex = 0; rowIndex < originalRows.size(); rowIndex++) {
@@ -1196,7 +1245,7 @@ public with sharing class MergeFieldsClass {
             for (SObject child : childRows) {
                 expandedRowNumber++;
                 Map<String, Object> childMap = (Map<String, Object>) JSON.deserializeUntyped(JSON.serialize(child));
-                String repeatedRow = replaceMergeTokens(templateRow, child, childMap, childObject, tokenToFieldPath, null);
+                String repeatedRow = replaceMergeTokens(templateRow, child, childMap, childObject, tokenToFieldPath, null, mixedCurrencies);
                 repeatedRow = repeatedRow.replace('data-rowvalue="' + templateRowNumber + '"', 'data-rowvalue="' + expandedRowNumber + '"');
                 repeatedRow = replaceSerialNumber(repeatedRow, expandedRowNumber);
                 replacementRows.add(repeatedRow);
@@ -1212,7 +1261,10 @@ public with sharing class MergeFieldsClass {
         }
         String rebuilt = content.substring(0, tbodyStart + 1) + String.join(replacementRows, '')
             + content.substring(tbodyEnd);
-        rebuilt = replaceDynamicTotals(rebuilt, childRows, totalFields);
+        SObject emptyCurrencyHolder = childRows.isEmpty() && hasCurrencyTotalField(totalFields)
+            ? queryParentCurrencyHolder(parentId)
+            : null;
+        rebuilt = replaceDynamicTotals(rebuilt, childRows, totalFields, emptyCurrencyHolder);
         if (renderChart) {
             // A chart must never stop the document: its table and merge fields still print.
             try {
@@ -1225,12 +1277,49 @@ public with sharing class MergeFieldsClass {
         return rebuilt;
     }
 
+    @TestVisible
     private static String renderDynamicTableChart(
         Map<String, Object> configuredSpec,
         String categoryField,
         Map<String, String> seriesFields,
         List<SObject> rows
     ) {
+        List<Object> rendererSeries = new List<Object>();
+        Object rawSeries = configuredSpec.get('series');
+        for (Object rawItem : (List<Object>) rawSeries) {
+            Map<String, Object> item = (Map<String, Object>) rawItem;
+            String requestedField = String.valueOf(item.get('field'));
+            String canonicalField = seriesFields.get(requestedField);
+            if (canonicalField == null) { continue; }
+            rendererSeries.add(new Map<String, Object>{
+                'field' => canonicalField,
+                'label' => item.get('label') == null ? canonicalField : item.get('label'),
+                'color' => item.get('color')
+            });
+        }
+
+        String chartSymbol = '';
+        if (!rows.isEmpty() && !rendererSeries.isEmpty()) {
+            Map<String, Schema.SObjectField> rowFields = rows[0].getSObjectType().getDescribe().fields.getMap();
+            Boolean hasCurrencySeries = false;
+            for (Object rawItem : rendererSeries) {
+                String field = String.valueOf(((Map<String, Object>) rawItem).get('field'));
+                Schema.SObjectField described = rowFields.get(field.toLowerCase());
+                if (described != null && described.getDescribe().getType() == Schema.DisplayType.CURRENCY) {
+                    hasCurrencySeries = true;
+                    break;
+                }
+            }
+            List<String> rowIsoCodes = new List<String>();
+            for (SObject row : rows) {
+                rowIsoCodes.add(DxCurrencyFormat.currencyOf(row));
+            }
+            chartSymbol = resolveChartCurrencySymbol(hasCurrencySeries, rowIsoCodes);
+            if (chartSymbol == null) {
+                return '';
+            }
+        }
+
         Map<String, Map<String, Decimal>> groupedValues = new Map<String, Map<String, Decimal>>();
         for (SObject row : rows) {
             String category = categoryField == '' ? 'Total' : row.get(categoryField) == null ? 'Other' : String.valueOf(row.get(categoryField));
@@ -1248,59 +1337,56 @@ public with sharing class MergeFieldsClass {
         List<PdfChartRenderer.Point> points = new List<PdfChartRenderer.Point>();
         for (String category : categories) { points.add(new PdfChartRenderer.Point(category, groupedValues.get(category))); }
 
-        List<Object> rendererSeries = new List<Object>();
-        Object rawSeries = configuredSpec.get('series');
-        for (Object rawItem : (List<Object>) rawSeries) {
-            Map<String, Object> item = (Map<String, Object>) rawItem;
-            String requestedField = String.valueOf(item.get('field'));
-            String canonicalField = seriesFields.get(requestedField);
-            if (canonicalField == null) { continue; }
-            rendererSeries.add(new Map<String, Object>{
-                'field' => canonicalField,
-                'label' => item.get('label') == null ? canonicalField : item.get('label'),
-                'color' => item.get('color')
-            });
-        }
         Map<String, Object> rendererSpec = new Map<String, Object>();
         rendererSpec.putAll(configuredSpec);
         rendererSpec.put('series', rendererSeries);
-        rendererSpec.put('currencySymbol', currencySymbol(rows, rendererSeries));
+        rendererSpec.put('currencySymbol', chartSymbol);
         return PdfChartRenderer.render(rendererSpec, points, 'true' == String.valueOf(configuredSpec.get('pageBreak')));
     }
 
-    // One lookup per currency, not per chart and record: bulk generation shares the SOQL limit of one transaction.
-    private static Map<String, String> currencySymbols = new Map<String, String>();
-
-    // A symbol for chart labels when the charted value is a currency field. Salesforce's own formatting of the field tells
-    // which currency applies, in single and multi currency orgs alike.
-    private static String currencySymbol(List<SObject> rows, List<Object> series) {
-        if (rows.isEmpty() || series.isEmpty() || rows[0].Id == null) { return ''; }
-        String field = String.valueOf(((Map<String, Object>) series[0]).get('field'));
-        Schema.SObjectType type = rows[0].getSObjectType();
-        Schema.SObjectField described = type.getDescribe().fields.getMap().get(field);
-        if (described == null || described.getDescribe().getType() != Schema.DisplayType.CURRENCY) { return ''; }
-        Id rowId = rows[0].Id;
-        String cacheKey = type.getDescribe().getName() + '.' + field;
-        if (UserInfo.isMultiCurrencyOrganization()) {
-            Object code = rows[0].getPopulatedFieldsAsMap().get('CurrencyIsoCode');
-            cacheKey += code == null ? String.valueOf(rowId) : String.valueOf(code);
+    @TestVisible
+    private static String resolveChartCurrencySymbol(Boolean hasCurrencySeries, List<String> rowIsoCodes) {
+        if (!hasCurrencySeries || rowIsoCodes == null || rowIsoCodes.isEmpty()) {
+            return '';
         }
-        if (currencySymbols.containsKey(cacheKey)) { return currencySymbols.get(cacheKey); }
-        currencySymbols.put(cacheKey, '');
-        List<SObject> formatted = Database.query(
-            'SELECT FORMAT(' + described.getDescribe().getName() + ') shown FROM ' + type.getDescribe().getName()
-            + ' WHERE Id = :rowId WITH USER_MODE'
-        );
-        String shown = formatted.isEmpty() ? null : (String) formatted[0].get('shown');
-        if (shown == null) { return ''; }
-        Map<String, String> symbols = new Map<String, String>{ '$' => 'USD', '€' => 'EUR', '£' => 'GBP', '₹' => 'INR' };
-        for (String symbol : symbols.keySet()) {
-            if (shown.contains(symbol) || shown.startsWith(symbols.get(symbol))) {
-                currencySymbols.put(cacheKey, symbol);
-                return symbol;
+        if (DxCurrencyFormat.isMixed(rowIsoCodes)) {
+            System.debug(LoggingLevel.WARN, 'MergeFieldsClass.renderDynamicTableChart: mixed currencies in chart rows; chart omitted.');
+            return null;
+        }
+        for (String code : rowIsoCodes) {
+            if (String.isNotBlank(code)) {
+                return DxCurrencyFormat.prefix(code);
             }
         }
         return '';
+    }
+
+    private static Boolean hasCurrencyTotalField(Map<String, Schema.DescribeFieldResult> totalFields) {
+        if (totalFields == null || totalFields.isEmpty()) {
+            return false;
+        }
+        for (Schema.DescribeFieldResult dfr : totalFields.values()) {
+            if (dfr != null && dfr.getType() == Schema.DisplayType.CURRENCY) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static SObject queryParentCurrencyHolder(Id parentId) {
+        if (parentId == null || !UserInfo.isMultiCurrencyOrganization()) {
+            return null;
+        }
+        Schema.DescribeSObjectResult parentDescribe = parentId.getSObjectType().getDescribe();
+        Schema.SObjectField currencyField = parentDescribe.fields.getMap().get('currencyisocode');
+        if (currencyField == null || !currencyField.getDescribe().isAccessible()) {
+            return null;
+        }
+        List<SObject> parents = Database.query(
+            'SELECT CurrencyIsoCode FROM ' + String.escapeSingleQuotes(parentDescribe.getName())
+            + ' WHERE Id = :parentId WITH SECURITY_ENFORCED LIMIT 1'
+        );
+        return parents.isEmpty() ? null : parents[0];
     }
 
     private static List<String> topLevelTableRows(String content) {
@@ -1352,26 +1438,46 @@ public with sharing class MergeFieldsClass {
         return row.substring(0, divOpenEnd + 1) + serialNumber + row.substring(divEnd);
     }
 
-    private static String replaceDynamicTotals(String content, List<SObject> childRows, Map<String, Schema.DescribeFieldResult> totalFields) {
+    private static String replaceDynamicTotals(
+        String content,
+        List<SObject> childRows,
+        Map<String, Schema.DescribeFieldResult> totalFields,
+        SObject emptyCurrencyHolder
+    ) {
         Matcher matcher = Pattern.compile('(?i)\\{\\{total:([a-zA-Z0-9_]+)\\}\\}').matcher(content);
         List<String> parts = new List<String>();
         Integer cursor = 0;
+        List<String> rowIsoCodes;
         while (matcher.find()) {
             String requestedField = matcher.group(1);
             Schema.DescribeFieldResult fieldDescribe;
             for (String knownField : totalFields.keySet()) {
                 if (knownField.equalsIgnoreCase(requestedField)) { fieldDescribe = totalFields.get(knownField); break; }
             }
-            Decimal total = 0;
-            if (fieldDescribe != null) {
+            String formatted;
+            if (fieldDescribe == null) {
+                formatted = '';
+            } else if (fieldDescribe.getType() == Schema.DisplayType.CURRENCY) {
+                if (rowIsoCodes == null) {
+                    rowIsoCodes = new List<String>();
+                    for (SObject child : childRows) {
+                        rowIsoCodes.add(DxCurrencyFormat.currencyOf(child));
+                    }
+                }
+                List<Decimal> values = new List<Decimal>();
+                for (SObject child : childRows) {
+                    Object raw = child.get(fieldDescribe.getName());
+                    values.add(raw == null ? null : Decimal.valueOf(String.valueOf(raw)));
+                }
+                formatted = formatCurrencyTotal(fieldDescribe, values, rowIsoCodes, DxCurrencyFormat.currencyOf(emptyCurrencyHolder));
+            } else {
+                Decimal total = 0;
                 for (SObject child : childRows) {
                     Object value = child.get(fieldDescribe.getName());
                     if (value != null) { total += Decimal.valueOf(String.valueOf(value)); }
                 }
+                formatted = MergeValueFormatter.format(fieldDescribe, total, childRows.isEmpty() ? null : childRows[0]);
             }
-            String formatted = fieldDescribe == null
-                ? ''
-                : MergeValueFormatter.format(fieldDescribe, total, childRows.isEmpty() ? null : childRows[0]);
             parts.add(content.substring(cursor, matcher.start()));
             parts.add(formatted);
             cursor = matcher.end();
@@ -1379,6 +1485,58 @@ public with sharing class MergeFieldsClass {
         if (cursor == 0) { return content; }
         parts.add(content.substring(cursor));
         return String.join(parts, '');
+    }
+
+    @TestVisible
+    private static String formatCurrencyTotal(
+        Schema.DescribeFieldResult fieldDescribe,
+        List<Decimal> values,
+        List<String> rowIsoCodes,
+        String emptyIsoCode
+    ) {
+        if (fieldDescribe == null) {
+            return '';
+        }
+        if (values == null || values.isEmpty()) {
+            return MergeValueFormatter.formatCurrency(fieldDescribe, 0, emptyIsoCode, false);
+        }
+        if (!DxCurrencyFormat.isMixed(rowIsoCodes)) {
+            Decimal total = 0;
+            for (Decimal value : values) {
+                if (value != null) {
+                    total += value;
+                }
+            }
+            String singleCode;
+            if (rowIsoCodes != null) {
+                for (String code : rowIsoCodes) {
+                    if (String.isNotBlank(code)) {
+                        singleCode = code;
+                        break;
+                    }
+                }
+            }
+            return MergeValueFormatter.formatCurrency(fieldDescribe, total, singleCode, false);
+        }
+        Map<String, Decimal> totalsByCode = new Map<String, Decimal>();
+        for (Integer i = 0; i < values.size(); i++) {
+            if (values[i] == null) {
+                continue;
+            }
+            String rawCode = (rowIsoCodes != null && i < rowIsoCodes.size()) ? rowIsoCodes[i] : null;
+            String code = String.isBlank(rawCode) ? UserInfo.getDefaultCurrency() : rawCode.trim().toUpperCase();
+            totalsByCode.put(code, (totalsByCode.containsKey(code) ? totalsByCode.get(code) : 0) + values[i]);
+        }
+        if (totalsByCode.isEmpty()) {
+            return '';
+        }
+        List<String> sortedCodes = new List<String>(totalsByCode.keySet());
+        sortedCodes.sort();
+        List<String> lines = new List<String>();
+        for (String code : sortedCodes) {
+            lines.add(MergeValueFormatter.formatCurrency(fieldDescribe, totalsByCode.get(code), code, true));
+        }
+        return String.join(lines, '<br/>');
     }
 
     // Recursive method to navigate through the map or list structure

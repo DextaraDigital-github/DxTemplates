@@ -58,6 +58,9 @@ public with sharing class ROsectionAutomationController {
 
             /* Subtotal and Total Fields for Calculation */
             List<Object> subTotFieldNames = (List<Object>) contentAndStylingMap.get('subTotal');
+            if (subTotFieldNames == null) {
+                subTotFieldNames = new List<Object>();
+            }
 
             /* Styling Options given for the user from Template Builder */
             dateFormat = (String) contentAndStylingMap.get('dateFormat');
@@ -99,10 +102,20 @@ public with sharing class ROsectionAutomationController {
 			
             /* Fields selected to calculate the Total and Sub Total */
             currencyFieldTotals = new Map<String,Decimal> {};
+            Map<String, Map<String, Decimal>> mixedCurrencyFieldTotals = new Map<String, Map<String, Decimal>>();
+            Map<String, Map<String, Decimal>> mixedCurrencyFieldSubTotals = new Map<String, Map<String, Decimal>>();
             for(Object currTempField : subTotFieldNames) {
-                currencyFieldTotals.put((String) currTempField,0);
+                String totalField = (String) currTempField;
+                currencyFieldTotals.put(totalField, 0);
+                if ('CURRENCY'.equalsIgnoreCase(fieldNameType.get(totalField))) {
+                    mixedCurrencyFieldTotals.put(totalField, new Map<String, Decimal>());
+                    mixedCurrencyFieldSubTotals.put(totalField, new Map<String, Decimal>());
+                }
             }
             currencyFieldSubTotals = currencyFieldTotals.clone();
+            Set<String> extraCurrencyFields = currencyQueryFields(relatedObjectAPIName, fieldsList, fieldNameType);
+            Integer currencyScale = parseScale(currencyFormat);
+            Boolean isMixedList = false;
             
             String securityEnforced=' WITH SECURITY_ENFORCED';
             /*grouping field was selected*/
@@ -113,9 +126,11 @@ public with sharing class ROsectionAutomationController {
                     fieldStringSet.add(field.tolowercase());
                 }
                 fieldStringSet.add(relatedObjectFieldNameToGroupRecords.tolowercase());
+                fieldStringSet.addAll(extraCurrencyFields);
                 String fieldStringquery = String.join(new List<String>(fieldStringSet), ', ');             
                 String recordsQuery = 'select '+String.escapeSingleQuotes(fieldStringquery)+' from '+String.escapeSingleQuotes(relatedObjectAPIName)+' where '+String.escapeSingleQuotes(string.valueof(contentAndStylingMap.get('childLookupfieldAPIname')))+'='+'\''+String.escapeSingleQuotes(recordid)+'\''+' '+ whereClauseinQuery+' '+String.escapeSingleQuotes(securityEnforced)+' order by '+String.escapeSingleQuotes(relatedObjectFieldNameToGroupRecords)+' asc nulls last';
-                relatedObjectQueriedRecords = Database.query(recordsQuery);    
+                relatedObjectQueriedRecords = Database.query(recordsQuery);
+                isMixedList = detectMixedCurrencies(relatedObjectQueriedRecords, fieldsList, fieldNameType);
                 
                 String ptrfield = (String) relatedObjectFieldNameToGroupRecords;  
                 Map<Object, List<SObject>> recordCategoryMap = new Map<Object, List<SObject>>();
@@ -162,7 +177,7 @@ public with sharing class ROsectionAutomationController {
                         if(displaySerialNumber)  {
                             ROHtmlContent = ROHtmlContent + '<td scope="col" style="border: 1px solid black; text-align: center;">' + tableSerialNumber  + '</td>';
                         }
-                        dataFetchFromCurrentRecord(selectedFieldAsHeaderAPIList, currRecord, fieldNameType);
+                        dataFetchFromCurrentRecord(selectedFieldAsHeaderAPIList, currRecord, fieldNameType, isMixedList, currencyScale, mixedCurrencyFieldTotals, mixedCurrencyFieldSubTotals);
                         ROHtmlContent += '</tr>';
                         tableSerialNumber+=1; 
                     }                 
@@ -172,8 +187,12 @@ public with sharing class ROsectionAutomationController {
                         ROHtmlContent += '<tr>';
                         ROHtmlContent = ROHtmlContent + '<td colspan="1" scope="col" style="border: 1px solid black; background-color:#0077b6 ; color: white; border-right-style: none; font-size: 12px">Sub Total</td>';
                         for(Object ptrFieldSubTotal : selectedFieldAsHeaderAPIList) {
-                            if(currencyFieldTotals.containsKey((String) ptrFieldSubTotal) && subTotFieldNames.contains(ptrFieldSubTotal)) {
-                                ROHtmlContent += '<td colspan="1" scope="col" style="border: 1px solid black; color:#ffffff; background-color:#0077b6; text-align: center; border-right-style:none; border-left-style:none;\">' + currencyFieldSubTotals.get((String) ptrFieldSubTotal) + '</td>';
+                            String fieldKey = (String) ptrFieldSubTotal;
+                            if(currencyFieldTotals.containsKey(fieldKey) && subTotFieldNames.contains(ptrFieldSubTotal)) {
+                                String cellText = (isMixedList && mixedCurrencyFieldSubTotals.containsKey(fieldKey))
+                                    ? String.join(formatMixedTotalLines(mixedCurrencyFieldSubTotals.get(fieldKey), currencyScale), '<br/>')
+                                    : String.valueOf(currencyFieldSubTotals.get(fieldKey));
+                                ROHtmlContent += '<td colspan="1" scope="col" style="border: 1px solid black; color:#ffffff; background-color:#0077b6; text-align: center; border-right-style:none; border-left-style:none;\">' + cellText + '</td>';
                             }
                             else {
                                 if(firstTDblock)  {
@@ -190,6 +209,9 @@ public with sharing class ROsectionAutomationController {
                     for(String currTempField : currencyFieldTotals.keySet())  {
                         currencyFieldSubTotals.put(currTempField,0);
                     }
+                    for(String mixedKey : mixedCurrencyFieldSubTotals.keySet()) {
+                        mixedCurrencyFieldSubTotals.put(mixedKey, new Map<String, Decimal>());
+                    }
                 }
                 
                 firstTDblock = displaySerialNumber;
@@ -198,8 +220,12 @@ public with sharing class ROsectionAutomationController {
                     ROHtmlContent += '<td colspan="1" scope="col" style="border: 1px solid black; background-color:#03045e ; color: white; border-right-style: none; font-size: 12px">Grand Total</td>';
                     
                     for(Object ptrFieldTotal : selectedFieldAsHeaderAPIList) {
-                        if(currencyFieldTotals.containsKey((String) ptrFieldTotal) && subTotFieldNames.contains(ptrFieldTotal)) {
-                            ROHtmlContent += '<td colspan="1" scope="col" style="border: 1px solid black; color:#ffffff; background-color:#03045e; border-right-style:none; text-align: center; border-left-style:none;\">' + currencyFieldTotals.get((String) ptrFieldTotal) + '</td>';
+                        String fieldKey = (String) ptrFieldTotal;
+                        if(currencyFieldTotals.containsKey(fieldKey) && subTotFieldNames.contains(ptrFieldTotal)) {
+                            String cellText = (isMixedList && mixedCurrencyFieldTotals.containsKey(fieldKey))
+                                ? String.join(formatMixedTotalLines(mixedCurrencyFieldTotals.get(fieldKey), currencyScale), '<br/>')
+                                : String.valueOf(currencyFieldTotals.get(fieldKey));
+                            ROHtmlContent += '<td colspan="1" scope="col" style="border: 1px solid black; color:#ffffff; background-color:#03045e; border-right-style:none; text-align: center; border-left-style:none;\">' + cellText + '</td>';
                         }
                         else {
                             if(firstTDblock)  {
@@ -214,8 +240,15 @@ public with sharing class ROsectionAutomationController {
 
             /*No Grouping field was selected*/
             else {
-                String recordsQuery = 'select '+String.escapeSingleQuotes(fieldString)+' from '+String.escapeSingleQuotes(relatedObjectAPIName)+' where '+String.escapeSingleQuotes(string.valueof(contentAndStylingMap.get('childLookupfieldAPIname')))+'='+'\''+String.escapeSingleQuotes(recordid)+'\''+' '+ whereClauseinQuery +' '+String.escapeSingleQuotes(securityEnforced);
-                relatedObjectQueriedRecords = Database.query(recordsQuery);      
+                Set<String> fieldStringSet = new Set<String>();
+                for(String field : fieldsList) {
+                    fieldStringSet.add(field.toLowerCase());
+                }
+                fieldStringSet.addAll(extraCurrencyFields);
+                String fieldStringquery = String.join(new List<String>(fieldStringSet), ', ');
+                String recordsQuery = 'select '+String.escapeSingleQuotes(fieldStringquery)+' from '+String.escapeSingleQuotes(relatedObjectAPIName)+' where '+String.escapeSingleQuotes(string.valueof(contentAndStylingMap.get('childLookupfieldAPIname')))+'='+'\''+String.escapeSingleQuotes(recordid)+'\''+' '+ whereClauseinQuery +' '+String.escapeSingleQuotes(securityEnforced);
+                relatedObjectQueriedRecords = Database.query(recordsQuery);
+                isMixedList = detectMixedCurrencies(relatedObjectQueriedRecords, fieldsList, fieldNameType);
 
                 for(Sobject currRecord: relatedObjectQueriedRecords) {
                     ROHtmlContent += '<tr>';
@@ -223,7 +256,7 @@ public with sharing class ROsectionAutomationController {
                         ROHtmlContent = ROHtmlContent + '<td scope="col" style="border: 1px solid black; text-align: center;">' + tableSerialNumber  + '</td>';
                     }
                     Map<String, Object> maprec = (Map<String, Object>) JSON.deserializeUntyped(JSON.serialize(currRecord));  
-                    dataFetchFromCurrentRecord(selectedFieldAsHeaderAPIList, currRecord, fieldNameType);                  
+                    dataFetchFromCurrentRecord(selectedFieldAsHeaderAPIList, currRecord, fieldNameType, isMixedList, currencyScale, mixedCurrencyFieldTotals, mixedCurrencyFieldSubTotals);                  
                     ROHtmlContent += '</tr>';
                     tableSerialNumber += 1;
                 }
@@ -234,8 +267,12 @@ public with sharing class ROsectionAutomationController {
                     ROHtmlContent += '<tr>';
                     ROHtmlContent += '<td colspan="1" scope="col" style="border: 1px solid black; background-color:#03045e ; color: white; border-right-style: none; font-size: 12px">Grand Total</td>';
                     for(Object ptrFieldTotal : selectedFieldAsHeaderAPIList) {
-                        if(currencyFieldTotals.containsKey((String) ptrFieldTotal) && subTotFieldNames.contains(ptrFieldTotal)) {
-                            ROHtmlContent += '<td colspan="1" scope="col" style="border: 1px solid black; color:#ffffff; background-color:#03045e; border-right-style:none; border-left-style:none;\">' + currencyFieldTotals.get((String) ptrFieldTotal) + '</td>';
+                        String fieldKey = (String) ptrFieldTotal;
+                        if(currencyFieldTotals.containsKey(fieldKey) && subTotFieldNames.contains(ptrFieldTotal)) {
+                            String cellText = (isMixedList && mixedCurrencyFieldTotals.containsKey(fieldKey))
+                                ? String.join(formatMixedTotalLines(mixedCurrencyFieldTotals.get(fieldKey), currencyScale), '<br/>')
+                                : String.valueOf(currencyFieldTotals.get(fieldKey));
+                            ROHtmlContent += '<td colspan="1" scope="col" style="border: 1px solid black; color:#ffffff; background-color:#03045e; border-right-style:none; border-left-style:none;\">' + cellText + '</td>';
                         }
                         else {
                             if(firstTDblock)  {
@@ -255,7 +292,8 @@ public with sharing class ROsectionAutomationController {
                 Map<String, Object> chartSpec = sectionDetails.get('dxChartV1') instanceof Map<String, Object>
                     ? (Map<String, Object>) sectionDetails.get('dxChartV1')
                     : new Map<String, Object>();
-                if (String.valueOf(chartSpec.get('enabled')) != 'true') { // also when a section saved with the old chart tick has no chart settings at all
+                Boolean useLegacySpec = String.valueOf(chartSpec.get('enabled')) != 'true';
+                if (useLegacySpec) { // also when a section saved with the old chart tick has no chart settings at all
                     chartSpec = new Map<String, Object>{
                         'version' => 1,
                         'enabled' => true,
@@ -268,18 +306,26 @@ public with sharing class ROsectionAutomationController {
                         }
                     };
                 }
-                List<String> categories = new List<String>(categorySeriesTotals.keySet());
-                categories.sort();
-                List<PdfChartRenderer.Point> points = new List<PdfChartRenderer.Point>();
-                for (String category : categories) {
-                    points.add(new PdfChartRenderer.Point(category, categorySeriesTotals.get(category)));
+                List<String> headerLabels = new List<String>();
+                if (selectedFieldsAsHeaderLabelList != null) {
+                    for (Object lbl : selectedFieldsAsHeaderLabelList) {
+                        headerLabels.add(String.valueOf(lbl));
+                    }
                 }
-                String chart = PdfChartRenderer.render(chartSpec, points,
-                    chartSpec.containsKey('pageBreak') ? Boolean.valueOf(String.valueOf(chartSpec.get('pageBreak'))) : displayChartInNewPage);
-                // like the Generate PDF screen, the chart text follows the table header's font
-                Map<String,Object> headerStyle = (Map<String,Object>) tableStyleList.get('header');
-                chart = withDataFont(chart, headerStyle == null ? null : (String) headerStyle.get('fontfamily'));
-                ROHtmlContent += chart;
+                if (!(isMixedList && hasCurrencyChartSeries(chartSpec, chartYAxis, relatedObjectAPIName, fieldsList, headerLabels, fieldNameType))) {
+                    List<String> categories = new List<String>(categorySeriesTotals.keySet());
+                    categories.sort();
+                    List<PdfChartRenderer.Point> points = new List<PdfChartRenderer.Point>();
+                    for (String category : categories) {
+                        points.add(new PdfChartRenderer.Point(category, categorySeriesTotals.get(category)));
+                    }
+                    String chart = PdfChartRenderer.render(chartSpec, points,
+                        chartSpec.containsKey('pageBreak') ? Boolean.valueOf(String.valueOf(chartSpec.get('pageBreak'))) : displayChartInNewPage);
+                    // like the Generate PDF screen, the chart text follows the table header's font
+                    Map<String,Object> headerStyle = (Map<String,Object>) tableStyleList.get('header');
+                    chart = withDataFont(chart, headerStyle == null ? null : (String) headerStyle.get('fontfamily'));
+                    ROHtmlContent += chart;
+                }
             }
             
             return ROHtmlContent;
@@ -328,28 +374,21 @@ public with sharing class ROsectionAutomationController {
             Map<String, Schema.SObjectField> fieldMap = leadSchema.getDescribe().fields.getMap();
             for (String selfield: fieldList) {
                 if(selfield.contains('.'))  {
-                    if(selfield.contains('__r'))  {
-                        String fieldcstm = selfield.replace('__r' , '__c');
-                        List<String> tempfield = fieldcstm.split('\\.');
-                        
-                        // Related Object other than User Object
-                        String objNameLkp = getReferenceObjectAPIName(objName,tempfield[0]);
-                        
-                        tempfield.remove(0);
-                        Map<String,String> FieldnameTypeLookup = getObjectFieldTypeMap(objNameLkp,tempfield);
-                        fieldNameType.put(selfield,FieldnameTypeLookup.get(tempfield[0]));
-                    }
-                    else {
-                        List<String> tempfield = selfield.split('\\.');
-                        String lookupObject = referencedObjectOfRelationship(fieldMap, tempfield[0]);
-                        tempfield.remove(0);
-                        Map<String,String> FieldnameTypeLookup = getObjectFieldTypeMap(lookupObject,tempfield);
-                        fieldNameType.put(selfield,FieldnameTypeLookup.get(tempfield[0]));
-                    }
+                    List<String> tempfield = selfield.split('\\.');
+                    String firstSegment = tempfield[0];
+                    String targetObj = firstSegment.toLowerCase().endsWith('__r')
+                        ? getReferenceObjectAPIName(objName, firstSegment.substring(0, firstSegment.length() - 3) + '__c')
+                        : referencedObjectOfRelationship(fieldMap, firstSegment);
+                    tempfield.remove(0);
+                    String remainingPath = String.join(tempfield, '.');
+                    Map<String,String> FieldnameTypeLookup = getObjectFieldTypeMap(targetObj, new List<String>{ remainingPath });
+                    fieldNameType.put(selfield, FieldnameTypeLookup.get(remainingPath));
                 }
                 else {
-                    String fielddataType = String.valueof(fieldMap.get(selfield).getDescribe().getType());
-                    fieldNameType.put(selfield,fielddataType);
+                    Schema.SObjectField directField = fieldMap.get(selfield);
+                    if (directField != null) {
+                        fieldNameType.put(selfield, String.valueOf(directField.getDescribe().getType()));
+                    }
                 }
             }
         }
@@ -384,6 +423,18 @@ public with sharing class ROsectionAutomationController {
     } 
     
     public static void dataFetchFromCurrentRecord(List<Object> selectedFieldAsHeaderAPIList, Sobject currRecord, Map<String,String> fieldNameType)  {
+        dataFetchFromCurrentRecord(selectedFieldAsHeaderAPIList, currRecord, fieldNameType, false, parseScale(currencyFormat), null, null);
+    }
+
+    private static void dataFetchFromCurrentRecord(
+        List<Object> selectedFieldAsHeaderAPIList,
+        Sobject currRecord,
+        Map<String,String> fieldNameType,
+        Boolean isMixedList,
+        Integer currencyScale,
+        Map<String, Map<String, Decimal>> mixedTotals,
+        Map<String, Map<String, Decimal>> mixedSubTotals
+    )  {
         TransactionLog__c[] logList = new TransactionLog__c[] {};
         // The cells of the row are joined once at the end: appending every cell to the growing table text made long tables very slow.
         List<String> rowCells = new List<String>();
@@ -393,14 +444,28 @@ public with sharing class ROsectionAutomationController {
             for(Object field : selectedFieldAsHeaderAPIList) {
                 Object recVal;   
                 String fieldStr = (String) field;
-                String fieldTypeAsText = fieldNameType.containsKey(fieldStr) ? ((String) fieldNameType.get(fieldStr)).toUpperCase() : 'STRING'; // a field whose type could not be found prints as text
+                String fieldTypeAsText = (fieldNameType.containsKey(fieldStr) && fieldNameType.get(fieldStr) != null) ? ((String) fieldNameType.get(fieldStr)).toUpperCase() : 'STRING'; // a field whose type could not be found prints as text
 
+                if (isMixedList && fieldTypeAsText == 'CURRENCY') {
+                    SObject ownerRecord = resolveOwnerRecord(currRecord, fieldStr);
+                    Object rawCurrencyVal = ownerRecord == null ? null : ownerRecord.get(leafFieldName(fieldStr));
+                    if (rawCurrencyVal == null) {
+                        rowCells.add('<td scope="col" width="70px" style="border: 1px solid black; text-align: center;"> </td>');
+                    } else {
+                        Decimal numVal = toDecimal(rawCurrencyVal);
+                        String isoCode = DxCurrencyFormat.currencyOf(ownerRecord);
+                        addMixedTotal(mixedTotals, fieldStr, isoCode, numVal);
+                        addMixedTotal(mixedSubTotals, fieldStr, isoCode, numVal);
+                        rowCells.add('<td scope="col" width="30px" style="border: 1px solid black; text-align: center;">' + formatMixedCurrencyValue(isoCode, numVal, currencyScale) + '</td>');
+                    }
+                    continue;
+                }
                 
                 if(fieldStr.contains('__r')) {
                     List<String> lkpFieldSplit = fieldStr.split('\\.');
-                    if(currRecordLkpData.containsKey(lkpFieldSplit[0])) {	
-                        Map<String, Object> childLkpData = (Map<String, Object>) currRecordLkpData.get(lkpFieldSplit[0]);
-                        recVal = childLkpData.get(lkpFieldSplit[1]);
+                    Map<String, Object> childLkpData = resolveLookupMap(currRecordLkpData, lkpFieldSplit);
+                    if(childLkpData != null) {	
+                        recVal = childLkpData.get(lkpFieldSplit[lkpFieldSplit.size() - 1]);
                         
                         if(currencyFieldTotals.containsKey(fieldStr))  {
                             if(recVal == null) {recVal = 0;}
@@ -418,8 +483,8 @@ public with sharing class ROsectionAutomationController {
                 }
                 else if(!fieldStr.contains('__r') && fieldStr.contains('.'))  {
                     List<String> lkpFieldSplit = fieldStr.split('\\.');
-                    Map<String, Object> childLkpData = (Map<String, Object>) currRecordLkpData.get(lkpFieldSplit[0]);
-                    recVal = childLkpData.get(lkpFieldSplit[1]);
+                    Map<String, Object> childLkpData = resolveLookupMap(currRecordLkpData, lkpFieldSplit);
+                    recVal = childLkpData == null ? null : childLkpData.get(lkpFieldSplit[lkpFieldSplit.size() - 1]);
                     
                     if(currencyFieldTotals.containsKey(fieldStr)) {
                         if(recVal == null) {recVal = 0;}
@@ -500,6 +565,253 @@ public with sharing class ROsectionAutomationController {
         } finally {
             ROHtmlContent += String.join(rowCells, '');
         }
+    }
+
+    /** Returns SOQL CurrencyIsoCode fields (direct and parent) needed for currency columns in multi-currency orgs. */
+    public static Set<String> currencyQueryFields(String baseObjName, List<String> fieldsList, Map<String, String> fieldNameType) {
+        Set<String> extraFields = new Set<String>();
+        if (!UserInfo.isMultiCurrencyOrganization() || String.isBlank(baseObjName) || fieldsList == null || fieldNameType == null) {
+            return extraFields;
+        }
+        Schema.SObjectType baseType = Schema.getGlobalDescribe().get(baseObjName);
+        if (baseType == null) {
+            return extraFields;
+        }
+        Schema.DescribeSObjectResult baseDescribe = baseType.getDescribe();
+        for (String fieldStr : fieldsList) {
+            if (String.isBlank(fieldStr) || !'CURRENCY'.equalsIgnoreCase(fieldNameType.get(fieldStr))) {
+                continue;
+            }
+            if (!fieldStr.contains('.')) {
+                if (hasAccessibleCurrencyIsoCode(baseDescribe)) {
+                    extraFields.add('currencyisocode');
+                }
+            } else {
+                String relPath = fieldStr.substringBeforeLast('.');
+                Schema.DescribeSObjectResult targetDescribe = describeRelationshipTarget(baseDescribe, relPath);
+                if (targetDescribe != null && hasAccessibleCurrencyIsoCode(targetDescribe)) {
+                    extraFields.add((relPath + '.CurrencyIsoCode').toLowerCase());
+                }
+            }
+        }
+        return extraFields;
+    }
+
+    private static Boolean hasAccessibleCurrencyIsoCode(Schema.DescribeSObjectResult objDescribe) {
+        if (objDescribe == null) {
+            return false;
+        }
+        Schema.SObjectField isoField = objDescribe.fields.getMap().get('currencyisocode');
+        return isoField != null && isoField.getDescribe().isAccessible();
+    }
+
+    private static Schema.DescribeSObjectResult describeRelationshipTarget(Schema.DescribeSObjectResult currentDescribe, String relPath) {
+        if (currentDescribe == null || String.isBlank(relPath)) {
+            return null;
+        }
+        Schema.DescribeSObjectResult cursor = currentDescribe;
+        for (String seg : relPath.split('\\.')) {
+            if (cursor == null || String.isBlank(seg)) {
+                return null;
+            }
+            Schema.DescribeFieldResult relField = findRelationshipField(cursor, seg.trim());
+            if (relField == null) {
+                return null;
+            }
+            List<Schema.SObjectType> refs = relField.getReferenceTo();
+            // Polymorphic relationships (e.g., Owner, Who, What) do not expose CurrencyIsoCode in SOQL.
+            if (refs == null || refs.size() != 1) {
+                return null;
+            }
+            cursor = refs[0].getDescribe();
+        }
+        return cursor;
+    }
+
+    private static Schema.DescribeFieldResult findRelationshipField(Schema.DescribeSObjectResult objDescribe, String relName) {
+        for (Schema.SObjectField f : objDescribe.fields.getMap().values()) {
+            Schema.DescribeFieldResult dfr = f.getDescribe();
+            if (dfr.getRelationshipName() != null && dfr.getRelationshipName().equalsIgnoreCase(relName)) {
+                return dfr;
+            }
+        }
+        return null;
+    }
+
+    /** Returns true when non-null currency cells in the list span more than one distinct currency code. */
+    public static Boolean detectMixedCurrencies(List<SObject> records, List<String> fieldsList, Map<String, String> fieldNameType) {
+        if (!UserInfo.isMultiCurrencyOrganization() || records == null || records.isEmpty() || fieldsList == null || fieldNameType == null) {
+            return false;
+        }
+        List<String> currencyFields = new List<String>();
+        for (String fieldStr : fieldsList) {
+            if ('CURRENCY'.equalsIgnoreCase(fieldNameType.get(fieldStr))) {
+                currencyFields.add(fieldStr);
+            }
+        }
+        if (currencyFields.isEmpty()) {
+            return false;
+        }
+        Set<String> isoCodes = new Set<String>();
+        for (SObject rec : records) {
+            for (String fieldStr : currencyFields) {
+                SObject owner = resolveOwnerRecord(rec, fieldStr);
+                if (owner == null) {
+                    continue;
+                }
+                if (owner.get(leafFieldName(fieldStr)) != null) {
+                    isoCodes.add(DxCurrencyFormat.currencyOf(owner));
+                }
+            }
+        }
+        return DxCurrencyFormat.isMixed(new List<String>(isoCodes));
+    }
+
+    /** Walks relationship segments on an SObject to return the record owning the terminal field. */
+    public static SObject resolveOwnerRecord(SObject rootRecord, String fieldPath) {
+        if (rootRecord == null || String.isBlank(fieldPath)) {
+            return null;
+        }
+        if (!fieldPath.contains('.')) {
+            return rootRecord;
+        }
+        List<String> parts = fieldPath.split('\\.');
+        SObject cursor = rootRecord;
+        for (Integer i = 0; i < parts.size() - 1; i++) {
+            if (cursor == null) {
+                return null;
+            }
+            cursor = cursor.getSObject(parts[i]);
+        }
+        return cursor;
+    }
+
+    /** Walks relationship segments in a JSON-deserialized record map, returning null if any parent is absent. */
+    public static Map<String, Object> resolveLookupMap(Map<String, Object> rootMap, List<String> pathParts) {
+        if (rootMap == null || pathParts == null || pathParts.size() < 2) {
+            return null;
+        }
+        Map<String, Object> cursor = rootMap;
+        for (Integer i = 0; i < pathParts.size() - 1; i++) {
+            Object nextObj = cursor.get(pathParts[i]);
+            if (!(nextObj instanceof Map<String, Object>)) {
+                return null;
+            }
+            cursor = (Map<String, Object>) nextObj;
+        }
+        return cursor;
+    }
+
+    public static String leafFieldName(String fieldPath) {
+        return fieldPath.contains('.') ? fieldPath.substringAfterLast('.') : fieldPath;
+    }
+
+    public static Decimal toDecimal(Object rawValue) {
+        if (rawValue == null) {
+            return null;
+        }
+        return rawValue instanceof Decimal ? (Decimal) rawValue : Decimal.valueOf(String.valueOf(rawValue));
+    }
+
+    public static Integer parseScale(String currencyFormatPattern) {
+        if (String.isBlank(currencyFormatPattern)) {
+            return 2;
+        }
+        try {
+            Integer scale = Integer.valueOf(currencyFormatPattern.trim());
+            return scale < 0 ? 0 : scale;
+        } catch (Exception ignored) {
+            return 2;
+        }
+    }
+
+    public static String formatMixedCurrencyValue(String isoCode, Decimal amount, Integer scale) {
+        if (amount == null) {
+            return null;
+        }
+        String safeIso = String.isBlank(isoCode) ? UserInfo.getDefaultCurrency() : isoCode;
+        Integer safeScale = (scale == null || scale < 0) ? 2 : scale;
+        Decimal scaled = amount.setScale(safeScale, RoundingMode.HALF_UP);
+        // a non-breaking space: a narrow column must not put the code and its number on separate lines
+        String prefix = String.isBlank(safeIso) ? '' : safeIso + '\u00A0';
+        return prefix + scaled.toPlainString();
+    }
+
+    public static void addMixedTotal(Map<String, Map<String, Decimal>> totalsByField, String fieldStr, String isoCode, Decimal amount) {
+        if (totalsByField == null || !totalsByField.containsKey(fieldStr) || amount == null) {
+            return;
+        }
+        String key = String.isBlank(isoCode) ? '' : isoCode;
+        Map<String, Decimal> byIso = totalsByField.get(fieldStr);
+        Decimal existing = byIso.containsKey(key) ? byIso.get(key) : 0;
+        byIso.put(key, existing + amount);
+    }
+
+    public static List<String> formatMixedTotalLines(Map<String, Decimal> perCurrencyTotals, Integer scale) {
+        List<String> lines = new List<String>();
+        if (perCurrencyTotals == null || perCurrencyTotals.isEmpty()) {
+            return lines;
+        }
+        List<String> codes = new List<String>(perCurrencyTotals.keySet());
+        codes.sort();
+        for (String code : codes) {
+            Decimal total = perCurrencyTotals.get(code);
+            if (total != null) {
+                lines.add(formatMixedCurrencyValue(code, total, scale));
+            }
+        }
+        return lines;
+    }
+
+    public static Boolean isChartCurrencyField(String chartField, String objName, List<String> fieldsList, List<String> headerLabels, Map<String, String> fieldNameType) {
+        if (String.isBlank(chartField)) {
+            return false;
+        }
+        if (fieldNameType != null) {
+            for (String key : fieldNameType.keySet()) {
+                if (key != null && key.equalsIgnoreCase(chartField)) {
+                    return 'CURRENCY'.equalsIgnoreCase(fieldNameType.get(key));
+                }
+            }
+        }
+        if (headerLabels != null && fieldsList != null && fieldNameType != null) {
+            for (Integer i = 0; i < headerLabels.size() && i < fieldsList.size(); i++) {
+                if (headerLabels[i] != null && headerLabels[i].equalsIgnoreCase(chartField)) {
+                    return 'CURRENCY'.equalsIgnoreCase(fieldNameType.get(fieldsList[i]));
+                }
+            }
+        }
+        if (String.isBlank(objName)) {
+            return false;
+        }
+        Map<String, String> extraTypes = getObjectFieldTypeMap(objName, new List<String>{ chartField });
+        return 'CURRENCY'.equalsIgnoreCase(extraTypes.get(chartField));
+    }
+
+    private static Boolean hasCurrencyChartSeries(
+        Map<String, Object> chartSpec,
+        String chartYAxis,
+        String objName,
+        List<String> fieldsList,
+        List<String> headerLabels,
+        Map<String, String> fieldNameType
+    ) {
+        List<Object> rawSeries = chartSpec != null && chartSpec.get('series') instanceof List<Object>
+            ? (List<Object>) chartSpec.get('series')
+            : new List<Object>();
+        Boolean checkedSeries = false;
+        for (Object itemObj : rawSeries) {
+            if (itemObj instanceof Map<String, Object>) {
+                String seriesField = String.valueOf(((Map<String, Object>) itemObj).get('field'));
+                if (String.isNotBlank(seriesField)) {
+                    checkedSeries = true;
+                    if (isChartCurrencyField(seriesField, objName, fieldsList, headerLabels, fieldNameType)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return !checkedSeries && isChartCurrencyField(chartYAxis, objName, fieldsList, headerLabels, fieldNameType);
     }
 
     

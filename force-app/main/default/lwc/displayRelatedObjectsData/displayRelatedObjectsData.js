@@ -163,13 +163,10 @@ export default class DisplayRelatedObjectsData extends LightningElement {
                                         cellData.style = 'border: 1px solid black; background-color:#03045e ; color: white; border-left-style: none; border-right-style: none;';
                                     }
                                 }  else {
+                                    this.assignTotalCellValue(cellData, records[i], i, rowData.rownumber);
                                     if (element.type == 'SubTotal') {
-                                        if(this.currencyIndexCounter.includes(i)) {cellData.value = this.currencySymbols[this.currencyLabel] + '' + Number(records[i]).toFixed(this.currencyFormat);}
-                                        else{cellData.value = Number(records[i]).toFixed(this.currencyFormat);}
                                         cellData.style = `border: 1px solid black; background-color: #0077b6 ; color: white; font-size: 12px; text-align: center; font-family: ${this.recordDataFontFamily}`;
                                     } else {
-                                        if(this.currencyIndexCounter.includes(i)) {cellData.value = this.currencySymbols[this.currencyLabel] + '' + Number(records[i]).toFixed(this.currencyFormat);}
-                                        else{cellData.value = Number(records[i]).toFixed(this.currencyFormat);}
                                         cellData.style = `border: 1px solid black; background-color:#03045e ; color: white; font-size: 12px; text-align: center; font-family: ${this.recordDataFontFamily}`;
                                     }
                                 }
@@ -248,7 +245,14 @@ export default class DisplayRelatedObjectsData extends LightningElement {
                 cellData.value = this.handleDateTime(dateList, this.dateFormatStr, null, null, 0);
             } else if (records[i - 1] == 'CURRENCY') {
                 this.currencyIndexCounter.push(Math.floor(i/2));
-                cellData.value = this.currencySymbols[this.currencyLabel]+ '' + Number(records[i]).toFixed(this.currencyFormat);
+                if (records[i] === '' || typeof records[i] === 'object') {
+                    cellData.value = '';
+                } else if (typeof records[i] === 'string' && records[i].trim() !== '' && Number.isNaN(Number(records[i]))) {
+                    cellData.value = records[i];
+                } else {
+                    const scale = Number.isFinite(this.currencyFormat) ? this.currencyFormat : 0;
+                    cellData.value = this.currencySymbols[this.currencyLabel] + '' + Number(records[i]).toFixed(scale);
+                }
             } else if (records[i - 1] == 'NUMBER') {
                 cellData.value = Number(records[i]).toFixed(this.numberFormat);
             } else { 
@@ -269,11 +273,57 @@ export default class DisplayRelatedObjectsData extends LightningElement {
         return cellData;
     }
 
+    assignTotalCellValue(cellData, rawValue, colIndex, rowKey) {
+        if (Array.isArray(rawValue)) {
+            const lines = rawValue
+                .filter((line) => line != null && line !== '')
+                .map((line, lineIdx) => ({
+                    value: typeof line === 'object' ? JSON.stringify(line) : String(line),
+                    key: `${rowKey}-${colIndex}-${lineIdx}`
+                }));
+            cellData.lines = lines;
+            cellData.hasLines = lines.length > 0;
+            cellData.value = '';
+            return;
+        }
+        if (rawValue == null || rawValue === '' || typeof rawValue === 'object') {
+            cellData.value = '';
+            return;
+        }
+        if (typeof rawValue === 'string' && Number.isNaN(Number(rawValue))) {
+            cellData.value = rawValue;
+            return;
+        }
+        const scale = Number.isFinite(this.currencyFormat) ? this.currencyFormat : 0;
+        const formatted = Number(rawValue).toFixed(scale);
+        if (this.currencyIndexCounter.includes(colIndex)) {
+            cellData.value = this.currencySymbols[this.currencyLabel] + '' + formatted;
+        } else {
+            cellData.value = formatted;
+        }
+    }
+
     /**
      * handleChart(): In the following function, we are creating a data for the chart to display on UI
      */
     handleChart() {
         let index = this.tableheaders.indexOf(this.selGraphvalue);
+        if (index < 0 || this.subtotalLabel.length === 0) {
+            return;
+        }
+        const grandTotalRaw = this.grandTotalVals[index];
+        const isMixedChartColumn = Array.isArray(grandTotalRaw)
+            || (typeof grandTotalRaw === 'string' && grandTotalRaw.trim() !== '' && Number.isNaN(Number(grandTotalRaw)))
+            || this.subtotalVal.some((row) => {
+                const cell = row ? row[index] : undefined;
+                return Array.isArray(cell)
+                    || (typeof cell === 'string' && cell.trim() !== '' && Number.isNaN(Number(cell)));
+            });
+        if (isMixedChartColumn) {
+            this.displayChart = false;
+            this.chartList = [];
+            return;
+        }
         for (let i = 0; i < this.subtotalLabel.length; i++) {
             let percent = (Number(this.subtotalVal[i][index]) / this.grandTotalVals[index]) * 100;
             // the labels above a bar need room too: a taller bar runs out of the chart into the next section

@@ -372,11 +372,18 @@ public with sharing class PdfChartRenderer {
         return result;
     }
 
+    // The pictures have drawings for these signs only; another currency shows in the legend text, not in the picture.
+    private static String imageSymbol(Map<String, Object> chart) {
+        String symbol = setting(chart, 'symbol', '');
+        return new Set<String>{ '$', '€', '£', '₹' }.contains(symbol) ? symbol : '';
+    }
+
     private static List<String> sliceTexts(Map<String, Object> chart, List<Decimal> values, Decimal total) {
+        String symbol = imageSymbol(chart);
         List<String> texts = new List<String>();
         for (Decimal value : values) {
             if (flag(chart, 'showPercentages')) { texts.add(String.valueOf((value * 100 / total).round()) + '%'); }
-            else if (flag(chart, 'showValues')) { texts.add(compact(value, setting(chart, 'symbol', ''))); }
+            else if (flag(chart, 'showValues')) { texts.add(compact(value, symbol)); }
             else { texts.add(''); }
         }
         return texts;
@@ -390,7 +397,7 @@ public with sharing class PdfChartRenderer {
 
     /** The PNG of a placeholder's chart. */
     public static Blob image(Map<String, Object> chart) {
-        String symbol = setting(chart, 'symbol', '');
+        String symbol = imageSymbol(chart);
         if (setting(chart, 'type', '') == 'gauge') {
             Decimal value = Decimal.valueOf(String.valueOf(chart.get('value')));
             Boolean showValues = flag(chart, 'showValues');
@@ -413,7 +420,7 @@ public with sharing class PdfChartRenderer {
         }
         List<Decimal> values = numbers(chart);
         Decimal total = sum(values);
-        String centre = flag(chart, 'showTotal') ? compact(total, setting(chart, 'symbol', '')) : null;
+        String centre = flag(chart, 'showTotal') ? compact(total, symbol) : null;
         return PdfChartImage.draw(setting(chart, 'type', 'pie'), values, strings(chart.get('colors')), sliceTexts(chart, values, total), centre);
     }
 

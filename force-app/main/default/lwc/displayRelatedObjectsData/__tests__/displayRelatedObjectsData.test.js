@@ -84,6 +84,79 @@ describe('c-display-related-objects-data', () => {
 
         expect(element.shadowRoot.querySelector('table.page-break')).toBeNull();
     });
+
+    it('renders mixed-currency cells and per-currency subtotal/grand total lines without NaN, undefined, or [object Object]', async () => {
+        const element = await mount(sectionJson({
+            headers: ['Name', 'Probability', 'Amount'],
+            showSlNo: true,
+            displayChart: true,
+            selGraphvalue: 'Amount',
+            rowWrapperList: [
+                { type: 'Category', values: ['Prospecting'] },
+                { type: 'Record', values: ['STRING', 'Deal 1', 'PERCENT', 20, 'CURRENCY', 'USD 100.00'] },
+                { type: 'Record', values: ['STRING', 'Deal 2', 'PERCENT', 30, 'CURRENCY', 'EUR 50.00'] },
+                { type: 'Record', values: ['STRING', 'Deal 3', 'PERCENT', 10, 'CURRENCY', null] },
+                { type: 'SubTotal', values: ['Empty', 60, ['EUR 50.00', 'USD 100.00']] },
+                { type: 'Category', values: ['EmptyGroup'] },
+                { type: 'Record', values: ['STRING', 'Deal 4', 'PERCENT', 5, 'CURRENCY', null] },
+                { type: 'SubTotal', values: ['Empty', 5, []] },
+                { type: 'Total', values: ['Empty', 65, ['EUR 50.00', 'USD 100.00']] }
+            ]
+        }));
+
+        const shadowText = element.shadowRoot.textContent;
+        const shadowHtml = element.shadowRoot.innerHTML;
+        expect(shadowText).not.toContain('NaN');
+        expect(shadowText).not.toContain('undefined');
+        expect(shadowText).not.toContain('[object Object]');
+        expect(shadowHtml).not.toContain('NaN');
+
+        const headerTexts = [...element.shadowRoot.querySelectorAll('thead th')].map((th) => th.textContent.trim());
+        expect(headerTexts).toEqual(['Sl No', 'Name', 'Probability', 'Amount']);
+
+        const rows = [...element.shadowRoot.querySelectorAll('tbody tr')];
+        // Row 1 (Deal 1), Row 2 (Deal 2), Row 3 (Deal 3), Row 4 (Sub Total)
+        const deal1Cells = [...rows[1].querySelectorAll('td')].map((td) => td.textContent.trim());
+        const deal2Cells = [...rows[2].querySelectorAll('td')].map((td) => td.textContent.trim());
+        const deal3Cells = [...rows[3].querySelectorAll('td')].map((td) => td.textContent.trim());
+        expect(deal1Cells).toEqual(['1', 'Deal 1', '20', 'USD 100.00']);
+        expect(deal2Cells).toEqual(['2', 'Deal 2', '30', 'EUR 50.00']);
+        expect(deal3Cells).toEqual(['3', 'Deal 3', '10', '']);
+
+        const subTotalLines = [...rows[4].querySelectorAll('td')].pop().querySelectorAll('div');
+        expect([...subTotalLines].map((d) => d.textContent.trim())).toEqual(['EUR 50.00', 'USD 100.00']);
+        expect(rows[4].textContent).toContain('60.00');
+
+        const emptySubTotalDivs = [...rows[7].querySelectorAll('td')].pop().querySelectorAll('div');
+        expect(emptySubTotalDivs).toHaveLength(0);
+
+        const grandTotalLines = [...rows[8].querySelectorAll('td')].pop().querySelectorAll('div');
+        expect([...grandTotalLines].map((d) => d.textContent.trim())).toEqual(['EUR 50.00', 'USD 100.00']);
+
+        // Mixed currency chart is suppressed even if displayChart was true
+        expect(element.shadowRoot.querySelector('table.page-break')).toBeNull();
+    });
+
+    it('keeps charts on non-currency columns in mixed-currency lists', async () => {
+        const element = await mount(sectionJson({
+            headers: ['Name', 'Probability', 'Amount'],
+            showSlNo: false,
+            displayChart: true,
+            selGraphvalue: 'Probability',
+            rowWrapperList: [
+                { type: 'Category', values: ['Prospecting'] },
+                { type: 'Record', values: ['STRING', 'Deal 1', 'PERCENT', 20, 'CURRENCY', 'USD 100.00'] },
+                { type: 'Record', values: ['STRING', 'Deal 2', 'PERCENT', 30, 'CURRENCY', 'EUR 50.00'] },
+                { type: 'SubTotal', values: ['Empty', 50, ['EUR 50.00', 'USD 100.00']] },
+                { type: 'Total', values: ['Empty', 50, ['EUR 50.00', 'USD 100.00']] }
+            ]
+        }));
+
+        const chart = element.shadowRoot.querySelector('table.page-break');
+        expect(chart).not.toBeNull();
+        expect(element.shadowRoot.querySelector('.itemvaluein').textContent.trim()).toBe('50');
+        expect(element.shadowRoot.textContent).not.toContain('NaN');
+    });
 });
 
 // A list that cannot be built used to leave a silent gap in the document.

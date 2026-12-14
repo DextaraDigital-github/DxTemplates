@@ -19,13 +19,7 @@ private class MergeValueFormatter_Test {
     }
 
     private static String expectedCurrencyPrefix() {
-        String iso = UserInfo.getDefaultCurrency();
-        if (iso == 'USD') { return '$'; }
-        if (iso == 'EUR') { return '€'; }
-        if (iso == 'GBP') { return '£'; }
-        if (iso == 'INR') { return '₹'; }
-        if (iso == 'JPY') { return '¥'; }
-        return String.isBlank(iso) ? '' : iso + ' ';
+        return DxCurrencyFormat.prefix(UserInfo.getDefaultCurrency());
     }
 
     @IsTest
@@ -34,10 +28,48 @@ private class MergeValueFormatter_Test {
         System.runAs(u) {
             Schema.DescribeFieldResult amountField = Opportunity.Amount.getDescribe();
             String prefix = expectedCurrencyPrefix();
+            Integer expectedDecimals = DxCurrencyFormat.decimals(UserInfo.getDefaultCurrency(), amountField.getScale());
 
-            System.assertEquals(prefix + '125,000,000.00', MergeValueFormatter.format(amountField, 125000000, null));
-            System.assertEquals(prefix + '1,234.50', MergeValueFormatter.format(amountField, 1234.5, null));
-            System.assertEquals('-' + prefix + '1,000.00', MergeValueFormatter.format(amountField, -1000, null));
+            if (expectedDecimals == 0) {
+                System.assertEquals(prefix + '125,000,000', MergeValueFormatter.format(amountField, 125000000, null));
+                System.assertEquals(prefix + '1,235', MergeValueFormatter.format(amountField, 1234.5, null));
+                System.assertEquals('-' + prefix + '1,000', MergeValueFormatter.format(amountField, -1000, null));
+            } else {
+                System.assertEquals(prefix + '125,000,000.00', MergeValueFormatter.format(amountField, 125000000, null));
+                System.assertEquals(prefix + '1,234.50', MergeValueFormatter.format(amountField, 1234.5, null));
+                System.assertEquals('-' + prefix + '1,000.00', MergeValueFormatter.format(amountField, -1000, null));
+            }
+        }
+    }
+
+    @IsTest
+    static void formatsCurrencyWithIsoStyleZeroDecimalsAndHolder() {
+        User u = makeUserWithLocaleAndTz('en_US', 'America/New_York');
+        System.runAs(u) {
+            Schema.DescribeFieldResult amountField = Opportunity.Amount.getDescribe();
+            System.assertEquals('€40,000.00', MergeValueFormatter.formatCurrency(amountField, 40000, 'EUR', false));
+            System.assertEquals('EUR 40,000.00', MergeValueFormatter.formatCurrency(amountField, 40000, 'EUR', true));
+            System.assertEquals('-EUR 40,000.00', MergeValueFormatter.formatCurrency(amountField, -40000, 'EUR', true));
+            System.assertEquals('฿60,000.00', MergeValueFormatter.formatCurrency(amountField, 60000, 'THB', false));
+            System.assertEquals('-฿60,000.00', MergeValueFormatter.formatCurrency(amountField, -60000, 'THB', false));
+            System.assertEquals('CAD 1,234.50', MergeValueFormatter.formatCurrency(amountField, 1234.5, 'CAD', false));
+            System.assertEquals('-CAD 1,234.50', MergeValueFormatter.formatCurrency(amountField, -1234.5, 'CAD', true));
+            System.assertEquals('¥1,235', MergeValueFormatter.formatCurrency(amountField, 1234.5, 'JPY', false));
+            System.assertEquals('-JPY 1,235', MergeValueFormatter.formatCurrency(amountField, -1234.5, 'JPY', true));
+
+            String defaultIso = UserInfo.getDefaultCurrency();
+            String expectedIsoPrefix = String.isBlank(defaultIso) ? '' : defaultIso.trim().toUpperCase() + ' ';
+            Integer defaultDec = DxCurrencyFormat.decimals(defaultIso, amountField.getScale());
+            String expectedNum = defaultDec == 0 ? '500' : '500.00';
+            System.assertEquals(expectedIsoPrefix + expectedNum, MergeValueFormatter.format(amountField, 500, null, true));
+            System.assertEquals('-' + expectedIsoPrefix + expectedNum, MergeValueFormatter.format(amountField, -500, null, true));
+
+            if (UserInfo.isMultiCurrencyOrganization()) {
+                Account eurAccount = new Account(Name = 'EUR Holder');
+                eurAccount.put('CurrencyIsoCode', 'EUR');
+                System.assertEquals('€40,000.00', MergeValueFormatter.format(amountField, 40000, eurAccount));
+                System.assertEquals('EUR 40,000.00', MergeValueFormatter.format(amountField, 40000, eurAccount, true));
+            }
         }
     }
 
@@ -140,5 +172,14 @@ private class MergeValueFormatter_Test {
         Schema.DescribeFieldResult contactBirthdate = MergeValueFormatter.describePath('Contact', 'Birthdate');
         System.assertNotEquals(null, contactBirthdate);
         System.assertEquals(Schema.DisplayType.DATE, contactBirthdate.getType());
+
+        if (UserInfo.isMultiCurrencyOrganization()) {
+            System.assertEquals('Account.CurrencyIsoCode', MergeValueFormatter.currencyCodePath('Opportunity', 'Account.AnnualRevenue'));
+            System.assertEquals('Account.Parent.CurrencyIsoCode', MergeValueFormatter.currencyCodePath('Opportunity', 'account.parent.annualrevenue'));
+            System.assertEquals('CurrencyIsoCode', MergeValueFormatter.currencyCodePath('Opportunity', 'Amount'));
+            System.assertEquals(null, MergeValueFormatter.currencyCodePath('Opportunity', 'Account.Name'));
+        } else {
+            System.assertEquals(null, MergeValueFormatter.currencyCodePath('Opportunity', 'Account.AnnualRevenue'));
+        }
     }
 }

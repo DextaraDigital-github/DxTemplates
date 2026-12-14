@@ -137,4 +137,71 @@ private class PdfChartRenderer_Test {
         System.assert(legacy.contains('Prospecting') && legacy.contains('Legacy title'), legacy);
         System.assert(!legacy.contains('ZZ Related Chart Title'), 'the list made before is not repeated');
     }
+
+    @IsTest
+    static void htmlShowsFullPrefixWhileImagesStripUnsupportedPrefixes() {
+        // 1. HTML bar charts show full prefix for any currency.
+        Map<String, Object> barSpec = new Map<String, Object>{
+            'type' => 'verticalBar',
+            'currencySymbol' => 'CAD ',
+            'showValueLabels' => true,
+            'series' => new List<Object>{ new Map<String, Object>{ 'field' => 'Amount', 'label' => 'Rev' } }
+        };
+        List<PdfChartRenderer.Point> pts = new List<PdfChartRenderer.Point>{
+            new PdfChartRenderer.Point('Q1', new Map<String, Decimal>{ 'Amount' => 40000 })
+        };
+        System.assert(PdfChartRenderer.render(barSpec, pts, false).contains('CAD 40,000'));
+
+        // 2. Pie/donut HTML legend shows full prefix, while PNG image strips unsupported prefixes.
+        String htmlWithThb = PdfChartRenderer.render(new Map<String, Object>{
+            'type' => 'donut', 'currencySymbol' => '฿', 'showValues' => true, 'showValueLabels' => true,
+            'showPercentages' => false, 'showTotal' => true, 'showLegend' => true,
+            'series' => new List<Object>{ new Map<String, Object>{ 'field' => 'Amount' } }
+        }, new List<PdfChartRenderer.Point>{
+            new PdfChartRenderer.Point('Alpha', new Map<String, Decimal>{ 'Amount' => 60000 }),
+            new PdfChartRenderer.Point('Beta', new Map<String, Decimal>{ 'Amount' => 40000 })
+        }, false);
+        System.assert(htmlWithThb.contains('฿60,000') && htmlWithThb.contains('฿40,000'), htmlWithThb);
+
+        Map<String, Object> donutBase = new Map<String, Object>{
+            'type' => 'donut', 'labels' => new List<Object>{ 'Alpha', 'Beta' },
+            'values' => new List<Object>{ 60000, 40000 },
+            'colors' => new List<Object>{ '#007CBA', '#C23934' },
+            'showValues' => true, 'showPercentages' => false, 'showTotal' => true, 'symbol' => ''
+        };
+        Blob expectedNoPrefixDonut = PdfChartRenderer.image(donutBase);
+
+        for (String unsupported : new List<String>{ '฿', 'CAD ' }) {
+            Map<String, Object> chartCopy = new Map<String, Object>(donutBase);
+            chartCopy.put('symbol', unsupported);
+            System.assertEquals(expectedNoPrefixDonut, PdfChartRenderer.image(chartCopy), 'Unsupported prefix ' + unsupported + ' must be omitted in donut PNG');
+        }
+        Map<String, Object> usdDonut = new Map<String, Object>(donutBase);
+        usdDonut.put('symbol', '$');
+        System.assertNotEquals(expectedNoPrefixDonut, PdfChartRenderer.image(usdDonut), 'Supported $ glyph must be drawn in PNG');
+
+    }
+
+    @IsTest
+    static void gaugeImageOmitsAnUnsupportedPrefix() {
+        Map<String, Object> gaugeBase = new Map<String, Object>{
+            'type' => 'gauge', 'value' => -25000, 'target' => 100000,
+            'colors' => new List<Object>{ '#007CBA' }, 'showValues' => true, 'showPercentages' => true, 'symbol' => ''
+        };
+        Map<String, Object> gaugeCad = new Map<String, Object>(gaugeBase);
+        gaugeCad.put('symbol', 'CAD ');
+        System.assertEquals(PdfChartRenderer.image(gaugeBase), PdfChartRenderer.image(gaugeCad));
+
+    }
+
+    @IsTest
+    static void lineImageOmitsAnUnsupportedPrefix() {
+        Map<String, Object> lineBase = new Map<String, Object>{
+            'type' => 'line', 'lines' => new List<Object>{ new List<Object>{ 10000, -5000 } },
+            'colors' => new List<Object>{ '#007CBA' }, 'showValues' => true, 'symbol' => ''
+        };
+        Map<String, Object> lineKzt = new Map<String, Object>(lineBase);
+        lineKzt.put('symbol', 'KZT ');
+        System.assertEquals(PdfChartRenderer.image(lineBase), PdfChartRenderer.image(lineKzt));
+    }
 }
