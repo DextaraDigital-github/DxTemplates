@@ -20,10 +20,13 @@ import DxcTemplateHome from 'c/dxcTemplateHome';
 import DxcPageSettings from 'c/dxcPageSettings';
 import DxcWatermark from 'c/dxcWatermark';
 import DxcSectionFilter from 'c/dxcSectionFilter';
+import DxcCopySectionModal from 'c/dxcCopySectionModal';
 import LightningConfirm from 'lightning/confirm';
 import activateTemplate from '@salesforce/apex/SaveDocumentTemplate.activateTemplate';
 import deleteTemplate from '@salesforce/apex/SaveDocumentTemplate.deleteTemplate';
 import deletetemplate from '@salesforce/apex/SaveDocumentTemplatesection.deletetemplate';
+import duplicateSection from '@salesforce/apex/DxcCopySectionController.duplicate';
+import undoCopy from '@salesforce/apex/DxcCopySectionController.undo';
 import { calls as editorCalls, reset as resetEditorCalls } from '../../../../../../jest-mocks/designer/recorder';
 
 jest.mock('@salesforce/apex/DxcCanvasController.getTemplates', () => {
@@ -57,10 +60,13 @@ jest.mock('c/dxcTemplateHome', () => ({ __esModule: true, default: { open: jest.
 jest.mock('c/dxcPageSettings', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
 jest.mock('c/dxcWatermark', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
 jest.mock('c/dxcSectionFilter', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
+jest.mock('c/dxcCopySectionModal', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
 jest.mock('lightning/confirm', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
 jest.mock('@salesforce/apex/SaveDocumentTemplate.activateTemplate', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/SaveDocumentTemplate.deleteTemplate', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/SaveDocumentTemplatesection.deletetemplate', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/DxcCopySectionController.duplicate', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/DxcCopySectionController.undo', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 
 const flush = () => Promise.resolve().then(() => Promise.resolve()).then(() => Promise.resolve()).then(() => Promise.resolve()).then(() => Promise.resolve());
 const header = JSON.stringify({ sectionsCount: '1', sectionsContent: [{ value: '<p>HDR</p>', indexvar: 0 }] });
@@ -1074,7 +1080,7 @@ describe('c-dxc-canvas: selected section toolbar (G9)', () => {
         await flush();
         expect(findAll(element, '.block-toolbar')).toHaveLength(1);
         const toolbarButtons = findAll(element, '.block-toolbar c-dxc-icon-button').map(b => b.className);
-        expect(toolbarButtons).toEqual(['tb-edit', 'tb-up', 'tb-down', 'tb-filter', 'tb-hide', 'tb-delete']);
+        expect(toolbarButtons).toEqual(['tb-edit', 'tb-up', 'tb-down', 'tb-filter', 'tb-hide', 'tb-duplicate', 'tb-copy-to', 'tb-delete']);
         expect(find(element, '.tb-edit').icon).toBe('utility:edit');
         expect(find(element, '.tb-edit').tooltip).toBe('Edit the content of this section');
         expect(find(element, '.tb-hide').icon).toBe('utility:hide');
@@ -3007,5 +3013,201 @@ describe('c-dxc-canvas: L1 live data preview', () => {
         clickIcon(element, 'c-dxc-icon-button[data-view="list"]');
         await flush();
         expect(find(element, '.list-row .col-name').title).toBe(longSectionName);
+    });
+});
+
+describe('c-dxc-canvas: duplicate, copy to, and add from another template', () => {
+    // the designer remembers Content or List view; every test starts from the default
+    beforeEach(() => window.localStorage.clear());
+
+    afterEach(() => {
+        while (document.body.firstChild) {
+            document.body.removeChild(document.body.firstChild);
+        }
+        jest.clearAllMocks();
+    });
+
+    it('renders Add from above the page and Duplicate/Copy to on sections in both Content and List views', async () => {
+        const element = await openTemplate(['Intro', 'Prices']);
+        expect(findAll(element, '.add-from-template')).toHaveLength(1);
+        expect(find(element, '.add-from-template').disabled).toBe(false);
+        expect(Boolean(find(element, '.add-from-template').title)).toBe(true);
+
+        findAll(element, '.block')[0].click();
+        await flush();
+        expect(find(element, '.tb-duplicate').disabled).toBe(false);
+        expect(find(element, '.tb-copy-to').disabled).toBe(false);
+
+        clickIcon(element, 'c-dxc-icon-button[data-view="list"]');
+        await flush();
+        expect(findAll(element, '.add-from-template')).toHaveLength(1);
+        expect(findAll(element, '.list-duplicate')).toHaveLength(2);
+        expect(findAll(element, '.list-copy-to')).toHaveLength(2);
+    });
+
+    it('disables Add from and Duplicate on locked templates while keeping Copy to enabled', async () => {
+        const element = await openTemplate(['Intro'], {
+            ...canvas(['Intro']),
+            template: { ...template, active: true, previouslyActive: true }
+        });
+
+        expect(find(element, '.add-from-template').disabled).toBe(true);
+        findAll(element, '.block')[0].click();
+        await flush();
+        expect(find(element, '.tb-duplicate').disabled).toBe(true);
+        expect(find(element, '.tb-copy-to').disabled).toBe(false);
+
+        DxcCopySectionModal.open.mockResolvedValue(null);
+        clickIcon(element, '.tb-copy-to');
+        await flush();
+        expect(DxcCopySectionModal.open).toHaveBeenCalledWith(expect.objectContaining({
+            mode: 'copyTo',
+            sourceSectionId: 'S1'
+        }));
+    });
+
+    it('duplicates a section in one click, reloads canvas, highlights new section, and shows error on failure', async () => {
+        const element = await openTemplate(['Intro', 'Prices']);
+        findAll(element, '.block')[0].click();
+        await flush();
+
+        duplicateSection.mockResolvedValueOnce({
+            templateId: 'T1',
+            sourceSectionId: 'S1',
+            newSectionId: 'S_DUP',
+            newName: 'Intro (Copy)',
+            createdSectionIds: ['S_DUP'],
+            messages: []
+        });
+        getCanvas.mockResolvedValueOnce({
+            template,
+            versions: [],
+            pageSetup: '{}',
+            sections: [
+                { id: 'H', name: 'Header', type: 'Header', sequence: -1, newPage: false, content: header },
+                { id: 'S1', name: 'Intro', type: 'Context', sequence: 0, newPage: false, content: '<p>Intro</p>' },
+                { id: 'S_DUP', name: 'Intro (Copy)', type: 'Context', sequence: 1, newPage: false, content: '<p>Intro</p>' },
+                { id: 'S2', name: 'Prices', type: 'Table', sequence: 2, newPage: false, content: '<p>Prices</p>' }
+            ]
+        });
+
+        clickIcon(element, '.tb-duplicate');
+        await flush();
+        await flush();
+
+        expect(duplicateSection).toHaveBeenCalledWith({ sectionId: 'S1' });
+        expect(DxcCopySectionModal.open).not.toHaveBeenCalled();
+        const blocks = findAll(element, '.block');
+        expect(blocks).toHaveLength(3);
+        expect(blocks[1].classList.contains('selected')).toBe(true);
+        expect(blocks[1].classList.contains('follow')).toBe(true);
+        expect(find(element, '.copy-banner-msg').textContent).toContain('Intro (Copy)');
+
+        duplicateSection.mockRejectedValueOnce(new Error('Duplicate failed on server'));
+        clickIcon(element, '.tb-duplicate');
+        await flush();
+        expect(find(element, '.slds-alert_error').textContent).toContain('Duplicate failed on server');
+    });
+
+    it('asks to save unsaved changes before copying or duplicating and aborts when declined', async () => {
+        const element = await openTemplate(['Intro', 'Prices']);
+        clickIcon(element, 'c-dxc-icon-button.add-text');
+        await flush();
+
+        LightningConfirm.open.mockResolvedValueOnce(false);
+        find(element, '.add-from-template').click();
+        await flush();
+        expect(DxcCopySectionModal.open).not.toHaveBeenCalled();
+
+        LightningConfirm.open.mockResolvedValueOnce(true);
+        saveItem.mockResolvedValueOnce('S_NEW_TEXT');
+        saveSequences.mockResolvedValueOnce(true);
+        getCanvas.mockResolvedValueOnce(canvas(['Intro', 'Prices', 'New text']));
+        DxcCopySectionModal.open.mockResolvedValueOnce(null);
+
+        find(element, '.add-from-template').click();
+        await flush();
+        await flush();
+        await flush();
+        expect(saveItem).toHaveBeenCalled();
+        expect(DxcCopySectionModal.open).toHaveBeenCalledWith(expect.objectContaining({ mode: 'addFrom' }));
+    });
+
+    it('shows banner with Open template and Undo after copyTo, and reloads highlighted sections after addFrom', async () => {
+        const element = await openTemplate(['Intro', 'Prices']);
+        findAll(element, '.block')[0].click();
+        await flush();
+
+        DxcCopySectionModal.open.mockResolvedValueOnce({
+            mode: 'copyTo',
+            sourceTemplateName: 'Grant',
+            targetTemplateName: 'Target Doc',
+            copyResult: {
+                sourceTemplateId: 'T1',
+                targetTemplateId: 'T2',
+                createdSectionIds: ['S_TARGET_1'],
+                warnings: ['Copied merged fields should be checked'],
+                translationConflicts: [],
+                sections: [{ sectionId: 'S1', willCopy: true }],
+                undoToken: 'tok-copy-1'
+            }
+        });
+
+        clickIcon(element, '.tb-copy-to');
+        await flush();
+
+        expect(find(element, '.copy-banner-msg').textContent).toContain('1 section copied to "Target Doc"');
+        expect(find(element, '.copy-banner-warnings').textContent).toContain('Copied merged fields should be checked');
+
+        undoCopy.mockResolvedValueOnce({ targetTemplateId: 'T2', message: 'Removed 1 copied section.' });
+        find(element, '.copy-banner-undo').click();
+        await flush();
+        expect(undoCopy).toHaveBeenCalledWith({ token: 'tok-copy-1' });
+        expect(find(element, '.copy-banner-msg').textContent).toContain('Removed 1 copied section.');
+
+        getCanvas.mockResolvedValueOnce({
+            template: { ...template, id: 'T2', name: 'Target Doc' },
+            versions: [],
+            pageSetup: '{}',
+            sections: [{ id: 'S9', name: 'Target Body', type: 'Context', sequence: 0, newPage: false, content: '<p>Target</p>' }]
+        });
+        find(element, '.copy-banner-open').click();
+        await flush();
+        await flush();
+        expect(getCanvas).toHaveBeenLastCalledWith({ templateId: 'T2' });
+
+        DxcCopySectionModal.open.mockResolvedValueOnce({
+            mode: 'addFrom',
+            sourceTemplateName: 'Source Doc',
+            targetTemplateName: 'Target Doc',
+            copyResult: {
+                sourceTemplateId: 'T3',
+                targetTemplateId: 'T2',
+                createdSectionIds: ['S10', 'S11'],
+                warnings: [],
+                translationConflicts: [],
+                sections: [{ sectionId: 'SRC1', willCopy: true }, { sectionId: 'SRC2', willCopy: true }],
+                undoToken: 'tok-add-1'
+            }
+        });
+        getCanvas.mockResolvedValueOnce({
+            template: { ...template, id: 'T2', name: 'Target Doc' },
+            versions: [],
+            pageSetup: '{}',
+            sections: [
+                { id: 'S9', name: 'Target Body', type: 'Context', sequence: 0, newPage: false, content: '<p>Target</p>' },
+                { id: 'S10', name: 'Added A', type: 'Context', sequence: 1, newPage: false, content: '<p>A</p>' },
+                { id: 'S11', name: 'Added B', type: 'Context', sequence: 2, newPage: false, content: '<p>B</p>' }
+            ]
+        });
+
+        find(element, '.add-from-template').click();
+        await flush();
+        await flush();
+
+        const addedBlocks = findAll(element, '.block');
+        expect(addedBlocks).toHaveLength(3);
+        expect(addedBlocks[1].classList.contains('follow')).toBe(true);
+        expect(addedBlocks[2].classList.contains('follow')).toBe(true);
     });
 });

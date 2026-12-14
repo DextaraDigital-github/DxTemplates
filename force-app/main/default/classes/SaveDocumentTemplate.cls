@@ -195,24 +195,130 @@ public with sharing class SaveDocumentTemplate {
         }
     }
     
-    // A copy of a template (new version or new template) points at the same watermark file. Takes such files out of the ones to
-    // delete and links each to a template that still uses it, so that it stays visible to that template's users.
-    private static void keepSharedWatermarks(Id templateId, Set<Id> documentIds) {
+    // A copy of a template (new version, new template, or copied section/clause/translation) can point at a file
+    // published on the deleted template. Keep any referenced file out of documentIds and link it to each template
+    // that still references it so it stays visible to that template's users.
+    private static void keepSharedFiles(Id templateId, Set<Id> documentIds) {
         if (documentIds.isEmpty()) {
             return;
         }
-        List<ContentVersion> versions = [SELECT Id, ContentDocumentId FROM ContentVersion WHERE ContentDocumentId IN :documentIds WITH SECURITY_ENFORCED];
+        List<ContentVersion> versions = [
+            SELECT Id, ContentDocumentId
+            FROM ContentVersion
+            WHERE ContentDocumentId IN :documentIds
+            WITH SECURITY_ENFORCED
+        ];
+        Map<Id, Set<String>> tokensByDocId = new Map<Id, Set<String>>();
+        for (ContentVersion version : versions) {
+            Set<String> tokens = tokensByDocId.get(version.ContentDocumentId);
+            if (tokens == null) {
+                tokens = new Set<String>();
+                tokensByDocId.put(version.ContentDocumentId, tokens);
+            }
+            String cvId = String.valueOf(version.Id);
+            String cdId = String.valueOf(version.ContentDocumentId);
+            tokens.add(cvId);
+            tokens.add(cvId.left(15));
+            tokens.add(cdId);
+            tokens.add(cdId.left(15));
+        }
+        Set<Id> protectedDocIds = new Set<Id>();
+        Set<String> linkKeys = new Set<String>();
         List<ContentDocumentLink> links = new List<ContentDocumentLink>();
-        for (Document_Template__c other : [SELECT Id, Watermark_Data__c FROM Document_Template__c WHERE Id != :templateId WITH SECURITY_ENFORCED limit 50000]) {
-            for (ContentVersion version : versions) {
-                if (documentIds.contains(version.ContentDocumentId) && String.isNotBlank(other.Watermark_Data__c) && other.Watermark_Data__c.contains(version.Id)) {
-                    documentIds.remove(version.ContentDocumentId);
-                    links.add(new ContentDocumentLink(ContentDocumentId = version.ContentDocumentId, LinkedEntityId = other.Id, ShareType = 'V', Visibility = 'AllUsers'));
+
+        for (Document_Template__c other : [
+            SELECT Id, Watermark_Data__c, PDF_Page_Properties__c
+            FROM Document_Template__c
+            WHERE Id != :templateId
+            WITH SECURITY_ENFORCED
+            LIMIT 50000
+        ]) {
+            matchReferencedDocs(other.Watermark_Data__c, other.Id, tokensByDocId, protectedDocIds, linkKeys, links);
+            matchReferencedDocs(other.PDF_Page_Properties__c, other.Id, tokensByDocId, protectedDocIds, linkKeys, links);
+        }
+
+        Set<Id> checkedClauseIds = new Set<Id>();
+        for (Document_Template_Section__c sec : [
+            SELECT Id, Document_Template__c, Section_Content__c, Section_Details__c, Header_Content__c, Layout_Details__c,
+                   Document_Clause__c, Document_Clause__r.Body__c
+            FROM Document_Template_Section__c
+            WHERE Document_Template__c != :templateId
+              AND Document_Template__c != null
+            WITH SECURITY_ENFORCED
+            LIMIT 50000
+        ]) {
+            matchReferencedDocs(sec.Section_Content__c, sec.Document_Template__c, tokensByDocId, protectedDocIds, linkKeys, links);
+            matchReferencedDocs(sec.Section_Details__c, sec.Document_Template__c, tokensByDocId, protectedDocIds, linkKeys, links);
+            matchReferencedDocs(sec.Header_Content__c, sec.Document_Template__c, tokensByDocId, protectedDocIds, linkKeys, links);
+            matchReferencedDocs(sec.Layout_Details__c, sec.Document_Template__c, tokensByDocId, protectedDocIds, linkKeys, links);
+            if (sec.Document_Clause__c != null) {
+                checkedClauseIds.add(sec.Document_Clause__c);
+                matchReferencedDocs(sec.Document_Clause__r.Body__c, sec.Document_Template__c, tokensByDocId, protectedDocIds, linkKeys, links);
+            }
+        }
+
+        for (Translator__c tr : [
+            SELECT Id, DocumentTemplate__c, Translated_Value__c
+            FROM Translator__c
+            WHERE DocumentTemplate__c != :templateId
+              AND DocumentTemplate__c != null
+            WITH SECURITY_ENFORCED
+            LIMIT 50000
+        ]) {
+            matchReferencedDocs(tr.Translated_Value__c, tr.DocumentTemplate__c, tokensByDocId, protectedDocIds, linkKeys, links);
+        }
+
+        // Also protect any file referenced by standalone clauses not linked to another template's sections.
+        if (protectedDocIds.size() < tokensByDocId.size()) {
+            for (Document_Clause__c clause : [
+                SELECT Id, Body__c
+                FROM Document_Clause__c
+                WHERE Id NOT IN :checkedClauseIds
+                WITH SECURITY_ENFORCED
+                LIMIT 50000
+            ]) {
+                matchReferencedDocs(clause.Body__c, null, tokensByDocId, protectedDocIds, linkKeys, links);
+            }
+        }
+
+        documentIds.removeAll(protectedDocIds);
+        // a file already linked there is fine
+        if (!links.isEmpty()) {
+            Database.insert(links, false);
+        }
+    }
+
+    private static void matchReferencedDocs(
+        String haystack,
+        Id targetTemplateId,
+        Map<Id, Set<String>> tokensByDocId,
+        Set<Id> protectedDocIds,
+        Set<String> linkKeys,
+        List<ContentDocumentLink> links
+    ) {
+        if (String.isBlank(haystack)) {
+            return;
+        }
+        for (Id docId : tokensByDocId.keySet()) {
+            for (String token : tokensByDocId.get(docId)) {
+                if (haystack.contains(token)) {
+                    protectedDocIds.add(docId);
+                    if (targetTemplateId != null) {
+                        String key = String.valueOf(docId) + ':' + String.valueOf(targetTemplateId);
+                        if (!linkKeys.contains(key)) {
+                            linkKeys.add(key);
+                            links.add(new ContentDocumentLink(
+                                ContentDocumentId = docId,
+                                LinkedEntityId = targetTemplateId,
+                                ShareType = 'V',
+                                Visibility = 'AllUsers'
+                            ));
+                        }
+                    }
+                    break;
                 }
             }
         }
-        // a file already linked there is fine
-        Database.insert(links, false);
     }
 
     @AuraEnabled
@@ -249,7 +355,7 @@ public with sharing class SaveDocumentTemplate {
             if (!translations.isEmpty()) { delete translations; }
             Set<Id> documentIds = new Set<Id>();
             for (ContentVersion version : [SELECT ContentDocumentId FROM ContentVersion WHERE FirstPublishLocationId = :templateId WITH SECURITY_ENFORCED limit 50000]) { documentIds.add(version.ContentDocumentId); }
-            keepSharedWatermarks(templateId, documentIds);
+            keepSharedFiles(templateId, documentIds);
             if (!documentIds.isEmpty()) { delete [SELECT Id FROM ContentDocument WHERE Id IN :documentIds]; }
 
             List<Document_Template__c> deletedts = new List<Document_Template__c>();

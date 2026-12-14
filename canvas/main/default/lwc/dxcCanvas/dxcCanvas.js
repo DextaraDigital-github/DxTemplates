@@ -17,6 +17,7 @@ import DxcTemplateHome from 'c/dxcTemplateHome';
 import DxcPageSettings from 'c/dxcPageSettings';
 import DxcWatermark from 'c/dxcWatermark';
 import DxcSectionFilter from 'c/dxcSectionFilter';
+import DxcCopySectionModal from 'c/dxcCopySectionModal';
 import activateTemplate from '@salesforce/apex/SaveDocumentTemplate.activateTemplate';
 import deleteTemplate from '@salesforce/apex/SaveDocumentTemplate.deleteTemplate';
 import deletetemplate from '@salesforce/apex/SaveDocumentTemplatesection.deletetemplate';
@@ -24,6 +25,8 @@ import saveItem from '@salesforce/apex/DxcCanvasLayoutController.saveItem';
 import deleteItem from '@salesforce/apex/DxcCanvasLayoutController.deleteItem';
 import saveBandPins from '@salesforce/apex/DxcCanvasLayoutController.saveBandPins';
 import saveSequences from '@salesforce/apex/SaveDocumentTemplatesection.saveDocumentTemplateSectionSequences';
+import duplicateSection from '@salesforce/apex/DxcCopySectionController.duplicate';
+import undoCopy from '@salesforce/apex/DxcCopySectionController.undo';
 import {
     PAPER, MM_PX, SIZE, sheetPinBounds, pageBodyBounds, buildModel, refreshSections, layoutSignature, savePlan, orderedSectionIds, moveBlock, SPACE, spaceBlock, addSpaceBlock, addTextBlock, removeBlock, updateBlock, addPinned, updatePinned, movePinOnSheet, findTargetBlock, syncPinsToSheet, resolvePinsForSave, setPinImage, sizeAfterChange, resetPinSize, removePinned, previewPayload,
     startsNewPage, zoomFor, stepZoom, pinStyle, draggedTo, watermarkView, mergedBandCellMap, printablePageWidthPx, fitTablesToPageWidth
@@ -113,7 +116,9 @@ export default class DxcCanvas extends LightningElement {
     pendingSelectKey;
     scrollToKey;
     highlightKey;
+    highlightKeys = new Set();
     highlightTimer;
+    copyBanner;
     recordId; // the record of the last preview
     languageOptions = [];
     previewLanguage = 'en_US';
@@ -293,10 +298,14 @@ export default class DxcCanvas extends LightningElement {
         return this.loadTemplate(nextId);
     }
 
-    async loadTemplate(templateId, { selectSectionId } = {}) {
+    async loadTemplate(templateId, { selectSectionId, highlightSectionIds } = {}) {
+        const switchingTemplate = this.templateId && this.templateId !== templateId;
         this.templateId = templateId;
         this.busy = true;
         this.error = undefined;
+        if (switchingTemplate) {
+            this.copyBanner = undefined;
+        }
         if (this.isEditing) {
             this.fullScreen = !!this.savedFullScreen;
         }
@@ -309,6 +318,7 @@ export default class DxcCanvas extends LightningElement {
         this.selectedKey = undefined;
         this.scrollToKey = undefined;
         this.highlightKey = undefined;
+        this.highlightKeys = new Set();
         this.recordId = undefined;
         this.pinRatios = {};
         this.watermarkFallback = false;
@@ -324,11 +334,17 @@ export default class DxcCanvas extends LightningElement {
             this.baseline = layoutSignature(this.model);
             this.pendingPinSync = 'all';
             this.listTemplate(this.data.template);
-            if (selectSectionId) {
-                const match = [...this.model.blocks, ...this.model.pinned].find(i => i.sectionId === selectSectionId);
+            const items = [...this.model.blocks, ...this.model.pinned];
+            const highlightIdSet = Array.isArray(highlightSectionIds) ? new Set(highlightSectionIds.filter(Boolean)) : new Set();
+            const highlightedItemKeys = items.filter(i => i.sectionId && highlightIdSet.has(i.sectionId)).map(i => i.key);
+            if (selectSectionId || highlightedItemKeys.length) {
+                const match = (selectSectionId && items.find(i => i.sectionId === selectSectionId))
+                    || items.find(i => i.sectionId && highlightIdSet.has(i.sectionId));
                 if (match) {
                     this.selectedKey = match.key;
-                    this.followKey(match.key);
+                    this.followKey(match.key, highlightedItemKeys);
+                } else if (highlightedItemKeys.length) {
+                    this.followKey(highlightedItemKeys[0], highlightedItemKeys);
                 }
             } else if (this.pendingSelectSectionId !== undefined || this.pendingSelectKey !== undefined) {
                 this.applyPendingSelection();
@@ -386,16 +402,21 @@ export default class DxcCanvas extends LightningElement {
         const dragTargetKey = draggedPin ? this.pinTargetBlockKey(draggedPin) : null;
         const live = this.liveValues;
         return this.model.blocks.map((b, index) => {
-            const selectedCss = b.key === this.selectedKey ? (b.key === this.highlightKey ? 'block selected follow' : 'block selected') : 'block';
+            const isFollowed = b.key === this.highlightKey || (this.highlightKeys && this.highlightKeys.has(b.key));
+            const selectedCss = b.key === this.selectedKey
+                ? (isFollowed ? 'block selected follow' : 'block selected')
+                : (isFollowed ? 'block follow' : 'block');
             const targetCss = b.key === dragTargetKey ? `${selectedCss} pin-target` : selectedCss;
             const liveHidden = !!(live && b.sectionId && live.hiddenIds.has(b.sectionId));
             const isHidden = !!(b.hidden || liveHidden);
             const isEditingText = b.type === 'Text' && this.editingTextKey === b.key;
+            const canCopyOrDuplicate = b.type !== 'Header' && b.type !== 'Footer';
             return {
                 ...b,
                 index,
                 typeLabel: b.type === 'Context' ? 'Text' : b.type,
                 selected: b.key === this.selectedKey,
+                isFollowed,
                 isText: b.type === 'Text',
                 isSpace: b.type === 'Space',
                 spaceStyle: b.type === 'Space' ? `height: ${b.heightMm * MM_PX}px;` : '',
@@ -405,6 +426,7 @@ export default class DxcCanvas extends LightningElement {
                 liveHidden,
                 canEdit: !!b.sectionId && b.type !== 'Text' && b.type !== 'Space',
                 canHide: !!b.sectionId,
+                canCopyOrDuplicate,
                 hideLabel: b.hidden ? 'Show' : 'Hide',
                 hideTitle: b.hidden ? 'Show this section in the preview again' : 'Leave this section out of the preview',
                 hideVariant: b.hidden ? 'brand' : 'border',
@@ -423,6 +445,10 @@ export default class DxcCanvas extends LightningElement {
                     : b.hasFilter && b.filterExpression
                         ? `Visibility filter: ${b.filterExpression}`
                         : 'Visibility filter(s)',
+                duplicateDisabled: locked,
+                duplicateTitle: locked ? LOCKED_NOTE : 'Duplicate this section below',
+                copyToDisabled: false,
+                copyToTitle: 'Copy to another template',
                 deleteDisabled: locked,
                 deleteTitle: locked ? 'Active templates cannot be changed' : 'Delete section'
             };
@@ -470,9 +496,10 @@ export default class DxcCanvas extends LightningElement {
             isBlock: true,
             isPin: false,
             canEdit: !!b.sectionId && !b.isText && !b.isSpace,
+            canCopyOrDuplicate: b.canCopyOrDuplicate,
             css: b.key === this.selectedKey
-                ? (b.key === this.highlightKey ? 'list-row selected follow' : 'list-row selected')
-                : 'list-row',
+                ? (b.isFollowed ? 'list-row selected follow' : 'list-row selected')
+                : (b.isFollowed ? 'list-row follow' : 'list-row'),
             moveUpDisabled: b.moveUpDisabled,
             moveDownDisabled: b.moveDownDisabled,
             moveUpTitle: b.moveUpTitle,
@@ -480,6 +507,10 @@ export default class DxcCanvas extends LightningElement {
             filterVariant: b.filterVariant,
             filterDisabled: b.filterDisabled,
             filterTitleBtn: b.filterTitle,
+            duplicateDisabled: b.duplicateDisabled,
+            duplicateTitle: b.duplicateTitle,
+            copyToDisabled: b.copyToDisabled,
+            copyToTitle: b.copyToTitle,
             deleteDisabled: b.deleteDisabled,
             deleteTitle: b.deleteTitle
         }));
@@ -488,6 +519,7 @@ export default class DxcCanvas extends LightningElement {
             const attachText = p.attach === 'section'
                 ? (target ? `With ${target.name}` : PIN_LABELS.section)
                 : PIN_LABELS[p.attach];
+            const pinFollowed = p.key === this.highlightKey || (this.highlightKeys && this.highlightKeys.has(p.key));
             return {
                 key: p.key,
                 position: '',
@@ -501,8 +533,8 @@ export default class DxcCanvas extends LightningElement {
                 isPin: true,
                 canEdit: true,
                 css: p.key === this.selectedKey
-                    ? (p.key === this.highlightKey ? 'list-row selected follow' : 'list-row selected')
-                    : 'list-row'
+                    ? (pinFollowed ? 'list-row selected follow' : 'list-row selected')
+                    : (pinFollowed ? 'list-row follow' : 'list-row')
             };
         });
         return [...blockRows, ...pinRows];
@@ -522,12 +554,15 @@ export default class DxcCanvas extends LightningElement {
         } else {
             style = pinStyle(p);
         }
+        const pinFollowed = p.key === this.highlightKey || (this.highlightKeys && this.highlightKeys.has(p.key));
         return {
             ...p,
             selected: p.key === this.selectedKey,
             showLiveText: !!(this.liveValues && p.text && this.liveValues.texts[p.key] !== undefined),
             label: PIN_LABELS[band || p.attach] || PIN_LABELS.auto,
-            css: p.key === this.selectedKey ? (p.key === this.highlightKey ? 'pin selected follow' : 'pin selected') : 'pin',
+            css: p.key === this.selectedKey
+                ? (pinFollowed ? 'pin selected follow' : 'pin selected')
+                : (pinFollowed ? 'pin follow' : 'pin'),
             style,
             imageUrl: p.imageId ? `/sfc/servlet.shepherd/version/download/${p.imageId}` : null,
             imageStyle: `width:${p.widthMm}mm; height:${heightStyle};`
@@ -874,9 +909,10 @@ export default class DxcCanvas extends LightningElement {
         }
     }
     // Schedules a one-shot scroll and brief outline highlight for the given block or pin key after the next render.
-    followKey(key) {
+    followKey(key, extraKeys = []) {
         this.scrollToKey = key;
         this.highlightKey = key;
+        this.highlightKeys = new Set([key, ...extraKeys].filter(Boolean));
         if (this.highlightTimer) {
             clearTimeout(this.highlightTimer);
         }
@@ -884,6 +920,7 @@ export default class DxcCanvas extends LightningElement {
         this.highlightTimer = setTimeout(() => {
             this.highlightTimer = undefined;
             this.highlightKey = undefined;
+            this.highlightKeys = new Set();
         }, 1000);
     }
     scrollKeyIntoView(key) {
@@ -1142,6 +1179,14 @@ export default class DxcCanvas extends LightningElement {
     handleListFilter(event) {
         this.selectFromAction(event);
         return this.handleFilterBlock();
+    }
+    handleListDuplicate(event) {
+        this.selectFromAction(event);
+        return this.handleDuplicateSection();
+    }
+    handleListCopyTo(event) {
+        this.selectFromAction(event);
+        return this.handleCopyToTemplate();
     }
     handleListDelete(event) {
         this.selectFromAction(event);
@@ -1543,6 +1588,227 @@ export default class DxcCanvas extends LightningElement {
     get addSectionTooltip() {
         return this.layoutLocked ? LOCKED_NOTE : 'Add a section to the template (text, table, related list, clause...)';
     }
+    get addFromDisabled() {
+        return this.layoutLocked || this.busy;
+    }
+    get addFromTooltip() {
+        return this.layoutLocked ? LOCKED_NOTE : 'Add sections from another template';
+    }
+    get currentTemplateForCopy() {
+        if (!this.data || !this.data.template) {
+            return {};
+        }
+        return {
+            ...this.data.template,
+            hasHeader: Boolean(this.model && this.model.page && this.model.page.headerSection),
+            hasFooter: Boolean(this.model && this.model.page && this.model.page.footerSection)
+        };
+    }
+    get bodySectionsForCopy() {
+        if (!this.model || !Array.isArray(this.model.blocks)) {
+            return [];
+        }
+        return this.model.blocks
+            .filter(b => b.sectionId && b.type !== 'Header' && b.type !== 'Footer')
+            .map(b => ({ sectionId: b.sectionId, name: b.name, type: b.type }));
+    }
+    get hasUnsavedCanvasChanges() {
+        return this.hasUnsavedItems() || this.layoutChanged;
+    }
+    async ensureSavedForSectionTransfer() {
+        if (!this.hasUnsavedCanvasChanges) {
+            return true;
+        }
+        const ok = await LightningConfirm.open({
+            message: 'Save your changes first? Sections are copied from the saved template.',
+            label: 'Save layout first?',
+            theme: 'warning'
+        });
+        if (!ok) {
+            return false;
+        }
+        await this.handleSaveLayout();
+        return !this.error && !this.hasUnsavedCanvasChanges;
+    }
+    handleDuplicateSection = async () => {
+        if (this.busy || this.layoutLocked || !this.model) {
+            return undefined;
+        }
+        const targetKey = this.selectedKey;
+        const initialBlock = this.selectedBlock || this.model.blocks.find(b => b.key === targetKey);
+        if (!initialBlock || initialBlock.type === 'Header' || initialBlock.type === 'Footer') {
+            return undefined;
+        }
+        if (!(await this.ensureSavedForSectionTransfer())) {
+            return undefined;
+        }
+        const block = this.selectedBlock || (this.model && this.model.blocks.find(b => b.key === targetKey));
+        if (!block || !block.sectionId || block.type === 'Header' || block.type === 'Footer') {
+            return undefined;
+        }
+        this.busy = true;
+        this.error = undefined;
+        this.copyBanner = undefined;
+        try {
+            const res = await duplicateSection({ sectionId: block.sectionId });
+            const messages = Array.isArray(res && res.messages) ? res.messages : [];
+            const banner = {
+                mode: 'duplicate',
+                message: `Duplicated as "${res.newName}".`,
+                warnings: messages.map((text, idx) => ({ key: `dup-w-${idx}`, text })),
+                hasWarnings: messages.length > 0,
+                targetTemplateId: res.templateId || this.templateId,
+                undoToken: null,
+                showOpenTemplate: false,
+                showUndo: false
+            };
+            const highlightIds = Array.isArray(res.createdSectionIds) && res.createdSectionIds.length
+                ? res.createdSectionIds
+                : [res.newSectionId];
+            this.copyBanner = banner;
+            await this.loadTemplate(this.templateId, {
+                selectSectionId: res.newSectionId,
+                highlightSectionIds: highlightIds
+            });
+            this.copyBanner = banner;
+        } catch (e) {
+            this.error = reason(e);
+        } finally {
+            this.busy = false;
+        }
+        return undefined;
+    };
+    handleCopyToTemplate = async () => {
+        if (this.busy || !this.model) {
+            return undefined;
+        }
+        const targetKey = this.selectedKey;
+        const initialBlock = this.selectedBlock || this.model.blocks.find(b => b.key === targetKey);
+        if (!initialBlock || initialBlock.type === 'Header' || initialBlock.type === 'Footer') {
+            return undefined;
+        }
+        if (!(await this.ensureSavedForSectionTransfer())) {
+            return undefined;
+        }
+        const block = this.selectedBlock || (this.model && this.model.blocks.find(b => b.key === targetKey));
+        if (!block || !block.sectionId || block.type === 'Header' || block.type === 'Footer') {
+            return undefined;
+        }
+        this.error = undefined;
+        const outcome = await DxcCopySectionModal.open({
+            size: 'large',
+            mode: 'copyTo',
+            currentTemplate: this.currentTemplateForCopy,
+            sourceSectionId: block.sectionId,
+            targetSections: []
+        });
+        if (outcome && outcome.copyResult) {
+            await this.applyCopyModalOutcome(outcome);
+        }
+        return outcome;
+    };
+    handleAddFromTemplate = async () => {
+        if (this.busy || this.layoutLocked || !this.model) {
+            return undefined;
+        }
+        if (!(await this.ensureSavedForSectionTransfer())) {
+            return undefined;
+        }
+        this.error = undefined;
+        const outcome = await DxcCopySectionModal.open({
+            size: 'large',
+            mode: 'addFrom',
+            currentTemplate: this.currentTemplateForCopy,
+            sourceSectionId: null,
+            targetSections: this.bodySectionsForCopy
+        });
+        if (outcome && outcome.copyResult) {
+            await this.applyCopyModalOutcome(outcome);
+        }
+        return outcome;
+    };
+    async applyCopyModalOutcome(outcome) {
+        const { mode, copyResult, sourceTemplateName, targetTemplateName } = outcome;
+        const copiedCount = (Array.isArray(copyResult.sections) && copyResult.sections.filter(s => s.willCopy).length)
+            || (Array.isArray(copyResult.createdSectionIds) ? copyResult.createdSectionIds.length : 0);
+        const warningTexts = [
+            ...(Array.isArray(copyResult.warnings) ? copyResult.warnings : []),
+            ...(Array.isArray(copyResult.translationConflicts) ? copyResult.translationConflicts : [])
+        ];
+        const warnings = warningTexts.map((text, idx) => ({ key: `cw-${idx}`, text }));
+        const message = mode === 'copyTo'
+            ? `${copiedCount} section${copiedCount === 1 ? '' : 's'} copied to "${targetTemplateName}".`
+            : `Added ${copiedCount} section${copiedCount === 1 ? '' : 's'} from "${sourceTemplateName}".`;
+        const banner = {
+            mode,
+            message,
+            warnings,
+            hasWarnings: warnings.length > 0,
+            targetTemplateId: copyResult.targetTemplateId || '',
+            undoToken: copyResult.undoToken || null,
+            showOpenTemplate: mode === 'copyTo' && Boolean(copyResult.targetTemplateId),
+            showUndo: Boolean(copyResult.undoToken)
+        };
+        this.copyBanner = banner;
+        if (mode === 'addFrom') {
+            const highlightIds = [
+                ...(Array.isArray(copyResult.createdSectionIds) ? copyResult.createdSectionIds : []),
+                copyResult.replacedHeaderId,
+                copyResult.replacedFooterId
+            ].filter(Boolean);
+            const firstId = (copyResult.createdSectionIds && copyResult.createdSectionIds[0]) || highlightIds[0];
+            await this.loadTemplate(this.templateId, {
+                selectSectionId: firstId,
+                highlightSectionIds: highlightIds
+            });
+            this.copyBanner = banner;
+        }
+    }
+    handleOpenCopiedTemplate = async () => {
+        if (this.busy || !this.copyBanner || !this.copyBanner.targetTemplateId) {
+            return undefined;
+        }
+        if (!(await this.confirmLeaveTemplate())) {
+            return undefined;
+        }
+        const nextId = this.copyBanner.targetTemplateId;
+        this.copyBanner = undefined;
+        return this.loadTemplate(nextId);
+    };
+    handleUndoCopy = async () => {
+        if (this.busy || !this.copyBanner || !this.copyBanner.undoToken) {
+            return;
+        }
+        const token = this.copyBanner.undoToken;
+        const prevBanner = this.copyBanner;
+        this.busy = true;
+        this.error = undefined;
+        try {
+            const res = await undoCopy({ token });
+            const nextBanner = {
+                mode: prevBanner.mode,
+                message: (res && res.message) || 'Copy undone.',
+                warnings: [],
+                hasWarnings: false,
+                targetTemplateId: prevBanner.targetTemplateId,
+                undoToken: null,
+                showOpenTemplate: prevBanner.showOpenTemplate,
+                showUndo: false
+            };
+            this.copyBanner = nextBanner;
+            if (res && res.targetTemplateId === this.templateId) {
+                await this.loadTemplate(this.templateId);
+                this.copyBanner = nextBanner;
+            }
+        } catch (e) {
+            this.error = reason(e);
+        } finally {
+            this.busy = false;
+        }
+    };
+    handleDismissCopyBanner = () => {
+        this.copyBanner = undefined;
+    };
     get headerModeNote() {
         return this.model.page.headerSection ? HEADER_MODE_NOTES[this.model.page.headerMode || 'all'] : null;
     }

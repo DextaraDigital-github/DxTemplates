@@ -1389,21 +1389,52 @@ global with sharing class DisplayPDFController
             
             List<ContentVersion> contentVersionsToInsert = new List<ContentVersion>(); 
             List<Map<String, String>> savedIds = new List<Map<String, String>>();
-            List<Id> contentVersionIdsToDelete = new List<Id>();
-            if(wtImage){
-                for (ContentVersion cv : [SELECT Id, ContentDocumentId  FROM ContentVersion WHERE FirstPublishLocationId = :templateId  WITH USER_MODE]) {
-                    contentVersionIdsToDelete.add(cv.ContentDocumentId);
+            Set<Id> candidateDocIds = new Set<Id>();
+            Set<String> watermarkTitles = wtImage
+                ? new Set<String>{ 'Text', 'Image', 'OriginalImg' }
+                : new Set<String>{ 'Text', 'Image' };
+            String currentWatermarkJson = '';
+            if (String.isNotBlank(templateId)) {
+                List<Document_Template__c> currentTemplates = [
+                    SELECT Id, Watermark_Data__c
+                    FROM Document_Template__c
+                    WHERE Id = :templateId
+                    WITH USER_MODE
+                    LIMIT 1
+                ];
+                if (!currentTemplates.isEmpty() && String.isNotBlank(currentTemplates[0].Watermark_Data__c)) {
+                    currentWatermarkJson = currentTemplates[0].Watermark_Data__c;
                 }
-            } else {
-                for (ContentVersion cv : [SELECT Id, ContentDocumentId  FROM ContentVersion WHERE FirstPublishLocationId = :templateId and Title != 'OriginalImg' WITH USER_MODE]) {
-                    contentVersionIdsToDelete.add(cv.ContentDocumentId);
-                } 
             }
-            
-            List<Id> contentDocumentIdsToDelete = new List<Id>();
-            List<ContentDocument> cdlst = [SELECT Id FROM ContentDocument WHERE Id IN :contentVersionIdsToDelete WITH USER_MODE];
-            if (!cdlst.isEmpty()) {
-                delete cdlst;
+
+            List<ContentVersion> publishedVersions = [
+                SELECT Id, ContentDocumentId, Title
+                FROM ContentVersion
+                WHERE FirstPublishLocationId = :templateId
+                WITH USER_MODE
+            ];
+            for (ContentVersion cv : publishedVersions) {
+                if (!wtImage && cv.Title == 'OriginalImg') {
+                    continue;
+                }
+                Boolean isWatermarkTitle = String.isNotBlank(cv.Title) && watermarkTitles.contains(cv.Title);
+                Boolean isInCurrentWatermark = String.isNotBlank(currentWatermarkJson)
+                    && (currentWatermarkJson.contains(String.valueOf(cv.Id))
+                        || currentWatermarkJson.contains(String.valueOf(cv.Id).left(15)));
+                if (isWatermarkTitle || isInCurrentWatermark) {
+                    candidateDocIds.add(cv.ContentDocumentId);
+                }
+            }
+
+            if (!candidateDocIds.isEmpty()) {
+                excludeReferencedDocuments(templateId, publishedVersions, candidateDocIds);
+            }
+
+            if (!candidateDocIds.isEmpty()) {
+                List<ContentDocument> cdlst = [SELECT Id FROM ContentDocument WHERE Id IN :candidateDocIds WITH USER_MODE];
+                if (!cdlst.isEmpty()) {
+                    delete cdlst;
+                }
             }
             
             for(Map<String, String> dataUrl : base64DataList) {
@@ -1437,6 +1468,96 @@ global with sharing class DisplayPDFController
         LogHandler.createLog((Id) null,'DisplayPDFController.saveContentVersion()','Failed to create the Contentversion records '+ex.getLineNumber()+ex.getStackTraceString()+ex.getCause(),ex.getMessage(),'Failed to create the Contentversion records');  
         return null;
             }
+    }
+
+    /**
+     * @description Removes from candidateDocIds any ContentDocument referenced by sections, clauses,
+     *              translations, or another template's watermark so saving a watermark only deletes stale
+     *              watermark files of this template.
+     */
+    private static void excludeReferencedDocuments(
+        String templateId,
+        List<ContentVersion> publishedVersions,
+        Set<Id> candidateDocIds
+    ) {
+        Map<Id, Set<String>> tokensByDocId = new Map<Id, Set<String>>();
+        for (ContentVersion cv : [
+            SELECT Id, ContentDocumentId
+            FROM ContentVersion
+            WHERE ContentDocumentId IN :candidateDocIds
+            WITH USER_MODE
+        ]) {
+            Set<String> tokens = tokensByDocId.get(cv.ContentDocumentId);
+            if (tokens == null) {
+                tokens = new Set<String>();
+                tokensByDocId.put(cv.ContentDocumentId, tokens);
+            }
+            String cvId = String.valueOf(cv.Id);
+            String cdId = String.valueOf(cv.ContentDocumentId);
+            tokens.add(cvId);
+            tokens.add(cvId.left(15));
+            tokens.add(cdId);
+            tokens.add(cdId.left(15));
+        }
+
+        Set<Id> protectedDocIds = new Set<Id>();
+        for (Document_Template__c other : [
+            SELECT Id, Watermark_Data__c
+            FROM Document_Template__c
+            WHERE Id != :templateId
+            WITH USER_MODE
+            LIMIT 50000
+        ]) {
+            collectReferencedDocIds(other.Watermark_Data__c, tokensByDocId, protectedDocIds);
+        }
+
+        for (Document_Template_Section__c sec : [
+            SELECT Section_Content__c, Section_Details__c, Header_Content__c, Layout_Details__c,
+                   Document_Clause__c, Document_Clause__r.Body__c
+            FROM Document_Template_Section__c
+            WITH USER_MODE
+            LIMIT 50000
+        ]) {
+            collectReferencedDocIds(sec.Section_Content__c, tokensByDocId, protectedDocIds);
+            collectReferencedDocIds(sec.Section_Details__c, tokensByDocId, protectedDocIds);
+            collectReferencedDocIds(sec.Header_Content__c, tokensByDocId, protectedDocIds);
+            collectReferencedDocIds(sec.Layout_Details__c, tokensByDocId, protectedDocIds);
+            if (sec.Document_Clause__c != null) {
+                collectReferencedDocIds(sec.Document_Clause__r.Body__c, tokensByDocId, protectedDocIds);
+            }
+        }
+
+        for (Translator__c tr : [
+            SELECT Translated_Value__c
+            FROM Translator__c
+            WITH USER_MODE
+            LIMIT 50000
+        ]) {
+            collectReferencedDocIds(tr.Translated_Value__c, tokensByDocId, protectedDocIds);
+        }
+
+        candidateDocIds.removeAll(protectedDocIds);
+    }
+
+    private static void collectReferencedDocIds(
+        String haystack,
+        Map<Id, Set<String>> tokensByDocId,
+        Set<Id> protectedDocIds
+    ) {
+        if (String.isBlank(haystack)) {
+            return;
+        }
+        for (Id docId : tokensByDocId.keySet()) {
+            if (protectedDocIds.contains(docId)) {
+                continue;
+            }
+            for (String token : tokensByDocId.get(docId)) {
+                if (haystack.contains(token)) {
+                    protectedDocIds.add(docId);
+                    break;
+                }
+            }
+        }
     }
     
    /**

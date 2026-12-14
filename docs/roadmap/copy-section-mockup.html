@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Copy sections: screen mock-up</title>
+<style>
+  body{font-family:Segoe UI,Arial,sans-serif;background:#f3f3f3;color:#181818;margin:0;padding:24px;font-size:14px}
+  h1{font-size:22px;margin:0 0 4px} h2{font-size:16px;margin:32px 0 4px} p.note{margin:0 0 12px;color:#444}
+  .win{background:#fff;border:1px solid #c9c9c9;border-radius:8px;max-width:860px;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+  .hd{padding:12px 18px;border-bottom:1px solid #e5e5e5;font-size:17px;display:flex;justify-content:space-between}
+  .bd{padding:16px 18px}.ft{padding:12px 18px;border-top:1px solid #e5e5e5;display:flex;justify-content:flex-end;gap:8px;background:#fafafa}
+  .steps{display:flex;gap:18px;margin-bottom:14px;color:#747474}.steps b{color:#0176d3;border-bottom:3px solid #0176d3;padding-bottom:4px}
+  .btn{border:1px solid #747474;border-radius:4px;padding:6px 16px;background:#fff;color:#0176d3}.btn.go{background:#0176d3;border-color:#0176d3;color:#fff}
+  .in{border:1px solid #747474;border-radius:4px;padding:7px 10px;background:#fff;display:block;margin:4px 0 14px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .row{display:flex;gap:10px;align-items:center;border:1px solid #e5e5e5;border-radius:4px;padding:8px 10px;margin-bottom:6px}
+  .row.sel{border-color:#0176d3;background:#f0f7ff}.row small{margin-left:auto;color:#747474}
+  .grp{font-size:11px;letter-spacing:.06em;color:#747474;margin:10px 0 4px}
+  .pv{border:1px solid #e5e5e5;border-radius:4px;padding:14px;background:#fff;min-height:230px}
+  .pv table{border-collapse:collapse;width:100%}.pv td,.pv th{border:1px solid #c9c9c9;padding:5px;text-align:left}
+  .tag{font-size:12px;border-radius:10px;padding:1px 8px}.ok{background:#e3f6e5;color:#1b5e20}.warn{background:#fff1d6;color:#7a4b00}.no{background:#fde2e2;color:#8e1c1c}
+  .card{border:1px solid #e5e5e5;border-left:5px solid #2e844a;border-radius:4px;padding:10px 12px;margin-bottom:8px}
+  .card.w{border-left-color:#dd7a01}.card.n{border-left-color:#ba0517}.card div{margin-top:4px;color:#444}
+  .bar{display:flex;gap:6px;justify-content:flex-end}.ico{border:1px solid #c9c9c9;border-radius:4px;padding:3px 9px;background:#fff}
+  .ico.new{border-color:#0176d3;background:#f0f7ff;color:#0176d3}
+  .toast{background:#2e844a;color:#fff;border-radius:6px;padding:12px 16px;max-width:860px;display:flex;gap:18px}.toast u{margin-left:auto}
+</style>
+</head>
+<body>
+<h1>Copy sections between templates</h1>
+<p class="note">A picture for discussion. Nothing here is built, and the buttons do not work. Names are made up.</p>
+
+<h2>1. Where you start</h2>
+<p class="note">Two new buttons on a section, and one button above the page.</p>
+<div class="win"><div class="bd">
+  <div class="bar"><span class="ico">Edit</span><span class="ico new">Duplicate</span><span class="ico new">Copy to another template</span><span class="ico">Delete</span></div>
+  <div class="pv" style="min-height:0;margin-top:6px"><b>Pricing Summary</b><br>Product · Quantity · Price</div>
+  <p style="margin:12px 0 0"><span class="ico new">+ Add from another template</span></p>
+</div></div>
+
+<h2>2. Choose (adding sections into the template you are working on)</h2>
+<p class="note">Pick a template, tick sections, and see what each one looks like before you copy it.</p>
+<div class="win">
+  <div class="hd">Add sections from another template <span>×</span></div>
+  <div class="bd">
+    <div class="steps"><b>1. Choose</b><span>2. Check and copy</span></div>
+    Copy from<span class="in">Quote Proposal (v2) · Opportunity · Active ▾</span>
+    <div class="two">
+      <div>
+        <div class="grp">SECTIONS</div>
+        <div class="row sel">☑ Pricing Summary <small>Table</small></div>
+        <div class="row">☑ Standard Terms <small>Clause</small></div>
+        <div class="row">☐ Introduction <small>Text</small></div>
+        <div class="grp">HEADER AND FOOTER</div>
+        <div class="row">☐ Header <small>You already have one</small></div>
+        <div class="grp">PINNED ON THE PAGE</div>
+        <div class="row">☐ Signature box <small>Every page</small></div>
+      </div>
+      <div>
+        <div class="grp">PREVIEW: PRICING SUMMARY</div>
+        <div class="pv"><table><tr><th>Product</th><th>Qty</th><th>Price</th></tr><tr><td>{!Product}</td><td>{!Quantity}</td><td>{!TotalPrice}</td></tr></table></div>
+      </div>
+    </div>
+    <p>Put them <span class="ico">After "Introduction" ▾</span></p>
+  </div>
+  <div class="ft"><span class="btn">Cancel</span><span class="btn go">Next: check (2)</span></div>
+</div>
+
+<h2>3. Check before anything is copied</h2>
+<p class="note">Every section gets a plain answer: ready, needs attention, or cannot work there.</p>
+<div class="win">
+  <div class="hd">Copy 3 sections to "Account Brief (v1) · Account" <span>×</span></div>
+  <div class="bd">
+    <div class="steps"><span>1. Choose</span><b>2. Check and copy</b></div>
+    <div class="card"><span class="tag ok">Ready</span> <b>Standard Terms</b><div>Stays linked to the clause "Standard Terms". 4 translations come with it.</div></div>
+    <div class="card w"><span class="tag warn">Needs attention</span> ☑ <b>Introduction</b>
+      <div>3 merge fields use Opportunity and will print blank: Opportunity name, Amount, Close date.</div>
+      <div>A section called "Introduction" is already there, so this one is named "Introduction (Copy)".</div></div>
+    <div class="card n"><span class="tag no">Will not work there</span> ☐ <b>Pricing Summary</b>
+      <div>It lists Opportunity products, and Account has no such list. Left out unless you tick it.</div></div>
+    <p>☑ Copy matching translations</p>
+    <p>☐ This template is for Account, not Opportunity. I have read the warnings above.</p>
+  </div>
+  <div class="ft"><span class="btn">Back</span><span class="btn">Cancel</span><span class="btn go">Copy 2 sections</span></div>
+</div>
+
+<h2>4. After copying</h2>
+<div class="toast">2 sections copied to "Account Brief". <u>Open template</u> <u>Undo</u></div>
+</body>
+</html>

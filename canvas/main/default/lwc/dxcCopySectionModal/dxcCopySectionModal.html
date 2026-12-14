@@ -1,0 +1,247 @@
+<template>
+    <lightning-modal-header label={modalTitle}></lightning-modal-header>
+    <lightning-modal-body>
+        <div class="modal-shell">
+            <template lwc:if={showSpinner}>
+                <lightning-spinner alternative-text="Working" size="medium"></lightning-spinner>
+            </template>
+
+            <div class="step-bar" role="status">
+                <span class={stepChooseClass}>1. Choose</span>
+                <span class="step-sep">&rsaquo;</span>
+                <span class={stepCheckClass}>2. Check and copy</span>
+            </div>
+
+            <template lwc:if={errorMessage}>
+                <div class="slds-notify slds-notify_alert slds-theme_error slds-m-bottom_small" role="alert">
+                    <span class="error-text">{errorMessage}</span>
+                </div>
+            </template>
+
+            <template lwc:if={isChooseStep}>
+                <div class="template-picker">
+                    <lightning-combobox
+                        class="template-combobox"
+                        label={templatePickerLabel}
+                        placeholder={templatePickerPlaceholder}
+                        value={selectedOtherTemplateId}
+                        options={templateOptions}
+                        disabled={busy}
+                        onchange={handleTemplateChange}>
+                    </lightning-combobox>
+                    <template lwc:if={noEligibleTargetTemplates}>
+                        <p class="empty-note">No other unlocked draft templates are available as a target.</p>
+                    </template>
+                </div>
+
+                <template lwc:if={showSectionPicker}>
+                    <div class="choose-grid">
+                        <div class="pick-pane" role="region" aria-label="Sections">
+                            <template lwc:if={hasSections}>
+                                <template for:each={groupedSections} for:item="group">
+                                    <div key={group.key} class="pick-group">
+                                        <div class="group-label">{group.label}</div>
+                                        <template for:each={group.items} for:item="item">
+                                            <div
+                                                key={item.id}
+                                                class={item.rowClass}
+                                                data-id={item.id}
+                                                onclick={handleHighlightPick}>
+                                                <input
+                                                    type="checkbox"
+                                                    class="pick-checkbox"
+                                                    data-id={item.id}
+                                                    checked={item.selected}
+                                                    disabled={busy}
+                                                    aria-label={item.name}
+                                                    onclick={handleCheckboxClick}
+                                                    onchange={handleTogglePick} />
+                                                <div class="pick-info">
+                                                    <span class="pick-name">{item.name}</span>
+                                                    <template lwc:if={item.sublabel}>
+                                                        <span class="pick-meta">{item.sublabel}</span>
+                                                    </template>
+                                                </div>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </template>
+                            </template>
+                            <template lwc:else>
+                                <p class="empty-note">This template has no sections to copy.</p>
+                            </template>
+                        </div>
+
+                        <div class="preview-pane" role="region" aria-label="Section preview">
+                            <div class="preview-header">{previewHeaderLabel}</div>
+                            <div class="preview-body">
+                                <template lwc:if={hasHighlightedPreview}>
+                                    <lightning-formatted-rich-text value={highlightedPreviewHtml}></lightning-formatted-rich-text>
+                                </template>
+                                <template lwc:else>
+                                    <p class="empty-note">{emptyPreviewText}</p>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
+
+                    <template lwc:if={isAddFromMode}>
+                        <div class="position-box">
+                            <lightning-combobox
+                                class="position-combobox"
+                                label="Put them"
+                                value={insertAfterSectionId}
+                                options={positionOptions}
+                                disabled={busy}
+                                onchange={handlePositionChange}>
+                            </lightning-combobox>
+                        </div>
+                    </template>
+                </template>
+            </template>
+
+            <template lwc:else>
+                <div class="check-summary">{checkSummaryText}</div>
+
+                <template lwc:if={hasTemplateWarnings}>
+                    <div class="warning-box template-warnings">
+                        <strong>Warnings</strong>
+                        <ul class="warning-list">
+                            <template for:each={templateWarnings} for:item="w">
+                                <li key={w.key}>{w.text}</li>
+                            </template>
+                        </ul>
+                    </div>
+                </template>
+
+                <div class="cards-list">
+                    <template for:each={step2Cards} for:item="card">
+                        <div key={card.sectionId} class={card.cardClass} data-card-id={card.sectionId}>
+                            <div class="card-head">
+                                <div class="card-title-wrap">
+                                    <input
+                                        type="checkbox"
+                                        class="card-checkbox"
+                                        data-id={card.sectionId}
+                                        checked={card.checked}
+                                        disabled={card.checkboxDisabled}
+                                        aria-label={card.name}
+                                        onchange={handleToggleStep2Card} />
+                                    <span class="card-name">{card.name}</span>
+                                </div>
+                                <span class={card.badgeClass}>{card.statusLabel}</span>
+                            </div>
+                            <template lwc:if={card.subline}>
+                                <div class="card-sub">{card.subline}</div>
+                            </template>
+                            <template lwc:if={card.hasMessages}>
+                                <ul class="card-messages">
+                                    <template for:each={card.messageItems} for:item="msg">
+                                        <li key={msg.key}>{msg.text}</li>
+                                    </template>
+                                </ul>
+                            </template>
+                        </div>
+                    </template>
+                </div>
+
+                <div class="options-panel">
+                    <template lwc:if={showHeaderOption}>
+                        <lightning-radio-group
+                            class="header-mode-radio"
+                            label="Target already has a header"
+                            options={headerFooterModeOptions}
+                            value={headerMode}
+                            type="button"
+                            disabled={busy}
+                            onchange={handleHeaderModeChange}>
+                        </lightning-radio-group>
+                    </template>
+
+                    <template lwc:if={showFooterOption}>
+                        <lightning-radio-group
+                            class="footer-mode-radio"
+                            label="Target already has a footer"
+                            options={headerFooterModeOptions}
+                            value={footerMode}
+                            type="button"
+                            disabled={busy}
+                            onchange={handleFooterModeChange}>
+                        </lightning-radio-group>
+                    </template>
+
+                    <lightning-input
+                        class="translations-checkbox"
+                        type="checkbox"
+                        label={translationsLabel}
+                        checked={copyTranslations}
+                        disabled={busy}
+                        onchange={handleToggleTranslations}>
+                    </lightning-input>
+
+                    <template lwc:if={hasTranslationConflicts}>
+                        <div class="warning-box translation-conflicts">
+                            <strong>Translation notes</strong>
+                            <ul class="warning-list">
+                                <template for:each={translationConflictItems} for:item="tc">
+                                    <li key={tc.key}>{tc.text}</li>
+                                </template>
+                            </ul>
+                        </div>
+                    </template>
+
+                    <template lwc:if={showAcknowledgement}>
+                        <lightning-input
+                            class="ack-checkbox"
+                            type="checkbox"
+                            label={acknowledgementLabel}
+                            checked={acknowledged}
+                            disabled={busy}
+                            onchange={handleToggleAcknowledgement}>
+                        </lightning-input>
+                    </template>
+                </div>
+            </template>
+        </div>
+    </lightning-modal-body>
+    <lightning-modal-footer>
+        <div class="footer-actions">
+            <div>
+                <template lwc:if={isCheckStep}>
+                    <lightning-button
+                        class="back-btn"
+                        label="Back"
+                        disabled={busy}
+                        onclick={handleBack}>
+                    </lightning-button>
+                </template>
+            </div>
+            <div class="footer-right">
+                <lightning-button
+                    class="cancel-btn"
+                    label="Cancel"
+                    disabled={busy}
+                    onclick={handleCancel}>
+                </lightning-button>
+                <template lwc:if={isChooseStep}>
+                    <lightning-button
+                        class="next-btn"
+                        variant="brand"
+                        label={nextButtonLabel}
+                        disabled={nextDisabled}
+                        onclick={handleGoToCheck}>
+                    </lightning-button>
+                </template>
+                <template lwc:else>
+                    <lightning-button
+                        class="copy-btn"
+                        variant="brand"
+                        label={copyButtonLabel}
+                        disabled={copyDisabled}
+                        onclick={handleCopy}>
+                    </lightning-button>
+                </template>
+            </div>
+        </div>
+    </lightning-modal-footer>
+</template>

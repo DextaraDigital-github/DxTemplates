@@ -2438,4 +2438,172 @@ private class DisplayPDFController_Test {
         System.assert(ctrl.leftheadertext.contains('<span style="font-family: \'Noto Sans Armenian\';">' + armenian + '</span> € £ $'), ctrl.leftheadertext);
         System.assert(ctrl.leftfootertext.contains('<span style="font-family: \'Noto Sans Khmer\';">' + khmer + '</span> <span style="font-family: \'Noto Sans Bengali\';">' + bengali + '</span>'), ctrl.leftfootertext);
     }
+
+    @IsTest
+    static void testDeleteTemplateKeepsReferencedPictures() {
+        User us = DexUtilTestDataFactory.CreateTestUser();
+        System.runAs(us) {
+            Document_Template__c sourceTemplate = new Document_Template__c(Name = 'Source Pic Template');
+            Document_Template__c targetTemplate = new Document_Template__c(Name = 'Target Pic Template');
+            insert new List<Document_Template__c>{ sourceTemplate, targetTemplate };
+
+            List<ContentVersion> versions = new List<ContentVersion>{
+                new ContentVersion(Title = 'SecContentPic', PathOnClient = 'sc.png', VersionData = Blob.valueOf('sc'), FirstPublishLocationId = sourceTemplate.Id),
+                new ContentVersion(Title = 'SecDetailsPic', PathOnClient = 'sd.png', VersionData = Blob.valueOf('sd'), FirstPublishLocationId = sourceTemplate.Id),
+                new ContentVersion(Title = 'HeaderContentPic', PathOnClient = 'hc.png', VersionData = Blob.valueOf('hc'), FirstPublishLocationId = sourceTemplate.Id),
+                new ContentVersion(Title = 'LayoutPic', PathOnClient = 'ly.png', VersionData = Blob.valueOf('ly'), FirstPublishLocationId = sourceTemplate.Id),
+                new ContentVersion(Title = 'ClausePic', PathOnClient = 'cl.png', VersionData = Blob.valueOf('cl'), FirstPublishLocationId = sourceTemplate.Id),
+                new ContentVersion(Title = 'TranslationPic', PathOnClient = 'tr.png', VersionData = Blob.valueOf('tr'), FirstPublishLocationId = sourceTemplate.Id),
+                new ContentVersion(Title = 'UnusedPic', PathOnClient = 'un.png', VersionData = Blob.valueOf('un'), FirstPublishLocationId = sourceTemplate.Id)
+            };
+            insert versions;
+
+            Map<Id, ContentVersion> queriedById = new Map<Id, ContentVersion>([
+                SELECT Id, ContentDocumentId, Title
+                FROM ContentVersion
+                WHERE Id IN :versions
+            ]);
+
+            Document_Clause__c clause = new Document_Clause__c(
+                Name = 'Picture Clause',
+                Body__c = '<p><img src="/sfc/servlet.shepherd/version/download/' + queriedById.get(versions[4].Id).Id + '"/></p>',
+                IsActive__c = true
+            );
+            insert clause;
+
+            Document_Template_Section__c targetSection = new Document_Template_Section__c(
+                Document_Template__c = targetTemplate.Id,
+                Name = 'Target Image Section',
+                Type__c = 'Context',
+                Sequence__c = 0,
+                Section_Content__c = '<img src="/sfc/servlet.shepherd/version/download/' + queriedById.get(versions[0].Id).Id + '"/>',
+                Section_Details__c = '{"img":"' + String.valueOf(queriedById.get(versions[1].Id).Id).left(15) + '"}',
+                Header_Content__c = '<img src="/sfc/servlet.shepherd/version/download/' + queriedById.get(versions[2].Id).Id + '"/>',
+                Layout_Details__c = '{"kind":"pinned","attach":"first","imageId":"' + queriedById.get(versions[3].Id).Id + '"}',
+                Document_Clause__c = clause.Id
+            );
+            insert targetSection;
+
+            Translator__c tr = new Translator__c(
+                Name = 'Greeting',
+                DocumentTemplate__c = targetTemplate.Id,
+                FieldValue__c = 'Greeting',
+                Language__c = 'fr',
+                Translated_Value__c = '<img src="/sfc/servlet.shepherd/version/download/' + queriedById.get(versions[5].Id).Id + '"/>'
+            );
+            insert tr;
+
+            Test.startTest();
+            SaveDocumentTemplate.deleteTemplate(sourceTemplate.Id);
+            Test.stopTest();
+
+            Set<Id> expectedKeptDocIds = new Set<Id>{
+                queriedById.get(versions[0].Id).ContentDocumentId,
+                queriedById.get(versions[1].Id).ContentDocumentId,
+                queriedById.get(versions[2].Id).ContentDocumentId,
+                queriedById.get(versions[3].Id).ContentDocumentId,
+                queriedById.get(versions[4].Id).ContentDocumentId,
+                queriedById.get(versions[5].Id).ContentDocumentId
+            };
+            Id unusedDocId = queriedById.get(versions[6].Id).ContentDocumentId;
+
+            Set<Id> remainingDocIds = new Map<Id, ContentDocument>([
+                SELECT Id
+                FROM ContentDocument
+                WHERE Id IN :expectedKeptDocIds OR Id = :unusedDocId
+            ]).keySet();
+
+            for (Id keptId : expectedKeptDocIds) {
+                System.assert(remainingDocIds.contains(keptId), 'Expected referenced document to remain: ' + keptId);
+            }
+            System.assert(!remainingDocIds.contains(unusedDocId), 'Expected unreferenced document to be deleted');
+
+            Set<Id> linkedToTarget = new Set<Id>();
+            for (ContentDocumentLink cdl : [
+                SELECT ContentDocumentId
+                FROM ContentDocumentLink
+                WHERE LinkedEntityId = :targetTemplate.Id
+                  AND ContentDocumentId IN :expectedKeptDocIds
+            ]) {
+                linkedToTarget.add(cdl.ContentDocumentId);
+            }
+            System.assertEquals(expectedKeptDocIds.size(), linkedToTarget.size(), 'All referenced files should be linked to target template');
+        }
+    }
+
+    @IsTest
+    static void testSaveContentVersionPreservesSectionAndPinPictures() {
+        User us = DexUtilTestDataFactory.CreateTestUser();
+        System.runAs(us) {
+            Document_Template__c template = new Document_Template__c(Name = 'Watermark Safe Template');
+            insert template;
+
+            List<ContentVersion> existing = new List<ContentVersion>{
+                new ContentVersion(Title = 'pin-logo', PathOnClient = 'pin-logo.png', VersionData = Blob.valueOf('pin'), FirstPublishLocationId = template.Id),
+                new ContentVersion(Title = 'section-photo', PathOnClient = 'section-photo.png', VersionData = Blob.valueOf('sec'), FirstPublishLocationId = template.Id),
+                new ContentVersion(Title = 'Text', PathOnClient = 'Text.png', VersionData = Blob.valueOf('old-txt'), FirstPublishLocationId = template.Id),
+                new ContentVersion(Title = 'Image', PathOnClient = 'Image.png', VersionData = Blob.valueOf('old-img'), FirstPublishLocationId = template.Id),
+                new ContentVersion(Title = 'OriginalImg', PathOnClient = 'OriginalImg.png', VersionData = Blob.valueOf('old-orig'), FirstPublishLocationId = template.Id)
+            };
+            insert existing;
+
+            Map<Id, ContentVersion> byId = new Map<Id, ContentVersion>([
+                SELECT Id, ContentDocumentId, Title
+                FROM ContentVersion
+                WHERE Id IN :existing
+            ]);
+
+            Document_Template_Section__c pinSec = new Document_Template_Section__c(
+                Document_Template__c = template.Id,
+                Name = 'Pin Image',
+                Type__c = 'Context',
+                Sequence__c = 0,
+                Layout_Details__c = '{"kind":"pinned","attach":"first","imageId":"' + byId.get(existing[0].Id).Id + '"}'
+            );
+            insert pinSec;
+
+            List<Map<String, String>> dataWtFalse = new List<Map<String, String>>{
+                new Map<String, String>{ 'Image' => EncodingUtil.base64Encode(Blob.valueOf('new-img')), 'title' => 'Image' }
+            };
+            List<Map<String, String>> dataWtTrue = new List<Map<String, String>>{
+                new Map<String, String>{ 'Text' => EncodingUtil.base64Encode(Blob.valueOf('new-txt')), 'title' => 'Text' },
+                new Map<String, String>{ 'OriginalImg' => EncodingUtil.base64Encode(Blob.valueOf('new-orig')), 'title' => 'OriginalImg' }
+            };
+
+            Test.startTest();
+            DisplayPDFController.saveContentVersion('Watermark', dataWtFalse, template.Id, false);
+            Set<Id> afterFalse = new Map<Id, ContentDocument>([
+                SELECT Id
+                FROM ContentDocument
+                WHERE Id IN (
+                    :byId.get(existing[0].Id).ContentDocumentId,
+                    :byId.get(existing[1].Id).ContentDocumentId,
+                    :byId.get(existing[2].Id).ContentDocumentId,
+                    :byId.get(existing[3].Id).ContentDocumentId,
+                    :byId.get(existing[4].Id).ContentDocumentId
+                )
+            ]).keySet();
+            System.assert(afterFalse.contains(byId.get(existing[0].Id).ContentDocumentId), 'Pin picture must survive wtImage=false');
+            System.assert(afterFalse.contains(byId.get(existing[1].Id).ContentDocumentId), 'Section picture must survive wtImage=false');
+            System.assert(afterFalse.contains(byId.get(existing[4].Id).ContentDocumentId), 'OriginalImg must survive wtImage=false');
+            System.assert(!afterFalse.contains(byId.get(existing[2].Id).ContentDocumentId), 'Old Text watermark should be deleted');
+            System.assert(!afterFalse.contains(byId.get(existing[3].Id).ContentDocumentId), 'Old Image watermark should be deleted');
+
+            DisplayPDFController.saveContentVersion('Watermark', dataWtTrue, template.Id, true);
+            Test.stopTest();
+
+            Set<Id> afterTrue = new Map<Id, ContentDocument>([
+                SELECT Id
+                FROM ContentDocument
+                WHERE Id IN (
+                    :byId.get(existing[0].Id).ContentDocumentId,
+                    :byId.get(existing[1].Id).ContentDocumentId,
+                    :byId.get(existing[4].Id).ContentDocumentId
+                )
+            ]).keySet();
+            System.assert(afterTrue.contains(byId.get(existing[0].Id).ContentDocumentId), 'Pin picture must survive wtImage=true');
+            System.assert(afterTrue.contains(byId.get(existing[1].Id).ContentDocumentId), 'Section picture must survive wtImage=true');
+            System.assert(!afterTrue.contains(byId.get(existing[4].Id).ContentDocumentId), 'Old OriginalImg should be deleted when wtImage=true');
+        }
+    }
 }
