@@ -22,6 +22,7 @@ export default class DisplayRelatedObjectsData extends LightningElement {
     tablefooter = [];
     subfooter = [];
     subtotalVal = [];
+    subtotalText = [];
     grandTotalVals = [];
     subtotalLabel = [];
     chartList = [];
@@ -121,6 +122,8 @@ export default class DisplayRelatedObjectsData extends LightningElement {
                             var records = element.values;
                             var chartRow = Array.isArray(element.numbers) ? [...element.numbers] : records;
                             this.subtotalVal.push(chartRow);
+                            // the same text the table prints for this total (it carries the currency); records is shifted together with chartRow below
+                            this.subtotalText.push(records);
                             var cellList = [];
                             var countEmpty = 0;
                             var span = 0;
@@ -341,8 +344,11 @@ export default class DisplayRelatedObjectsData extends LightningElement {
         }
         for (let i = 0; i < this.subtotalLabel.length; i++) {
             let percent = (Number(this.subtotalVal[i][index]) / this.grandTotalVals[index]) * 100;
+            // a currency total keeps its currency text (for example "$1,200.00"); other numbers stay rounded as before
+            const totalText = this.subtotalText[i] ? this.subtotalText[i][index] : undefined;
+            const barValue = isFormattedCurrencyText(totalText) && totalText !== 'Empty' ? totalText : Math.round(Number(this.subtotalVal[i][index]));
             // the labels above a bar need room too: a taller bar runs out of the chart into the next section
-            let chartVal = { 'label': this.subtotalLabel[i], 'percent': Math.round(percent, 2) + '%', 'height': 'height :' + Math.min(Number(Math.round(percent, 2)) + 6, 88) + `%; background : ${this.barChartColor}`, 'width': 'width : ' + (95) / this.subtotalLabel.length + '%;', 'value': Math.round(Number(this.subtotalVal[i][index])) };
+            let chartVal = { 'label': this.subtotalLabel[i], 'percent': Math.round(percent, 2) + '%', 'height': 'height :' + Math.min(Number(Math.round(percent, 2)) + 6, 88) + `%; background : ${this.barChartColor}`, 'width': 'width : ' + (95) / this.subtotalLabel.length + '%;', 'value': barValue };
             this.chartList.push(chartVal);
         }
     }

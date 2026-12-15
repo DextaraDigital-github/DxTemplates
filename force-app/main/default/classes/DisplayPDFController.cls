@@ -377,6 +377,8 @@ global with sharing class DisplayPDFController
     }
     public Boolean htmlMode { get { return isHtmlRequested(ApexPages.currentPage().getParameters()); } }
     public String pageRenderAs { get { return htmlMode ? null : 'pdf'; } }
+    // true when the tagged PDF engine is the one in use: the page then keeps table rows together (see PdfEngineProbe)
+    public Boolean taggedEngine { get { return PdfEngineProbe.isTagged(); } }
     public String inlineRteCss { get { return htmlMode ? PdfEngine.rteTableCss() : ''; } }
 
     private static final Pattern IMG_TAG_PATTERN = Pattern.compile('(?i)<img\\b[^>]*>');

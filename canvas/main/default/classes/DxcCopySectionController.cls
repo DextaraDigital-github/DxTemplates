@@ -396,6 +396,26 @@ public with sharing class DxcCopySectionController {
      *              Performs no DML and uses the exact same analysis logic as copy().
      */
     @AuraEnabled
+    public static CheckResult checkSections(Id sourceTemplateId, Id targetTemplateId, List<Id> sectionIds, String optionsJson) {
+        return check(sourceTemplateId, targetTemplateId, sectionIds, parseOptions(optionsJson));
+    }
+
+    @AuraEnabled
+    public static CopyResult copySections(Id sourceTemplateId, Id targetTemplateId, List<Id> sectionIds, Id insertAfterSectionId, String optionsJson) {
+        return copy(sourceTemplateId, targetTemplateId, sectionIds, insertAfterSectionId, parseOptions(optionsJson));
+    }
+
+    private static CopyOptions parseOptions(String optionsJson) {
+        if (String.isBlank(optionsJson)) {
+            return new CopyOptions();
+        }
+        try {
+            return (CopyOptions) JSON.deserialize(optionsJson, CopyOptions.class);
+        } catch (JSONException ex) {
+            throw handled('The copy options could not be read.');
+        }
+    }
+
     public static CheckResult check(Id sourceTemplateId, Id targetTemplateId, List<Id> sectionIds, CopyOptions options) {
         try {
             CopyAnalysis analysis = analyzeCopy(sourceTemplateId, targetTemplateId, sectionIds, normalizeOptions(options));
@@ -411,7 +431,6 @@ public with sharing class DxcCopySectionController {
      * @description Copies selected sections (plus auto-included ##Table## dependencies and section-attached pins)
      *              from sourceTemplateId to targetTemplateId under a Savepoint.
      */
-    @AuraEnabled
     public static CopyResult copy(
         Id sourceTemplateId,
         Id targetTemplateId,
@@ -990,7 +1009,6 @@ public with sharing class DxcCopySectionController {
                 res.createdPinIds.add(p.Id);
             }
             if (newName != original.Name) {
-                res.messages.add('Renamed duplicate to "' + newName + '".');
             }
             return res;
         } catch (AuraHandledException ahe) {
@@ -1182,9 +1200,6 @@ public with sharing class DxcCopySectionController {
             item.attachedPinCount = unit.attachedPins.size();
             item.autoIncluded = autoReasonById.containsKey(sec.Id);
             item.autoIncludedReason = autoReasonById.get(sec.Id);
-            if (item.autoIncluded) {
-                item.messages.add('Auto-included: ' + item.autoIncludedReason + '.');
-            }
 
             Boolean hasOwnRule = sec.RuleId__c != null || sec.Section_Visibility_Rule__c != null;
             Boolean pinHasRule = false;
@@ -1203,12 +1218,12 @@ public with sharing class DxcCopySectionController {
                     unit.targetBandToReplace = targetOrdered.headerSection;
                     item.newName = targetOrdered.headerSection.Name;
                     item.willCopy = true;
-                    item.messages.add('Will replace the target template\'s existing Header in place (undoable).');
+                    item.messages.add('The copied header will replace the existing one. Undo brings it back.');
                     markAttention(item);
                 } else {
                     item.newName = targetOrdered.headerSection.Name;
                     item.willCopy = false;
-                    item.messages.add('Target template already has a Header. Keeping the target\'s Header unless Replace Header is chosen.');
+                    item.messages.add('There is already a header. It is kept unless you choose to replace it.');
                     markAttention(item);
                 }
             } else if (unit.isFooter && targetOrdered.footerSection != null) {
@@ -1217,12 +1232,12 @@ public with sharing class DxcCopySectionController {
                     unit.targetBandToReplace = targetOrdered.footerSection;
                     item.newName = targetOrdered.footerSection.Name;
                     item.willCopy = true;
-                    item.messages.add('Will replace the target template\'s existing Footer in place (undoable).');
+                    item.messages.add('The copied footer will replace the existing one. Undo brings it back.');
                     markAttention(item);
                 } else {
                     item.newName = targetOrdered.footerSection.Name;
                     item.willCopy = false;
-                    item.messages.add('Target template already has a Footer. Keeping the target\'s Footer unless Replace Footer is chosen.');
+                    item.messages.add('There is already a footer. It is kept unless you choose to replace it.');
                     markAttention(item);
                 }
             } else {
@@ -1231,7 +1246,6 @@ public with sharing class DxcCopySectionController {
                 item.newName = resolvedName;
                 item.renamed = resolvedName != sec.Name;
                 if (item.renamed) {
-                    item.messages.add('Will be renamed to "' + resolvedName + '" to avoid a name collision.');
                     if (sec.Type__c == 'Table') {
                         tableRenameMap.put(sec.Name, resolvedName);
                     }
@@ -1264,7 +1278,7 @@ public with sharing class DxcCopySectionController {
                     sortedFields.sort();
                     item.mergeFields = sortedFields;
                     item.messages.add(
-                        'Merge fields reference source object "' + source.Related_To_Type__c + '": '
+                        'These ' + source.Related_To_Type__c + ' fields will print as written, not as values: '
                         + String.join(sortedFields, ', ') + '.'
                     );
                     markAttention(item);
@@ -1281,9 +1295,6 @@ public with sharing class DxcCopySectionController {
                 }
             }
 
-            if (item.attachedPinCount > 0 && item.willCopy) {
-                item.messages.add('Includes ' + item.attachedPinCount + ' attached pin(s) immediately before this section.');
-            }
 
             if (item.status == STATUS_BLOCKED && !item.requiresAcknowledgement) {
                 item.hardBlocked = true;
@@ -1959,6 +1970,20 @@ public with sharing class DxcCopySectionController {
         }
     }
 
+    private static String bandCellsHtml(String json) {
+        Map<String, Object> band = parseJsonMap(json);
+        Object cells = band == null ? null : band.get('sectionsContent');
+        String html = '';
+        if (cells instanceof List<Object>) {
+            for (Object cell : (List<Object>) cells) {
+                if (cell instanceof Map<String, Object> && ((Map<String, Object>) cell).get('value') != null) {
+                    html += String.valueOf(((Map<String, Object>) cell).get('value'));
+                }
+            }
+        }
+        return html;
+    }
+
     private static String buildPreviewHtml(Document_Template_Section__c sec, String sectionGroup, String pinAttach) {
         if (sec.Type__c == 'Related Objects') {
             String unwrapped = ROsectionAutomationController.unwrapHeaderTable(sec.Header_Content__c);
@@ -1996,7 +2021,8 @@ public with sharing class DxcCopySectionController {
             if (String.isNotBlank(sec.Section_Content__c) && !sec.Section_Content__c.trim().startsWith('{')) {
                 return sec.Section_Content__c;
             }
-            return '<p>[' + sec.Type__c + ' Band]</p>';
+            String cells = bandCellsHtml(sec.Section_Content__c);
+            return String.isNotBlank(cells) ? cells : '<p>This ' + sec.Type__c.toLowerCase() + ' has no text.</p>';
         }
 
         if (String.isNotBlank(sec.Section_Content__c)) {

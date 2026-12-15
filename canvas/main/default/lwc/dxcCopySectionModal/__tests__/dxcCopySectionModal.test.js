@@ -2,13 +2,13 @@ import { createElement } from 'lwc';
 import DxcCopySectionModal from 'c/dxcCopySectionModal';
 import listTemplates from '@salesforce/apex/DxcCopySectionController.listTemplates';
 import listSections from '@salesforce/apex/DxcCopySectionController.listSections';
-import checkCopy from '@salesforce/apex/DxcCopySectionController.check';
-import copySections from '@salesforce/apex/DxcCopySectionController.copy';
+import checkCopy from '@salesforce/apex/DxcCopySectionController.checkSections';
+import copySections from '@salesforce/apex/DxcCopySectionController.copySections';
 
 jest.mock('@salesforce/apex/DxcCopySectionController.listTemplates', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/DxcCopySectionController.listSections', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
-jest.mock('@salesforce/apex/DxcCopySectionController.check', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
-jest.mock('@salesforce/apex/DxcCopySectionController.copy', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/DxcCopySectionController.checkSections', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/DxcCopySectionController.copySections', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 
 const flush = () => Promise.resolve().then(() => Promise.resolve()).then(() => Promise.resolve()).then(() => Promise.resolve());
 
@@ -200,7 +200,7 @@ describe('c-dxc-copy-section-modal', () => {
         await flush();
 
         expect(checkCopy).toHaveBeenCalledTimes(3);
-        expect(checkCopy.mock.calls[2][0].options.acknowledged).toBe(true);
+        expect(JSON.parse(checkCopy.mock.calls[2][0].optionsJson).acknowledged).toBe(true);
         expect(find(element, 'lightning-button.copy-btn').disabled).toBe(false);
 
         find(element, 'lightning-button.copy-btn').click();
@@ -211,17 +211,17 @@ describe('c-dxc-copy-section-modal', () => {
             targetTemplateId: 'T1',
             sectionIds: ['S1'],
             insertAfterSectionId: null,
-            options: {
+            optionsJson: JSON.stringify({
                 copyTranslations: true,
                 acknowledged: true,
                 replaceHeader: false,
                 replaceFooter: false
-            }
+            })
         });
         expect(closed).toHaveBeenCalled();
     });
 
-    it('defaults header option to Keep theirs, toggles to Replace, and displays server errors without closing', async () => {
+    it('defaults header option to Keep existing, toggles to Replace, and displays server errors without closing', async () => {
         checkCopy
             .mockResolvedValueOnce({
                 sourceTemplateId: 'T2',
@@ -285,7 +285,7 @@ describe('c-dxc-copy-section-modal', () => {
         await flush();
 
         expect(checkCopy).toHaveBeenCalledTimes(2);
-        expect(checkCopy.mock.calls[1][0].options.replaceHeader).toBe(true);
+        expect(JSON.parse(checkCopy.mock.calls[1][0].optionsJson).replaceHeader).toBe(true);
         expect(find(element, 'lightning-button.copy-btn').label).toBe('Copy 1 section');
         expect(find(element, 'lightning-button.copy-btn').disabled).toBe(false);
 

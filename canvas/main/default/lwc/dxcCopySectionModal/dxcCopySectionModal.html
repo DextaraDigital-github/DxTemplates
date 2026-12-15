@@ -13,7 +13,7 @@
             </div>
 
             <template lwc:if={errorMessage}>
-                <div class="slds-notify slds-notify_alert slds-theme_error slds-m-bottom_small" role="alert">
+                <div class="modal-error slds-notify slds-notify_alert slds-theme_error slds-m-bottom_small" role="alert">
                     <span class="error-text">{errorMessage}</span>
                 </div>
             </template>
@@ -149,7 +149,7 @@
                     <template lwc:if={showHeaderOption}>
                         <lightning-radio-group
                             class="header-mode-radio"
-                            label="Target already has a header"
+                            label={headerChoiceLabel}
                             options={headerFooterModeOptions}
                             value={headerMode}
                             type="button"
@@ -161,7 +161,7 @@
                     <template lwc:if={showFooterOption}>
                         <lightning-radio-group
                             class="footer-mode-radio"
-                            label="Target already has a footer"
+                            label={footerChoiceLabel}
                             options={headerFooterModeOptions}
                             value={footerMode}
                             type="button"

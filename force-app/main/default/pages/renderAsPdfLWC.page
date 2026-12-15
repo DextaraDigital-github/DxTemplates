@@ -110,6 +110,8 @@
             
             table.newPagetableMainClass {page-break-before:always;}
             table.tableMainClass, table.newPagetableMainClass { -fs-table-paginate: paginate; border-spacing: 0; }
+            /* only on the tagged PDF engine, which otherwise drops the first row of a table that continues on a new page */
+            <apex:outputText rendered="{!taggedEngine}">table { -fs-table-paginate: paginate; }</apex:outputText>
             table.tableMainClass thead, table.newPagetableMainClass thead { display: table-header-group; }
             .dxqt table { max-width: 100%; word-wrap: break-word; }
             .dxqt td, .dxqt th { word-wrap: break-word; }

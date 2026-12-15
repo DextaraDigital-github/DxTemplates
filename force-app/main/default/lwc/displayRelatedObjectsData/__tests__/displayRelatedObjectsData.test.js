@@ -201,7 +201,8 @@ describe('c-display-related-objects-data', () => {
         const values = [...element.shadowRoot.querySelectorAll('.itemvaluein')].map((el) => el.textContent.trim());
         expect(titles).toEqual(['PROSPECTING', 'CLOSED']);
         expect(percents).toEqual(['25%', '75%']);
-        expect(values).toEqual(['100', '300']);
+        // each bar prints its total with the currency, the same text as the table
+        expect(values).toEqual(['C$100.00', 'C$300.00']);
     });
 
     it('still hides mixed-currency charts when element.numbers carries currency arrays', async () => {

@@ -731,4 +731,39 @@ private class DxcCopySectionController_Test {
         }
         System.assert(threw, 'User without Dx_Template_Access should fail WITH USER_MODE check');
     }
+
+    // The designer calls these two with the options as JSON text; a header shows its cell text in the picker.
+    @IsTest
+    static void testDialogEntryPointsReadOptionsTextAndHeaderPreview() {
+        User u = createCanvasUser(true);
+        System.runAs(u) {
+            Document_Template__c src = new Document_Template__c(Name = 'Entry Src', Related_To_Type__c = 'Opportunity');
+            Document_Template__c tgt = new Document_Template__c(Name = 'Entry Tgt', Related_To_Type__c = 'Opportunity');
+            insert new List<Document_Template__c>{ src, tgt };
+            Document_Template_Section__c body = new Document_Template_Section__c(
+                Document_Template__c = src.Id, Name = 'Body', Type__c = 'Context', Sequence__c = 0, Section_Content__c = '<p>Body</p>'
+            );
+            Document_Template_Section__c header = new Document_Template_Section__c(
+                Document_Template__c = src.Id, Name = 'Header', Type__c = 'Header', Sequence__c = -1,
+                Section_Content__c = '{"sectionsCount":"1","sectionsContent":[{"value":"<p>Head text</p>"}]}'
+            );
+            insert new List<Document_Template_Section__c>{ body, header };
+
+            for (DxcCopySectionController.SectionPickItem item : DxcCopySectionController.listSections(src.Id)) {
+                if (item.id == header.Id) {
+                    System.assertEquals('<p>Head text</p>', item.previewHtml);
+                }
+            }
+            String options = '{"copyTranslations":true,"acknowledged":false,"replaceHeader":false,"replaceFooter":false}';
+            System.assertEquals(true, DxcCopySectionController.checkSections(src.Id, tgt.Id, new List<Id>{ body.Id }, options).canCopy);
+            System.assertEquals(1, DxcCopySectionController.copySections(src.Id, tgt.Id, new List<Id>{ body.Id }, null, null).createdSectionIds.size());
+            Boolean refused = false;
+            try {
+                DxcCopySectionController.checkSections(src.Id, tgt.Id, new List<Id>{ body.Id }, 'not json');
+            } catch (AuraHandledException e) {
+                refused = true;
+            }
+            System.assert(refused, 'unreadable options are refused');
+        }
+    }
 }

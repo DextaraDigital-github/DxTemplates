@@ -2,8 +2,8 @@ import { api } from 'lwc';
 import LightningModal from 'lightning/modal';
 import listTemplates from '@salesforce/apex/DxcCopySectionController.listTemplates';
 import listSections from '@salesforce/apex/DxcCopySectionController.listSections';
-import checkCopy from '@salesforce/apex/DxcCopySectionController.check';
-import copySections from '@salesforce/apex/DxcCopySectionController.copy';
+import checkCopy from '@salesforce/apex/DxcCopySectionController.checkSections';
+import copySections from '@salesforce/apex/DxcCopySectionController.copySections';
 
 const GROUP_DEFS = [
     { key: 'body', label: 'Sections' },
@@ -12,7 +12,7 @@ const GROUP_DEFS = [
 ];
 
 const HEADER_FOOTER_MODE_OPTIONS = [
-    { label: 'Keep theirs', value: 'keep' },
+    { label: 'Keep existing', value: 'keep' },
     { label: 'Replace with copied', value: 'replace' }
 ];
 
@@ -48,6 +48,8 @@ function statusMeta(status) {
     return { label: 'Will not work there', cardCss: 'check-card status-blocked', badgeCss: 'badge-pill badge-blocked' };
 }
 
+const TYPE_LABELS = { Context: 'Text', Clause: 'Clause', Table: 'Table', 'Related Objects': 'Related list' };
+
 export default class DxcCopySectionModal extends LightningModal {
     @api mode = 'addFrom';
     @api currentTemplate = {};
@@ -77,6 +79,19 @@ export default class DxcCopySectionModal extends LightningModal {
     acknowledged = false;
     headerMode = 'keep';
     footerMode = 'keep';
+
+    shownError = '';
+
+    renderedCallback() {
+        // the message sits at the top of a scrolling window: bring it into view when it appears
+        if (this.errorMessage !== this.shownError) {
+            this.shownError = this.errorMessage;
+            const box = this.template.querySelector('.modal-error');
+            if (box && typeof box.scrollIntoView === 'function') {
+                box.scrollIntoView({ block: 'nearest' });
+            }
+        }
+    }
 
     connectedCallback() {
         this.loadInitialData();
@@ -241,8 +256,12 @@ export default class DxcCopySectionModal extends LightningModal {
 
     buildPickSublabel(item) {
         const notes = [];
+        const typeLabel = TYPE_LABELS[item.type];
+        if (typeLabel && item.sectionGroup === 'body') {
+            notes.push(typeLabel);
+        }
         if (item.hasRule) {
-            notes.push('Filter');
+            notes.push('Has a rule');
         }
         if (item.pinAttach === 'first') {
             notes.push('First page');
@@ -308,6 +327,19 @@ export default class DxcCopySectionModal extends LightningModal {
 
     get nextButtonLabel() {
         return `Next: check (${this.selectedCount})`;
+    }
+
+    get headerChoiceLabel() {
+        return this.bandChoiceLabel('header');
+    }
+
+    get footerChoiceLabel() {
+        return this.bandChoiceLabel('footer');
+    }
+
+    bandChoiceLabel(band) {
+        const owner = this.isCopyToMode ? `"${this.targetTemplateName}"` : 'This template';
+        return `${owner} already has a ${band}`;
     }
 
     get nextDisabled() {
@@ -576,7 +608,7 @@ export default class DxcCopySectionModal extends LightningModal {
                 sourceTemplateId: this.sourceTemplateId,
                 targetTemplateId: this.targetTemplateId,
                 sectionIds: chosenIds,
-                options: this.currentCopyOptions
+                optionsJson: JSON.stringify(this.currentCopyOptions)
             });
 
             const order = [];
@@ -651,7 +683,7 @@ export default class DxcCopySectionModal extends LightningModal {
             sourceTemplateId: this.sourceTemplateId,
             targetTemplateId: this.targetTemplateId,
             sectionIds: idsToCheck,
-            options: this.currentCopyOptions
+            optionsJson: JSON.stringify(this.currentCopyOptions)
         });
 
         const nextById = { ...this.step2ResultsById };
@@ -787,7 +819,7 @@ export default class DxcCopySectionModal extends LightningModal {
                 insertAfterSectionId: this.isAddFromMode && this.insertAfterSectionId
                     ? this.insertAfterSectionId
                     : null,
-                options: this.currentCopyOptions
+                optionsJson: JSON.stringify(this.currentCopyOptions)
             });
             this.close({
                 mode: this.mode,
