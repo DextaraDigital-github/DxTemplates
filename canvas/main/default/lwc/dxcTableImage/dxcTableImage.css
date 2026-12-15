@@ -32,8 +32,8 @@
 }
 
 .image-option[aria-selected="true"] {
-    border-color: #0176d3;
-    box-shadow: 0 0 0 1px #0176d3;
+    border-color: var(--lwc-brandAccessible, #0176d3);
+    box-shadow: 0 0 0 1px var(--lwc-brandAccessible, #0176d3);
 }
 
 .image-option img {

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Runtime panel mockup (sales rep)</title>
+<style>
+:root{--brand:#0176d3;--bd:#d8dde6;--tx:#2b2b2b;--mut:#5c6b7f;--warn:#fe9339;--ok:#2e844a}
+*{box-sizing:border-box}body{margin:0;font:13px/1.45 "Salesforce Sans",Arial,sans-serif;color:var(--tx);background:#f3f3f3}
+h1{font-size:18px;margin:16px}h2{margin:24px 16px 4px;font-size:15px}p.n{margin:0 16px 8px;color:var(--mut);max-width:980px}
+.row{display:flex;gap:24px;align-items:flex-start;margin:0 16px 16px;flex-wrap:wrap}
+.card{background:#fff;border:1px solid var(--bd);border-radius:6px;padding:12px 14px}
+.desk{width:560px}.mob{width:300px;border:6px solid #222;border-radius:24px;padding:10px;background:#fff}
+.hd{display:flex;gap:8px;align-items:center;font-weight:700;font-size:14px;margin-bottom:8px}
+.lab{font-size:11px;color:var(--mut);margin:8px 0 3px}
+.sel{border:1px solid #8a9bb0;border-radius:4px;padding:7px 9px;background:#fff;display:flex;justify-content:space-between}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}.ch{border:1px solid var(--bd);border-radius:14px;padding:3px 10px;font-size:12px;color:var(--mut)}.ch.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.btn{display:inline-block;border:1px solid #c9c9c9;border-radius:4px;padding:7px 12px;font-weight:600;color:var(--brand);background:#fff;margin-right:6px}
+.btn.br{background:var(--brand);border-color:var(--brand);color:#fff}
+.full{display:block;text-align:center;margin:6px 0}
+.chk{border:1px solid #fcdcc0;background:#fff7ef;border-radius:4px;padding:8px 10px;margin:8px 0}
+.chk b{color:#a45a12}.chk ul{margin:4px 0 4px 16px;padding:0}.ok{border-color:#b6e0c2;background:#f1faf3}.ok b{color:var(--ok)}
+.prev{height:170px;background:#e9edf2;border:1px solid var(--bd);display:flex;align-items:center;justify-content:center;color:var(--mut);margin:8px 0}
+.split{display:flex;gap:12px}.split>div{flex:1}
+.mut{color:var(--mut);font-size:11px}
+.badge{font-size:10px;font-weight:700;border-radius:3px;padding:1px 5px;background:#d8f0dc;color:#1b6a2c;margin-left:4px}
+.hist{border-top:1px solid var(--bd);margin-top:10px;padding-top:6px}.hist div{display:flex;justify-content:space-between;padding:3px 0;font-size:12px}
+.tag{display:inline-block;font-size:10px;background:#fff3cd;border:1px solid #f0d58a;border-radius:3px;padding:0 5px;margin-left:6px}
+</style></head><body>
+<h1>Runtime panel for the sales rep: proposal for approval</h1>
+<p class="n">Same panel everywhere (record page, mobile app, portal). It is drawn as a card. Template choice and pre-flight come first, then one Generate action. Colours follow the org theme.</p>
+
+<h2>A. Desktop record page (and portal): before generating</h2>
+<div class="row"><div class="card desk">
+ <div class="hd">&#128196; Create a document</div>
+ <div class="lab">Template</div>
+ <div class="sel"><span>Customer Proposal <span class="badge">v3 Active</span> <span class="mut">· last used</span></span><span>&#9662;</span></div>
+ <div class="chips"><span class="ch">Recent: Order Summary</span><span class="ch">Recent: NDA</span><span class="ch">&#9733; Starred: Renewal Quote</span></div>
+ <div class="split"><div><div class="lab">Language</div><div class="sel"><span>English</span><span>&#9662;</span></div></div>
+ <div><div class="lab">Document name</div><div class="sel"><span>Customer Proposal · Acme · 15 Dec 2026</span></div></div></div>
+ <div class="lab">Include (optional sections)</div>
+ <div class="chips"><span class="ch on">&#10003; Terms &amp; conditions</span><span class="ch on">&#10003; Price table</span><span class="ch">Appendix: case studies</span></div>
+ <div class="chk"><b>&#9888; Check before you generate</b><ul><li>2 values are empty: Account Industry, Owner Phone</li><li>1 section skipped by its rule: "Discount note"</li></ul><span class="mut">You can still continue. Empty values print as blank.</span></div>
+ <div class="chk ok" style="display:none"></div>
+ <span class="btn br">Generate</span><span class="btn">Open record to fix</span>
+ <div class="hist"><div class="mut">Documents made for this record</div>
+ <div><span>Customer Proposal v3 · Priya S. · today 10:42</span><span style="color:var(--brand)">Open · Email</span></div>
+ <div><span>NDA v1 · Priya S. · 12 Dec</span><span style="color:var(--brand)">Open · Email</span></div></div>
+</div></div>
+
+<h2>B. After Generate (desktop): inline preview, one place for the next step</h2>
+<div class="row"><div class="card desk">
+ <div class="hd">&#128196; Customer Proposal <span class="badge">ready</span></div>
+ <div class="prev">PDF preview shown here (desktop and portal use the existing preview)</div>
+ <div class="chk ok"><b>&#10003; Saved to this record as Customer Proposal · Acme · 15 Dec 2026.pdf</b></div>
+ <span class="btn br">Download</span><span class="btn">Email&hellip;</span><span class="btn">Generate again</span>
+ <p class="mut">Save is automatic by default (admin can switch to "ask"). A portal user who cannot edit the record sees Download only, with a clear message, and never a false success.</p>
+</div></div>
+
+<h2>C. Salesforce mobile app: single column, no embedded PDF</h2>
+<div class="row">
+ <div class="mob">
+  <div class="hd">&#128196; Create a document</div>
+  <div class="lab">Template</div><div class="sel"><span>Customer Proposal</span><span>&#9662;</span></div>
+  <div class="lab">Language</div><div class="sel"><span>English</span><span>&#9662;</span></div>
+  <div class="chk"><b>&#9888; 2 empty values, 1 section skipped</b><div class="mut">Tap to see details</div></div>
+  <span class="btn br full">Generate</span>
+ </div>
+ <div class="mob">
+  <div class="hd">&#128196; Customer Proposal <span class="badge">ready</span></div>
+  <div class="chk ok"><b>&#10003; Saved to this record</b></div>
+  <span class="btn br full">View document</span>
+  <span class="btn full">Email&hellip;</span>
+  <span class="btn full">Generate again</span>
+  <p class="mut">"View document" opens the platform's own file viewer. Phones cannot show a PDF inside the panel reliably, so no embedded preview and no pop-up windows.</p>
+ </div>
+</div>
+
+<h2>What changes compared with today</h2>
+<div class="card" style="margin:0 16px 16px;max-width:980px"><ul>
+<li><b>Fewer steps:</b> Generate, Preview and Save become one Generate; save is automatic.</li>
+<li><b>Page size and orientation</b> disappear from the user's view (the template decides).</li>
+<li><b>Pre-flight check</b> before generating: empty merge fields, sections skipped by rules, lists with no rows, missing pictures and translation words. Never blocks; "Generate anyway" always works.</li>
+<li><b>Smarter template choice:</b> last used (remembered per user), admin default per object, recent and starred.</li>
+<li><b>Runtime choices:</b> language, optional sections, and "ask at generation" values, all declared by the designer on the template.</li>
+<li><b>History</b> on the record with open and email. <b>Email</b> sends the PDF from Salesforce.</li>
+<li>The hard-coded title "Quote Preview" is replaced by the template name.</li>
+</ul></div>
+
+<h2>Decisions I need from you (these change the build)</h2>
+<div class="card" style="margin:0 16px 24px;max-width:980px"><ol>
+<li><b>Files instead of classic Attachments.</b> Mobile viewing, email and history all work much better with Files. It also fixes portal "read-only user cannot save" cases. Existing attachments stay untouched. This was proposed before and you asked to discuss it first. Do you approve moving new saves to Files?</li>
+<li><b>Order of building.</b> My suggestion: step 1 = panel + one-click flow + default/last-used + save as File; step 2 = pre-flight check; step 3 = email + history; step 4 = language, optional sections and ask-at-generation values.</li>
+<li><b>Pre-flight:</b> always on for everyone, or an admin switch? I suggest on by default with an admin switch.</li>
+<li><b>Email:</b> a simple compose window that sends from Salesforce with the PDF attached (my suggestion), or hand over to the standard Email action (less reliable from a custom panel).</li>
+</ol>
+<p class="mut">Not yet verified: how any of this behaves on a real phone, on Customer Community (high-volume) licences, guest users and LWR sites. The portal tests so far covered Customer Community Plus on an Aura site only.</p></div>
+</body></html>

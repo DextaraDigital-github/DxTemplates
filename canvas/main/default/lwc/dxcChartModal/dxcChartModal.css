@@ -5,8 +5,8 @@
 .help { font-size: 0.75rem; color: #5c5c5c; }
 .types { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.5rem; }
 .type { width: 5rem; padding: 0.5rem 0.25rem; border: 1px solid #c9c9c9; border-radius: 0.5rem; background: #fff; cursor: pointer; font-size: 0.7rem; }
-.type svg { display: block; width: 1.75rem; height: 1.75rem; margin: 0 auto 0.25rem; fill: #0b5cab; }
-.type.selected { border-color: #0b5cab; background: #0b5cab; color: #fff; }
+.type svg { display: block; width: 1.75rem; height: 1.75rem; margin: 0 auto 0.25rem; fill: color-mix(in srgb, var(--lwc-brandAccessible, #0176d3) 78%, black); }
+.type.selected { border-color: color-mix(in srgb, var(--lwc-brandAccessible, #0176d3) 78%, black); background: color-mix(in srgb, var(--lwc-brandAccessible, #0176d3) 78%, black); color: #fff; }
 .type.selected svg { fill: #fff; }
 .series-color { display: flex; align-items: center; gap: 0.5rem; margin: 0.25rem 0; }
 .swatches { display: flex; gap: 0.5rem; }

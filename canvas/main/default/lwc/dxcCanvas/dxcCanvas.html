@@ -1,12 +1,15 @@
 <template>
     <div class={shellClass} style={shellStyle}>
         <div class="bar">
-            <lightning-combobox class="pick" label="Template" variant="label-hidden" placeholder="Choose a template" value={templateId} options={templateOptions} title={selectedTemplateTitle} onchange={handleTemplate}></lightning-combobox>
-            <c-dxc-icon-button class="new-template" icon="utility:add" label="New" mode="permanent" tooltip="Create a new template" variant="border" when-click={handleNewTemplate}></c-dxc-icon-button>
-            <c-dxc-icon-button class="template-home" icon="utility:list" label="Templates" mode="permanent" variant="border" tooltip="See, search and manage all templates" when-click={handleTemplateHome}></c-dxc-icon-button>
+                        <div class="pick-wrap" data-inside="drawer" onclick={markInside}>
+                <button type="button" class="pick" title={pickTitle} aria-haspopup="dialog" aria-expanded={drawerExpanded} onclick={handleToggleDrawer}>
+                    <span class={pickLabelClass}>{pickLabel}</span>
+                    <lightning-icon class="pick-caret" icon-name="utility:chevrondown" size="xx-small" alternative-text="Templates" aria-hidden="true"></lightning-icon>
+                </button>
+            </div>
             <template lwc:if={model}>
                 <c-dxc-icon-button class="template-details" icon="utility:settings" label="Settings" tooltip="Template details and settings" variant="border" when-click={handleTemplateDetails}></c-dxc-icon-button>
-                <c-dxc-icon-button class="translations" icon="utility:edit" label="Translations" tooltip="View and edit translation words by language" variant="border" when-click={handleTranslations}></c-dxc-icon-button>
+                <c-dxc-icon-button class="translations" icon="dxc:translate" label="Translations" tooltip="View and edit translation words by language" variant="border" when-click={handleTranslations}></c-dxc-icon-button>
                 <div class="zoom">
                     <div class="view-switch">
                         <c-dxc-icon-button icon="utility:page" label="Page" mode="chip" tooltip="Content view: see the page" variant={contentViewVariant} data-view="content" when-click={handleViewContent}></c-dxc-icon-button>
@@ -20,8 +23,7 @@
                         </span>
                         <c-dxc-icon-button class="fit-width" icon="utility:full_width_view" label="Fit width" tooltip="Fit the page to the width" when-click={handleZoomFit}></c-dxc-icon-button>
                     </template>
-                    <span class="page-setup-label" title="Paper size and orientation: change it in Template > Page settings">{pageSetupLabel}</span>
-                    <c-dxc-icon-button class="full-screen" icon={fullScreenIcon} label={fullScreenLabel} tooltip={fullScreenLabel} when-click={handleFullScreen}></c-dxc-icon-button>
+                    <button type="button" class="page-setup-label" title="Page size and orientation: click to change page settings" aria-label="Page size and orientation: click to change page settings" onclick={handlePageSettingsClick}>{pageSetupLabel}</button>
                     <div class="preview-language-wrap" title={previewLanguageTitle}>
                         <lightning-icon icon-name="utility:world" size="x-small" alternative-text="Preview language"></lightning-icon>
                         <lightning-combobox
@@ -33,13 +35,13 @@
                             onchange={handlePreviewLanguageChange}>
                         </lightning-combobox>
                     </div>
-                    <div class="live-data-wrap">
+                    <div class="live-data-wrap" data-inside="live" onclick={markInside}>
                         <c-dxc-icon-button class="live-data" icon="utility:record_lookup" label="Live data" tooltip="Show real values from a record instead of merge fields" variant={liveDataVariant} when-click={handleToggleLivePopover}></c-dxc-icon-button>
                         <template lwc:if={liveBusy}>
                             <lightning-spinner class="live-spinner" alternative-text="Loading live data" size="x-small"></lightning-spinner>
                         </template>
                         <template lwc:if={livePopoverOpen}>
-                            <section class="slds-popover slds-popover_medium live-popover" role="dialog" aria-label="Live data record" onclick={stopToolbarBubble}>
+                            <section class="slds-popover slds-popover_medium live-popover" data-inside="live" role="dialog" aria-label="Live data record" onclick={stopToolbarBubble}>
                                 <header class="slds-popover__header">
                                     <h2 class="slds-text-heading_small">Live data</h2>
                                 </header>
@@ -53,6 +55,7 @@
                         </template>
                     </div>
                     <c-dxc-icon-button class="preview" icon="utility:preview" label="Preview PDF" tooltip="Preview the PDF with a record" variant="brand" mode="permanent" when-click={handlePreview}></c-dxc-icon-button>
+                    <c-dxc-icon-button class="full-screen" icon={fullScreenIcon} label={fullScreenLabel} tooltip={fullScreenLabel} when-click={handleFullScreen}></c-dxc-icon-button>
                 </div>
             </template>
         </div>
@@ -102,6 +105,14 @@
             <lightning-spinner alternative-text="Working" size="small"></lightning-spinner>
         </template>
 
+        <div data-inside="drawer" onclick={markInside}>
+            <c-dxc-template-drawer templates={templates} current-id={templateId} top={drawerTop} open={drawerOpen} docked={showStart} onclose={handleDrawerClose} onselect={handleDrawerSelect} onnew={handleDrawerNew} onfull={handleDrawerFull} onlisted={handleDrawerListed}></c-dxc-template-drawer>
+        </div>
+
+        <template lwc:if={showStart}>
+            <c-dxc-start-screen templates={templates} recent-ids={recentIds} drawer-open={drawerOpen} onnew={handleStartNew} onimport={handleStartImport} onselect={handleDrawerSelect}></c-dxc-start-screen>
+        </template>
+
         <template lwc:if={model}>
             <template lwc:if={layoutLocked}>
                 <div class="locked-banner" role="status">
@@ -115,7 +126,7 @@
                     <div class="add-row">
                         <c-dxc-icon-button class="add-text" icon="utility:text" label="Add text" tooltip={addTextTooltip} disabled={layoutLocked} variant="border" size="small" when-click={handleAddText}></c-dxc-icon-button>
                         <c-dxc-icon-button class="add-pin" icon="utility:pin" label="Add pin" tooltip={addPinTooltip} disabled={layoutLocked} variant="border" size="small" when-click={handleAddPin}></c-dxc-icon-button>
-                        <div class="add-menu-wrap">
+                        <div class="add-menu-wrap" data-inside="menu" onclick={markInside}>
                             <c-dxc-icon-button class="add" icon="utility:add" label="Add section" tooltip={addSectionTooltip} disabled={layoutLocked} variant="border" size="small" when-click={handleToggleAddMenu}></c-dxc-icon-button>
                             <template lwc:if={addMenuOpen}>
                                 <div class="slds-dropdown slds-dropdown_left add-dropdown" role="menu">
@@ -127,11 +138,17 @@
                                                 </button>
                                             </li>
                                         </template>
+                                        <li class="slds-has-divider_top-space add-divider" role="separator"></li>
+                                        <li class="slds-dropdown__item" role="presentation">
+                                            <button type="button" class="add-item add-existing" role="menuitem" title={addFromTooltip} disabled={addFromDisabled} onclick={handleAddExistingSection}>
+                                                <span class="slds-truncate">Add Existing Section</span>
+                                            </button>
+                                        </li>
                                     </ul>
                                 </div>
                             </template>
                         </div>
-                        <c-dxc-icon-button class="add-space" icon="utility:rows" label="Add space" tooltip={addSpaceTooltip} disabled={layoutLocked} variant="border" size="small" when-click={handleAddSpace}></c-dxc-icon-button>
+                        <c-dxc-icon-button class="add-space" icon="dxc:vertical_space" label="Add space" tooltip={addSpaceTooltip} disabled={layoutLocked} variant="border" size="small" when-click={handleAddSpace}></c-dxc-icon-button>
                     </div>
                     <template lwc:if={layoutChanged}>
                         <lightning-button class="save-layout slds-m-bottom_x-small" label="Save layout" variant="brand" onclick={handleSaveLayout} disabled={layoutLocked}
@@ -167,20 +184,10 @@
                     </template>
                     <template lwc:elseif={isContentView}>
                         <div class="holder">
-                        <div class="page-top-actions" style={stripStyle}>
-                            <lightning-button
-                                class="add-from-template"
-                                icon-name="utility:copy"
-                                label="Add from another template"
-                                title={addFromTooltip}
-                                disabled={addFromDisabled}
-                                onclick={handleAddFromTemplate}>
-                            </lightning-button>
-                        </div>
                         <!-- beside the page, outside it: they do not change what the page looks like -->
                         <template lwc:if={showHeaderStrip}>
                             <div class="strip header-strip" style={stripStyle} onclick={handleHeaderStrip} title="Header of every page">
-                                <lightning-icon icon-name="utility:topic2" size="xx-small" alternative-text="Header"></lightning-icon> {headerStripLabel}
+                                <c-dxc-icon icon="dxc:page_header" size="xx-small" alternative-text="Header"></c-dxc-icon> {headerStripLabel}
                             </div>
                         </template>
                         <template lwc:if={headerModeNote}>
@@ -204,10 +211,10 @@
                                 <template for:each={headerPins} for:item="p">
                                     <div key={p.key} class={p.css} style={p.style} data-key={p.key} onmousedown={handlePinDown} onclick={handleSelect} title={p.label}>
                                         <template lwc:if={p.selected}>
-                                            <div class={pinToolbarCss} onmousedown={stopToolbarBubble} onclick={stopToolbarBubble} role="toolbar" aria-label="Pinned item actions">
+                                            <div class={pinToolbarCss} data-inside="pin" onmousedown={stopToolbarBubble} onclick={stopToolbarBubble} role="toolbar" aria-label="Pinned item actions">
                                                 <c-dxc-icon-button class="pin-tb-image" icon="utility:image" label="Image" tooltip="Image" mode="chip" size="small" variant={pinImagePopoverVariant} data-popover="image" when-click={handlePinPopoverImage}></c-dxc-icon-button>
                                                 <c-dxc-icon-button class="pin-tb-text" icon="utility:edit_form" label="Text" tooltip="Text" mode="chip" size="small" variant={pinTextPopoverVariant} data-popover="text" when-click={handlePinPopoverText}></c-dxc-icon-button>
-                                                <c-dxc-icon-button class="pin-tb-attach" icon="utility:pinned" label="Pinned to" tooltip="Pinned to" mode="chip" size="small" variant={pinAttachPopoverVariant} data-popover="attach" when-click={handlePinPopoverAttach}></c-dxc-icon-button>
+                                                <c-dxc-icon-button class="pin-tb-attach" icon="dxc:anchor" label="Pinned to" tooltip="Pinned to" mode="chip" size="small" variant={pinAttachPopoverVariant} data-popover="attach" when-click={handlePinPopoverAttach}></c-dxc-icon-button>
                                                 <c-dxc-icon-button class="pin-tb-size" icon="utility:expand" label="Size" tooltip="Size and position" mode="chip" size="small" variant={pinSizePopoverVariant} data-popover="size" when-click={handlePinPopoverSize}></c-dxc-icon-button>
                                                 <c-dxc-icon-button class="pin-tb-delete" icon="utility:delete" label="Delete" tooltip="Delete pinned item" mode="chip" size="small" when-click={handleRemovePin}></c-dxc-icon-button>
                                             </div>
@@ -247,7 +254,7 @@
                                                                 </template>
                                                                 <template lwc:if={b.canCopyOrDuplicate}>
                                                                     <c-dxc-icon-button class="tb-duplicate" icon="utility:copy" label="Duplicate" tooltip={b.duplicateTitle} mode="chip" size="small" disabled={b.duplicateDisabled} when-click={handleDuplicateSection}></c-dxc-icon-button>
-                                                                    <c-dxc-icon-button class="tb-copy-to" icon="utility:share" label="Copy to another template" tooltip={b.copyToTitle} mode="chip" size="small" disabled={b.copyToDisabled} when-click={handleCopyToTemplate}></c-dxc-icon-button>
+                                                                    <c-dxc-icon-button class="tb-copy-to" icon="dxc:copy_to" label="Copy to another template" tooltip={b.copyToTitle} mode="chip" size="small" disabled={b.copyToDisabled} when-click={handleCopyToTemplate}></c-dxc-icon-button>
                                                                 </template>
                                                                 <c-dxc-icon-button class="tb-delete" icon="utility:delete" label="Delete" tooltip={b.deleteTitle} mode="chip" size="small" disabled={b.deleteDisabled} when-click={handleDeleteBlock}></c-dxc-icon-button>
                                                             </div>
@@ -300,10 +307,10 @@
                                 <template for:each={footerPins} for:item="p">
                                     <div key={p.key} class={p.css} style={p.style} data-key={p.key} onmousedown={handlePinDown} onclick={handleSelect} title={p.label}>
                                         <template lwc:if={p.selected}>
-                                            <div class={pinToolbarCss} onmousedown={stopToolbarBubble} onclick={stopToolbarBubble} role="toolbar" aria-label="Pinned item actions">
+                                            <div class={pinToolbarCss} data-inside="pin" onmousedown={stopToolbarBubble} onclick={stopToolbarBubble} role="toolbar" aria-label="Pinned item actions">
                                                 <c-dxc-icon-button class="pin-tb-image" icon="utility:image" label="Image" tooltip="Image" mode="chip" size="small" variant={pinImagePopoverVariant} data-popover="image" when-click={handlePinPopoverImage}></c-dxc-icon-button>
                                                 <c-dxc-icon-button class="pin-tb-text" icon="utility:edit_form" label="Text" tooltip="Text" mode="chip" size="small" variant={pinTextPopoverVariant} data-popover="text" when-click={handlePinPopoverText}></c-dxc-icon-button>
-                                                <c-dxc-icon-button class="pin-tb-attach" icon="utility:pinned" label="Pinned to" tooltip="Pinned to" mode="chip" size="small" variant={pinAttachPopoverVariant} data-popover="attach" when-click={handlePinPopoverAttach}></c-dxc-icon-button>
+                                                <c-dxc-icon-button class="pin-tb-attach" icon="dxc:anchor" label="Pinned to" tooltip="Pinned to" mode="chip" size="small" variant={pinAttachPopoverVariant} data-popover="attach" when-click={handlePinPopoverAttach}></c-dxc-icon-button>
                                                 <c-dxc-icon-button class="pin-tb-size" icon="utility:expand" label="Size" tooltip="Size and position" mode="chip" size="small" variant={pinSizePopoverVariant} data-popover="size" when-click={handlePinPopoverSize}></c-dxc-icon-button>
                                                 <c-dxc-icon-button class="pin-tb-delete" icon="utility:delete" label="Delete" tooltip="Delete pinned item" mode="chip" size="small" when-click={handleRemovePin}></c-dxc-icon-button>
                                             </div>
@@ -321,10 +328,10 @@
                             <template for:each={bodyPins} for:item="p">
                                 <div key={p.key} class={p.css} style={p.style} data-key={p.key} onmousedown={handlePinDown} onclick={handleSelect} title={p.label}>
                                     <template lwc:if={p.selected}>
-                                        <div class={pinToolbarCss} onmousedown={stopToolbarBubble} onclick={stopToolbarBubble} role="toolbar" aria-label="Pinned item actions">
+                                        <div class={pinToolbarCss} data-inside="pin" onmousedown={stopToolbarBubble} onclick={stopToolbarBubble} role="toolbar" aria-label="Pinned item actions">
                                             <c-dxc-icon-button class="pin-tb-image" icon="utility:image" label="Image" tooltip="Image" mode="chip" size="small" variant={pinImagePopoverVariant} data-popover="image" when-click={handlePinPopoverImage}></c-dxc-icon-button>
                                             <c-dxc-icon-button class="pin-tb-text" icon="utility:edit_form" label="Text" tooltip="Text" mode="chip" size="small" variant={pinTextPopoverVariant} data-popover="text" when-click={handlePinPopoverText}></c-dxc-icon-button>
-                                            <c-dxc-icon-button class="pin-tb-attach" icon="utility:pinned" label="Pinned to" tooltip="Pinned to" mode="chip" size="small" variant={pinAttachPopoverVariant} data-popover="attach" when-click={handlePinPopoverAttach}></c-dxc-icon-button>
+                                            <c-dxc-icon-button class="pin-tb-attach" icon="dxc:anchor" label="Pinned to" tooltip="Pinned to" mode="chip" size="small" variant={pinAttachPopoverVariant} data-popover="attach" when-click={handlePinPopoverAttach}></c-dxc-icon-button>
                                             <c-dxc-icon-button class="pin-tb-size" icon="utility:expand" label="Size" tooltip="Size and position" mode="chip" size="small" variant={pinSizePopoverVariant} data-popover="size" when-click={handlePinPopoverSize}></c-dxc-icon-button>
                                             <c-dxc-icon-button class="pin-tb-delete" icon="utility:delete" label="Delete" tooltip="Delete pinned item" mode="chip" size="small" when-click={handleRemovePin}></c-dxc-icon-button>
                                         </div>
@@ -341,23 +348,13 @@
                         </div>
                         <template lwc:if={showFooterStrip}>
                             <div class="strip footer-strip" style={stripStyle} onclick={handleFooterStrip} title="Footer of every page">
-                                <lightning-icon icon-name="utility:topic2" size="xx-small" alternative-text="Footer"></lightning-icon> {footerStripLabel}
+                                <c-dxc-icon icon="dxc:page_footer" size="xx-small" alternative-text="Footer"></c-dxc-icon> {footerStripLabel}
                             </div>
                         </template>
                     </div>
                     </template>
                     <template lwc:else>
                         <div class="list-view">
-                            <div class="list-top-actions">
-                                <lightning-button
-                                    class="add-from-template"
-                                    icon-name="utility:copy"
-                                    label="Add from another template"
-                                    title={addFromTooltip}
-                                    disabled={addFromDisabled}
-                                    onclick={handleAddFromTemplate}>
-                                </lightning-button>
-                            </div>
                             <table class="slds-table slds-table_bordered slds-table_fixed-layout list-table">
                                 <thead>
                                     <tr class="slds-line-height_reset">
@@ -383,7 +380,7 @@
                                             </td>
                                             <td class="col-filter">
                                                 <template lwc:if={row.hasFilter}>
-                                                    <lightning-icon class="list-filter" icon-name="utility:visibility_rule_assigned" size="x-small" alternative-text="Visibility filter applied" title={row.filterTitle}></lightning-icon>
+                                                    <lightning-icon class="list-filter" icon-name="utility:check" size="x-small" alternative-text="Visibility filter applied" title={row.filterTitle}></lightning-icon>
                                                 </template>
                                             </td>
                                             <td class="col-details slds-truncate" title={row.details}>{row.details}</td>
@@ -395,7 +392,7 @@
                                                         <lightning-button-icon class="list-filter-btn" icon-name="utility:filterList" size="small" alternative-text="Visibility filter(s)" title={row.filterTitleBtn} variant={row.filterVariant} data-key={row.key} disabled={row.filterDisabled} onclick={handleListFilter}></lightning-button-icon>
                                                         <template lwc:if={row.canCopyOrDuplicate}>
                                                             <lightning-button-icon class="list-duplicate" icon-name="utility:copy" size="small" alternative-text="Duplicate section" title={row.duplicateTitle} data-key={row.key} disabled={row.duplicateDisabled} onclick={handleListDuplicate}></lightning-button-icon>
-                                                            <lightning-button-icon class="list-copy-to" icon-name="utility:share" size="small" alternative-text="Copy to another template" title={row.copyToTitle} data-key={row.key} disabled={row.copyToDisabled} onclick={handleListCopyTo}></lightning-button-icon>
+                                                            <c-dxc-icon-button class="list-copy-to" icon="dxc:copy_to" label="Copy to another template" tooltip={row.copyToTitle} mode="chip" size="small" variant="border" data-key={row.key} disabled={row.copyToDisabled} when-click={handleListCopyTo}></c-dxc-icon-button>
                                                         </template>
                                                         <lightning-button-icon class="list-delete" icon-name="utility:delete" size="small" alternative-text="Delete section" title={row.deleteTitle} data-key={row.key} disabled={row.deleteDisabled} onclick={handleListDelete}></lightning-button-icon>
                                                         <template lwc:if={row.canEdit}>
@@ -419,7 +416,7 @@
             </div>
 
             <template lwc:if={showPinPopover}>
-                <section class="slds-popover slds-popover_medium pin-popover" style={pinPopoverStyle} role="dialog" aria-label={pinPopoverTitle} onclick={stopToolbarBubble}>
+                <section class="slds-popover slds-popover_medium pin-popover" data-inside="pin" style={pinPopoverStyle} role="dialog" aria-label={pinPopoverTitle} onclick={stopToolbarBubble}>
                     <header class="slds-popover__header">
                         <h2 class="slds-text-heading_small">{pinPopoverTitle}</h2>
                     </header>

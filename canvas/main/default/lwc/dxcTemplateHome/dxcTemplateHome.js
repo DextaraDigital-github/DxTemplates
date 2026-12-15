@@ -3,10 +3,8 @@ import LightningModal from 'lightning/modal';
 import LightningConfirm from 'lightning/confirm';
 import getCurrentTemplates from '@salesforce/apex/DxcCanvasController.getCurrentTemplates';
 import getCanvas from '@salesforce/apex/DxcCanvasController.getCanvas';
-import getRelatedToChoices from '@salesforce/apex/DxcCanvasController.getRelatedToChoices';
 import deleteTemplate from '@salesforce/apex/SaveDocumentTemplate.deleteTemplate';
-import exportData from '@salesforce/apex/TemplateMigration.exportData';
-import importData from '@salesforce/apex/TemplateMigration.importData';
+import { exportTemplates, importTemplates, readFileText } from 'c/dxcTemplateTransfer';
 import DxcTemplateClone from 'c/dxcTemplateClone';
 
 const reason = (error, fallback) => (error && error.body && error.body.message) || (error && error.message) || fallback;
@@ -191,17 +189,7 @@ export default class DxcTemplateHome extends LightningModal {
         this.error = undefined;
         this.busy = true;
         try {
-            const result = await exportData({ templateIds: this.selectedIds });
-            const formatted = JSON.stringify(JSON.parse(result), null, 2);
-            const link = document.createElement('a');
-            const url = URL.createObjectURL(new Blob([formatted], { type: 'application/json' }));
-            link.href = url;
-            const today = new Date();
-            link.download = `ExportedTemplates_${today.getDate()}_${today.getMonth() + 1}_${today.getFullYear()}.json`;
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            URL.revokeObjectURL(url);
+            await exportTemplates(this.selectedIds);
         } catch (e) {
             this.error = reason(e, 'The export failed.');
         } finally {
@@ -223,45 +211,19 @@ export default class DxcTemplateHome extends LightningModal {
         this.importSummaryLines = [];
         this.importWarnings = [];
         this.importedTemplate = undefined;
-        const reader = new FileReader();
-        reader.onload = () => this.importFile(String(reader.result || ''));
-        reader.onerror = () => {
-            this.error = 'The file could not be read. Please try again.';
-        };
-        reader.readAsText(file);
+        readFileText(file).then(text => this.importFile(text), e => {
+            this.error = reason(e, 'The file could not be read. Please try again.');
+        });
     }
 
     async importFile(fileContent) {
-        let parsed;
-        try {
-            parsed = JSON.parse(fileContent);
-        } catch (e) {
-            this.error = 'Data is not in JSON format. Please try again';
-            return;
-        }
-        if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.Templates)) {
-            this.error = 'Data is not in JSON format or does not contain Templates. Please check the data and try again';
-            return;
-        }
         this.busy = true;
         this.error = undefined;
         try {
-            const choices = await getRelatedToChoices();
-            const allowedTypes = new Set(choices.map(option => option.value));
-            const invalidType = parsed.Templates.find(template => !allowedTypes.has(template.DxCPQ__Related_To_Type__c));
-            if (invalidType) {
-                this.error = `${invalidType.Name} has the "Related to Type" value - ${invalidType.DxCPQ__Related_To_Type__c}. Please check if the value has been added in the picklist options.`;
-                return;
-            }
-            const result = await importData({ fileContent: JSON.stringify(parsed) });
-            const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
-            this.importSummaryLines = [
-                ...result.templates.map(created => `${created.name} (version ${created.version})`),
-                [plural(result.sections, 'section'), plural(result.rules, 'rule'), plural(result.conditions, 'condition'), plural(result.clauses, 'clause'),
-                    plural(result.translations, 'translation'), plural(result.files, 'file')].join(', ')
-            ];
-            this.importWarnings = result.warnings || [];
-            this.importedTemplate = result.templates[0] || undefined;
+            const result = await importTemplates(fileContent);
+            this.importSummaryLines = result.summaryLines;
+            this.importWarnings = result.warnings;
+            this.importedTemplate = result.imported;
             await this.refreshTemplates();
         } catch (e) {
             this.error = reason(e, 'The import failed and nothing was created. Please check the file and try again.');

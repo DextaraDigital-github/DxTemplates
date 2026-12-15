@@ -211,4 +211,19 @@ describe('c-dxc-icon-button', () => {
         expect(btn.classList.contains('variant-brand')).toBe(false);
         expect(icon.classList.contains('icon-inverse')).toBe(false);
     });
+
+    it('draws icons Salesforce does not have (dxc:<name>) with c-dxc-icon and uses lightning-icon for the rest', async () => {
+        const drawn = createElement('c-dxc-icon-button', { is: DxcIconButton });
+        drawn.icon = 'dxc:translate';
+        drawn.label = 'Translations';
+        document.body.appendChild(drawn);
+        expect(drawn.shadowRoot.querySelector('c-dxc-icon')).not.toBeNull();
+        expect(drawn.shadowRoot.querySelector('lightning-icon')).toBeNull();
+
+        const builtIn = createElement('c-dxc-icon-button', { is: DxcIconButton });
+        builtIn.icon = 'utility:settings';
+        document.body.appendChild(builtIn);
+        expect(builtIn.shadowRoot.querySelector('lightning-icon')).not.toBeNull();
+        expect(builtIn.shadowRoot.querySelector('c-dxc-icon')).toBeNull();
+    });
 });

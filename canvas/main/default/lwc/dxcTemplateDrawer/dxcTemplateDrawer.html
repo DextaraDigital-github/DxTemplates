@@ -1,0 +1,71 @@
+<template>
+    <template lwc:if={open}>
+        <template lwc:if={showScrim}>
+            <div class="scrim" style={drawerStyle} onclick={handleClose}></div>
+        </template>
+        <aside class="drawer" style={drawerStyle} aria-label="Templates" onclick={handleDrawerClick}>
+            <div class="head">
+                <span class="title">Templates</span>
+                <c-dxc-icon-button class="close" icon="utility:close" label="Close" tooltip="Close the template list" size="small" when-click={handleClose}></c-dxc-icon-button>
+            </div>
+            <div class="tools">
+                <lightning-input class="search" type="search" variant="label-hidden" label="Search templates" placeholder="Search templates" title="Type to filter by template or object name" value={searchText} onchange={handleSearch}></lightning-input>
+                <div class="sort-wrap" onclick={handleSortAreaClick}>
+                    <c-dxc-icon-button class="sort" icon="utility:sort" label="Sort" tooltip="Sort the list" variant="border" when-click={handleToggleSort}></c-dxc-icon-button>
+                    <template lwc:if={sortMenuOpen}>
+                        <div class="sort-menu" role="menu">
+                            <template for:each={sorts} for:item="s">
+                                <button key={s.value} type="button" class={s.css} role="menuitemradio" aria-checked={s.checked} data-value={s.value} onclick={handleSort}>{s.label}</button>
+                            </template>
+                        </div>
+                    </template>
+                </div>
+            </div>
+            <div class="actions">
+                <c-dxc-icon-button class="new" icon="utility:add" label="New" mode="permanent" variant="brand" tooltip="Create a new template" when-click={handleNew}></c-dxc-icon-button>
+                <c-dxc-icon-button class="import" icon="utility:upload" label="Import" mode="permanent" variant="border" tooltip="Import templates from an exported file" disabled={busy} when-click={handleImportClick}></c-dxc-icon-button>
+                <c-dxc-icon-button class="export" icon="utility:download" label="Export" mode="permanent" variant="border" tooltip={exportTooltip} disabled={exportDisabled} when-click={handleExport}></c-dxc-icon-button>
+                <input class="import-file" type="file" accept=".json,application/json" onchange={handleFileChange} />
+            </div>
+            <template lwc:if={error}>
+                <div class="error" role="alert">{error}</div>
+            </template>
+            <template lwc:if={hasImportSummary}>
+                <section class="import-summary" aria-label="Import summary">
+                    <b>Templates have been successfully created</b>
+                    <template for:each={importSummaryRows} for:item="line"><p key={line.key}>{line.text}</p></template>
+                    <template lwc:if={hasImportWarnings}>
+                        <b>Warnings</b>
+                        <template for:each={importWarningRows} for:item="warning"><p key={warning.key} class="warning">{warning.text}</p></template>
+                    </template>
+                    <button type="button" class="link open-imported" title="Open the imported template" onclick={handleOpenImported}>Open imported template</button>
+                </section>
+            </template>
+            <div class="chips" role="group" aria-label="Show templates">
+                <template for:each={filters} for:item="f">
+                    <button key={f.value} type="button" class={f.css} aria-pressed={f.pressed} data-value={f.value} title={f.label} onclick={handleFilter}>{f.label}</button>
+                </template>
+            </div>
+            <div class="list" role="list">
+                <template lwc:if={hasItems}>
+                    <template for:each={items} for:item="item">
+                        <button key={item.id} type="button" role="listitem" class={item.rowClass} aria-current={item.ariaCurrent} title={item.title} data-id={item.id} onclick={handleRow}>
+                            <span class="line"><span class="name">{item.name}</span><span class={item.badgeClass}>{item.badge}</span></span>
+                            <span class="object">{item.relatedTo}</span>
+                        </button>
+                    </template>
+                </template>
+                <template lwc:else>
+                    <p class="empty">
+                        <template lwc:if={hasTemplates}>No templates match. Try another name, object or status.</template>
+                        <template lwc:else>No templates yet. Create one with New.</template>
+                    </p>
+                </template>
+            </div>
+            <div class="foot">
+                <span class="count">{countLabel}</span>
+                <button type="button" class="link full-list" title="Open the full list with filters and row actions" onclick={handleFull}>Full list &rsaquo;</button>
+            </div>
+        </aside>
+    </template>
+</template>

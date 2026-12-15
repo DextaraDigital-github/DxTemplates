@@ -202,7 +202,7 @@
 
 .grid-cell:hover,
 .grid-cell.is-selected {
-    border-color: #0176d3;
+    border-color: var(--lwc-brandAccessible, #0176d3);
     background: #dceeff;
 }
 
@@ -210,7 +210,7 @@
     padding: 0;
     border: 0;
     background: transparent;
-    color: #0176d3;
+    color: var(--lwc-brandAccessible, #0176d3);
     text-decoration: underline;
     cursor: pointer;
 }
@@ -268,13 +268,13 @@
 }
 
 .table-cell.cell-selected {
-    outline: 2px solid #0176d3;
+    outline: 2px solid var(--lwc-brandAccessible, #0176d3);
     outline-offset: -2px;
-    box-shadow: inset 0 0 0 9999px rgba(1, 118, 211, 0.08);
+    box-shadow: inset 0 0 0 9999px color-mix(in srgb, var(--lwc-brandAccessible, var(--lwc-brandAccessible, #0176d3)) 8%, transparent);
 }
 
 .table-cell.cell-anchor {
-    outline: 2px solid #014486;
+    outline: 2px solid var(--lwc-brandAccessibleActive, #014486);
     outline-offset: -2px;
 }
 
@@ -386,8 +386,8 @@
 
 .preset-tile:hover,
 .preset-tile.is-selected {
-    border-color: #0176d3;
-    background: #f3f6fb;
+    border-color: var(--lwc-brandAccessible, #0176d3);
+    background: color-mix(in srgb, var(--lwc-brandAccessible, #0176d3) 5%, white);
 }
 
 .preset-preview {
@@ -481,8 +481,8 @@
 
 .border-choice:hover,
 .border-choice.is-selected {
-    border-color: #0176d3;
-    background: #f3f6fb;
+    border-color: var(--lwc-brandAccessible, #0176d3);
+    background: color-mix(in srgb, var(--lwc-brandAccessible, #0176d3) 5%, white);
 }
 
 .border-preview {
@@ -595,7 +595,7 @@
 }
 
 .menu-item:hover:not(:disabled) {
-    background: #f3f6fb;
+    background: color-mix(in srgb, var(--lwc-brandAccessible, #0176d3) 5%, white);
 }
 
 .menu-item:disabled {
@@ -637,7 +637,7 @@
 }
 
 .menu-align-btn:hover {
-    background: #f3f6fb;
+    background: color-mix(in srgb, var(--lwc-brandAccessible, #0176d3) 5%, white);
 }
 
 /* Column grips & hover plus handles */
@@ -697,7 +697,7 @@
 
 .col-grip.is-selected,
 .row-grip.is-selected {
-    background: #0176d3;
+    background: var(--lwc-brandAccessible, #0176d3);
     color: #ffffff;
 }
 
@@ -726,7 +726,7 @@
     width: 16px;
     height: 16px;
     padding: 0;
-    border: 1px solid #0176d3;
+    border: 1px solid var(--lwc-brandAccessible, #0176d3);
     border-radius: 50%;
     background: #ffffff;
     cursor: pointer;
@@ -784,7 +784,7 @@
 }
 
 .col-resize-handle:hover {
-    background: rgba(1, 118, 211, 0.35);
+    background: color-mix(in srgb, var(--lwc-brandAccessible, var(--lwc-brandAccessible, #0176d3)) 35%, transparent);
 }
 
 .context-menu {

@@ -22,8 +22,8 @@
 }
 
 .step-pill.active {
-    background: #eef4ff;
-    color: #014486;
+    background: color-mix(in srgb, var(--lwc-brandAccessible, #0176d3) 7%, white);
+    color: var(--lwc-brandAccessibleActive, #014486);
 }
 
 .step-sep {
@@ -78,12 +78,12 @@
 }
 
 .pick-row:hover {
-    background: #f3f6fb;
+    background: color-mix(in srgb, var(--lwc-brandAccessible, #0176d3) 5%, white);
 }
 
 .pick-row.sel {
-    background: #eef4ff;
-    border-color: #9bbdf5;
+    background: color-mix(in srgb, var(--lwc-brandAccessible, #0176d3) 7%, white);
+    border-color: color-mix(in srgb, var(--lwc-brandAccessible, #0176d3) 45%, white);
 }
 
 .pick-info {

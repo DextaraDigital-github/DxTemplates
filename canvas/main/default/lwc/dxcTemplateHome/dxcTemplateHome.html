@@ -37,7 +37,7 @@
                                     <td><span class="slds-truncate" title={row.relatedTo}>{row.relatedTo}</span></td>
                                     <td><span class={row.statusClass}>{row.statusLabel}</span></td>
                                     <td class="action-col">
-                                        <lightning-button-menu class="row-actions" alternative-text="Template actions" title="Template actions" icon-name="utility:arrowdown" data-id={row.id} onselect={handleRowAction} menu-alignment="right">
+                                        <lightning-button-menu class="row-actions" alternative-text="Template actions" title="Template actions" icon-name="utility:threedots" data-id={row.id} onselect={handleRowAction} menu-alignment="right">
                                             <lightning-menu-item value="open" label="Open" title="Open template" icon-name="utility:preview"></lightning-menu-item>
                                             <lightning-menu-item value="duplicate" label="Duplicate" title="Duplicate template" icon-name="utility:copy" disabled={busy}></lightning-menu-item>
                                             <lightning-menu-item value="delete" label="Delete" title={row.deleteTitle} icon-name="utility:delete" disabled={row.active}></lightning-menu-item>

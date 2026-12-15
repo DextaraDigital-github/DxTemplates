@@ -44,6 +44,11 @@ export default class DxcIconButton extends LightningElement {
         return this.variant === 'brand' || this.variant === 'active';
     }
 
+    // icons Salesforce does not have are drawn by c-dxc-icon and named "dxc:<name>"
+    get isDrawnIcon() {
+        return typeof this.icon === 'string' && this.icon.startsWith('dxc:');
+    }
+
     get iconClass() {
         return this.isInverse ? 'icon icon-inverse' : 'icon';
     }

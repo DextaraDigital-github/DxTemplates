@@ -10,7 +10,12 @@
             onmousedown={handleMouseDown}
             onfocus={handleFocus}
             onblur={handleLeave}>
-            <lightning-icon class={iconClass} icon-name={icon} size={iconSize} variant={iconVariant} aria-hidden="true"></lightning-icon>
+            <template lwc:if={isDrawnIcon}>
+                <c-dxc-icon class="icon" icon={icon} size={iconSize}></c-dxc-icon>
+            </template>
+            <template lwc:else>
+                <lightning-icon class={iconClass} icon-name={icon} size={iconSize} variant={iconVariant} aria-hidden="true"></lightning-icon>
+            </template>
             <template lwc:if={showInlineLabel}>
                 <span class="label">{label}</span>
             </template>

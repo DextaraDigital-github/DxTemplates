@@ -29,6 +29,9 @@ import duplicateSection from '@salesforce/apex/DxcCopySectionController.duplicat
 import undoCopy from '@salesforce/apex/DxcCopySectionController.undo';
 import { calls as editorCalls, reset as resetEditorCalls } from '../../../../../../jest-mocks/designer/recorder';
 
+// the last template opened is remembered in the browser: every test starts as a first visit
+beforeEach(() => window.localStorage.clear());
+
 jest.mock('@salesforce/apex/DxcCanvasController.getTemplates', () => {
     const { createApexTestWireAdapter } = require('@salesforce/sfdx-lwc-jest');
     return { __esModule: true, default: createApexTestWireAdapter(jest.fn()) };
@@ -69,6 +72,8 @@ jest.mock('@salesforce/apex/DxcCopySectionController.duplicate', () => ({ __esMo
 jest.mock('@salesforce/apex/DxcCopySectionController.undo', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 
 const flush = () => Promise.resolve().then(() => Promise.resolve()).then(() => Promise.resolve()).then(() => Promise.resolve()).then(() => Promise.resolve());
+// a click that closes a menu or popover finishes on a timer: wait for it
+const settle = () => new Promise(resolve => setTimeout(resolve, 5)).then(flush);
 const header = JSON.stringify({ sectionsCount: '1', sectionsContent: [{ value: '<p>HDR</p>', indexvar: 0 }] });
 const template = { id: 'T1', name: 'Grant', relatedTo: 'Account', active: false, versionNumber: 1, previouslyActive: false, parentTemplateId: 'T1' };
 const canvas = names => ({
@@ -88,15 +93,23 @@ async function openTemplate(names = ['Intro', 'Prices'], data = canvas(names)) {
     getTemplates.emit([{ id: 'T1', name: 'Grant', relatedTo: 'Account', versionNumber: 1 }]);
     getAllUserLanguages.emit([{ value: 'en_US', label: 'English' }, { value: 'fr', label: 'French' }]);
     await flush();
-    element.shadowRoot.querySelector('lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+    pickTemplate(element, 'T1');
     await flush();
     return element;
 }
+// choosing a template in the Templates drawer
+const pickTemplate = (element, id) => find(element, 'c-dxc-template-drawer').dispatchEvent(new CustomEvent('select', { detail: { id } }));
 const find = (element, selector) => element.shadowRoot.querySelector(selector);
 const findAll = (element, selector) => [...element.shadowRoot.querySelectorAll(selector)];
 const clickIcon = (element, selector) => {
     const btn = find(element, selector);
     btn.shadowRoot.querySelector('button').click();
+};
+// opens the Add section menu in the left panel and clicks Add Existing Section
+const clickAddExisting = async element => {
+    clickIcon(element, 'c-dxc-icon-button.add');
+    await flush();
+    find(element, '.add-existing').click();
 };
 const editorView = element => find(element, 'c-dxc-section-editor-view');
 const editorChild = (element, selector = '[data-editor]') => {
@@ -140,35 +153,72 @@ describe('c-dxc-canvas: no right panel and Template details dialog (U2)', () => 
         jest.clearAllMocks();
     });
 
-    it('renders the New template button before a template is chosen', async () => {
+    it('shows one template button with a placeholder before a template is chosen, and no separate New, Templates or dropdown', async () => {
         const element = createElement('c-dxc-canvas', { is: DxcCanvas });
         document.body.appendChild(element);
         await flush();
 
-        const button = find(element, 'c-dxc-icon-button.new-template');
+        const button = find(element, 'button.pick');
         expect(button).not.toBeNull();
-        expect(button.label).toBe('New');
-        expect(button.mode).toBe('permanent');
+        expect(button.textContent).toContain('Choose a template');
+        expect(button.title).toBeTruthy();
+        expect(find(element, 'c-dxc-icon-button.new-template')).toBeNull();
+        expect(find(element, 'c-dxc-icon-button.template-home')).toBeNull();
+        expect(find(element, 'lightning-combobox.pick')).toBeNull();
     });
 
-    it('renders the Templates button before a template is chosen', async () => {
-        const element = createElement('c-dxc-canvas', { is: DxcCanvas });
-        document.body.appendChild(element);
-        await flush();
+    it('shows the current template on the button and opens and closes the drawer with the button, Escape, the X and a click outside', async () => {
+        const element = await openTemplate(['Intro']);
+        expect(find(element, 'button.pick').textContent).toContain('(v1) Grant · Account');
+        expect(find(element, 'button.pick').title).toBe('Grant');
+        const drawer = find(element, 'c-dxc-template-drawer');
+        expect(drawer.open).toBe(false);
 
-        const button = find(element, 'c-dxc-icon-button.template-home');
-        expect(button).not.toBeNull();
-        expect(button.icon).toBe('utility:list');
-        expect(button.label).toBe('Templates');
-        expect(button.mode).toBe('permanent');
-        expect(button.tooltip).toBe('See, search and manage all templates');
+        find(element, 'button.pick').click();
+        await flush();
+        expect(drawer.open).toBe(true);
+        expect(drawer.currentId).toBe('T1');
+        expect(drawer.templates).toHaveLength(1);
+
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+        await flush();
+        expect(drawer.open).toBe(false);
+
+        find(element, 'button.pick').click();
+        await flush();
+        drawer.dispatchEvent(new CustomEvent('close'));
+        await flush();
+        expect(drawer.open).toBe(false);
+
+        find(element, 'button.pick').click();
+        await flush();
+        expect(drawer.open).toBe(true);
+        // a click on the page (outside the button and the drawer) closes it once the click has finished
+        find(element, '.bar').click();
+        await new Promise(resolve => setTimeout(resolve, 5));
+        await flush();
+        expect(drawer.open).toBe(false);
+    });
+
+    it('keeps the drawer open for clicks on the button area and inside the drawer', async () => {
+        const element = await openTemplate(['Intro']);
+        const drawer = find(element, 'c-dxc-template-drawer');
+        find(element, 'button.pick').click();
+        await flush();
+        drawer.click();
+        await new Promise(resolve => setTimeout(resolve, 5));
+        await flush();
+        expect(drawer.open).toBe(true);
     });
 
     it('opens Templates and loads a chosen template after the unsaved-changes check', async () => {
         const element = await openTemplate(['Intro']);
-        clickIcon(element, 'c-dxc-icon-button.template-home');
+        find(element, 'button.pick').click();
+        await flush();
+        find(element, 'c-dxc-template-drawer').dispatchEvent(new CustomEvent('full'));
         await flush();
 
+        expect(find(element, 'c-dxc-template-drawer').open).toBe(false);
         expect(DxcTemplateHome.open).toHaveBeenCalledTimes(1);
         const options = DxcTemplateHome.open.mock.calls[0][0];
         expect(options.size).toBe('large');
@@ -178,6 +228,23 @@ describe('c-dxc-canvas: no right panel and Template details dialog (U2)', () => 
         getCanvas.mockResolvedValue(canvas(['Opened from Templates']));
         await options.whenOpen('T2');
         expect(getCanvas).toHaveBeenLastCalledWith({ templateId: 'T2' });
+
+        // the list window keeps the drawer's list current
+        options.whenListed([{ id: 'T1', name: 'Grant', relatedTo: 'Account', versionNumber: 1 }, { id: 'T2', name: 'New', relatedTo: 'Case', versionNumber: 1 }]);
+        await flush();
+        expect(find(element, 'c-dxc-template-drawer').templates).toHaveLength(2);
+    });
+
+    it('picks a template in the drawer: closes the drawer and loads it', async () => {
+        const element = await openTemplate(['Intro']);
+        find(element, 'button.pick').click();
+        await flush();
+        getCanvas.mockResolvedValue({ ...canvas(['Other']), template: { ...template, id: 'T2', name: 'Second' } });
+        pickTemplate(element, 'T2');
+        await flush();
+        await flush();
+        expect(getCanvas).toHaveBeenCalledWith({ templateId: 'T2' });
+        expect(find(element, 'c-dxc-template-drawer').open).toBe(false);
     });
 
     it('opens the New template dialog and loads the created template', async () => {
@@ -185,8 +252,11 @@ describe('c-dxc-canvas: no right panel and Template details dialog (U2)', () => 
         document.body.appendChild(element);
         await flush();
 
-        clickIcon(element, 'c-dxc-icon-button.new-template');
+        find(element, 'button.pick').click();
         await flush();
+        find(element, 'c-dxc-template-drawer').dispatchEvent(new CustomEvent('new'));
+        await flush();
+        expect(find(element, 'c-dxc-template-drawer').open).toBe(false);
 
         expect(DxcTemplateNew.open).toHaveBeenCalledTimes(1);
         const options = DxcTemplateNew.open.mock.calls[0][0];
@@ -218,7 +288,7 @@ describe('c-dxc-canvas: no right panel and Template details dialog (U2)', () => 
         document.body.appendChild(element);
         getTemplates.emit([{ id: 'T1', name: 'Grant', relatedTo: 'Account', versionNumber: 1 }]);
         await flush();
-        find(element, 'lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+        pickTemplate(element, 'T1');
         await flush();
 
         const templateBtn = find(element, 'c-dxc-icon-button.template-details');
@@ -403,7 +473,7 @@ describe('c-dxc-canvas: editing sections in page (U3)', () => {
         document.body.appendChild(element);
         getTemplates.emit([{ id: 'T1', name: 'Grant', relatedTo: 'Account', versionNumber: 1 }]);
         await flush();
-        element.shadowRoot.querySelector('lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+        pickTemplate(element, 'T1');
         await flush();
         const headerStrip = find(element, '.strip.header-strip');
         expect(headerStrip.textContent).toContain('Add header');
@@ -429,7 +499,7 @@ describe('c-dxc-canvas: editing sections in page (U3)', () => {
         const element = await openTemplate();
         clickIcon(element, 'c-dxc-icon-button.add');
         await flush();
-        const values = findAll(element, '.add-item').map(i => i.dataset.value);
+        const values = findAll(element, '.add-item:not(.add-existing)').map(i => i.dataset.value);
         expect(values).toContain('Footer');
         expect(values).not.toContain('Header');
     });
@@ -489,7 +559,7 @@ describe('c-dxc-canvas: editing sections in page (U3)', () => {
         document.body.appendChild(element);
         getTemplates.emit([{ id: 'T1', name: 'Grant', relatedTo: 'Account', versionNumber: 1 }]);
         await flush();
-        find(element, 'lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+        pickTemplate(element, 'T1');
         await flush();
 
         findAll(element, '.block')[0].click();
@@ -680,7 +750,7 @@ describe('c-dxc-canvas: editing sections in page (U3)', () => {
         document.body.appendChild(element);
         getTemplates.emit([{ id: 'T1', name: 'Grant', relatedTo: 'Account', versionNumber: 1 }]);
         await flush();
-        element.shadowRoot.querySelector('lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+        pickTemplate(element, 'T1');
         await flush();
         const text = findAll(element, '.item').find(i => i.textContent.includes('Canvas Text'));
         text.click();
@@ -697,7 +767,7 @@ describe('c-dxc-canvas: editing sections in page (U3)', () => {
         document.body.appendChild(element);
         getTemplates.emit([{ id: 'T1', name: 'Grant', relatedTo: 'Account', versionNumber: 1 }]);
         await flush();
-        element.shadowRoot.querySelector('lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+        pickTemplate(element, 'T1');
         await flush();
         expect(find(element, 'c-dxc-icon-button.add-text').disabled).toBe(true);
         const save = find(element, 'lightning-button.save-layout');
@@ -868,7 +938,7 @@ describe('c-dxc-canvas: editing sections in page (U3)', () => {
         document.body.appendChild(element);
         getTemplates.emit([{ id: 'T1', name: 'Grant', relatedTo: 'Account', versionNumber: 1 }]);
         await flush();
-        element.shadowRoot.querySelector('lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+        pickTemplate(element, 'T1');
         await flush();
 
         expect(find(element, 'lightning-button.save-layout')).toBeNull();
@@ -1054,7 +1124,7 @@ describe('c-dxc-canvas: editing sections in page (U3)', () => {
         document.body.appendChild(element);
         getTemplates.emit([{ id: 'T1', name: 'Grant', relatedTo: 'Account', versionNumber: 1 }]);
         await flush();
-        element.shadowRoot.querySelector('lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+        pickTemplate(element, 'T1');
         await flush();
 
         expect(find(element, '.header-mode-note').textContent).toBe(expectedNote);
@@ -1127,7 +1197,7 @@ describe('c-dxc-canvas: selected section toolbar (G9)', () => {
 
         // Locked template
         getCanvas.mockResolvedValue({ ...canvas(['Intro', 'Prices']), template: { ...template, active: true } });
-        element.shadowRoot.querySelector('lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+        pickTemplate(element, 'T1');
         await flush();
         findAll(element, '.block')[0].click();
         await flush();
@@ -1224,7 +1294,7 @@ describe('c-dxc-canvas: selected section toolbar (G9)', () => {
         document.body.appendChild(element);
         getTemplates.emit([{ id: 'T1', name: 'Grant', relatedTo: 'Account', versionNumber: 1 }]);
         await flush();
-        element.shadowRoot.querySelector('lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+        pickTemplate(element, 'T1');
         await flush();
 
         // Section with filter -> brand variant + expression in tooltip
@@ -1273,7 +1343,7 @@ describe('c-dxc-canvas: follow moved section and outline filter indicator (G9b)'
         document.body.appendChild(element);
         getTemplates.emit([{ id: 'T1', name: 'Grant', relatedTo: 'Account', versionNumber: 1 }]);
         await flush();
-        find(element, 'lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+        pickTemplate(element, 'T1');
         await flush();
 
         const items = findAll(element, '.item');
@@ -1354,7 +1424,7 @@ describe('c-dxc-canvas: follow moved section and outline filter indicator (G9b)'
 
         // Locked template: Move down is blocked
         getCanvas.mockResolvedValue({ ...canvas(['Intro', 'Prices']), template: { ...template, active: true } });
-        find(element, 'lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+        pickTemplate(element, 'T1');
         await flush();
         findAll(element, '.block')[0].click();
         await flush();
@@ -1461,7 +1531,7 @@ describe('c-dxc-canvas: follow moved section and outline filter indicator (G9b)'
         document.body.appendChild(element);
         getTemplates.emit([{ id: 'T1', name: 'Grant', relatedTo: 'Account', versionNumber: 1 }]);
         await flush();
-        find(element, 'lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+        pickTemplate(element, 'T1');
         await flush();
 
         expect(find(element, 'lightning-button.save-layout')).toBeNull();
@@ -1551,7 +1621,7 @@ describe('c-dxc-canvas: Content / List view switch and toolbar headroom', () => 
         document.body.appendChild(element);
         getTemplates.emit([{ id: 'T1', name: 'Grant', relatedTo: 'Account', versionNumber: 1 }]);
         await flush();
-        find(element, 'lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+        pickTemplate(element, 'T1');
         await flush();
 
         // Add an unsaved text block so we also verify Text block chip
@@ -1691,7 +1761,7 @@ describe('c-dxc-canvas: Content / List view switch and toolbar headroom', () => 
 
         // Locked template disables move and delete
         getCanvas.mockResolvedValue({ ...canvas(['Intro', 'Prices']), template: { ...template, active: true } });
-        find(element, 'lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+        pickTemplate(element, 'T1');
         await flush();
         rows = findAll(element, 'table.list-table tbody tr.list-row');
         expect(rows[0].querySelector('.list-down').disabled).toBe(true);
@@ -1752,7 +1822,7 @@ describe('c-dxc-canvas: watermark on canvas', () => {
         document.body.appendChild(element);
         getTemplates.emit([{ id: 'T1', name: 'Grant', relatedTo: 'Account', versionNumber: 1 }]);
         await flush();
-        find(element, 'lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+        pickTemplate(element, 'T1');
         await flush();
         return element;
     };
@@ -1942,7 +2012,7 @@ describe('c-dxc-canvas: G12 free-move pins and link on save', () => {
         document.body.appendChild(element);
         getTemplates.emit([{ id: 'T1', name: 'Grant', relatedTo: 'Account', versionNumber: 1 }]);
         await flush();
-        find(element, 'lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+        pickTemplate(element, 'T1');
         await flush();
 
         // Mock block positions and trigger resize/render so sheet sync runs
@@ -1951,14 +2021,14 @@ describe('c-dxc-canvas: G12 free-move pins and link on save', () => {
             { topMm: 90, bottomMm: 150 }
         ]);
         // Re-load to run one-shot post-load sync with mocked rects
-        find(element, 'lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+        pickTemplate(element, 'T1');
         await flush();
         // Save layout should still be hidden after load sync
         expect(find(element, 'lightning-button.save-layout')).toBeNull();
 
         // Locked template: pin cannot be dragged
         getCanvas.mockResolvedValue({ ...data, template: { ...template, active: true } });
-        find(element, 'lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+        pickTemplate(element, 'T1');
         await flush();
         const pinBefore = find(element, '.pin').getAttribute('style');
         find(element, '.pin').dispatchEvent(new MouseEvent('mousedown', { clientX: 100, clientY: 100, bubbles: true }));
@@ -2004,7 +2074,7 @@ describe('c-dxc-canvas: header and footer band pins (G13)', () => {
         document.body.appendChild(element);
         getTemplates.emit([{ id: 'T1', name: 'Grant', relatedTo: 'Account', versionNumber: 1 }]);
         await flush();
-        find(element, 'lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+        pickTemplate(element, 'T1');
         await flush();
 
         const hdrPin = find(element, '.band.header .pin[data-key="hp1"]');
@@ -2042,7 +2112,7 @@ describe('c-dxc-canvas: header and footer band pins (G13)', () => {
         document.body.appendChild(element);
         getTemplates.emit([{ id: 'T1', name: 'Grant', relatedTo: 'Account', versionNumber: 1 }]);
         await flush();
-        find(element, 'lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+        pickTemplate(element, 'T1');
         await flush();
 
         find(element, '.pin').click();
@@ -2080,7 +2150,7 @@ describe('c-dxc-canvas: header and footer band pins (G13)', () => {
         document.body.appendChild(element);
         getTemplates.emit([{ id: 'T1', name: 'Grant', relatedTo: 'Account', versionNumber: 1 }]);
         await flush();
-        find(element, 'lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+        pickTemplate(element, 'T1');
         await flush();
 
         clickIcon(element, 'c-dxc-icon-button.add-pin');
@@ -2114,7 +2184,7 @@ describe('c-dxc-canvas: header and footer band pins (G13)', () => {
         document.body.appendChild(element);
         getTemplates.emit([{ id: 'T1', name: 'Grant', relatedTo: 'Account', versionNumber: 1 }]);
         await flush();
-        find(element, 'lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+        pickTemplate(element, 'T1');
         await flush();
 
         const hdrPin = find(element, '.band.header .pin[data-key="hp1"]');
@@ -2209,7 +2279,7 @@ describe('c-dxc-canvas: U1 icons and hover texts', () => {
         document.body.appendChild(element);
         getTemplates.emit([{ id: 'T1', name: 'Grant', relatedTo: 'Account', versionNumber: 1 }]);
         await flush();
-        find(element, 'lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+        pickTemplate(element, 'T1');
         await flush();
 
         // Select a block so the on-page toolbar renders too
@@ -2264,7 +2334,7 @@ describe('c-dxc-canvas: selected pinned item floating toolbar and popovers (U2)'
         expect(toolbar).not.toBeNull();
         const icons = findAll(element, '.pin-toolbar c-dxc-icon-button');
         expect(icons.map(i => i.className)).toEqual(['pin-tb-image', 'pin-tb-text', 'pin-tb-attach', 'pin-tb-size', 'pin-tb-delete']);
-        expect(icons.map(i => i.icon)).toEqual(['utility:image', 'utility:edit_form', 'utility:pinned', 'utility:expand', 'utility:delete']);
+        expect(icons.map(i => i.icon)).toEqual(['utility:image', 'utility:edit_form', 'dxc:anchor', 'utility:expand', 'utility:delete']);
         icons.forEach(btn => {
             expect(btn.mode).toBe('chip');
             expect(Boolean(btn.tooltip && btn.label)).toBe(true);
@@ -2298,8 +2368,52 @@ describe('c-dxc-canvas: selected pinned item floating toolbar and popovers (U2)'
         await openPinPopover(element, 'attach');
         expect(find(element, '.pin-popover lightning-combobox[data-field="attach"]')).not.toBeNull();
         window.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-        await flush();
+        await settle();
         expect(find(element, '.pin-popover')).toBeNull();
+    });
+
+    // a click inside the page can be stopped before it reaches the window, and the menu still has to close
+    it('shows a check mark in the Filter column of the list view, like New page, for sections with a filter', async () => {
+        const data = canvas(['Intro', 'Prices']);
+        data.sections[1].hasFilter = true;
+        data.sections[1].filterExpression = 'Status = "Draft"';
+        const element = await openTemplate(['Intro', 'Prices'], data);
+        clickIcon(element, 'c-dxc-icon-button[data-view="list"]');
+        await flush();
+        const marks = findAll(element, 'lightning-icon.list-filter');
+        expect(marks).toHaveLength(1);
+        expect(marks[0].iconName).toBe('utility:check');
+        expect(marks[0].title).toBe('Status = "Draft"');
+    });
+
+    it('closes the add section menu on a click outside it, even when that click is stopped from bubbling', async () => {
+        const element = await openTemplate(['Intro']);
+        clickIcon(element, 'c-dxc-icon-button.add');
+        await flush();
+        expect(find(element, '.add-dropdown')).not.toBeNull();
+
+        const outside = find(element, '.heading');
+        outside.addEventListener('click', e => e.stopPropagation());
+        outside.click();
+        await settle();
+        expect(find(element, '.add-dropdown')).toBeNull();
+
+        // clicking inside the menu wrapper (its own button) still toggles it as before
+        clickIcon(element, 'c-dxc-icon-button.add');
+        await flush();
+        expect(find(element, '.add-dropdown')).not.toBeNull();
+        clickIcon(element, 'c-dxc-icon-button.add');
+        await flush();
+        expect(find(element, '.add-dropdown')).toBeNull();
+    });
+
+    it('keeps the add section menu open when the click is inside it', async () => {
+        const element = await openTemplate(['Intro']);
+        clickIcon(element, 'c-dxc-icon-button.add');
+        await flush();
+        find(element, '.add-dropdown').click();
+        await settle();
+        expect(find(element, '.add-dropdown')).not.toBeNull();
     });
 
     it('places the floating pin toolbar below the pin when it would go above the top of the scroll area', async () => {
@@ -2364,7 +2478,17 @@ describe('c-dxc-canvas: page size and orientation (U4)', () => {
         const label = find(element, '.page-setup-label');
         expect(label).not.toBeNull();
         expect(label.textContent).toBe('A4 · Portrait');
-        expect(label.title).toBe('Paper size and orientation: change it in Template > Page settings');
+        expect(label.title).toBe('Page size and orientation: click to change page settings');
+        expect(label.tagName).toBe('BUTTON');
+        expect(label.type).toBe('button');
+    });
+
+    it('opens the page settings dialog when the label is clicked', async () => {
+        const element = await openTemplate(['Intro']);
+        find(element, '.page-setup-label').click();
+        await flush();
+        expect(DxcPageSettings.open).toHaveBeenCalledTimes(1);
+        expect(DxcPageSettings.open.mock.calls[0][0].templateInfo).toBeDefined();
     });
 
     it('sizes the paper, watermark layer and strips to the template page size and orientation', async () => {
@@ -2378,7 +2502,7 @@ describe('c-dxc-canvas: page size and orientation (U4)', () => {
         document.body.appendChild(element);
         getTemplates.emit([{ id: 'T1', name: 'Grant', relatedTo: 'Account', versionNumber: 1 }]);
         await flush();
-        find(element, 'lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+        pickTemplate(element, 'T1');
         await flush();
 
         expect(find(element, '.page-setup-label').textContent).toBe('A4 · Landscape');
@@ -2525,7 +2649,7 @@ describe('c-dxc-canvas: no stray Save layout button after reload (U5)', () => {
             document.body.appendChild(element);
             getTemplates.emit([{ id: 'T1', name: 'Grant', relatedTo: 'Account', versionNumber: 1 }]);
             await flush();
-            find(element, 'lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+            pickTemplate(element, 'T1');
             await flush();
             await flush();
             expect(find(element, '.save-layout')).toBeNull();
@@ -2587,7 +2711,7 @@ describe('c-dxc-canvas: no stray Save layout button after reload (U5)', () => {
             document.body.appendChild(element);
             getTemplates.emit([{ id: 'T1', name: 'Grant', relatedTo: 'Account', versionNumber: 1 }]);
             await flush();
-            find(element, 'lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T1' } }));
+            pickTemplate(element, 'T1');
             await flush();
             await flush();
             expect(find(element, '.save-layout')).toBeNull();
@@ -2934,7 +3058,7 @@ describe('c-dxc-canvas: L1 live data preview', () => {
         expect(find(element, '.live-warnings')).toBeNull();
     });
 
-    it('shows the 500-template limit banner when 500 templates are returned and puts version first in picker options', async () => {
+    it('shows the 500-template limit banner when 500 templates are returned and passes all of them to the drawer', async () => {
         const element = createElement('c-dxc-canvas', { is: DxcCanvas });
         document.body.appendChild(element);
         const fiveHundred = Array.from({ length: 500 }, (_, i) => ({
@@ -2947,8 +3071,7 @@ describe('c-dxc-canvas: L1 live data preview', () => {
         await flush();
 
         expect(find(element, '.limit-banner').textContent).toContain('500');
-        const options = find(element, 'lightning-combobox.pick').options;
-        expect(options[0].label).toBe('(v1) Very Long Template Name 0 · Account');
+        expect(find(element, 'c-dxc-template-drawer').templates).toHaveLength(500);
     });
 
     it('resets the canvas scroll position when switching to another template', async () => {
@@ -2963,16 +3086,16 @@ describe('c-dxc-canvas: L1 live data preview', () => {
             pageSetup: '{}',
             sections: [{ id: 'S9', name: 'Other', type: 'Context', sequence: 0, newPage: false, content: '<p>Other</p>' }]
         });
-        find(element, 'lightning-combobox.pick').dispatchEvent(new CustomEvent('change', { detail: { value: 'T2' } }));
+        pickTemplate(element, 'T2');
         await flush();
         await flush();
 
         expect(middle.scrollTop).toBe(0);
     });
 
-    it('labels Context sections as Text in the outline, tag, and list view and uses utility:rows for Add space', async () => {
+    it('labels Context sections as Text in the outline, tag, and list view and uses the vertical space icon for Add space', async () => {
         const element = await openTemplate(['Intro', 'Prices']);
-        expect(find(element, 'c-dxc-icon-button.add-space').icon).toBe('utility:rows');
+        expect(find(element, 'c-dxc-icon-button.add-space').icon).toBe('dxc:vertical_space');
         expect(find(element, '.left .item .type').textContent).toBe('Text');
 
         find(element, '.block').click();
@@ -3007,7 +3130,7 @@ describe('c-dxc-canvas: L1 live data preview', () => {
             template: { ...template, name: longTemplateName }
         });
 
-        expect(find(element, 'lightning-combobox.pick').title).toBe(longTemplateName);
+        expect(find(element, 'button.pick').title).toBe(longTemplateName);
         expect(find(element, '.left .item-name').title).toBe(longSectionName);
 
         clickIcon(element, 'c-dxc-icon-button[data-view="list"]');
@@ -3027,11 +3150,14 @@ describe('c-dxc-canvas: duplicate, copy to, and add from another template', () =
         jest.clearAllMocks();
     });
 
-    it('renders Add from above the page and Duplicate/Copy to on sections in both Content and List views', async () => {
+    it('offers Add Existing Section in the add menu and Duplicate/Copy to on sections in both Content and List views', async () => {
         const element = await openTemplate(['Intro', 'Prices']);
-        expect(findAll(element, '.add-from-template')).toHaveLength(1);
-        expect(find(element, '.add-from-template').disabled).toBe(false);
-        expect(Boolean(find(element, '.add-from-template').title)).toBe(true);
+        clickIcon(element, 'c-dxc-icon-button.add');
+        await flush();
+        expect(findAll(element, '.add-existing')).toHaveLength(1);
+        expect(find(element, '.add-existing').disabled).toBe(false);
+        expect(find(element, '.add-existing').textContent.trim()).toBe('Add Existing Section');
+        expect(Boolean(find(element, '.add-existing').title)).toBe(true);
 
         findAll(element, '.block')[0].click();
         await flush();
@@ -3039,8 +3165,10 @@ describe('c-dxc-canvas: duplicate, copy to, and add from another template', () =
         expect(find(element, '.tb-copy-to').disabled).toBe(false);
 
         clickIcon(element, 'c-dxc-icon-button[data-view="list"]');
+        await settle();
+        clickIcon(element, 'c-dxc-icon-button.add');
         await flush();
-        expect(findAll(element, '.add-from-template')).toHaveLength(1);
+        expect(findAll(element, '.add-existing')).toHaveLength(1);
         expect(findAll(element, '.list-duplicate')).toHaveLength(2);
         expect(findAll(element, '.list-copy-to')).toHaveLength(2);
     });
@@ -3051,7 +3179,8 @@ describe('c-dxc-canvas: duplicate, copy to, and add from another template', () =
             template: { ...template, active: true, previouslyActive: true }
         });
 
-        expect(find(element, '.add-from-template').disabled).toBe(true);
+        // the add menu itself is disabled on a locked template, so Add Existing Section cannot be reached
+        expect(find(element, 'c-dxc-icon-button.add').disabled).toBe(true);
         findAll(element, '.block')[0].click();
         await flush();
         expect(find(element, '.tb-duplicate').disabled).toBe(true);
@@ -3115,7 +3244,7 @@ describe('c-dxc-canvas: duplicate, copy to, and add from another template', () =
         await flush();
 
         LightningConfirm.open.mockResolvedValueOnce(false);
-        find(element, '.add-from-template').click();
+        await clickAddExisting(element);
         await flush();
         expect(DxcCopySectionModal.open).not.toHaveBeenCalled();
 
@@ -3125,7 +3254,7 @@ describe('c-dxc-canvas: duplicate, copy to, and add from another template', () =
         getCanvas.mockResolvedValueOnce(canvas(['Intro', 'Prices', 'New text']));
         DxcCopySectionModal.open.mockResolvedValueOnce(null);
 
-        find(element, '.add-from-template').click();
+        await clickAddExisting(element);
         await flush();
         await flush();
         await flush();
@@ -3201,7 +3330,7 @@ describe('c-dxc-canvas: duplicate, copy to, and add from another template', () =
             ]
         });
 
-        find(element, '.add-from-template').click();
+        await clickAddExisting(element);
         await flush();
         await flush();
 
@@ -3209,5 +3338,63 @@ describe('c-dxc-canvas: duplicate, copy to, and add from another template', () =
         expect(addedBlocks).toHaveLength(3);
         expect(addedBlocks[1].classList.contains('follow')).toBe(true);
         expect(addedBlocks[2].classList.contains('follow')).toBe(true);
+    });
+});
+
+describe('c-dxc-canvas: landing', () => {
+    afterEach(() => {
+        while (document.body.firstChild) {
+            document.body.removeChild(document.body.firstChild);
+        }
+        jest.clearAllMocks();
+    });
+    const land = async () => {
+        getCanvas.mockResolvedValue(canvas(['Intro', 'Prices']));
+        const element = createElement('c-dxc-canvas', { is: DxcCanvas });
+        document.body.appendChild(element);
+        getTemplates.emit([{ id: 'T1', name: 'Grant', relatedTo: 'Account', versionNumber: 1 }]);
+        getAllUserLanguages.emit([{ value: 'en_US', label: 'English' }]);
+        await settle();
+        return element;
+    };
+
+    it('first visit: shows the start screen with the drawer open and docked (no dimming layer)', async () => {
+        const element = await land();
+        expect(find(element, 'c-dxc-start-screen')).not.toBeNull();
+        expect(find(element, 'c-dxc-template-drawer').open).toBe(true);
+        expect(find(element, 'c-dxc-template-drawer').docked).toBe(true);
+        expect(getCanvas).not.toHaveBeenCalled();
+    });
+
+    it('picking a card opens the template, closes the drawer and remembers it', async () => {
+        const element = await land();
+        find(element, 'c-dxc-start-screen').dispatchEvent(new CustomEvent('select', { detail: { id: 'T1' } }));
+        await settle();
+        expect(getCanvas).toHaveBeenCalledWith({ templateId: 'T1' });
+        expect(find(element, 'c-dxc-start-screen')).toBeNull();
+        expect(find(element, 'c-dxc-template-drawer').open).toBe(false);
+        expect(JSON.parse(window.localStorage.getItem('dxc.recentTemplates'))).toEqual(['T1']);
+    });
+
+    it('returning user: the last template opens by itself and the drawer stays closed', async () => {
+        window.localStorage.setItem('dxc.recentTemplates', JSON.stringify(['gone', 'T1']));
+        const element = await land();
+        expect(getCanvas).toHaveBeenCalledWith({ templateId: 'T1' });
+        expect(find(element, 'c-dxc-start-screen')).toBeNull();
+        expect(find(element, 'c-dxc-template-drawer').open).toBe(false);
+    });
+
+    it('a remembered template that no longer exists falls back to the start screen', async () => {
+        window.localStorage.setItem('dxc.recentTemplates', JSON.stringify(['gone']));
+        const element = await land();
+        expect(getCanvas).not.toHaveBeenCalled();
+        expect(find(element, 'c-dxc-start-screen')).not.toBeNull();
+    });
+
+    it('Esc and a click outside leave the docked drawer open on the start screen', async () => {
+        const element = await land();
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+        await settle();
+        expect(find(element, 'c-dxc-template-drawer').open).toBe(true);
     });
 });

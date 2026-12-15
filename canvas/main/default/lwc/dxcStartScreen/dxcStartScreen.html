@@ -1,0 +1,22 @@
+<template>
+    <section class={hostClass} aria-label="Start">
+        <h2 class="heading">Design a document template</h2>
+        <p class="hint">Pick a template on the left to start designing</p>
+        <div class="big-actions">
+            <c-dxc-icon-button class="new" icon="utility:add" label="New template" mode="permanent" variant="brand" tooltip="Create a new template" when-click={handleNew}></c-dxc-icon-button>
+            <c-dxc-icon-button class="import" icon="utility:upload" label="Import" mode="permanent" variant="border" tooltip="Import templates from an exported file" when-click={handleImport}></c-dxc-icon-button>
+        </div>
+        <template lwc:if={hasCards}>
+            <h3 class="recent-heading">{heading}</h3>
+            <div class="cards">
+                <template for:each={cards} for:item="card">
+                    <button key={card.id} type="button" class="card" title={card.title} data-id={card.id} onclick={handleCard}>
+                        <span class="line"><span class="name">{card.name}</span><span class={card.badgeClass}>{card.badge}</span></span>
+                        <span class="object">{card.relatedTo}</span>
+                        <span class="changed">{card.changedText}</span>
+                    </button>
+                </template>
+            </div>
+        </template>
+    </section>
+</template>

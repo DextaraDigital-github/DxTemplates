@@ -50,19 +50,19 @@
 }
 
 .btn:focus-visible {
-    outline: 2px solid #0176d3;
+    outline: 2px solid var(--lwc-brandAccessible, #0176d3);
     outline-offset: 1px;
 }
 
 .btn.variant-border {
     background: #fff;
     border-color: #c9c9c9;
-    color: #0176d3;
+    color: var(--lwc-brandAccessible, #0176d3);
 }
 
 .btn.variant-brand {
-    background: #0176d3;
-    border-color: #0176d3;
+    background: var(--lwc-brandAccessible, #0176d3);
+    border-color: var(--lwc-brandAccessible, #0176d3);
     color: #fff;
     --slds-c-icon-color-foreground-default: #fff;
     --sds-c-icon-color-foreground-default: #fff;
@@ -98,17 +98,26 @@
     transition: opacity 120ms ease, max-width 150ms ease;
 }
 
-/* Expand mode: floats over neighbours with soft shadow, no layout shift */
+/* Expand mode: grows in the row and pushes neighbouring buttons aside (no overlap) */
+.wrap:has(.btn.expand) {
+    width: auto;
+    min-width: 2rem;
+}
+
+.wrap.size-small:has(.btn.expand) {
+    min-width: 1.5rem;
+}
+
 .btn.expand {
-    position: absolute;
-    top: 0;
-    left: 0;
+    position: relative;
+    min-width: 2rem;
     max-width: 2rem;
     overflow: hidden;
     transition: max-width 150ms ease, box-shadow 150ms ease, background-color 150ms ease, border-color 150ms ease, gap 150ms ease;
 }
 
 .btn.expand.size-small {
+    min-width: 1.5rem;
     max-width: 1.5rem;
 }
 
@@ -122,14 +131,14 @@
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
     background: #fff;
     border-color: #c9c9c9;
-    color: #0176d3;
+    color: var(--lwc-brandAccessible, #0176d3);
 }
 
 .wrap:hover .btn.expand.variant-brand:not(:disabled),
 .wrap:has(.btn:focus-visible) .btn.expand.variant-brand:not(:disabled),
 .btn.expand.expanded.variant-brand:not(:disabled) {
-    background: #014486;
-    border-color: #014486;
+    background: var(--lwc-brandAccessibleActive, #014486);
+    border-color: var(--lwc-brandAccessibleActive, #014486);
     color: #fff;
     --slds-c-icon-color-foreground-default: #fff;
     --sds-c-icon-color-foreground-default: #fff;
@@ -159,8 +168,8 @@
 
 .btn.permanent.variant-brand:hover:not(:disabled),
 .btn.permanent.variant-brand:focus-visible:not(:disabled) {
-    background: #014486;
-    border-color: #014486;
+    background: var(--lwc-brandAccessibleActive, #014486);
+    border-color: var(--lwc-brandAccessibleActive, #014486);
     color: #fff;
     --slds-c-icon-color-foreground-default: #fff;
     --sds-c-icon-color-foreground-default: #fff;
@@ -178,12 +187,12 @@
 .btn.chip-mode:hover:not(:disabled),
 .btn.chip-mode:focus-visible:not(:disabled) {
     background: #f3f3f3;
-    color: #0176d3;
+    color: var(--lwc-brandAccessible, #0176d3);
 }
 
 .btn.chip-mode.variant-brand:hover:not(:disabled),
 .btn.chip-mode.variant-brand:focus-visible:not(:disabled) {
-    background: #014486;
+    background: var(--lwc-brandAccessibleActive, #014486);
     color: #fff;
     --slds-c-icon-color-foreground-default: #fff;
     --sds-c-icon-color-foreground-default: #fff;

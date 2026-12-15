@@ -9,8 +9,8 @@
 }
 
 .stepper-box:focus-within {
-    border-color: #1b96ff;
-    box-shadow: 0 0 3px #0176d3;
+    border-color: var(--lwc-brandAccessible, #1b96ff);
+    box-shadow: 0 0 3px var(--lwc-brandAccessible, #0176d3);
 }
 
 .stepper-box.is-disabled {

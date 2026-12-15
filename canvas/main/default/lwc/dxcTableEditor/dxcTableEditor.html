@@ -19,7 +19,7 @@
                 disabled={isDisabled}
                 onchange={handleNewPageChange}>
             </lightning-input>
-            <c-dxc-icon-button class="section-css" data-action="section-css" mode="chip" icon="utility:insert_tag_field" label="Custom CSS" tooltip="Custom CSS: style the whole table section" disabled={isDisabled} when-click={handleSectionCss}></c-dxc-icon-button>
+            <c-dxc-icon-button class="section-css" data-action="section-css" mode="chip" icon="dxc:code" label="Custom CSS" tooltip="Custom CSS: style the whole table section" disabled={isDisabled} when-click={handleSectionCss}></c-dxc-icon-button>
         </div>
 
         <div class="formatting-bar" role="toolbar" aria-label="Table formatting">
@@ -79,29 +79,29 @@
                 <c-dxc-icon-button data-action="align-left" mode="chip" icon="utility:left_align_text" label="Align left" tooltip="Align left" disabled={isDisabled} when-click={handleAlignLeft}></c-dxc-icon-button>
                 <c-dxc-icon-button data-action="align-center" mode="chip" icon="utility:center_align_text" label="Align center" tooltip="Align center" disabled={isDisabled} when-click={handleAlignCenter}></c-dxc-icon-button>
                 <c-dxc-icon-button data-action="align-right" mode="chip" icon="utility:right_align_text" label="Align right" tooltip="Align right" disabled={isDisabled} when-click={handleAlignRight}></c-dxc-icon-button>
-                <c-dxc-icon-button data-action="valign-top" mode="chip" icon="utility:arrowup" label="Align top" tooltip="Vertical align top" disabled={isDisabled} when-click={handleValignTop}></c-dxc-icon-button>
-                <c-dxc-icon-button data-action="valign-middle" mode="chip" icon="utility:dash" label="Align middle" tooltip="Vertical align middle" disabled={isDisabled} when-click={handleValignMiddle}></c-dxc-icon-button>
-                <c-dxc-icon-button data-action="valign-bottom" mode="chip" icon="utility:arrowdown" label="Align bottom" tooltip="Vertical align bottom" disabled={isDisabled} when-click={handleValignBottom}></c-dxc-icon-button>
+                <c-dxc-icon-button data-action="valign-top" mode="chip" icon="dxc:align_top" label="Align top" tooltip="Vertical align top" disabled={isDisabled} when-click={handleValignTop}></c-dxc-icon-button>
+                <c-dxc-icon-button data-action="valign-middle" mode="chip" icon="dxc:align_middle" label="Align middle" tooltip="Vertical align middle" disabled={isDisabled} when-click={handleValignMiddle}></c-dxc-icon-button>
+                <c-dxc-icon-button data-action="valign-bottom" mode="chip" icon="dxc:align_bottom" label="Align bottom" tooltip="Vertical align bottom" disabled={isDisabled} when-click={handleValignBottom}></c-dxc-icon-button>
             </div>
 
             <div class="bar-group">
-                <c-dxc-icon-button data-action="insert-row-above" mode="chip" icon="utility:arrowup" label="Insert row above" tooltip="Insert row above" disabled={isDisabled} when-click={handleInsertRowAbove}></c-dxc-icon-button>
-                <c-dxc-icon-button data-action="insert-row-below" mode="chip" icon="utility:arrowdown" label="Insert row below" tooltip="Insert row below" disabled={isDisabled} when-click={handleInsertRowBelow}></c-dxc-icon-button>
-                <c-dxc-icon-button data-action="insert-col-left" mode="chip" icon="utility:back" label="Insert column left" tooltip="Insert column left" disabled={isDisabled} when-click={handleInsertColLeft}></c-dxc-icon-button>
-                <c-dxc-icon-button data-action="insert-col-right" mode="chip" icon="utility:forward" label="Insert column right" tooltip="Insert column right" disabled={isDisabled} when-click={handleInsertColRight}></c-dxc-icon-button>
-                <c-dxc-icon-button data-action="delete-row" mode="chip" icon="utility:delete" label="Delete row" tooltip="Delete row" disabled={isDisabled} when-click={handleDeleteRow}></c-dxc-icon-button>
-                <c-dxc-icon-button data-action="delete-col" mode="chip" icon="utility:close" label="Delete column" tooltip="Delete column" disabled={isDisabled} when-click={handleDeleteCol}></c-dxc-icon-button>
+                <c-dxc-icon-button data-action="insert-row-above" mode="chip" icon="dxc:row_above" label="Insert row above" tooltip="Insert row above" disabled={isDisabled} when-click={handleInsertRowAbove}></c-dxc-icon-button>
+                <c-dxc-icon-button data-action="insert-row-below" mode="chip" icon="dxc:row_below" label="Insert row below" tooltip="Insert row below" disabled={isDisabled} when-click={handleInsertRowBelow}></c-dxc-icon-button>
+                <c-dxc-icon-button data-action="insert-col-left" mode="chip" icon="dxc:column_left" label="Insert column left" tooltip="Insert column left" disabled={isDisabled} when-click={handleInsertColLeft}></c-dxc-icon-button>
+                <c-dxc-icon-button data-action="insert-col-right" mode="chip" icon="dxc:column_right" label="Insert column right" tooltip="Insert column right" disabled={isDisabled} when-click={handleInsertColRight}></c-dxc-icon-button>
+                <c-dxc-icon-button data-action="delete-row" mode="chip" icon="dxc:delete_row" label="Delete row" tooltip="Delete row" disabled={isDisabled} when-click={handleDeleteRow}></c-dxc-icon-button>
+                <c-dxc-icon-button data-action="delete-col" mode="chip" icon="dxc:delete_column" label="Delete column" tooltip="Delete column" disabled={isDisabled} when-click={handleDeleteCol}></c-dxc-icon-button>
             </div>
 
             <div class="bar-group">
                 <c-dxc-icon-button data-action="merge-cells" mode="chip" icon="utility:contract_alt" label="Merge cells" tooltip={mergeTooltip} disabled={mergeDisabled} when-click={handleMergeCells}></c-dxc-icon-button>
                 <c-dxc-icon-button data-action="split-cell" mode="chip" icon="utility:expand_alt" label="Split cell" tooltip={splitTooltip} disabled={splitDisabled} when-click={handleSplitCell}></c-dxc-icon-button>
-                <c-dxc-icon-button data-action="clear-cell" mode="chip" icon="utility:delete" label="Clear cell" tooltip="Clear selected cells" disabled={isDisabled} when-click={handleClearCell}></c-dxc-icon-button>
+                <c-dxc-icon-button data-action="clear-cell" mode="chip" icon="dxc:eraser" label="Clear cell" tooltip="Clear selected cells" disabled={isDisabled} when-click={handleClearCell}></c-dxc-icon-button>
             </div>
 
             <div class="bar-group">
                 <div class="popover-anchor">
-                    <c-dxc-icon-button data-action="col-widths" mode="chip" icon="utility:settings" label="Column widths" tooltip="Column widths" disabled={isDisabled} when-click={handleToggleColWidthsPopover}></c-dxc-icon-button>
+                    <c-dxc-icon-button data-action="col-widths" mode="chip" icon="dxc:column_width" label="Column widths" tooltip="Column widths" disabled={isDisabled} when-click={handleToggleColWidthsPopover}></c-dxc-icon-button>
                     <template lwc:if={showColWidthsPopover}>
                         <div class="popover-panel col-widths-popover" role="dialog" aria-label="Column widths">
                             <div class="popover-header">
@@ -324,7 +324,7 @@
             </div>
 
             <div class="bar-group insert-tools">
-                <c-dxc-icon-button data-action="merge-field" mode="chip" icon="utility:record_lookup" label="Add Merge Field" tooltip="Add a merge field at the caret" disabled={isDisabled} when-click={handleAddMergeField} onmousedown={handleToolbarMouseDown}></c-dxc-icon-button>
+                <c-dxc-icon-button data-action="merge-field" mode="chip" icon="dxc:merge_field" label="Add Merge Field" tooltip="Add a merge field at the caret" disabled={isDisabled} when-click={handleAddMergeField} onmousedown={handleToolbarMouseDown}></c-dxc-icon-button>
                 <div class="popover-anchor">
                     <c-dxc-icon-button data-action="currency" mode="chip" icon="utility:currency" label="Insert currency symbol" tooltip="Insert currency symbol" disabled={isDisabled} when-click={handleToggleCurrencyPicker} onmousedown={handleToolbarMouseDown}></c-dxc-icon-button>
                     <c-dx-currency-picker disabled={isDisabled} onselect={handleCurrencySelect} onclose={handleCurrencyPickerClose}></c-dx-currency-picker>
@@ -603,13 +603,13 @@
                                 </label>
                                 <div class="menu-align-row">
                                     <button type="button" class="menu-align-btn" data-grip-action="align-left" title="Align left" onclick={handleColGripAction}>
-                                        <lightning-icon icon-name="utility:text" size="xx-small" alternative-text="Align left" title="Align left"></lightning-icon>
+                                        <lightning-icon icon-name="utility:left_align_text" size="xx-small" alternative-text="Align left" title="Align left"></lightning-icon>
                                     </button>
                                     <button type="button" class="menu-align-btn" data-grip-action="align-center" title="Align center" onclick={handleColGripAction}>
-                                        <lightning-icon icon-name="utility:text" size="xx-small" alternative-text="Align center" title="Align center"></lightning-icon>
+                                        <lightning-icon icon-name="utility:center_align_text" size="xx-small" alternative-text="Align center" title="Align center"></lightning-icon>
                                     </button>
                                     <button type="button" class="menu-align-btn" data-grip-action="align-right" title="Align right" onclick={handleColGripAction}>
-                                        <lightning-icon icon-name="utility:text" size="xx-small" alternative-text="Align right" title="Align right"></lightning-icon>
+                                        <lightning-icon icon-name="utility:right_align_text" size="xx-small" alternative-text="Align right" title="Align right"></lightning-icon>
                                     </button>
                                 </div>
                                 <button type="button" class="menu-item" role="menuitem" data-grip-action="clear-contents" onclick={handleColGripAction}>Clear contents</button>
@@ -656,13 +656,13 @@
                                                 </label>
                                                 <div class="menu-align-row">
                                                     <button type="button" class="menu-align-btn" data-grip-action="align-left" title="Align left" onclick={handleRowGripAction}>
-                                                        <lightning-icon icon-name="utility:text" size="xx-small" alternative-text="Align left" title="Align left"></lightning-icon>
+                                                        <lightning-icon icon-name="utility:left_align_text" size="xx-small" alternative-text="Align left" title="Align left"></lightning-icon>
                                                     </button>
                                                     <button type="button" class="menu-align-btn" data-grip-action="align-center" title="Align center" onclick={handleRowGripAction}>
-                                                        <lightning-icon icon-name="utility:text" size="xx-small" alternative-text="Align center" title="Align center"></lightning-icon>
+                                                        <lightning-icon icon-name="utility:center_align_text" size="xx-small" alternative-text="Align center" title="Align center"></lightning-icon>
                                                     </button>
                                                     <button type="button" class="menu-align-btn" data-grip-action="align-right" title="Align right" onclick={handleRowGripAction}>
-                                                        <lightning-icon icon-name="utility:text" size="xx-small" alternative-text="Align right" title="Align right"></lightning-icon>
+                                                        <lightning-icon icon-name="utility:right_align_text" size="xx-small" alternative-text="Align right" title="Align right"></lightning-icon>
                                                     </button>
                                                 </div>
                                                 <button type="button" class="menu-item" role="menuitem" data-grip-action="clear-contents" onclick={handleRowGripAction}>Clear contents</button>
@@ -761,13 +761,13 @@
                                             </label>
                                             <div class="menu-align-row">
                                                 <button type="button" class="menu-align-btn" data-grip-action="align-left" title="Align left" onclick={handleRowGripAction}>
-                                                    <lightning-icon icon-name="utility:text" size="xx-small" alternative-text="Align left" title="Align left"></lightning-icon>
+                                                    <lightning-icon icon-name="utility:left_align_text" size="xx-small" alternative-text="Align left" title="Align left"></lightning-icon>
                                                 </button>
                                                 <button type="button" class="menu-align-btn" data-grip-action="align-center" title="Align center" onclick={handleRowGripAction}>
-                                                    <lightning-icon icon-name="utility:text" size="xx-small" alternative-text="Align center" title="Align center"></lightning-icon>
+                                                    <lightning-icon icon-name="utility:center_align_text" size="xx-small" alternative-text="Align center" title="Align center"></lightning-icon>
                                                 </button>
                                                 <button type="button" class="menu-align-btn" data-grip-action="align-right" title="Align right" onclick={handleRowGripAction}>
-                                                    <lightning-icon icon-name="utility:text" size="xx-small" alternative-text="Align right" title="Align right"></lightning-icon>
+                                                    <lightning-icon icon-name="utility:right_align_text" size="xx-small" alternative-text="Align right" title="Align right"></lightning-icon>
                                                 </button>
                                             </div>
                                             <button type="button" class="menu-item" role="menuitem" data-grip-action="clear-contents" onclick={handleRowGripAction}>Clear contents</button>

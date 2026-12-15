@@ -38,6 +38,8 @@ const HEADER_MODE_NOTES = { all: 'Header: all pages', first: 'Header: first page
 const IMAGE_FORMATS = ['.png', '.jpg', '.jpeg', '.gif'];
 const BELOW_SCREEN_PX = 52; // room kept under the screen for the Lightning utility bar
 const VIEW_STORAGE_KEY = 'dxcCanvas.view';
+const RECENT_STORAGE_KEY = 'dxc.recentTemplates'; // ids of the templates this user opened last, newest first, in this browser
+const RECENT_MAX = 6;
 const LIVE_RECORD_STORAGE_PREFIX = 'dxcCanvas.liveRecord.';
 const TOOLBAR_HEADROOM_PX = 32; // unzoomed space above a selected block so its on-page toolbar is not clipped
 const POPOVER_MARGIN_PX = 8;
@@ -165,6 +167,7 @@ export default class DxcCanvas extends LightningElement {
     wiredTemplates({ data, error }) {
         if (data) {
             this.templates = data;
+            this.landOnFirstList();
         } else if (error) {
             this.error = reason(error);
         }
@@ -183,11 +186,19 @@ export default class DxcCanvas extends LightningElement {
     }
 
     addMenuOpen = false;
+    drawerOpen = false;
+    drawerTop = '0px';
+    landed = false; // the first list of templates has arrived and it is known whether to open one or show the start screen
+    recentIds = [];
 
     connectedCallback() {
+        this.recentIds = this.readRecent();
         this.onResize = () => this.measure();
         this.onKeyDown = event => {
             if (event.key === 'Escape') {
+                if (this.drawerOpen && !this.showStart) {
+                    this.drawerOpen = false;
+                }
                 if (this.activePinPopover) {
                     this.activePinPopover = undefined;
                 }
@@ -199,30 +210,34 @@ export default class DxcCanvas extends LightningElement {
                 }
             }
         };
-        this.onWindowClick = event => {
-            const path = event.composedPath ? event.composedPath() : [];
-            if (this.activePinPopover) {
-                const inside = path.some(el => el && el.classList && (el.classList.contains('pin-popover') || el.classList.contains('pin-toolbar')));
-                if (!inside) {
+        // A click outside an open menu or popover closes it. The click path (event.composedPath) cannot be read here: Salesforce's security layer throws on it, so nothing ever closed.
+        // Instead: note what was open before the click, let the click inside our own elements mark itself (markInside), and close what was left unmarked once the click has finished.
+        this.onWindowClick = () => {
+            const wasOpen = { pin: !!this.activePinPopover, menu: this.addMenuOpen, live: this.livePopoverOpen, drawer: this.drawerOpen && !this.showStart };
+            if (!wasOpen.pin && !wasOpen.menu && !wasOpen.live && !wasOpen.drawer) {
+                return;
+            }
+            this._insideClicks = new Set();
+            setTimeout(() => {
+                const inside = this._insideClicks || new Set();
+                if (wasOpen.pin && !inside.has('pin')) {
                     this.activePinPopover = undefined;
                 }
-            }
-            if (this.addMenuOpen) {
-                const insideMenu = path.some(el => el && el.classList && el.classList.contains('add-menu-wrap'));
-                if (!insideMenu) {
+                if (wasOpen.menu && !inside.has('menu')) {
                     this.addMenuOpen = false;
                 }
-            }
-            if (this.livePopoverOpen) {
-                const insideLive = path.some(el => el && el.classList && el.classList.contains('live-data-wrap'));
-                if (!insideLive) {
+                if (wasOpen.live && !inside.has('live')) {
                     this.livePopoverOpen = false;
                 }
-            }
+                if (wasOpen.drawer && !inside.has('drawer')) {
+                    this.drawerOpen = false;
+                }
+            }, 0);
         };
         window.addEventListener('resize', this.onResize);
         window.addEventListener('keydown', this.onKeyDown);
-        window.addEventListener('click', this.onWindowClick);
+        // capture phase: a click inside the page can be stopped before it bubbles up to the window, and the menus and popovers must still close
+        window.addEventListener('click', this.onWindowClick, true);
         try {
             const savedView = window.localStorage.getItem(VIEW_STORAGE_KEY);
             if (savedView === 'list' || savedView === 'content') {
@@ -235,7 +250,7 @@ export default class DxcCanvas extends LightningElement {
     disconnectedCallback() {
         window.removeEventListener('resize', this.onResize);
         window.removeEventListener('keydown', this.onKeyDown);
-        window.removeEventListener('click', this.onWindowClick);
+        window.removeEventListener('click', this.onWindowClick, true);
         if (this.observer) {
             this.observer.disconnect();
         }
@@ -253,6 +268,102 @@ export default class DxcCanvas extends LightningElement {
         const current = (this.data && this.data.template && this.data.template.id === this.templateId && this.data.template)
             || this.templates.find(t => t.id === this.templateId);
         return current ? current.name : '';
+    }
+    // ----- the Templates drawer: one button shows the current template and opens the list -----
+    get pickLabel() {
+        const current = this.templateOptions.find(option => option.value === this.templateId);
+        return current ? current.label : 'Choose a template';
+    }
+    get pickLabelClass() {
+        return this.templateId && this.templateOptions.some(option => option.value === this.templateId) ? 'pick-label' : 'pick-label pick-placeholder';
+    }
+    get pickTitle() {
+        return this.selectedTemplateTitle || 'Choose a template: search, create, import and export';
+    }
+    get drawerExpanded() {
+        return this.drawerOpen ? 'true' : 'false';
+    }
+    handleToggleDrawer() {
+        if (!this.drawerOpen) {
+            const bar = this.template.querySelector('.bar');
+            this.drawerTop = bar ? `${bar.offsetTop + bar.offsetHeight}px` : '0px';
+            this.activePinPopover = undefined;
+            this.addMenuOpen = false;
+            this.livePopoverOpen = false;
+        }
+        this.drawerOpen = !this.drawerOpen;
+    }
+    handleDrawerClose() {
+        this.drawerOpen = false;
+    }
+    async handleDrawerSelect(event) {
+        const nextId = event.detail.id;
+        if (!(await this.confirmLeaveTemplate())) {
+            return undefined;
+        }
+        this.drawerOpen = false;
+        return this.loadTemplate(nextId);
+    }
+    handleDrawerNew() {
+        this.drawerOpen = false;
+        return this.handleNewTemplate();
+    }
+    handleDrawerFull() {
+        this.drawerOpen = false;
+        return this.handleTemplateHome();
+    }
+    // ----- the start screen: shown while no template is open, with the list beside it -----
+    get showStart() {
+        return this.landed && !this.templateId;
+    }
+    readRecent() {
+        try {
+            const parsed = JSON.parse(window.localStorage.getItem(RECENT_STORAGE_KEY) || '[]');
+            return Array.isArray(parsed) ? parsed.filter(id => typeof id === 'string').slice(0, RECENT_MAX) : [];
+        } catch (e) {
+            return []; // storage can be blocked or hold something else
+        }
+    }
+    rememberTemplate(id) {
+        this.recentIds = [id, ...this.recentIds.filter(known => known !== id)].slice(0, RECENT_MAX);
+        try {
+            window.localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(this.recentIds));
+        } catch (e) {
+            // Ignore storage access errors in restricted browsers.
+        }
+    }
+    // first visit (or the last template is gone): the start screen with the list open; otherwise the last template opens by itself
+    landOnFirstList() {
+        if (this.landed) {
+            return;
+        }
+        this.landed = true;
+        const last = this.recentIds.find(id => this.templates.some(template => template.id === id));
+        if (last) {
+            this.loadTemplate(last);
+            return;
+        }
+        this.drawerOpen = true;
+        Promise.resolve().then(() => {
+            const bar = this.template.querySelector('.bar');
+            this.drawerTop = bar ? `${bar.offsetTop + bar.offsetHeight}px` : '0px';
+        });
+    }
+    handleStartNew() {
+        return this.handleNewTemplate();
+    }
+    async handleStartImport() {
+        if (!this.drawerOpen) {
+            this.handleToggleDrawer();
+            await Promise.resolve();
+        }
+        const drawer = this.template.querySelector('c-dxc-template-drawer');
+        if (drawer) {
+            drawer.startImport();
+        }
+    }
+    handleDrawerListed(event) {
+        this.templates = [...event.detail.templates];
     }
     get templateLimitReached() {
         return this.templates.length >= 500;
@@ -286,17 +397,6 @@ export default class DxcCanvas extends LightningElement {
             }
         }
     };
-
-    async handleTemplate(event) {
-        const nextId = event.detail.value;
-        // Read now: after the question below, event.target no longer points at the picker.
-        const picker = event.target;
-        if (!(await this.confirmLeaveTemplate())) {
-            picker.value = this.templateId;
-            return undefined;
-        }
-        return this.loadTemplate(nextId);
-    }
 
     async loadTemplate(templateId, { selectSectionId, highlightSectionIds } = {}) {
         const switchingTemplate = this.templateId && this.templateId !== templateId;
@@ -334,6 +434,7 @@ export default class DxcCanvas extends LightningElement {
             this.baseline = layoutSignature(this.model);
             this.pendingPinSync = 'all';
             this.listTemplate(this.data.template);
+            this.rememberTemplate(templateId);
             const items = [...this.model.blocks, ...this.model.pinned];
             const highlightIdSet = Array.isArray(highlightSectionIds) ? new Set(highlightSectionIds.filter(Boolean)) : new Set();
             const highlightedItemKeys = items.filter(i => i.sectionId && highlightIdSet.has(i.sectionId)).map(i => i.key);
@@ -367,8 +468,9 @@ export default class DxcCanvas extends LightningElement {
 
     // The list of templates in the combobox follows what is changed here (it is read once, as it is cached).
     listTemplate(info) {
-        const entry = { id: info.id, name: info.name, relatedTo: info.relatedTo, versionNumber: info.versionNumber, active: info.active };
         const known = this.templates.some(t => t.id === info.id);
+        const before = known ? this.templates.find(t => t.id === info.id) : undefined;
+        const entry = { id: info.id, name: info.name, relatedTo: info.relatedTo, versionNumber: info.versionNumber, active: info.active, lastModified: (before && before.lastModified) || new Date().toISOString() };
         const list = known ? this.templates.map(t => (t.id === info.id ? entry : t)) : [...this.templates, entry];
         this.templates = list.sort((a, b) => a.name.localeCompare(b.name) || (a.versionNumber || 0) - (b.versionNumber || 0));
     }
@@ -724,16 +826,18 @@ export default class DxcCanvas extends LightningElement {
                 this.observer.observe(middle);
             }
             this.measure();
+        } else if (!middle && this.showStart && !this.height) {
+            this.measure();
         }
     }
     // The page is zoomed to the width of the middle column, and the screen takes the height left in the window.
     measure() {
         const middle = this.template.querySelector('.middle');
         const shell = this.template.querySelector('.shell');
-        if (!middle || !shell) {
+        if (!shell || (!middle && !this.showStart)) {
             return;
         }
-        if (middle.clientWidth && middle.clientWidth !== this.middleWidth) {
+        if (middle && middle.clientWidth && middle.clientWidth !== this.middleWidth) {
             this.middleWidth = middle.clientWidth;
         }
         // from the top the screen has when the Lightning page is not scrolled
@@ -747,7 +851,7 @@ export default class DxcCanvas extends LightningElement {
         return this.fullScreen ? 'shell full' : 'shell';
     }
     get shellStyle() {
-        return this.model && !this.fullScreen && this.height ? `height:${this.height}px;` : '';
+        return (this.model || this.showStart) && !this.fullScreen && this.height ? `height:${this.height}px;` : '';
     }
     get sheetWidthPx() {
         return (this.model && this.model.page && this.model.page.widthPx) || 794;
@@ -997,6 +1101,7 @@ export default class DxcCanvas extends LightningElement {
     handlePinPopoverAttach = event => this.togglePinPopover('attach', event);
     handlePinPopoverSize = event => this.togglePinPopover('size', event);
     togglePinPopover(name, event) {
+        this.noteInside('pin');
         if (event && event.stopPropagation) {
             event.stopPropagation();
         }
@@ -1160,7 +1265,19 @@ export default class DxcCanvas extends LightningElement {
         this.followKey(this.selectedKey);
         this.activePinPopover = undefined;
     };
+    // a click inside a menu or popover marks itself so the outside-click handler leaves it open
+    noteInside(name) {
+        if (this._insideClicks) {
+            this._insideClicks.add(name);
+        }
+    }
+    markInside(event) {
+        this.noteInside(event.currentTarget.dataset.inside);
+    }
     stopToolbarBubble(event) {
+        if (event.type === 'click' && event.currentTarget && event.currentTarget.dataset && event.currentTarget.dataset.inside) {
+            this.noteInside(event.currentTarget.dataset.inside);
+        }
         event.stopPropagation();
     }
     selectFromAction(event) {
@@ -1860,6 +1977,7 @@ export default class DxcCanvas extends LightningElement {
         return options;
     }
     handleToggleAddMenu = event => {
+        this.noteInside('menu');
         if (event && event.stopPropagation) {
             event.stopPropagation();
         }
@@ -1869,6 +1987,11 @@ export default class DxcCanvas extends LightningElement {
         const value = event.currentTarget.dataset.value;
         this.addMenuOpen = false;
         return this.handleAddSection({ detail: { value } });
+    }
+    // "Add Existing Section" in the add menu: the same window as before (sections copied from another template)
+    handleAddExistingSection() {
+        this.addMenuOpen = false;
+        return this.handleAddFromTemplate();
     }
     handleAddSection(event) {
         this.addMenuOpen = false;
@@ -2126,6 +2249,7 @@ export default class DxcCanvas extends LightningElement {
     }
     // A popup cannot show a toast itself, so it is given this function.
     toast = (title, message, variant) => this.dispatchEvent(new ShowToastEvent({ title, message, variant }));
+    handlePageSettingsClick = () => (this.data ? this.handlePageSettings() : undefined);
     handlePageSettings() {
         return DxcPageSettings.open({
             size: 'large',
@@ -2251,6 +2375,7 @@ export default class DxcCanvas extends LightningElement {
         this.liveBusy = false;
     }
     handleToggleLivePopover = event => {
+        this.noteInside('live');
         if (event && event.stopPropagation) {
             event.stopPropagation();
         }

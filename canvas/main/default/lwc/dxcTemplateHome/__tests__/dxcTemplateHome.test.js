@@ -189,6 +189,7 @@ describe('c-dxc-template-home', () => {
         getCurrentTemplates.mockResolvedValueOnce([...templates, { id: 'T9', name: 'Imported', relatedTo: 'Account', versionNumber: 1 }]);
         uploadJson(element, JSON.stringify({ Templates: [{ Name: 'Imported', DxCPQ__Related_To_Type__c: 'Account' }] }));
         await flush();
+        await flush();
 
         expect(importData).toHaveBeenCalledWith({ fileContent: expect.stringContaining('"Templates"') });
         expect(find(element, '.import-summary').textContent).toContain('Imported (version 1)');

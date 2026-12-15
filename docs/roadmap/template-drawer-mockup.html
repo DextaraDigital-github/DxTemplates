@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Template drawer mockup</title>
+<style>
+:root{--brand:#25665e;--brand-d:#1a4c46;--bd:#d8dde6;--tx:#2b2b2b;--mut:#5c6b7f}
+*{box-sizing:border-box}body{margin:0;font:13px/1.4 "Salesforce Sans",Arial,sans-serif;color:var(--tx);background:#e9f1f0}
+h2{margin:24px 16px 8px;font-size:15px}p.note{margin:0 16px 8px;color:var(--mut);max-width:900px}
+.frame{position:relative;margin:0 16px 8px;width:1100px;height:520px;background:#f3f3f3;border:1px solid var(--bd);overflow:hidden}
+.bar{display:flex;gap:8px;align-items:center;background:#fff;border-bottom:1px solid var(--bd);padding:6px 8px}
+.pick{width:230px;border:1px solid #8a9bb0;border-radius:4px;padding:6px 8px;background:#fff}
+.btn{border:1px solid #c9c9c9;border-radius:4px;background:#fff;color:var(--brand);padding:5px 10px;font-weight:600;font-size:12px}
+.btn.on{background:#e3efed;border-color:var(--brand)}
+.btn.br{background:var(--brand);border-color:var(--brand);color:#fff}
+.sp{flex:1}
+.body{display:flex;height:calc(100% - 45px)}
+.outline{width:190px;border-right:1px solid var(--bd);background:#fff;padding:8px;color:var(--mut)}
+.outline div{padding:3px 0}
+.page{flex:1;padding:18px 70px}.paper{background:#fff;height:100%;box-shadow:0 1px 4px rgba(0,0,0,.2);padding:20px;font:16px Georgia,serif}
+.scrim{position:absolute;left:0;right:0;top:45px;bottom:0;background:rgba(0,0,0,.18)}
+.drawer{position:absolute;left:0;top:45px;bottom:0;width:300px;background:#fff;border-right:1px solid var(--bd);box-shadow:4px 0 14px rgba(0,0,0,.2);display:flex;flex-direction:column}
+.dh{display:flex;align-items:center;justify-content:space-between;padding:8px 10px 4px;font-weight:700;font-size:14px}
+.x{color:var(--mut);font-size:16px}
+.tools{display:flex;gap:6px;padding:4px 10px 8px;align-items:center}
+.search{flex:1;border:1px solid #8a9bb0;border-radius:4px;padding:6px 8px;color:var(--mut)}
+.ib{width:30px;height:30px;border:1px solid #c9c9c9;border-radius:4px;display:flex;align-items:center;justify-content:center;color:var(--brand);background:#fff}
+.newrow{display:flex;gap:6px;padding:0 10px 8px}.newrow .btn{flex:1;text-align:center}
+.chips{display:flex;gap:6px;padding:0 10px 8px}.chip{border:1px solid var(--bd);border-radius:12px;padding:2px 9px;font-size:11px;color:var(--mut)}.chip.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.list{flex:1;overflow:auto;border-top:1px solid var(--bd)}
+.row{padding:8px 10px;border-bottom:1px solid #eef0f3;display:flex;justify-content:space-between;align-items:center}
+.row b{display:block;font-size:12px}.row span.o{font-size:11px;color:var(--mut)}
+.row.cur{background:#e3efed;border-left:4px solid var(--brand);padding-left:6px}
+.row:hover{background:#f3f6f8}
+.bd{font-size:10px;font-weight:700;border-radius:3px;padding:1px 5px;margin-left:4px}
+.act{background:#d8f0dc;color:#1b6a2c}.dr{background:#eceff3;color:var(--mut)}
+.foot{padding:6px 10px;border-top:1px solid var(--bd);color:var(--mut);font-size:11px;display:flex;justify-content:space-between}
+.tip{position:absolute;background:#181818;color:#fff;font-size:11px;padding:2px 6px;border-radius:3px}
+.leg{margin:0 16px 24px;color:var(--mut);max-width:1000px}
+</style></head><body>
+
+<h2>1. Closed: the top bar (dropdown replaced by a button that shows the current template)</h2>
+<p class="note">The "Choose a template" dropdown and the separate "Templates" button merge into one button that shows the current template name. Everything else in the bar stays as it is.</p>
+<div class="frame">
+ <div class="bar"><div class="pick">(v1) ZZ Canvas Edit Test · Account &nbsp;&#9776;</div><span class="btn">+ New</span><span class="btn">&#9881;</span><span class="btn">&#25991;A</span><span class="sp"></span><span class="btn">A4 · Portrait</span><span class="btn br">Preview PDF</span><span class="btn">&#x26F6;</span></div>
+ <div class="body"><div class="outline"><b>Outline</b><div>Project Introduction</div><div>Submitted By</div><div>Evaluation Plan</div><div>Budget</div></div><div class="page"><div class="paper">Project Title: Empowering Youth…</div></div></div>
+</div>
+
+<h2>2. Open: slide-in drawer (click the template button, or press the same key again / Esc / click outside to close)</h2>
+<p class="note">The drawer slides over the Outline and part of the page. It does not push or shrink the page, so the layout never jumps. Picking a template loads it and closes the drawer.</p>
+<div class="frame">
+ <div class="bar"><div class="pick" style="border-color:var(--brand);box-shadow:0 0 0 1px var(--brand)">(v1) ZZ Canvas Edit Test · Account &nbsp;&#9776;</div><span class="btn">+ New</span><span class="btn">&#9881;</span><span class="btn">&#25991;A</span><span class="sp"></span><span class="btn">A4 · Portrait</span><span class="btn br">Preview PDF</span><span class="btn">&#x26F6;</span></div>
+ <div class="body"><div class="outline"></div><div class="page"><div class="paper"></div></div></div>
+ <div class="scrim"></div>
+ <div class="drawer">
+  <div class="dh">Templates <span class="x">&#10005;</span></div>
+  <div class="tools"><div class="search">&#128269; Search templates…</div><div class="ib" title="Sort">&#8645;</div></div>
+  <div class="newrow"><span class="btn br">+ New</span><span class="btn" title="Import">&#8679; Import</span><span class="btn" title="Export">&#8681; Export</span></div>
+  <div class="chips"><span class="chip on">All</span><span class="chip">Active</span><span class="chip">Draft</span></div>
+  <div class="list">
+   <div class="row cur"><div><b>ZZ Canvas Edit Test <span class="bd act">v1 Active</span></b><span class="o">Account</span></div></div>
+   <div class="row"><div><b>ZZ Tagged Multi <span class="bd dr">v1 Draft</span></b><span class="o">Opportunity</span></div></div>
+   <div class="row"><div><b>ZZ Tagged Full <span class="bd act">v2 Active</span></b><span class="o">Account</span></div></div>
+   <div class="row"><div><b>Contract Renewal <span class="bd act">v1 Active</span></b><span class="o">Opportunity</span></div></div>
+   <div class="row"><div><b>Grant Proposal <span class="bd act">v1 Active</span></b><span class="o">Account</span></div></div>
+   <div class="row"><div><b>Invoice Template <span class="bd dr">v3 Draft</span></b><span class="o">Account</span></div></div>
+   <div class="row"><div><b>Newsletter <span class="bd act">v1 Active</span></b><span class="o">Opportunity</span></div></div>
+   <div class="row"><div><b>Claim Form <span class="bd act">v1 Active</span></b><span class="o">Case</span></div></div>
+  </div>
+  <div class="foot"><span>8 of 64 templates</span><span>Full list &rsaquo;</span></div>
+ </div>
+</div>
+
+<h2>What is in the drawer</h2>
+<div class="leg">
+<ul>
+<li><b>Search</b> – type to filter by template or object name as you type (this fixes the dropdown's missing type-ahead).</li>
+<li><b>Sort</b> icon – menu: name A–Z, recently changed, object.</li>
+<li><b>New, Import, Export</b> – same actions as classic, in one place. Hover texts on the icons. Export acts on the template you select.</li>
+<li><b>All / Active / Draft</b> – quick filter chips (my addition, easy to drop).</li>
+<li><b>Rows</b> – name, version and status badge on the first line, object name below. The current template is highlighted with the brand colour (follows the org theme).</li>
+<li><b>Footer</b> – count, and a link to the existing Templates list page, which stays for the full table view with filters and row actions.</li>
+</ul>
+Colours shown are the teal of this scratch org; in a customer org they follow its theme.
+</div>
+</body></html>
