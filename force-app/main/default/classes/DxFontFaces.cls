@@ -1,7 +1,7 @@
 // Builds @font-face CSS blocks for custom fonts actually referenced in a document's HTML.
 public with sharing class DxFontFaces {
     @TestVisible
-    private static final Integer MAX_FACES = 6;
+    private static final Integer MAX_FACES = 24;
 
     private static final Set<String> IGNORED_FAMILIES = new Set<String>{
         'serif', 'sans-serif', 'monospace', 'cursive', 'fantasy',
@@ -80,7 +80,27 @@ public with sharing class DxFontFaces {
                 return '';
             }
 
-            List<FontFace> candidates = new FontCatalogReader().findByFamilies(families);
+            List<FontFace> candidates = new List<FontFace>();
+            for (DxIncludedFonts.Face inc : DxIncludedFonts.forFamilies(families)) {
+                FontFace item = new FontFace();
+                item.family = inc.family;
+                item.face = inc.face;
+                item.isBold = inc.isBold == true;
+                item.isItalic = inc.isItalic == true;
+                item.source = 'Included';
+                item.staticResourceName = inc.resourceName;
+                candidates.add(item);
+            }
+
+            Set<String> customFamilies = new Set<String>();
+            for (String fam : families) {
+                if (!DxIncludedFonts.isIncluded(fam)) {
+                    customFamilies.add(fam);
+                }
+            }
+            if (!customFamilies.isEmpty()) {
+                candidates.addAll(new FontCatalogReader().findByFamilies(customFamilies));
+            }
             if (candidates.isEmpty()) {
                 return '';
             }

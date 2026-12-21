@@ -12,7 +12,7 @@ public with sharing class DxFontController {
     private static final String HEX_WOFF = '774f4646';     // 'wOFF'
     private static final String HEX_WOFF2 = '774f4632';    // 'wOF2'
 
-    public class FontFamilyInfo {
+    public class FontFamilyInfo implements Comparable {
         @AuraEnabled public String familyName;
         @AuraEnabled public List<FaceInfo> faces;
         @AuraEnabled public Long totalSize;
@@ -20,6 +20,14 @@ public with sharing class DxFontController {
         @AuraEnabled public String status;
         @AuraEnabled public Integer usedBy;
         @AuraEnabled public Boolean canRemove;
+
+        public Integer compareTo(Object otherObj) {
+            FontFamilyInfo other = (FontFamilyInfo) otherObj;
+            String n1 = this.familyName == null ? '' : this.familyName;
+            String n2 = other.familyName == null ? '' : other.familyName;
+            Integer ci = n1.toLowerCase().compareTo(n2.toLowerCase());
+            return ci != 0 ? ci : n1.compareTo(n2);
+        }
     }
 
     public class FaceInfo {
@@ -58,6 +66,9 @@ public with sharing class DxFontController {
         List<String> familyOrder = new List<String>();
         for (Dx_Font__c row : rows) {
             String fam = row.Family__c;
+            if (DxIncludedFonts.isIncluded(fam)) {
+                continue;
+            }
             if (!byFamily.containsKey(fam)) {
                 byFamily.put(fam, new List<Dx_Font__c>());
                 familyOrder.add(fam);
@@ -109,7 +120,43 @@ public with sharing class DxFontController {
             info.status = (!hasBold && !hasItalic) ? 'noBoldItalic' : 'ready';
             result.add(info);
         }
+
+        appendIncludedFamilies(result);
+        result.sort();
         return result;
+    }
+
+    private static void appendIncludedFamilies(List<FontFamilyInfo> result) {
+        Map<String, FontFamilyInfo> includedByFamily = new Map<String, FontFamilyInfo>();
+        List<String> includedOrder = new List<String>();
+        for (DxIncludedFonts.Face inc : DxIncludedFonts.all()) {
+            FontFamilyInfo info = includedByFamily.get(inc.family);
+            if (info == null) {
+                info = new FontFamilyInfo();
+                info.familyName = inc.family;
+                info.faces = new List<FaceInfo>();
+                info.totalSize = 0;
+                info.source = 'Included';
+                info.status = 'ready';
+                info.usedBy = 0;
+                info.canRemove = false;
+                includedByFamily.put(inc.family, info);
+                includedOrder.add(inc.family);
+            }
+            FaceInfo faceInfo = new FaceInfo();
+            faceInfo.id = null;
+            faceInfo.face = inc.face;
+            faceInfo.source = 'Included';
+            faceInfo.fileSize = inc.fileSize;
+            faceInfo.fileName = inc.resourceName + '.ttf';
+            faceInfo.uploadedBy = null;
+            faceInfo.uploadedOn = null;
+            info.faces.add(faceInfo);
+            info.totalSize += inc.fileSize;
+        }
+        for (String fam : includedOrder) {
+            result.add(includedByFamily.get(fam));
+        }
     }
 
     @AuraEnabled
@@ -127,6 +174,9 @@ public with sharing class DxFontController {
         String cleanFamily = meta.family == null ? '' : meta.family.trim();
         if (String.isBlank(cleanFamily) || cleanFamily.length() > 255) {
             throw handled('Font family name is missing or too long.');
+        }
+        if (DxIncludedFonts.isIncluded(cleanFamily)) {
+            throw handled('This font is already included.');
         }
 
         String face = meta.face == null ? '' : meta.face.trim();

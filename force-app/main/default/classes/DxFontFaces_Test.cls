@@ -51,22 +51,22 @@ private class DxFontFaces_Test {
 
     @IsTest
     static void buildsCssForReadableFacesAndSkipsMissingFiles() {
-        ContentVersion regCv = insertFontVersion('Roboto-Regular');
-        ContentVersion boldCv = insertFontVersion('Roboto-Bold');
-        ContentVersion italicCv = insertFontVersion('Roboto-Italic');
+        ContentVersion regCv = insertFontVersion('AcmeSans-Regular');
+        ContentVersion boldCv = insertFontVersion('AcmeSans-Bold');
+        ContentVersion italicCv = insertFontVersion('AcmeSans-Italic');
 
         insert new List<Dx_Font__c>{
-            newUploadedFont('Roboto', 'Italic', italicCv.Id),
-            newUploadedFont('Roboto', 'Bold', boldCv.Id),
-            newUploadedFont('Roboto', 'Regular', regCv.Id),
-            newUploadedFont('Roboto', 'Bold Italic', '068000000000001AAA')
+            newUploadedFont('Acme Sans', 'Italic', italicCv.Id),
+            newUploadedFont('Acme Sans', 'Bold', boldCv.Id),
+            newUploadedFont('Acme Sans', 'Regular', regCv.Id),
+            newUploadedFont('Acme Sans', 'Bold Italic', '068000000000001AAA')
         };
 
-        String css = DxFontFaces.buildCss('<div style="font-family: &quot;Roboto&quot;, sans-serif;">Hello</div>');
+        String css = DxFontFaces.buildCss('<div style="font-family: &quot;Acme Sans&quot;, sans-serif;">Hello</div>');
         List<String> lines = css.split('\n');
         System.assertEquals(3, lines.size());
 
-        System.assert(lines[0].contains('font-family: \'Roboto\';'));
+        System.assert(lines[0].contains('font-family: \'Acme Sans\';'));
         System.assert(lines[0].contains('font-weight: normal;'));
         System.assert(lines[0].contains('font-style: italic;') == false);
         System.assert(lines[0].contains('font-style: normal;'));
@@ -83,33 +83,70 @@ private class DxFontFaces_Test {
     }
 
     @IsTest
-    static void capsAtSixFacesAndEscapesApostrophes() {
+    static void capsAtMaxFacesAndEscapesApostrophes() {
         ContentVersion cv = insertFontVersion('SharedFont');
-        insert new List<Dx_Font__c>{
-            newUploadedFont('Alpha', 'Bold Italic', cv.Id),
-            newUploadedFont('Alpha', 'Italic', cv.Id),
-            newUploadedFont('Alpha', 'Bold', cv.Id),
-            newUploadedFont('Alpha', 'Regular', cv.Id),
-            newUploadedFont('O\'Brien Sans', 'Bold Italic', cv.Id),
-            newUploadedFont('O\'Brien Sans', 'Italic', cv.Id),
-            newUploadedFont('O\'Brien Sans', 'Bold', cv.Id),
-            newUploadedFont('O\'Brien Sans', 'Regular', cv.Id)
+        List<Dx_Font__c> rows = new List<Dx_Font__c>();
+        List<String> familyNames = new List<String>{
+            'Alpha', 'Beta', 'Delta', 'Epsilon', 'Gamma', 'O\'Brien Sans', 'Zeta'
         };
+        for (String fam : familyNames) {
+            rows.add(newUploadedFont(fam, 'Bold Italic', cv.Id));
+            rows.add(newUploadedFont(fam, 'Italic', cv.Id));
+            rows.add(newUploadedFont(fam, 'Bold', cv.Id));
+            rows.add(newUploadedFont(fam, 'Regular', cv.Id));
+        }
+        insert rows;
 
         String css = DxFontFaces.buildCss(
-            '<p style="font-family: \'O\\\'Brien Sans\', Alpha;"></p>'
+            '<p style="font-family: Alpha, Beta, Delta, Epsilon, Gamma, Zeta;"></p>'
             + '<p style="font-family: &quot;O&#39;Brien Sans&quot;, Alpha;"></p>'
         );
         List<String> lines = css.split('\n');
         System.assertEquals(DxFontFaces.MAX_FACES, lines.size());
+        System.assertEquals(24, lines.size());
 
-        // First four are Alpha (Regular, Bold, Italic, Bold Italic); next two are O'Brien Sans (Regular, Bold).
         System.assert(lines[0].contains('font-family: \'Alpha\'; font-weight: normal; font-style: normal;'));
         System.assert(lines[1].contains('font-family: \'Alpha\'; font-weight: bold; font-style: normal;'));
         System.assert(lines[2].contains('font-family: \'Alpha\'; font-weight: normal; font-style: italic;'));
         System.assert(lines[3].contains('font-family: \'Alpha\'; font-weight: bold; font-style: italic;'));
-        System.assert(lines[4].contains('font-family: \'O\\\'Brien Sans\'; font-weight: normal; font-style: normal;'));
-        System.assert(lines[5].contains('font-family: \'O\\\'Brien Sans\'; font-weight: bold; font-style: normal;'));
+        System.assert(css.contains('font-family: \'O\\\'Brien Sans\'; font-weight: normal; font-style: normal;'));
+    }
+
+    @IsTest
+    static void buildsCssForIncludedFamilyWithNoDataRows() {
+        String css = DxFontFaces.buildCss('<p style="font-family: \'roboto\', sans-serif;">Hello</p>');
+        List<String> lines = css.split('\n');
+        System.assertEquals(4, lines.size());
+
+        for (String line : lines) {
+            System.assert(line.contains('font-family: \'Roboto\';'), 'Expected catalogue spelling in: ' + line);
+            System.assert(line.contains('?font.ttf");'), 'Expected ?font.ttf suffix in: ' + line);
+            System.assert(line.contains('-fs-pdf-font-embed: embed; -fs-pdf-font-encoding: Identity-H;'));
+        }
+        System.assert(lines[0].contains('font-weight: normal; font-style: normal;'));
+        System.assert(lines[1].contains('font-weight: bold; font-style: normal;'));
+        System.assert(lines[2].contains('font-weight: normal; font-style: italic;'));
+        System.assert(lines[3].contains('font-weight: bold; font-style: italic;'));
+    }
+
+    @IsTest
+    static void buildsCssForTwoIncludedFamiliesWithNoDataRows() {
+        String css = DxFontFaces.buildCss('<p style="font-family: Lato, \'Source Serif 4\';">Hello</p>');
+        List<String> lines = css.split('\n');
+        System.assertEquals(8, lines.size());
+        System.assert(lines[0].contains('font-family: \'Lato\';'));
+        System.assert(lines[4].contains('font-family: \'Source Serif 4\';'));
+    }
+
+    @IsTest
+    static void includedFamilyWinsOverUploadedCatalogRows() {
+        ContentVersion cv = insertFontVersion('FakeRoboto');
+        insert newUploadedFont('Roboto', 'Regular', cv.Id);
+
+        String css = DxFontFaces.buildCss('<p style="font-family: Roboto;">Hello</p>');
+        List<String> lines = css.split('\n');
+        System.assertEquals(4, lines.size());
+        System.assertEquals(false, css.contains('/sfc/servlet.shepherd/version/download/'));
     }
 
     @IsTest

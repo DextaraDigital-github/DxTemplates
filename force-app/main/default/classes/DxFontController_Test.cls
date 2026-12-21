@@ -84,7 +84,7 @@ private class DxFontController_Test {
         System.assertEquals('AllUsers', orgLinks[0].Visibility);
 
         List<DxFontController.FontFamilyInfo> families = DxFontController.listFonts();
-        System.assertEquals(2, families.size());
+        System.assertEquals(10, families.size());
 
         System.assertEquals('Acme Sans', families[0].familyName);
         System.assertEquals(2, families[0].faces.size());
@@ -97,6 +97,21 @@ private class DxFontController_Test {
         System.assertEquals('Acme Serif', families[1].familyName);
         System.assertEquals(1, families[1].faces.size());
         System.assertEquals('noBoldItalic', families[1].status);
+
+        DxFontController.FontFamilyInfo lato = families[2];
+        System.assertEquals('Lato', lato.familyName);
+        System.assertEquals('Included', lato.source);
+        System.assertEquals(false, lato.canRemove);
+        System.assertEquals('ready', lato.status);
+        System.assertEquals(0, lato.usedBy);
+        System.assertEquals(4, lato.faces.size());
+        System.assertEquals(2734376L, lato.totalSize);
+        System.assertEquals(null, lato.faces[0].id);
+        System.assertEquals('Included', lato.faces[0].source);
+        System.assertEquals('DxFont_Lato_Regular.ttf', lato.faces[0].fileName);
+        System.assertEquals(656568L, lato.faces[0].fileSize);
+        System.assertEquals(null, lato.faces[0].uploadedBy);
+        System.assertEquals(null, lato.faces[0].uploadedOn);
     }
 
     @IsTest
@@ -173,6 +188,14 @@ private class DxFontController_Test {
             'This file is larger than 2.5 MB.'
         );
 
+        expectFailure(
+            'Roboto-Regular.ttf',
+            ttfBase64(),
+            metadataJson('roboto', 'Regular', true),
+            'This font is already included.'
+        );
+        System.assertEquals(0, [SELECT COUNT() FROM Dx_Font__c WHERE Family__c = 'roboto']);
+
         DxFontController.saveFont('Acme.ttf', ttfBase64(), validMeta);
         expectFailure(
             'Acme-Copy.ttf',
@@ -208,9 +231,12 @@ private class DxFontController_Test {
         insert included;
 
         List<DxFontController.FontFamilyInfo> families = DxFontController.listFonts();
-        System.assertEquals(1, families.size());
-        System.assertEquals('Included', families[0].source);
-        System.assertEquals(false, families[0].canRemove);
+        System.assertEquals(8, families.size());
+        for (DxFontController.FontFamilyInfo info : families) {
+            System.assertEquals('Included', info.source);
+            System.assertEquals(false, info.canRemove);
+            System.assertEquals(4, info.faces.size());
+        }
 
         try {
             DxFontController.deleteFont(included.Id);
