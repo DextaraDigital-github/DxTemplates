@@ -12,7 +12,7 @@ import getTableFilterFields from '@salesforce/apex/RelatedObjectsClass.getTableF
 import getFields from '@salesforce/apex/MergeFieldsClass.getFields';
 import getTableChildRelationships from '@salesforce/apex/DxcCanvasController.getTableChildRelationships';
 import { createRuleConditionHierarcy } from 'c/conditionUtil';
-import { loadCustomFamilies } from 'c/dxcFontList';
+import { loadCustomFamilies } from 'c/dxFontList';
 import {
     History,
     parseTable,

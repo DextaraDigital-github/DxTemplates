@@ -15,9 +15,9 @@ import saveDocumentTemplateSectionDetails from '@salesforce/apex/SaveDocumentTem
 import getTableFilterFields from '@salesforce/apex/RelatedObjectsClass.getTableFilterFields';
 import mergedHeaderBody from './fixtures/merged-header-body.json';
 import { parseTable, serializeTable, History, normalizeCellHtml, TABLE_PRESETS } from '../tableModel';
-import { loadCustomFamilies } from 'c/dxcFontList';
+import { loadCustomFamilies } from 'c/dxFontList';
 
-jest.mock('c/dxcFontList', () => ({ loadCustomFamilies: jest.fn(() => Promise.resolve([])) }));
+jest.mock('c/dxFontList', () => ({ loadCustomFamilies: jest.fn(() => Promise.resolve([])) }));
 
 jest.mock(
     'lightning/input',
