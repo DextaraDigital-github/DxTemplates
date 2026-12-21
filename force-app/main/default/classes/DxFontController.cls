@@ -38,7 +38,6 @@ public with sharing class DxFontController {
         @AuraEnabled public String fileName;
         @AuraEnabled public String uploadedBy;
         @AuraEnabled public Datetime uploadedOn;
-        @AuraEnabled public String contentVersionId; // uploaded fonts only: the File the library preview loads
     }
 
     public class FontUsageInfo {
@@ -67,7 +66,7 @@ public with sharing class DxFontController {
     @AuraEnabled
     public static List<FontFamilyInfo> listFonts() {
         List<Dx_Font__c> rows = [
-            SELECT Id, Family__c, Face__c, Source__c, File_Size__c, File_Name__c, Content_Version_Id__c, CreatedBy.Name, CreatedDate
+            SELECT Id, Family__c, Face__c, Source__c, File_Size__c, File_Name__c, CreatedBy.Name, CreatedDate
             FROM Dx_Font__c
             WITH USER_MODE
             ORDER BY Family__c ASC, Face__c ASC
@@ -111,7 +110,6 @@ public with sharing class DxFontController {
                 faceInfo.fileName = row.File_Name__c;
                 faceInfo.uploadedBy = row.CreatedBy != null ? row.CreatedBy.Name : null;
                 faceInfo.uploadedOn = row.CreatedDate;
-                faceInfo.contentVersionId = row.Content_Version_Id__c;
                 info.faces.add(faceInfo);
 
                 info.totalSize += faceInfo.fileSize;
@@ -129,7 +127,7 @@ public with sharing class DxFontController {
             }
 
             info.source = hasIncluded ? 'Included' : 'Uploaded';
-            info.canRemove = hasUploaded && !hasIncluded;
+            info.canRemove = hasUploaded && !hasIncluded && DxAccess.isAdmin();
             info.status = (!hasBold && !hasItalic) ? 'noBoldItalic' : 'ready';
             result.add(info);
         }
@@ -172,6 +170,46 @@ public with sharing class DxFontController {
         }
     }
 
+    /**
+     * The bytes of one uploaded face, as base64, for the library preview: the browser may not read the File itself.
+     * Only the File of a Dx_Font__c record can be asked for. Null when the file is too big for one request.
+     */
+    @AuraEnabled
+    public static String getFontData(Id fontId) {
+        if (fontId == null || fontId.getSObjectType() != Dx_Font__c.SObjectType) {
+            throw handled('Font not found.');
+        }
+        List<Dx_Font__c> rows = [
+            SELECT Content_Version_Id__c
+            FROM Dx_Font__c
+            WHERE Id = :fontId AND Source__c = 'Uploaded'
+            WITH USER_MODE
+            LIMIT 1
+        ];
+        if (rows.isEmpty() || String.isBlank(rows[0].Content_Version_Id__c)) {
+            throw handled('Font not found.');
+        }
+        String versionId = rows[0].Content_Version_Id__c;
+        // the size first, without the bytes: running out of heap cannot be caught
+        List<ContentVersion> sizes = [SELECT ContentSize FROM ContentVersion WHERE Id = :versionId WITH USER_MODE LIMIT 1];
+        if (sizes.isEmpty()) {
+            throw handled('Font not found.');
+        }
+        if (!fitsInHeap(sizes[0].ContentSize, Limits.getLimitHeapSize() - Limits.getHeapSize())) {
+            return null;
+        }
+        // encoded straight from the query, so the bytes are held only once
+        return EncodingUtil.base64Encode(
+            [SELECT VersionData FROM ContentVersion WHERE Id = :versionId WITH USER_MODE LIMIT 1].VersionData
+        );
+    }
+
+    // The bytes and their base64 text (four thirds of them) are on the heap together, with a little to spare.
+    @TestVisible
+    private static Boolean fitsInHeap(Integer fileBytes, Integer freeHeap) {
+        return fileBytes != null && fileBytes + ((fileBytes + 2) / 3) * 4 + 20000 <= freeHeap;
+    }
+
     /** How many templates use each font of the library. complete is false when the org is too large to check in one go. */
     @AuraEnabled
     public static FontUsageResult getFontUsage() {
@@ -204,6 +242,7 @@ public with sharing class DxFontController {
 
     @AuraEnabled
     public static Id saveFont(String fileName, String base64Data, String metadataJson) {
+        DxAccess.requireAdmin();
         FontMetadata meta = parseMetadata(metadataJson);
         if (meta.licenceConfirmed != true) {
             throw handled('Confirm that the font licence allows PDF embedding.');
@@ -323,6 +362,7 @@ public with sharing class DxFontController {
 
     @AuraEnabled
     public static void deleteFont(Id fontId) {
+        DxAccess.requireAdmin();
         if (fontId == null) {
             throw handled('Font id is required.');
         }

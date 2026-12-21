@@ -1,0 +1,58 @@
+<template>
+	<div class="dx-mail">
+		<div lwc:if={loading} class="dx-mail-loading slds-is-relative">
+			<lightning-spinner alternative-text="Opening the email window" size="small"></lightning-spinner>
+		</div>
+
+		<div lwc:if={blockedReason} class="dx-mail-note dx-mail-note_error" role="alert">{blockedReason}</div>
+		<div lwc:if={error} class="dx-mail-note dx-mail-note_error" role="alert">{error}</div>
+
+		<template lwc:if={showForm}>
+			<p class="dx-mail-muted">From {info.senderName} &lt;{info.senderEmail}&gt; (you). Replies come to you.</p>
+
+			<template for:each={recipientFields} for:item="field">
+				<div key={field.key} class="dx-mail-field">
+					<div lwc:if={field.hasChips} class="dx-mail-chips" role="group" aria-label={field.label}>
+						<template for:each={field.chips} for:item="chip">
+							<button key={chip.key} type="button" class="dx-mail-chip dx-mail-chip_on" data-field={field.key} data-email={chip.email} title={chip.removeTitle} disabled={sending} onclick={handleRemove}>{chip.label} &#10005;</button>
+						</template>
+					</div>
+					<lightning-input type="text" name={field.key} label={field.label} placeholder="Type an address and press Enter" data-field={field.key} value={field.pending} disabled={sending} onchange={handleTyped} onkeydown={handleKey} onblur={handleLeave}></lightning-input>
+				</div>
+			</template>
+
+			<div lwc:if={hasSuggestions} class="dx-mail-suggestions">
+				<template for:each={suggestions} for:item="person">
+					<span key={person.email} class="dx-mail-person">
+						<button type="button" class="dx-mail-chip dx-mail-add-to" data-field="to" data-email={person.email} title={person.email} disabled={person.optedOut} onclick={handleSuggestion}>{person.label}</button>
+						<button type="button" class="dx-mail-chip dx-mail-add-cc" data-field="cc" data-email={person.email} title={person.ccLabel} aria-label={person.ccLabel} disabled={person.optedOut} onclick={handleSuggestion}>Cc</button>
+					</span>
+				</template>
+			</div>
+
+			<lightning-combobox lwc:if={hasEmailTemplates} name="emailTemplate" label="Email template (optional)" options={emailTemplateOptions} value={emailTemplateId} disabled={sending} onchange={handleEmailTemplate}></lightning-combobox>
+			<lightning-input class="dx-mail-subject" type="text" name="subject" label="Subject" required max-length="255" value={subject} disabled={sending} onchange={handleSubject}></lightning-input>
+			<lightning-textarea name="message" label="Message" max-length="20000" value={message} disabled={sending} onchange={handleMessage}></lightning-textarea>
+
+			<div class="dx-mail-attachment">
+				<lightning-icon icon-name="utility:attach" size="xx-small" alternative-text="Attachment"></lightning-icon>
+				<span class="slds-truncate" title={info.fileName}>{info.fileName}</span>
+				<span class="dx-mail-muted">{fileSizeLabel}</span>
+			</div>
+
+			<lightning-input lwc:if={info.canSaveActivity} type="checkbox" name="saveActivity" label="Save this email in the record's activity" checked={saveActivity} disabled={sending} onchange={handleSaveActivity}></lightning-input>
+			<lightning-input type="checkbox" name="copyMe" label="Send me a copy (Bcc)" checked={copyMe} disabled={sending} onchange={handleCopyMe}></lightning-input>
+
+			<div lwc:if={sending} class="dx-mail-loading slds-is-relative" role="status" aria-live="polite">
+				<lightning-spinner alternative-text="Sending" size="small"></lightning-spinner>
+			</div>
+		</template>
+
+		<div class="dx-mail-actions">
+			<lightning-button lwc:if={showForm} class="dx-mail-send" variant="brand" label={sendLabel} disabled={sending} onclick={handleSend}></lightning-button>
+			<lightning-button class="dx-mail-cancel" label="Cancel" disabled={sending} onclick={handleCancel}></lightning-button>
+			<lightning-button lwc:if={showStandardComposer} class="dx-mail-standard" label="Open standard composer" disabled={sending} onclick={handleStandardComposer}></lightning-button>
+		</div>
+		<p lwc:if={showStandardComposer} class="dx-mail-muted">The standard composer opens with the subject and message filled in, but without the PDF. Attach it there from this record's Files or Attachments.</p>
+	</div>
+</template>

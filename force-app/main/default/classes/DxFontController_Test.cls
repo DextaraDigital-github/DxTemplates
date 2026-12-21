@@ -1,5 +1,7 @@
 @IsTest
 private class DxFontController_Test {
+    // font upload and removal need the administration permission; DxAdminController_Test covers the refusal
+    static { DxAccess.adminInTest = true; }
     private static String ttfBase64() {
         return EncodingUtil.base64Encode(EncodingUtil.convertFromHex('0001000000010000'));
     }
@@ -112,7 +114,6 @@ private class DxFontController_Test {
         System.assertEquals(656568L, lato.faces[0].fileSize);
         System.assertEquals(null, lato.faces[0].uploadedBy);
         System.assertEquals(null, lato.faces[0].uploadedOn);
-        System.assertEquals(null, lato.faces[0].contentVersionId);
     }
 
     @IsTest
@@ -285,6 +286,38 @@ private class DxFontController_Test {
         System.runAs(u) {
             System.assert(DxFontController.listFonts().size() >= 8);
         }
+    }
+
+    private static String fontDataError(Id fontId) {
+        try {
+            DxFontController.getFontData(fontId);
+        } catch (AuraHandledException ex) {
+            return ex.getMessage();
+        }
+        return null;
+    }
+
+    @IsTest
+    static void getFontDataReturnsTheBytesOfAnUploadedFont() {
+        Id fontId = DxFontController.saveFont('AcmeSans-Regular.ttf', ttfBase64(), metadataJson('Acme Sans', 'Regular', true));
+        System.assertEquals(ttfBase64(), DxFontController.getFontData(fontId));
+    }
+
+    @IsTest
+    static void getFontDataOnlyServesFontRecords() {
+        Id fontId = DxFontController.saveFont('AcmeSans-Regular.ttf', ttfBase64(), metadataJson('Acme Sans', 'Regular', true));
+        Id versionId = [SELECT Content_Version_Id__c FROM Dx_Font__c WHERE Id = :fontId].Content_Version_Id__c;
+        System.assertEquals('Font not found.', fontDataError(null));
+        System.assertEquals('Font not found.', fontDataError(versionId));
+        delete [SELECT Id FROM Dx_Font__c WHERE Id = :fontId];
+        System.assertEquals('Font not found.', fontDataError(fontId));
+    }
+
+    @IsTest
+    static void fontDataIsSkippedWhenItWouldNotFitTheHeap() {
+        System.assert(DxFontController.fitsInHeap(2400000, 6000000));
+        System.assert(!DxFontController.fitsInHeap(DxFontController.MAX_FONT_BYTES, 6000000));
+        System.assert(!DxFontController.fitsInHeap(null, 6000000));
     }
 
     @IsTest

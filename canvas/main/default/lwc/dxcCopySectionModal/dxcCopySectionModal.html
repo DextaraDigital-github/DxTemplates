@@ -170,24 +170,26 @@
                         </lightning-radio-group>
                     </template>
 
-                    <lightning-input
-                        class="translations-checkbox"
-                        type="checkbox"
-                        label={translationsLabel}
-                        checked={copyTranslations}
-                        disabled={busy}
-                        onchange={handleToggleTranslations}>
-                    </lightning-input>
+                    <template lwc:if={showTranslationOptions}>
+                        <lightning-input
+                            class="translations-checkbox"
+                            type="checkbox"
+                            label={translationsLabel}
+                            checked={copyTranslations}
+                            disabled={busy}
+                            onchange={handleToggleTranslations}>
+                        </lightning-input>
 
-                    <template lwc:if={hasTranslationConflicts}>
-                        <div class="warning-box translation-conflicts">
-                            <strong>Translation notes</strong>
-                            <ul class="warning-list">
-                                <template for:each={translationConflictItems} for:item="tc">
-                                    <li key={tc.key}>{tc.text}</li>
-                                </template>
-                            </ul>
-                        </div>
+                        <template lwc:if={hasTranslationConflicts}>
+                            <div class="warning-box translation-conflicts">
+                                <strong>Translation notes</strong>
+                                <ul class="warning-list">
+                                    <template for:each={translationConflictItems} for:item="tc">
+                                        <li key={tc.key}>{tc.text}</li>
+                                    </template>
+                                </ul>
+                            </div>
+                        </template>
                     </template>
 
                     <template lwc:if={showAcknowledgement}>

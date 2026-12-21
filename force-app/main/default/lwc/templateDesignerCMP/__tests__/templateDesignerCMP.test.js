@@ -4,6 +4,9 @@ import { calls, reset as resetCalls } from '../../../../../../jest-mocks/designe
 import { getDomainUrl, getClassNames, getFlowNames, getPDFLinks, getAllUserLanguages } from 'c/dxApexCache';
 import getAllDocumentTemplateSections from '@salesforce/apex/SaveDocumentTemplatesection.getAllDocumentTemplateSections';
 import activateTemplate from '@salesforce/apex/SaveDocumentTemplate.activateTemplate';
+import getPictures from '@salesforce/apex/DxPictureSharingController.getPictures';
+import DxPictureSharingModal from 'c/dxPictureSharingModal';
+jest.mock('@salesforce/apex/DxPictureSharingController.getPictures', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 import updateTemplateDetails from '@salesforce/apex/SaveDocumentTemplate.updateTemplateDetails';
 import gettemplatedata from '@salesforce/apex/SaveDocumentTemplate.gettemplatedata';
 import getAllPopupMessages from '@salesforce/apex/PopUpMessageSelector.getAllConstants';
@@ -223,6 +226,21 @@ describe('c-template-designer-c-m-p', () => {
         expect(activation.map(c => c.child)).toEqual(['content', 'table', 'related', 'header', 'footer']);
         activation.forEach(c => expect(c.args).toEqual([true, 'Account']));
         expect(activateTemplate).toHaveBeenCalledWith({ templateId: 'a00TEMPLATE', parentId: null, isActive: true });
+    });
+
+    it('leaves everything as it was when the picture review is cancelled', async () => {
+        getPictures.mockResolvedValueOnce([{ documentId: '069A', access: 'NONE', canShare: true, places: [] }]);
+        jest.spyOn(DxPictureSharingModal, 'open').mockResolvedValueOnce(undefined);
+        const element = await mountLoaded();
+        element.isSaved = true;
+        resetCalls();
+
+        button(element, 'Activate').click();
+        await flush();
+
+        expect(calls.filter(c => c.method === 'handleActivateTemplate')).toHaveLength(0);
+        expect(activateTemplate).not.toHaveBeenCalled();
+        expect(button(element, 'Activate')).not.toBeUndefined();
     });
 
     it('does not activate while there are unsaved changes', async () => {

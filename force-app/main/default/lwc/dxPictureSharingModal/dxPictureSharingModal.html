@@ -1,0 +1,63 @@
+<template>
+    <lightning-modal-header label={heading}></lightning-modal-header>
+    <lightning-modal-body>
+        <p class="slds-m-bottom_small">People can only print a picture they are allowed to see. Check the access, then activate.</p>
+        <lightning-combobox class="audience" label="For all pictures" options={options} value={audience} dropdown-alignment="auto"
+            onchange={handleAudience}></lightning-combobox>
+        <table class="slds-table slds-table_cell-buffer slds-table_bordered slds-m-top_small">
+            <thead>
+                <tr>
+                    <th scope="col">Picture</th>
+                    <th scope="col">Name and where it prints</th>
+                    <th scope="col">Access now</th>
+                    <th scope="col">After activation</th>
+                </tr>
+            </thead>
+            <tbody>
+                <template for:each={rows} for:item="row">
+                    <tr key={row.key}>
+                        <td>
+                            <template lwc:if={row.thumbnail}>
+                                <img class="thumbnail" src={row.thumbnail} alt={row.name} />
+                            </template>
+                        </td>
+                        <td class="slds-cell-wrap">
+                            <strong>{row.name}</strong>
+                            <div>{row.places}</div>
+                            <template lwc:if={row.documentId}>
+                                <a class="preview" href="#" data-id={row.documentId} onclick={handlePreview}>Preview</a>
+                            </template>
+                        </td>
+                        <td class="slds-cell-wrap">{row.access}</td>
+                        <td class="slds-cell-wrap">
+                            <template lwc:if={row.choosable}>
+                                <lightning-combobox class="override" label="After activation" variant="label-hidden" data-id={row.documentId}
+                                    options={options} value={row.value} dropdown-alignment="auto" onchange={handleOverride}></lightning-combobox>
+                            </template>
+                            <template lwc:if={row.ready}>No change needed</template>
+                            <template lwc:if={row.unreachable}><span class="slds-text-color_error">Cannot be shared by you</span></template>
+                        </td>
+                    </tr>
+                </template>
+            </tbody>
+        </table>
+        <template lwc:if={unreachableCount}>
+            <p class="unreachable slds-text-color_error slds-m-top_small">{unreachableCount} picture(s) cannot be shared by you: you do not
+                have access, or the file was deleted. You can still activate. Ask the owner to share it, or upload the picture again.</p>
+        </template>
+        <template lwc:if={includesPortal}>
+            <p class="portal-note slds-m-top_small">Portal users see a picture only if the template is also shared with them.</p>
+        </template>
+        <p class="slds-m-top_small">To share with someone else, use the Share button in a picture's preview.
+            <template lwc:if={templateUrl}>
+                To choose who can use this template (pictures follow it),
+                <a class="record-link" href={templateUrl} target="_blank" rel="noopener">open the template record</a> and use its Sharing button.
+            </template>
+        </p>
+    </lightning-modal-body>
+    <lightning-modal-footer>
+        <lightning-button class="cancel slds-m-right_x-small" label="Cancel" onclick={handleCancel}></lightning-button>
+        <lightning-button class="skip slds-m-right_x-small" label="Activate without sharing" onclick={handleSkip}></lightning-button>
+        <lightning-button class="confirm" variant="brand" label={confirmLabel} onclick={handleConfirm}></lightning-button>
+    </lightning-modal-footer>
+</template>

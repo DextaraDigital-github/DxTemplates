@@ -47,6 +47,10 @@ export default class DxcCanvasPreview extends LightningModal {
         }
     }
 
+    @api hideLanguage = false;
+    get showLanguage() {
+        return !this.hideLanguage;
+    }
     get displayLanguage() {
         return this.previewLanguageLabel || this.previewLanguage;
     }

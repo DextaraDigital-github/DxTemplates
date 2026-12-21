@@ -18,7 +18,10 @@ import DxcPageSettings from 'c/dxcPageSettings';
 import DxcWatermark from 'c/dxcWatermark';
 import DxcSectionFilter from 'c/dxcSectionFilter';
 import DxcCopySectionModal from 'c/dxcCopySectionModal';
+import DxcAdminSettings from 'c/dxcAdminSettings';
+import getFeatures from '@salesforce/apex/DxAdminController.getFeatures';
 import activateTemplate from '@salesforce/apex/SaveDocumentTemplate.activateTemplate';
+import { askPictureSharing, activateReviewed, sharingWarning } from 'c/dxPictureSharing';
 import deleteTemplate from '@salesforce/apex/SaveDocumentTemplate.deleteTemplate';
 import deletetemplate from '@salesforce/apex/SaveDocumentTemplatesection.deletetemplate';
 import saveItem from '@salesforce/apex/DxcCanvasLayoutController.saveItem';
@@ -194,7 +197,29 @@ export default class DxcCanvas extends LightningElement {
     landed = false; // the first list of templates has arrived and it is known whether to open one or show the start screen
     recentIds = [];
 
+    // admin switches: translation tools are shown unless switched off; the admin button only for DxTemplates administrators
+    isAdmin = false;
+    showTranslationTools = true;
+    async loadFeatures() {
+        let features;
+        try {
+            features = await getFeatures();
+        } catch (e) {
+            return; // the builder works without the switches
+        }
+        this.isAdmin = !!features && features.isAdmin === true;
+        this.showTranslationTools = !features || features.translationsEnabled !== false;
+    }
+    handleAdmin = async () => {
+        const result = await DxcAdminSettings.open({ label: 'Admin settings', size: 'medium' });
+        if (result && result.openFonts) {
+            this.handleStartFonts();
+        }
+        await this.loadFeatures();
+    };
+
     connectedCallback() {
+        this.loadFeatures();
         this.recentIds = this.readRecent();
         this.onResize = () => this.measure();
         this.onKeyDown = event => {
@@ -1915,6 +1940,7 @@ export default class DxcCanvas extends LightningElement {
         const outcome = await DxcCopySectionModal.open({
             size: 'large',
             mode: 'copyTo',
+            hideTranslations: !this.showTranslationTools,
             currentTemplate: this.currentTemplateForCopy,
             sourceSectionId: block.sectionId,
             targetSections: []
@@ -1935,6 +1961,7 @@ export default class DxcCanvas extends LightningElement {
         const outcome = await DxcCopySectionModal.open({
             size: 'large',
             mode: 'addFrom',
+            hideTranslations: !this.showTranslationTools,
             currentTemplate: this.currentTemplateForCopy,
             sourceSectionId: null,
             targetSections: this.bodySectionsForCopy
@@ -2393,7 +2420,20 @@ export default class DxcCanvas extends LightningElement {
         this.busy = true;
         this.error = undefined;
         try {
-            await activateTemplate({ templateId: this.templateId, parentId: this.data.template.parentTemplateId, isActive: !this.data.template.active });
+            const { active, name, parentTemplateId: parentId } = this.data.template;
+            // activating first asks about the pictures the template prints
+            const review = active ? { review: false } : await askPictureSharing(this.templateId, name);
+            if (review.cancelled) {
+                return;
+            }
+            if (review.review) {
+                const warning = sharingWarning(review, await activateReviewed(this.templateId, parentId, review.choices));
+                if (warning) {
+                    this.toast('Template activated', warning, 'warning');
+                }
+            } else {
+                await activateTemplate({ templateId: this.templateId, parentId, isActive: !active });
+            }
             await this.reload();
         } catch (e) {
             this.error = reason(e);
@@ -2592,6 +2632,7 @@ export default class DxcCanvas extends LightningElement {
             payloadJson: JSON.stringify(previewPayload(resolved)),
             previewLanguage: this.previewLanguage,
             previewLanguageLabel: this.previewLanguageLabel,
+            hideLanguage: !this.showTranslationTools,
             recordId: this.recordId,
             whenRecordChosen: recordId => {
                 this.recordId = recordId;

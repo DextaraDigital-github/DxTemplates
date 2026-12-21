@@ -20,6 +20,7 @@ public with sharing class DxRuntimeController {
         @AuraEnabled public Boolean isSite;
         @AuraEnabled public String saveAs;
         @AuraEnabled public Boolean autoSave;
+        @AuraEnabled public Boolean emailEnabled;
         @AuraEnabled public List<TemplateOption> templates = new List<TemplateOption>();
     }
 
@@ -85,6 +86,7 @@ public with sharing class DxRuntimeController {
             Map<String, String> settings = readSettings();
             info.saveAs = settings.get('saveAs');
             info.autoSave = settings.get('autoSave') == 'true';
+            info.emailEnabled = DxEmailController.isAllowed();
             String objectForTemplates = String.isNotBlank(objectApiName) ? objectApiName : info.objectName;
             for (Document_Template__c t : [
                 SELECT Id, Name, Version_Number__c, Description__c

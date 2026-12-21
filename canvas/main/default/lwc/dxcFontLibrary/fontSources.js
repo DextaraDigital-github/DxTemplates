@@ -1,5 +1,6 @@
-// Where the preview of each font in the library comes from: same-origin URLs only.
-// Included fonts are static resources (catalogue: DxIncludedFonts.cls); uploaded fonts are Files.
+// Where the preview of each font in the library comes from.
+// Included fonts are static resources (catalogue: DxIncludedFonts.cls), loaded by URL. Uploaded fonts are Files: their
+// download address redirects to another domain the browser may not read fonts from, so Apex hands over the bytes.
 import LatoRegular from '@salesforce/resourceUrl/DxFont_Lato_Regular';
 import LatoBold from '@salesforce/resourceUrl/DxFont_Lato_Bold';
 import LatoItalic from '@salesforce/resourceUrl/DxFont_Lato_Italic';
@@ -33,8 +34,6 @@ import SourceSerifBold from '@salesforce/resourceUrl/DxFont_SourceSerif_Bold';
 import SourceSerifItalic from '@salesforce/resourceUrl/DxFont_SourceSerif_Italic';
 import SourceSerifBoldItalic from '@salesforce/resourceUrl/DxFont_SourceSerif_BoldItalic';
 
-const FILE_PATH = '/sfc/servlet.shepherd/version/download/';
-
 const INCLUDED = {
     Lato: { Regular: LatoRegular, Bold: LatoBold, Italic: LatoItalic, 'Bold Italic': LatoBoldItalic },
     Merriweather: { Regular: MerriweatherRegular, Bold: MerriweatherBold, Italic: MerriweatherItalic, 'Bold Italic': MerriweatherBoldItalic },
@@ -46,13 +45,8 @@ const INCLUDED = {
     'Source Serif 4': { Regular: SourceSerifRegular, Bold: SourceSerifBold, Italic: SourceSerifItalic, 'Bold Italic': SourceSerifBoldItalic }
 };
 
-/** The faces of a library family that can be previewed, as [{ face, url }]. */
+/** The faces of a library family that can be previewed, as [{ face, url }] or [{ face, fontId }]. */
 export function previewFacesOf(family) {
     const included = family.source === 'Included' ? INCLUDED[family.familyName] || {} : undefined;
-    return (family.faces || []).map(({ face, contentVersionId }) => {
-        if (included) {
-            return { face, url: included[face] };
-        }
-        return { face, url: contentVersionId ? FILE_PATH + encodeURIComponent(contentVersionId) : undefined };
-    });
+    return (family.faces || []).map(({ face, id }) => (included ? { face, url: included[face] } : { face, fontId: id }));
 }

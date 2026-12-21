@@ -1,0 +1,110 @@
+import { createElement } from 'lwc';
+import DxcAdminSettings from 'c/dxcAdminSettings';
+import getSettings from '@salesforce/apex/DxAdminController.getSettings';
+import saveSettings from '@salesforce/apex/DxAdminController.saveSettings';
+import getFieldOptions from '@salesforce/apex/DxAdminController.getFieldOptions';
+import saveLanguageField from '@salesforce/apex/DxAdminController.saveLanguageField';
+import removeLanguageField from '@salesforce/apex/DxAdminController.removeLanguageField';
+
+jest.mock('@salesforce/apex/DxAdminController.getSettings', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/DxAdminController.saveSettings', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/DxAdminController.getFieldOptions', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/DxAdminController.saveLanguageField', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/DxAdminController.removeLanguageField', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
+
+const settle = () => new Promise(resolve => setTimeout(resolve, 0));
+const SETTINGS = {
+    translationsEnabled: true, emailEnabled: false, preflightEnabled: true, saveAs: 'File', autoSave: true, cleanupAfterDays: null,
+    languageFields: [{ objectName: 'Account', fieldName: 'Site' }],
+    objectOptions: [{ label: 'Contact', value: 'Contact' }]
+};
+
+async function mount() {
+    const element = createElement('c-dxc-admin-settings', { is: DxcAdminSettings });
+    document.body.appendChild(element);
+    await settle();
+    return element;
+}
+const query = (element, selector) => element.shadowRoot.querySelector(selector);
+
+describe('c-dxc-admin-settings', () => {
+    beforeEach(() => {
+        getSettings.mockResolvedValue(SETTINGS);
+        saveSettings.mockResolvedValue();
+    });
+    afterEach(() => {
+        while (document.body.firstChild) document.body.removeChild(document.body.firstChild);
+        jest.clearAllMocks();
+    });
+
+    it('saves the switches and the cleanup age, empty meaning never', async () => {
+        const element = await mount();
+        expect(query(element, '.save').disabled).toBe(true);
+        const toggle = query(element, '.translations');
+        toggle.checked = false;
+        toggle.dispatchEvent(new CustomEvent('change'));
+        const days = query(element, '.cleanup');
+        days.value = '90';
+        days.dispatchEvent(new CustomEvent('change'));
+        await settle();
+        query(element, '.save').click();
+        await settle();
+        expect(JSON.parse(saveSettings.mock.calls[0][0].settingsJson)).toEqual({
+            translationsEnabled: false, emailEnabled: false, preflightEnabled: true, saveAs: 'File', autoSave: true, cleanupAfterDays: 90
+        });
+        expect(query(element, '.saved')).not.toBeNull();
+
+        days.value = '';
+        days.dispatchEvent(new CustomEvent('change'));
+        await settle();
+        query(element, '.save').click();
+        await settle();
+        expect(JSON.parse(saveSettings.mock.calls[1][0].settingsJson).cleanupAfterDays).toBeNull();
+    });
+
+    it('refuses an age below one day', async () => {
+        const element = await mount();
+        const days = query(element, '.cleanup');
+        days.value = '0';
+        days.dispatchEvent(new CustomEvent('change'));
+        await settle();
+        query(element, '.save').click();
+        await settle();
+        expect(saveSettings).not.toHaveBeenCalled();
+        expect(query(element, '[role="alert"]').textContent).toContain('never delete');
+    });
+
+    it('sets and removes the language field of an object', async () => {
+        getFieldOptions.mockResolvedValue([{ label: 'Department', value: 'Department' }]);
+        saveLanguageField.mockResolvedValue([{ objectName: 'Contact', fieldName: 'Department' }]);
+        removeLanguageField.mockResolvedValue([]);
+        const element = await mount();
+        query(element, '.language-object').dispatchEvent(new CustomEvent('change', { detail: { value: 'Contact' } }));
+        await settle();
+        query(element, '.language-field').dispatchEvent(new CustomEvent('change', { detail: { value: 'Department' } }));
+        await settle();
+        query(element, '.set-language').click();
+        await settle();
+        expect(saveLanguageField).toHaveBeenCalledWith({ objectName: 'Contact', fieldName: 'Department' });
+        expect(query(element, '.language-row').textContent).toContain('Department');
+        query(element, '.remove-language').click();
+        await settle();
+        expect(removeLanguageField).toHaveBeenCalledWith({ objectName: 'Contact' });
+        expect(query(element, '.language-row')).toBeNull();
+    });
+
+    it('opens the Fonts library by closing with a request', async () => {
+        const element = await mount();
+        const closed = jest.fn();
+        element.addEventListener('modalclose', closed);
+        query(element, '.open-fonts').click();
+        expect(closed.mock.calls[0][0].detail).toEqual({ openFonts: true });
+    });
+
+    it('shows the server message when the settings are refused', async () => {
+        getSettings.mockRejectedValue({ body: { message: 'Only a DxTemplates administrator can do this.' } });
+        const element = await mount();
+        expect(query(element, '[role="alert"]').textContent).toContain('administrator');
+        expect(query(element, '.cleanup')).toBeNull();
+    });
+});

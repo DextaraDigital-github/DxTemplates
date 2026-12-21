@@ -309,4 +309,49 @@ describe('c-dxtemplate-selector-cmp (desktop)', () => {
         expect(open2).not.toHaveBeenCalled();
         open2.mockRestore();
     });
+
+    it('offers Email only when the server allows it, and opens the compose window in place of the result', async () => {
+        getRuntimeInfo.mockResolvedValue(info({ emailEnabled: true }));
+        const element = open({ defaultTemplateName: 'Proposal' });
+        await flush();
+        await generate(element);
+        button(element, 'Email…').click();
+        await flush();
+        const compose = q(element, 'c-dx-email-compose');
+        expect(compose.documentId).toBe('069000000000001AAA');
+        expect(compose.recordId).toBe(RECORD);
+        expect(q(element, 'iframe')).toBeNull();
+        compose.dispatchEvent(new CustomEvent('sent', { detail: { recipients: ['a@b.com'], activitySaved: true } }));
+        await flush();
+        expect(q(element, '.dx-email-sent').textContent).toContain('Email sent to a@b.com');
+        expect(button(element, 'Email again…')).toBeTruthy();
+    });
+
+    it('saves first when saving is not automatic, then opens the compose window', async () => {
+        getRuntimeInfo.mockResolvedValue(info({ emailEnabled: true, autoSave: false }));
+        const element = open({ defaultTemplateName: 'Proposal' });
+        await flush();
+        await generate(element);
+        button(element, 'Email…').click();
+        await flush();
+        expect(saveDocument).toHaveBeenCalledTimes(1);
+        expect(q(element, 'c-dx-email-compose')).not.toBeNull();
+    });
+
+    it('has no Email button when email is off', async () => {
+        getRuntimeInfo.mockResolvedValue(info({ emailEnabled: false }));
+        const element = open({ defaultTemplateName: 'Proposal' });
+        await flush();
+        await generate(element);
+        expect(labels(element)).not.toContain('Email…');
+    });
+
+    it('has no Email button when the File is not on the record', async () => {
+        saveDocument.mockResolvedValue({ savedAs: 'File', contentDocumentId: '069000000000001AAA', linked: false, fileName: 'x.pdf' });
+        getRuntimeInfo.mockResolvedValue(info({ emailEnabled: true }));
+        const element = open({ defaultTemplateName: 'Proposal' });
+        await flush();
+        await generate(element);
+        expect(labels(element)).not.toContain('Email…');
+    });
 });

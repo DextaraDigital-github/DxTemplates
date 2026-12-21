@@ -10,6 +10,7 @@ jest.mock('@salesforce/apex/DxFontController.listFonts', () => ({ __esModule: tr
 jest.mock('@salesforce/apex/DxFontController.saveFont', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/DxFontController.deleteFont', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/DxFontController.getFontUsage', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/DxFontController.getFontData', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('lightning/confirm', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
 
 const flush = () => Promise.resolve().then(() => Promise.resolve()).then(() => Promise.resolve()).then(() => Promise.resolve());
@@ -130,15 +131,15 @@ describe('c-dxc-font-library', () => {
         expect(rows[1].querySelector('.remove-btn')).not.toBeNull();
     });
 
-    it('previews included fonts from static resources and uploaded fonts from their File', async () => {
-        const uploaded = { ...SAMPLE_FAMILIES[1], faces: [{ id: 'f3', face: 'Regular', contentVersionId: '068000000000001AAA' }] };
+    it('previews included fonts from static resources and uploaded fonts by record id', async () => {
+        const uploaded = { ...SAMPLE_FAMILIES[1], faces: [{ id: 'f3', face: 'Regular' }] };
         listFonts.mockResolvedValue([SAMPLE_FAMILIES[0], uploaded]);
         const element = await mountComponent();
 
         const [included, own] = findAll(element, 'c-dxc-font-preview');
         expect(included.faces.map(item => item.face)).toEqual(['Regular', 'Bold']);
         expect(included.faces[0].url).toContain('DxFont_Roboto_Regular');
-        expect(own.faces).toEqual([{ face: 'Regular', url: '/sfc/servlet.shepherd/version/download/068000000000001AAA' }]);
+        expect(own.faces).toEqual([{ face: 'Regular', fontId: 'f3' }]);
     });
 
     it('renders the empty state when no fonts exist', async () => {

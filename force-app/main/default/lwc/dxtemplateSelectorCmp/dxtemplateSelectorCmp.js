@@ -47,6 +47,10 @@ export default class DxtemplateSelectorCmp extends NavigationMixin(LightningElem
     saveAs = 'Attachment';
     autoSave = true;
     isSite = false;
+    emailEnabled = false;
+    // the compose window is open (in place of the result), and what was sent last
+    composing = false;
+    emailSent;
     serverObjectName;
     serverObjectLabel;
 
@@ -125,6 +129,7 @@ export default class DxtemplateSelectorCmp extends NavigationMixin(LightningElem
                 this.saveAs = info.saveAs === 'File' ? 'File' : 'Attachment';
                 this.autoSave = info.autoSave !== false;
                 this.isSite = info.isSite === true;
+                this.emailEnabled = info.emailEnabled === true;
                 this.templates = info.templates || [];
                 this.loading = false;
                 const initial = pickInitialTemplate(this.templates, this.targetObject, this.defaultTemplateName);
@@ -162,6 +167,9 @@ export default class DxtemplateSelectorCmp extends NavigationMixin(LightningElem
     }
 
     get headerTitle() {
+        if (this.composing) {
+            return 'Email this document';
+        }
         return this.hasResult && this.selectedTemplate ? this.selectedTemplate.name : String(this.headerLabel || '').trim() || 'Create a document';
     }
 
@@ -359,6 +367,8 @@ export default class DxtemplateSelectorCmp extends NavigationMixin(LightningElem
 
     handleGenerateAgain() {
         this.fullPageOpen = false;
+        this.composing = false;
+        this.emailSent = undefined;
         this.hasResult = false;
         this.saveState = 'idle';
         this.saveResult = undefined;
@@ -367,6 +377,62 @@ export default class DxtemplateSelectorCmp extends NavigationMixin(LightningElem
         this.documentName = buildDocumentName(this.selectedTemplateName, this.recordName, new Date());
         this.mountTemplate();
         this.runPreflight();
+    }
+
+    // ---- email --------------------------------------------------------------------------------------------------
+
+    // The saved PDF of this record: a File, or the classic Attachment. A File that could not be linked is not offered.
+    get emailDocumentId() {
+        const result = this.saveResult;
+        if (this.saveState !== 'saved' || !result) {
+            return undefined;
+        }
+        return result.savedAs === 'File' ? result.contentDocumentId : result.attachmentId;
+    }
+
+    get showEmailButton() {
+        return this.emailEnabled && (!!this.emailDocumentId || this.saveState === 'ask');
+    }
+
+    get emailButtonLabel() {
+        return this.emailSent ? 'Email again…' : 'Email…';
+    }
+
+    get showReadyBadge() {
+        return this.hasResult && !this.composing;
+    }
+
+    get emailSentMessage() {
+        return this.emailSent ? `Email sent to ${this.emailSent.recipients.join(', ')}` : '';
+    }
+
+    get emailSentDetail() {
+        const saved = this.emailSent && this.emailSent.activitySaved ? "Saved in the record's activity. " : '';
+        return `${saved}Delivery to the inbox is not confirmed by Salesforce.`;
+    }
+
+    get emailWarning() {
+        return this.emailSent && this.emailSent.warning;
+    }
+
+    // With "ask before saving", Email saves first: only a document on the record can be sent.
+    handleEmail() {
+        const saving = this.saveState === 'ask' ? this.save() : Promise.resolve();
+        return saving.then(() => {
+            if (this.emailDocumentId) {
+                this.fullPageOpen = false;
+                this.composing = true;
+            }
+        });
+    }
+
+    handleEmailCancel() {
+        this.composing = false;
+    }
+
+    handleEmailSent(event) {
+        this.composing = false;
+        this.emailSent = event.detail;
     }
 
     // ---- saving -------------------------------------------------------------------------------------------------

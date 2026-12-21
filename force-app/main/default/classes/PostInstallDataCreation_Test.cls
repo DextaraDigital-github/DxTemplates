@@ -18,7 +18,7 @@ private class PostInstallDataCreation_Test {
         Test.startTest();
             PostInstallDataCreation myClass = new PostInstallDataCreation();
             Test.testInstall(myClass, null);
-            System.assert(true);
+            System.assertEquals(true, Dx_Runtime_Settings__c.getOrgDefaults().Email_Enabled__c, 'new installs may email');
         Test.stopTest();
     }
 }

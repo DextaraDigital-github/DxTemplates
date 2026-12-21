@@ -11,6 +11,9 @@
                 <template lwc:if={model}>
                     <c-dxc-icon-button class="template-details" icon="utility:settings" label="Settings" tooltip="Template details and settings" variant="border" when-click={handleTemplateDetails}></c-dxc-icon-button>
                 </template>
+                <template lwc:if={isAdmin}>
+                    <c-dxc-icon-button class="admin-settings" icon="utility:setup" label="Admin" tooltip="Admin settings" variant="border" when-click={handleAdmin}></c-dxc-icon-button>
+                </template>
             </div>
             <template lwc:if={model}>
             <span class="divider" aria-hidden="true"></span>
@@ -91,17 +94,19 @@
                 </div>
             <span class="divider" aria-hidden="true"></span>
                 <div class="grp grp-language">
-                    <div class="preview-language-wrap" title={previewLanguageTitle}>
-                        <lightning-combobox
-                            class="preview-language"
-                            label="Preview language"
-                            variant="label-hidden"
-                            value={previewLanguage}
-                            options={languageOptions}
-                            onchange={handlePreviewLanguageChange}>
-                        </lightning-combobox>
-                    </div>
-                    <c-dxc-icon-button class="translations" icon="dxc:translate" label="Translations" tooltip="View and edit translation words by language" variant="border" when-click={handleTranslations}></c-dxc-icon-button>
+                    <template lwc:if={showTranslationTools}>
+                        <div class="preview-language-wrap" title={previewLanguageTitle}>
+                            <lightning-combobox
+                                class="preview-language"
+                                label="Preview language"
+                                variant="label-hidden"
+                                value={previewLanguage}
+                                options={languageOptions}
+                                onchange={handlePreviewLanguageChange}>
+                            </lightning-combobox>
+                        </div>
+                        <c-dxc-icon-button class="translations" icon="dxc:translate" label="Translations" tooltip="View and edit translation words by language" variant="border" when-click={handleTranslations}></c-dxc-icon-button>
+                    </template>
                         <c-dxc-icon-button class="preview" icon="utility:preview" label="Preview PDF" tooltip="Preview the PDF with a record" variant="brand" when-click={handlePreview}></c-dxc-icon-button>
                 </div>
                 <div class="grp grp-actions">

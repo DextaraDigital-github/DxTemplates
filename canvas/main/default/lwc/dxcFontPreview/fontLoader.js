@@ -1,5 +1,7 @@
 // Loads a font into the page for a preview, under a made-up family name, so that a font installed on the
 // computer with the same name can never stand in for a font that failed to load.
+import getFontData from '@salesforce/apex/DxFontController.getFontData';
+
 const loadedByKey = new Map();
 let serial = 0;
 
@@ -22,18 +24,38 @@ async function addFace(family, face, source) {
     return font;
 }
 
-/** Loads one face. source is a same-origin URL (cached) or the bytes of a chosen file (not cached). */
-export function loadFace(family, { face, url, buffer }) {
+// one uploaded file at a time: each can be megabytes
+let lastFetch = Promise.resolve();
+
+function fetchBytes(fontId) {
+    const result = lastFetch.then(async () => {
+        const base64 = await getFontData({ fontId });
+        if (!base64) {
+            throw new Error('This file is too large to preview.');
+        }
+        const binary = atob(base64);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i += 1) {
+            bytes[i] = binary.charCodeAt(i);
+        }
+        return bytes.buffer;
+    });
+    lastFetch = result.catch(() => {});
+    return result;
+}
+
+/** Loads one face: a same-origin URL or an uploaded font (both cached), or the bytes of a chosen file (not cached). */
+export function loadFace(family, { face, url, fontId, buffer }) {
     if (buffer) {
         return addFace(family, face, buffer);
     }
-    if (!url) {
+    if (!url && !fontId) {
         return Promise.reject(new Error('This face has no file.'));
     }
-    const key = `${family}|${face}|${url}`;
+    const key = `${family}|${face}|${url || fontId}`;
     let pending = loadedByKey.get(key);
     if (!pending) {
-        pending = addFace(family, face, `url("${url}")`);
+        pending = url ? addFace(family, face, `url("${url}")`) : fetchBytes(fontId).then(bytes => addFace(family, face, bytes));
         loadedByKey.set(key, pending);
         // a failed load may be tried again later
         pending.catch(() => loadedByKey.delete(key));
@@ -54,7 +76,7 @@ export function familyFor(familyName, faces) {
     if (faces.some(item => item.buffer)) {
         return internalFamily(familyName);
     }
-    const key = `${familyName}|${faces.map(item => `${item.face}=${item.url}`).join('|')}`;
+    const key = `${familyName}|${faces.map(item => `${item.face}=${item.url || item.fontId}`).join('|')}`;
     if (!familyNames.has(key)) {
         familyNames.set(key, internalFamily(familyName));
     }

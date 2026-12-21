@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
     <classAccesses>
+        <apexClass>DxPreflight</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>DxEmailController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
         <apexClass>DxRuntimeController</apexClass>
         <enabled>true</enabled>
     </classAccesses>
@@ -507,9 +515,9 @@
         <field>Translator__c.Translated_Value__c</field>
         <readable>true</readable>
     </fieldPermissions>
-    <description>Internal users who generate documents: read templates and rules, and create documents. Cannot change templates or upload or remove fonts.</description>
+    <description>Users who only generate documents from existing templates.</description>
     <hasActivationRequired>false</hasActivationRequired>
-    <label>Dx_Template_User_Access</label>
+    <label>DxTemplates Publisher</label>
     <objectPermissions>
         <allowCreate>false</allowCreate>
         <allowDelete>false</allowDelete>

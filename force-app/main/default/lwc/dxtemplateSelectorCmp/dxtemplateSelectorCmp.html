@@ -3,7 +3,7 @@
 		<header class="dx-head">
 			<lightning-icon icon-name="doctype:pdf" size="small" alternative-text="" aria-hidden="true"></lightning-icon>
 			<h2 class="dx-title slds-truncate" title={headerTitle}>{headerTitle}</h2>
-			<span lwc:if={hasResult} class="slds-badge dx-badge">Ready</span>
+			<span lwc:if={showReadyBadge} class="slds-badge dx-badge">Ready</span>
 		</header>
 
 		<!-- opening the panel -->
@@ -18,6 +18,11 @@
 			<lightning-button class="dx-action" label="Try again" onclick={reload}></lightning-button>
 		</div>
 
+		<!-- the compose window, in place of the result -->
+		<div lwc:elseif={composing} class="dx-body">
+			<c-dx-email-compose record-id={recordId} document-id={emailDocumentId} template-id={selectedTemplateId} hide-standard-composer={isSite} oncancel={handleEmailCancel} onsent={handleEmailSent}></c-dx-email-compose>
+		</div>
+
 		<!-- the result of a generation -->
 		<div lwc:elseif={hasResult} class="dx-body">
 			<div class={saveNoteClass} role="status" aria-live="polite">
@@ -25,20 +30,26 @@
 				<span>{saveMessage}</span>
 			</div>
 
+			<div lwc:if={emailSent} class="dx-note dx-note_ok dx-email-sent" role="status">
+				<strong>{emailSentMessage}</strong>
+				<span>{emailSentDetail}</span>
+			</div>
+			<div lwc:if={emailWarning} class="dx-note dx-note_warn" role="status">
+				<span>{emailWarning}</span>
+			</div>
+
 			<!-- the buttons sit above the preview so they are seen without scrolling -->
 			<div class="dx-actions">
 				<lightning-button lwc:if={showViewDocument} class="dx-action" variant="brand" label="View document" title="Open the saved document" onclick={handleViewDocument}></lightning-button>
 				<a lwc:if={showDownload} class={downloadClass} href={downloadUrl} target="_blank" rel="noopener" download={downloadName}>Download</a>
 				<lightning-button lwc:if={showSaveButton} class="dx-action" label={saveButtonLabel} title="Save the document to this record" onclick={handleSave}></lightning-button>
+				<lightning-button lwc:if={showEmailButton} class="dx-action dx-email" label={emailButtonLabel} title="Email the document" onclick={handleEmail}></lightning-button>
 				<lightning-button class="dx-action" label="Generate again" title="Make the document again" onclick={handleGenerateAgain}></lightning-button>
 				<span lwc:if={showInlinePreview} class="dx-view-tools">
 					<lightning-button-icon icon-name="utility:new_window" variant="border-filled" alternative-text="Open in a new window" title="Open in a new window" onclick={handleOpenNewWindow}></lightning-button-icon>
 					<lightning-button-icon icon-name="utility:expand_alt" variant="border-filled" alternative-text="View full page" title="View full page" onclick={handleOpenFullPage}></lightning-button-icon>
 				</span>
 			</div>
-			<!-- EXTENSION POINT result-actions: the email action is added here (listen to the documentsaved event of this component) -->
-			<div data-extension="result-actions"></div>
-
 			<div lwc:if={showInlinePreview} class="dx-preview">
 				<iframe src={previewUrl} title={previewTitle} class="dx-preview-frame"></iframe>
 			</div>

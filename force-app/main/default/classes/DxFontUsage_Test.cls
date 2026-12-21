@@ -1,5 +1,7 @@
 @IsTest
 private class DxFontUsage_Test {
+    // font upload and removal need the administration permission; DxAdminController_Test covers the refusal
+    static { DxAccess.adminInTest = true; }
     private static Document_Template__c makeTemplate(String name, String parentId) {
         Document_Template__c template = new Document_Template__c(Name = name, Related_To_Type__c = 'Account', Parent_Template__c = parentId);
         insert template;

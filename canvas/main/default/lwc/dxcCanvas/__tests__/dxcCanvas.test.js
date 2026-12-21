@@ -17,12 +17,19 @@ import DxcTemplateDetails from 'c/dxcTemplateDetails';
 import DxcTemplateClone from 'c/dxcTemplateClone';
 import DxcTemplateNew from 'c/dxcTemplateNew';
 import DxcTemplateHome from 'c/dxcTemplateHome';
+import DxcAdminSettings from 'c/dxcAdminSettings';
+import getFeatures from '@salesforce/apex/DxAdminController.getFeatures';
 import DxcPageSettings from 'c/dxcPageSettings';
 import DxcWatermark from 'c/dxcWatermark';
 import DxcSectionFilter from 'c/dxcSectionFilter';
 import DxcCopySectionModal from 'c/dxcCopySectionModal';
 import LightningConfirm from 'lightning/confirm';
 import activateTemplate from '@salesforce/apex/SaveDocumentTemplate.activateTemplate';
+import getPictures from '@salesforce/apex/DxPictureSharingController.getPictures';
+import activateWithPictures from '@salesforce/apex/DxPictureSharingController.activate';
+import DxPictureSharingModal from 'c/dxPictureSharingModal';
+jest.mock('@salesforce/apex/DxPictureSharingController.getPictures', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/DxPictureSharingController.activate', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 import deleteTemplate from '@salesforce/apex/SaveDocumentTemplate.deleteTemplate';
 import deletetemplate from '@salesforce/apex/SaveDocumentTemplatesection.deletetemplate';
 import duplicateSection from '@salesforce/apex/DxcCopySectionController.duplicate';
@@ -70,6 +77,9 @@ jest.mock('@salesforce/apex/SaveDocumentTemplate.deleteTemplate', () => ({ __esM
 jest.mock('@salesforce/apex/SaveDocumentTemplatesection.deletetemplate', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/DxcCopySectionController.duplicate', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/DxcCopySectionController.undo', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
+
+jest.mock('c/dxcAdminSettings', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
+jest.mock('@salesforce/apex/DxAdminController.getFeatures', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 
 const flush = () => Promise.resolve().then(() => Promise.resolve()).then(() => Promise.resolve()).then(() => Promise.resolve()).then(() => Promise.resolve());
 // a click that closes a menu or popover finishes on a timer: wait for it
@@ -273,6 +283,28 @@ describe('c-dxc-canvas: no right panel and Template details dialog (U2)', () => 
         expect(find(element, '.right')).toBeNull();
         expect(find(element, 'lightning-button.tab-item')).toBeNull();
         expect(find(element, 'lightning-button.tab-template')).toBeNull();
+    });
+
+    it('asks about pictures before activating, and does nothing when that is cancelled', async () => {
+        getPictures.mockResolvedValue([{ documentId: '069A', access: 'NONE', canShare: true, places: [] }]);
+        activateWithPictures.mockResolvedValue({ failed: [] });
+        const open = jest.spyOn(DxPictureSharingModal, 'open');
+        const element = await openTemplate(['Intro']);
+        activateTemplate.mockClear();
+
+        open.mockResolvedValueOnce(undefined);
+        clickIcon(element, 'c-dxc-icon-button.activate');
+        await flush();
+        expect(activateTemplate).not.toHaveBeenCalled();
+        expect(activateWithPictures).not.toHaveBeenCalled();
+
+        open.mockResolvedValueOnce({ choices: [{ documentId: '069A', audience: 'ALL' }], skipped: false });
+        clickIcon(element, 'c-dxc-icon-button.activate');
+        await flush();
+        expect(activateWithPictures).toHaveBeenCalledWith(expect.objectContaining({ choices: [{ documentId: '069A', audience: 'ALL' }] }));
+        expect(activateTemplate).not.toHaveBeenCalled();
+        open.mockRestore();
+        getPictures.mockReset();
     });
 
     it('opens Template details dialog from the top bar icon with template data and callbacks', async () => {
@@ -3525,5 +3557,51 @@ describe('missing font banner', () => {
         const element = await openTemplate();
         await flush();
         expect(find(element, '.font-banner')).toBeNull();
+    });
+});
+
+describe('admin settings and feature switches', () => {
+    afterEach(() => {
+        while (document.body.firstChild) {
+            document.body.removeChild(document.body.firstChild);
+        }
+        jest.clearAllMocks();
+        getFeatures.mockReset();
+    });
+
+    it('shows the admin button only to a DxTemplates administrator', async () => {
+        getFeatures.mockResolvedValue({ isAdmin: false, translationsEnabled: true });
+        let element = await openTemplate();
+        expect(find(element, '.admin-settings')).toBeNull();
+        expect(find(element, '.translations')).not.toBeNull();
+        document.body.removeChild(element);
+
+        getFeatures.mockResolvedValue({ isAdmin: true, translationsEnabled: true });
+        element = await openTemplate();
+        expect(find(element, '.admin-settings')).not.toBeNull();
+    });
+
+    it('hides the translation tools when they are switched off', async () => {
+        getFeatures.mockResolvedValue({ isAdmin: false, translationsEnabled: false });
+        const element = await openTemplate();
+        expect(find(element, '.translations')).toBeNull();
+        expect(find(element, '.preview-language')).toBeNull();
+        expect(find(element, '.preview')).not.toBeNull();
+    });
+
+    it('keeps the translation tools and hides the admin button when the switches cannot be read', async () => {
+        getFeatures.mockRejectedValue(new Error('no access'));
+        const element = await openTemplate();
+        expect(find(element, '.translations')).not.toBeNull();
+        expect(find(element, '.admin-settings')).toBeNull();
+    });
+
+    it('opens the Fonts library when the admin dialog asks for it', async () => {
+        getFeatures.mockResolvedValue({ isAdmin: true, translationsEnabled: true });
+        DxcAdminSettings.open.mockResolvedValue({ openFonts: true });
+        const element = await openTemplate();
+        clickIcon(element, '.admin-settings');
+        await settle();
+        expect(find(element, 'c-dxc-font-library')).not.toBeNull();
     });
 });

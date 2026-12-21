@@ -27,8 +27,10 @@
 					<lightning-layout class="slds-grid slds-grid_align-end">
 						<div data-id='section menu' class="slds-col slds-grid_align-end"></div>
 						<lightning-button-icon icon-name="utility:setup" onclick={handlePageProperties} alternative-text="Configure Page properties" title="Configure Page properties" class="slds-button_icon-help slds-m-right_small" size="medium" variant="bare" data-val="DxTemplates" style="padding-top:5px;"></lightning-button-icon>
+						<template lwc:if={showTranslate}>
 						<button class="slds-button las la-language slds-m-top_xxx-small" disabled={translateEnabled} title="Translate" onclick={handleTranslate} style="font-size: 30px;margin-top: -7px;color: rgb(116, 116, 116);padding-left: 5px;padding-right: 5px;padding-bottom: 0px;">
 						</button>
+						</template>
 						
 						<lightning-button-group data-id='section menu items' class="slds-button-group" role="group">
 

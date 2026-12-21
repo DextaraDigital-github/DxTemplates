@@ -169,9 +169,8 @@ public with sharing class LanguageTranslatorClass {
     public static Map<Id, String> getLanguages(List<Id> recordIds) {
         Map<Id, String> languages = new Map<Id, String>();
         String objectName = recordIds[0].getSObjectType().getDescribe().getName();
-        List<DxCPQ__Document_Translation__mdt> settings = [SELECT Field_API_Name__c FROM DxCPQ__Document_Translation__mdt WHERE Object_API_Name__c = :objectName];
-        if (settings.isEmpty()) { return languages; }
-        String field = settings[0].Field_API_Name__c;
+        String field = DxLanguageFields.forObject(objectName);
+        if (field == null) { return languages; }
         try {
             for (SObject record : Database.query('SELECT ' + field + ' FROM ' + objectName + ' WHERE Id IN :recordIds')) {
                 if (record.get(field) != null) { languages.put(record.Id, (String) record.get(field)); }
@@ -187,12 +186,10 @@ public with sharing class LanguageTranslatorClass {
         Schema.SObjectType objectType = recordId.getSObjectType();
         String objectAPIName = objectType.getDescribe().getName();
         System.debug('objectAPIName --> '+ objectAPIName);
-        List<DxCPQ__Document_Translation__mdt> metadataRecords = [SELECT Field_API_Name__c FROM DxCPQ__Document_Translation__mdt  WHERE Object_API_Name__c = :objectAPIName];
-        System.debug('metadataRecords --> '+ metadataRecords);
-        if (metadataRecords.isEmpty()) {
+        String fieldAPIName = DxLanguageFields.forObject(objectAPIName);
+        if (fieldAPIName == null) {
             return null;
         }
-        String fieldAPIName = metadataRecords[0].Field_API_Name__c;
         System.debug('fieldAPIName --> '+ fieldAPIName);
         String soql = 'SELECT ' + fieldAPIName + ' FROM ' + objectAPIName + ' WHERE Id = :recordId LIMIT 1';
         SObject record;

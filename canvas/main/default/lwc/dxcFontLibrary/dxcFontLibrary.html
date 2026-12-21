@@ -4,6 +4,7 @@
             <c-dxc-icon-button lwc:if={closable} class="back-btn" icon="utility:back" label="Back" mode="expand" variant="border" tooltip="Back to the start screen" when-click={handleBack}></c-dxc-icon-button>
             <h1 class="library-title">Fonts</h1>
             <c-dxc-icon-button
+                lwc:if={canUpload}
                 class="upload-btn"
                 icon="utility:upload"
                 label="Upload font"

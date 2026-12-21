@@ -75,6 +75,7 @@ export default class DxcCopySectionModal extends LightningModal {
     targetFooterConflict = false;
     sawCrossObjectOrAck = false;
 
+    @api hideTranslations = false; // the admin switched translation tools off; matching translations are still copied
     copyTranslations = true;
     acknowledged = false;
     headerMode = 'keep';
@@ -481,6 +482,9 @@ export default class DxcCopySectionModal extends LightningModal {
         return this.targetFooterConflict && this.isTickedFooter;
     }
 
+    get showTranslationOptions() {
+        return !this.hideTranslations;
+    }
     get translationsLabel() {
         const count = this.activeCheck && typeof this.activeCheck.translationsToAddCount === 'number'
             ? this.activeCheck.translationsToAddCount

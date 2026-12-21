@@ -1,5 +1,8 @@
 import { createElement } from 'lwc';
 import DxcFontPreview from 'c/dxcFontPreview';
+import getFontData from '@salesforce/apex/DxFontController.getFontData';
+
+jest.mock('@salesforce/apex/DxFontController.getFontData', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 
 const flush = () => new Promise(resolve => setTimeout(resolve, 0));
 const find = (el, sel) => el.shadowRoot.querySelector(sel);
@@ -32,6 +35,7 @@ describe('c-dxc-font-preview', () => {
         }
         delete global.FontFace;
         delete global.IntersectionObserver;
+        jest.clearAllMocks();
     });
 
     async function mount(faces, familyName = 'Open Sans') {
@@ -103,6 +107,40 @@ describe('c-dxc-font-preview', () => {
 
         document.body.removeChild(element);
         expect(fontSet.delete).toHaveBeenCalledWith(created[1]);
+    });
+
+    it('fetches an uploaded font through Apex, one face at a time, and only once', async () => {
+        const answers = [];
+        getFontData.mockImplementation(() => new Promise(resolve => answers.push(resolve)));
+        const faces = [{ face: 'Bold', fontId: 'a0B' }, { face: 'Regular', fontId: 'a0A' }];
+        const element = await mount(faces, 'Acme Sans');
+        await mount([{ face: 'Regular', fontId: 'a0C' }], 'Other');
+
+        expect(getFontData.mock.calls).toEqual([[{ fontId: 'a0A' }]]);
+        answers[0](btoa('ABC'));
+        await flush();
+        expect([...new Uint8Array(created[0].source)]).toEqual([65, 66, 67]);
+        expect(find(element, '.preview-sample')).not.toBeNull();
+
+        expect(getFontData).toHaveBeenCalledTimes(2);
+        answers[1](btoa('D'));
+        await flush();
+        answers[2](btoa('E'));
+        await flush();
+        expect(findAll(element, '.preview-face').map(e => e.textContent)).toEqual(['Bold']);
+
+        await mount(faces, 'Acme Sans');
+        expect(getFontData).toHaveBeenCalledTimes(3);
+    });
+
+    it('says when an uploaded font is too large to send, and tries again next time', async () => {
+        getFontData.mockResolvedValue(null);
+        const faces = [{ face: 'Regular', fontId: 'a0BIG' }];
+        const element = await mount(faces);
+        expect(find(element, '.preview-failed').textContent).toBe('Preview not available');
+
+        await mount(faces);
+        expect(getFontData).toHaveBeenCalledTimes(2);
     });
 
     it('waits until it is on screen before loading', async () => {

@@ -1,0 +1,67 @@
+.dx-mail {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+.dx-mail-loading {
+    min-height: 3rem;
+}
+.dx-mail-muted {
+    color: #5c6b7f;
+    font-size: 0.75rem;
+}
+.dx-mail-note {
+    border: 1px solid #d8dde6;
+    border-radius: 4px;
+    padding: 0.5rem 0.75rem;
+}
+.dx-mail-note_error {
+    border-color: #ea001e;
+    background: #fef1ee;
+    color: #ba0517;
+}
+.dx-mail-chips,
+.dx-mail-suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    margin-bottom: 0.25rem;
+}
+.dx-mail-chip {
+    border: 1px solid #d8dde6;
+    border-radius: 1rem;
+    background: #fff;
+    padding: 0.125rem 0.625rem;
+    font-size: 0.75rem;
+    cursor: pointer;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+.dx-mail-chip_on {
+    background: #0176d3;
+    border-color: #0176d3;
+    color: #fff;
+}
+.dx-mail-chip:disabled {
+    cursor: default;
+    opacity: 0.6;
+}
+.dx-mail-person {
+    display: inline-flex;
+    gap: 0.125rem;
+}
+.dx-mail-attachment {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    border: 1px solid #d8dde6;
+    border-radius: 4px;
+    padding: 0.4rem 0.6rem;
+    background: #fafbfc;
+}
+.dx-mail-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}

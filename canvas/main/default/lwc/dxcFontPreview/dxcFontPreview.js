@@ -18,7 +18,7 @@ const styleOf = (family, face) => {
 export default class DxcFontPreview extends LightningElement {
     @api familyName;
 
-    // [{ face, url }] or [{ face, buffer }]; pass the same array again to keep what is loaded
+    // [{ face, url }], [{ face, fontId }] or [{ face, buffer }]; pass the same array again to keep what is loaded
     @api
     get faces() {
         return this._faces;
@@ -132,9 +132,10 @@ export default class DxcFontPreview extends LightningElement {
         this.family = family;
         this.primary = faces[0].face;
 
-        await Promise.all(faces.slice(1).map(async item => {
+        for (const item of faces.slice(1)) {
             let ok = true;
             try {
+                // eslint-disable-next-line no-await-in-loop
                 await loadOne(item);
             } catch (err) {
                 ok = false;
@@ -147,7 +148,7 @@ export default class DxcFontPreview extends LightningElement {
             } else {
                 this.failedFaces = [...this.failedFaces, item.face];
             }
-        }));
+        }
     }
 
     get ready() {

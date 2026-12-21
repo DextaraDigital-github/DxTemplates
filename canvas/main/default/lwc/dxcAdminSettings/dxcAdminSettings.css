@@ -1,0 +1,33 @@
+.block {
+    margin-bottom: 1.25rem;
+}
+
+.help {
+    font-size: 0.75rem;
+    color: #5c5c5c;
+    margin: 0.25rem 0 0.5rem;
+}
+
+.loading {
+    min-height: 6rem;
+}
+
+.language-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.25rem 0;
+    border-bottom: 1px solid #e5e5e5;
+}
+
+.language-add {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: flex-end;
+    margin-top: 0.5rem;
+}
+
+.language-add lightning-combobox {
+    flex: 1 1 14rem;
+}

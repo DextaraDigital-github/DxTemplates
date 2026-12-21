@@ -29,7 +29,6 @@ public class ScreenshotController {
         return base64Data;
     }
     
-    @AuraEnabled
     public static String saveImage(String base64Data, String fileName, Id parentId) {
         try {
              List<Id> contentVersionIdsToDelete = new List<Id>();
@@ -104,7 +103,6 @@ public class ScreenshotController {
         return originals;
     }
 
-    @AuraEnabled
     public static void updateContentVersions(List<String> contentVersionIds, Id newLocationId) {
         System.debug('contentVersionIds ---> ' + contentVersionIds);
         System.debug('newLocationId ---> ' + newLocationId);

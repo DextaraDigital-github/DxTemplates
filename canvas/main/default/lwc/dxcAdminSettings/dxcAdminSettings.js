@@ -1,0 +1,126 @@
+// The admin settings dialog of the designer. It only shows what DxAdminController returns; every change is checked on the server.
+import LightningModal from 'lightning/modal';
+import getSettings from '@salesforce/apex/DxAdminController.getSettings';
+import saveSettings from '@salesforce/apex/DxAdminController.saveSettings';
+import getFieldOptions from '@salesforce/apex/DxAdminController.getFieldOptions';
+import saveLanguageField from '@salesforce/apex/DxAdminController.saveLanguageField';
+import removeLanguageField from '@salesforce/apex/DxAdminController.removeLanguageField';
+
+const reason = (error, fallback) => (error && error.body && error.body.message) || (error && error.message) || fallback;
+
+export default class DxcAdminSettings extends LightningModal {
+    settings;
+    loading = true;
+    busy = false;
+    dirty = false;
+    saved = false;
+    error;
+    objectName;
+    fieldName;
+    fieldOptions = [];
+    saveAsOptions = [
+        { label: 'File', value: 'File' },
+        { label: 'Attachment', value: 'Attachment' }
+    ];
+
+    async connectedCallback() {
+        try {
+            this.settings = { ...(await getSettings()) };
+        } catch (e) {
+            this.error = reason(e, 'The settings could not be loaded.');
+        } finally {
+            this.loading = false;
+        }
+    }
+
+    get languageRows() {
+        return ((this.settings && this.settings.languageFields) || []).map(row => ({ ...row, removeLabel: `Remove the language field of ${row.objectName}` }));
+    }
+    get fieldDisabled() {
+        return this.busy || !this.fieldOptions.length;
+    }
+    get setDisabled() {
+        return this.busy || !this.objectName || !this.fieldName;
+    }
+    get saveDisabled() {
+        return this.busy || !this.dirty;
+    }
+
+    change(field, value) {
+        this.settings = { ...this.settings, [field]: value };
+        this.dirty = true;
+        this.saved = false;
+    }
+    handleToggle(event) {
+        this.change(event.target.dataset.field, event.target.checked);
+    }
+    handleSaveAs(event) {
+        this.change('saveAs', event.detail.value);
+    }
+    handleCleanup(event) {
+        const text = String(event.target.value === undefined || event.target.value === null ? '' : event.target.value).trim();
+        this.change('cleanupAfterDays', text === '' ? null : Number(text));
+    }
+
+    async run(action, fallback) {
+        this.busy = true;
+        this.error = undefined;
+        try {
+            await action();
+        } catch (e) {
+            this.error = reason(e, fallback);
+        } finally {
+            this.busy = false;
+        }
+    }
+
+    handleSave() {
+        const days = this.settings.cleanupAfterDays;
+        if (days !== null && days !== undefined && !(Number.isInteger(days) && days >= 1 && days <= 36500)) {
+            this.error = 'Enter a number of days from 1 to 36500, or leave it empty to never delete.';
+            return undefined;
+        }
+        return this.run(async () => {
+            const { translationsEnabled, emailEnabled, preflightEnabled, saveAs, autoSave, cleanupAfterDays } = this.settings;
+            await saveSettings({ settingsJson: JSON.stringify({ translationsEnabled, emailEnabled, preflightEnabled, saveAs, autoSave, cleanupAfterDays }) });
+            this.dirty = false;
+            this.saved = true;
+        }, 'The settings could not be saved.');
+    }
+
+    handleObject(event) {
+        const objectName = event.detail.value;
+        this.objectName = objectName;
+        this.fieldName = undefined;
+        this.fieldOptions = [];
+        return this.run(async () => {
+            const options = await getFieldOptions({ objectName });
+            if (this.objectName === objectName) {
+                this.fieldOptions = [...options].sort((a, b) => a.label.localeCompare(b.label));
+            }
+        }, 'The fields could not be loaded.');
+    }
+    handleField(event) {
+        this.fieldName = event.detail.value;
+    }
+    handleSetLanguage() {
+        return this.run(async () => {
+            const languageFields = await saveLanguageField({ objectName: this.objectName, fieldName: this.fieldName });
+            this.settings = { ...this.settings, languageFields };
+        }, 'The language field could not be saved.');
+    }
+    handleRemoveLanguage(event) {
+        const objectName = event.target.dataset.object;
+        return this.run(async () => {
+            const languageFields = await removeLanguageField({ objectName });
+            this.settings = { ...this.settings, languageFields };
+        }, 'The language field could not be removed.');
+    }
+
+    handleOpenFonts() {
+        this.close({ openFonts: true });
+    }
+    handleClose() {
+        this.close();
+    }
+}

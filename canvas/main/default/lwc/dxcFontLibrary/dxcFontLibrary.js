@@ -5,6 +5,7 @@ import listFonts from '@salesforce/apex/DxFontController.listFonts';
 import saveFont from '@salesforce/apex/DxFontController.saveFont';
 import deleteFont from '@salesforce/apex/DxFontController.deleteFont';
 import getFontUsage from '@salesforce/apex/DxFontController.getFontUsage';
+import getFeatures from '@salesforce/apex/DxAdminController.getFeatures';
 import { readFontInfo } from './fontReader';
 import { previewFacesOf } from './fontSources';
 
@@ -84,7 +85,19 @@ export default class DxcFontLibrary extends LightningElement {
     licenceConfirmed = false;
     _focusPending = false;
 
+    // upload is for DxTemplates administrators; the server refuses everyone else
+    canUpload = true;
+    async checkAccess() {
+        try {
+            const features = await getFeatures();
+            this.canUpload = !features || features.isAdmin !== false;
+        } catch (e) {
+            this.canUpload = true; // unknown: leave the button, the server still checks
+        }
+    }
+
     connectedCallback() {
+        this.checkAccess();
         this.loadFonts();
     }
 

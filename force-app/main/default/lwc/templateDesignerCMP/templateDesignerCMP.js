@@ -6,6 +6,7 @@ import saveDocumentTemplateSectionSequences from '@salesforce/apex/SaveDocumentT
 import CloneTemplateSection from '@salesforce/apex/SaveDocumentTemplatesection.CloneTemplateSection';
 import getAllDocumentTemplateSections from '@salesforce/apex/SaveDocumentTemplatesection.getAllDocumentTemplateSections';
 import activateTemplate from '@salesforce/apex/SaveDocumentTemplate.activateTemplate';
+import { askPictureSharing, activateReviewed, sharingWarning } from 'c/dxPictureSharing';
 import deleteTemplate from '@salesforce/apex/SaveDocumentTemplate.deleteTemplate';
 import { loadStyle } from 'lightning/platformResourceLoader';
 import dxQuoteTemplate from '@salesforce/resourceUrl/dxQuoteTemplate';
@@ -28,6 +29,7 @@ import selectedLangMethod from '@salesforce/apex/LanguageTranslatorClass.selecte
 //import getTranslatedText from '@salesforce/apex/LanguageTranslatorClass.translateText';
 //import translateTextBatchList from '@salesforce/apex/LanguageTranslatorClass.translateTextBatchList';
 import currectUserLang from '@salesforce/apex/LanguageTranslatorClass.currectUserLang';
+import getFeatures from '@salesforce/apex/DxAdminController.getFeatures';
 
 import { savingPageProperties , updatePropertiesFromJSON} from "./templateDesignerCMPUtils";
 import { defaultPageProperties } from "./templateDesignerCMPDefaults";
@@ -84,6 +86,7 @@ export default class TemplateDesignerCMP extends NavigationMixin(LightningElemen
   @track extractedWords = [];
   transRecordNameArray = [];
   translateEnabled = false;
+  showTranslate = true; // an administrator can switch the translation tools off
 
   @api recordId; // Selected Template ID
   @track pdfLinksData;
@@ -723,7 +726,18 @@ export default class TemplateDesignerCMP extends NavigationMixin(LightningElemen
   @track footer = { Id: 'footerNotSaved', Type: 'Footer', rowCount: this.rowCount, sectionNameEntered: 'Footer' }; // Variable used to store the event value
   @track isTemplateSectionsFetched = false; 
 
+  loadFeatures() {
+    Promise.resolve(getFeatures())
+      .then((features) => {
+        this.showTranslate = !features || features.translationsEnabled !== false;
+      })
+      .catch(() => {
+        this.showTranslate = true; // no access to the switches: the designer works as before
+      });
+  }
+
   connectedCallback() {
+    this.loadFeatures();
     this.loadLookups();
     this.refreshSections();
   }
@@ -977,7 +991,20 @@ export default class TemplateDesignerCMP extends NavigationMixin(LightningElemen
   /**
   * Method to active the template selected 
   */
-  handleActiveTemplate() {
+  async handleActiveTemplate() {
+    // activating first asks about the pictures the template prints; cancelling leaves everything as it was
+    let review = { review: false };
+    if (this.activateTemplateLabel == 'Activate') {
+      try {
+        review = await askPictureSharing(this.documenttemplaterecordid, this.doctemplatedetails.Name);
+      } catch (error) {
+        this.showSharingToast('The template was not activated', error?.body?.message || error?.message, 'error');
+        return;
+      }
+      if (review.cancelled) {
+        return;
+      }
+    }
     let isActive;
     if (this.activateTemplateLabel == 'Activate') {
       this.activateTemplateLabel = 'Deactivate';
@@ -991,14 +1018,35 @@ export default class TemplateDesignerCMP extends NavigationMixin(LightningElemen
       this.template.querySelector("c-template-related-objects").handleObjectNameSelection(this.relatedtoTypeObjName);
       this.applyActivationToSectionEditors(isActive);
     }
-    activateTemplate({ templateId: this.documenttemplaterecordid, parentId: this.doctemplatedetails.DxCPQ__Parent_Template__c, isActive: isActive }).then(result => {
+    const parentId = this.doctemplatedetails.DxCPQ__Parent_Template__c;
+    const activation = review.review
+      ? activateReviewed(this.documenttemplaterecordid, parentId, review.choices).then(outcome => {
+          const warning = sharingWarning(review, outcome);
+          if (warning) {
+            this.showSharingToast('Template activated', warning, 'warning');
+          }
+          return outcome.template;
+        })
+      : activateTemplate({ templateId: this.documenttemplaterecordid, parentId, isActive: isActive });
+    activation.then(result => {
       if (result != null) {
         this.disableEditing = result.DxCPQ__Previously_Active__c;
         this.readonlyVal = this.disableEditing ? true : false;
       }
     }).catch(error => {
       console.log('error activation', error);
+      if (review.review) {
+        this.showSharingToast('The template was not activated', error?.body?.message || error?.message, 'error');
+        this.activateTemplateLabel = 'Activate';
+        if (this.disableEditing == false) {
+          this.applyActivationToSectionEditors(false);
+        }
+      }
     })
+  }
+
+  showSharingToast(title, message, variant) {
+    this.dispatchEvent(new ShowToastEvent({ title, message, variant, mode: 'sticky' }));
   }
 
   /**
