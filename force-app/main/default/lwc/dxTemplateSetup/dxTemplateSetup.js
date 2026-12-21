@@ -294,6 +294,11 @@ export default class DxTemplateSetup extends LightningElement {
                     const tempEvent = {'detail':{'row':{'Name':this.selectedDocumentId}}};
                     this.handleTemplateSelection(tempEvent);
                 // }
+            } else {
+                // no templates (yet, or none for the chosen object): the list still shows, with New and the object filter
+                this.allDocumentTemplates = [];
+                this.showUpdatedTemplate = false;
+                this.documentsExist = true;
             }
         })
         .catch(error => {
@@ -350,15 +355,18 @@ export default class DxTemplateSetup extends LightningElement {
     * Method to push the created document onto menu setup and create a new interface to create Sections, it is called from handleCreateSubmit function while saving the document template
     * @param {Object} event
     */
-    handleNewTemplateCreationwithoutEvent(docid, docname, docObj, docrecord) {
+    async handleNewTemplateCreationwithoutEvent(docid, docname, docObj, docrecord) {
         this.selectedDocumentId = docid;
         this.relatedtoTypeObj = docObj;
         let templateName = docname;
         this.allDocumentTemplates.splice(0, 0, docrecord);
-        this.documentsExist = false;
         this.docGridData.splice(0, 0, { label: this.formatTemplateLabel(templateName, docrecord.DxCPQ__Version_Number__c), Name: this.selectedDocumentId, sObjectName: this.relatedtoTypeObj });
-        this.template.querySelector('c-menu-setup').passOn(this.docGridData);
         this.documentsExist = true;
+        this.showUpdatedTemplate = true;
+        if (!this.template.querySelector('c-template-designer-c-m-p')) {
+            await Promise.resolve(); // the first template: the designer is not on screen yet
+        }
+        this.template.querySelector('c-menu-setup').passOn(this.docGridData);
         this.template.querySelector('c-template-designer-c-m-p').resetallvaluesonAllcmp();
         this.template.querySelector('c-template-designer-c-m-p').handleConnectedCallback(docrecord);
     }
@@ -390,7 +398,7 @@ export default class DxTemplateSetup extends LightningElement {
         } else {
             this.selectedDocumentId = undefined;
             this.showUpdatedTemplate = false;
-            this.documentsExist = false;
+            this.template.querySelector('c-menu-setup').passOn(this.docGridData);
         }
     }
 
@@ -468,10 +476,10 @@ export default class DxTemplateSetup extends LightningElement {
         }
         this.relatedtoTypeObj = this.relatedToTypeBeforeSave;
 
-        createDocumentTemplate({ docTemp: docTempObj }).then(result => {
+        createDocumentTemplate({ docTemp: docTempObj }).then(async result => {
             if (result) {
                 this.templateId = result.DxCPQ__Parent_Template__c;
-                this.handleNewTemplateCreationwithoutEvent(result.Id, result.Name, result.DxCPQ__Related_To_Type__c, result);
+                await this.handleNewTemplateCreationwithoutEvent(result.Id, result.Name, result.DxCPQ__Related_To_Type__c, result);
                 if (this.relatedtoTypeObj != null || this.relatedtoTypeObj != undefined) {
                     this.showUpdatedTemplate = true;
                     //this.template.querySelector('c-template-designer-c-m-p').resetallvaluesonAllcmp();

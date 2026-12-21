@@ -136,7 +136,7 @@ export default class TemplateDesignerCMP extends NavigationMixin(LightningElemen
   watermarkPageOptionsImage = [
     { label: 'All Pages', value: 'All Pages - Image', checked: true },
     { label: 'All Pages Except First Page', value: 'All Pages Except First Page - Image', checked: false },
-    { label: 'Only First Page', value: 'Only First Page - Text', checked: false },
+    { label: 'Only First Page', value: 'Only First Page - Image', checked: false },
   ];
   //fontSizeOptions combobox options for Text Watermark
   get fontSizeOptions() {
@@ -1816,7 +1816,7 @@ export default class TemplateDesignerCMP extends NavigationMixin(LightningElemen
             this.checkedValText = true;
             this.checkedValImage = false;
             this.pageTextOption = 'All Pages - Text';
-            this.pageImageOption = 'All Pages -  Image';
+            this.pageImageOption = 'All Pages - Image';
             this.imageScalingValue = '100';
             this.rotationImagevalue = '0';
             this.opacityImageValue = '1.0';

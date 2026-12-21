@@ -68,7 +68,7 @@ export default class DxcWatermark extends LightningModal {
   watermarkPageOptionsImage = [
     { label: 'All Pages', value: 'All Pages - Image', checked: true },
     { label: 'All Pages Except First Page', value: 'All Pages Except First Page - Image', checked: false },
-    { label: 'Only First Page', value: 'Only First Page - Text', checked: false },
+    { label: 'Only First Page', value: 'Only First Page - Image', checked: false },
   ];
   //fontSizeOptions combobox options for Text Watermark
   get fontSizeOptions() {
@@ -268,12 +268,12 @@ export default class DxcWatermark extends LightningModal {
             this.fontSizeValue = '22';
             this.opacityValue = '1.0';
             this.watermarkText = '';
-            this.colorValue = '';
+            this.colorValue = '#000000';
             this.rotationValue = '0';
             this.checkedValText = true;
             this.checkedValImage = false;
             this.pageTextOption = 'All Pages - Text';
-            this.pageImageOption = 'All Pages -  Image';
+            this.pageImageOption = 'All Pages - Image';
             this.imageScalingValue = '100';
             this.rotationImagevalue = '0';
             this.opacityImageValue = '1.0';

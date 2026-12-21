@@ -173,4 +173,14 @@ describe('c-dx-template-setup', () => {
         expect(DxcAdminSettings.open).toHaveBeenCalled();
         expect(adminElement.shadowRoot.querySelector('c-dxc-canvas')).not.toBeNull();
     });
+
+    it('keeps the template list, with New and the filter, when there are no templates', async () => {
+        getDocumentTemplates.mockResolvedValue([]);
+        const element = createElement('c-dx-template-setup', { is: DxTemplateSetup });
+        document.body.appendChild(element);
+        await flush();
+
+        expect(element.shadowRoot.querySelector('c-menu-setup')).not.toBeNull();
+        expect(element.shadowRoot.querySelector('c-template-designer-c-m-p')).toBeNull();
+    });
 });
