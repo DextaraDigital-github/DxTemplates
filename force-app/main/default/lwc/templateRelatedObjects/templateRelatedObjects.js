@@ -692,7 +692,6 @@ export default class TemplateRelatedObjects extends NavigationMixin(LightningEle
       this.showtablecontent = false;
       this.displaySaveTableButton = false;
       this.tableheaders = [];
-      loadCustomFamilies().then(list => { this.customFamilies = list; });
       this.tabsection = [];
       this.noGrouping = false;
       this.allnumValues = [];
@@ -791,7 +790,6 @@ export default class TemplateRelatedObjects extends NavigationMixin(LightningEle
       this.Recorddetailsnew.Id = recordID;
 
       this.tableheaders = [];
-      loadCustomFamilies().then(list => { this.customFamilies = list; });
       this.tabsection = [];
       this.getGroupingValues = [];
       this.newPage = false;
@@ -1027,7 +1025,6 @@ export default class TemplateRelatedObjects extends NavigationMixin(LightningEle
           this.showtablecontent = false;
           this.values = [];
           this.tableheaders = [];
-      loadCustomFamilies().then(list => { this.customFamilies = list; });
           this.tablerows = [];
       } else {
           this.selChildObjName = selObjName;
@@ -1806,7 +1803,6 @@ export default class TemplateRelatedObjects extends NavigationMixin(LightningEle
 
       let headerLabelsBeforeChange = this.tableheaders;
       this.tableheaders = [];
-      loadCustomFamilies().then(list => { this.customFamilies = list; });
       setTimeout(() => {
           this.tableheaders = headerLabelsBeforeChange;
       }, 100);

@@ -193,7 +193,7 @@ export function usedFamilies(html) {
         return [];
     }
     const found = new Set();
-    const regex = /font-family\s*:\s*((?:&[a-z0-9#]+;|[^;"'<}])+)/gi;
+    const regex = /font-family\s*:\s*((?:&[a-z0-9#]+;|[^;"<}])+)/gi;
     let match;
     while ((match = regex.exec(html)) !== null) {
         const decoded = match[1].replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'");
