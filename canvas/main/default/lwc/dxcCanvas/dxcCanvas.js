@@ -2306,7 +2306,7 @@ export default class DxcCanvas extends LightningElement {
         }
         this.activePinPopover = undefined;
         return DxcTemplateDetails.open({
-            size: 'medium',
+            size: 'large',
             templateInfo: this.data.template,
             versions: this.versions,
             whenChanged: () => this.reload(),

@@ -298,7 +298,7 @@ describe('c-dxc-canvas: no right panel and Template details dialog (U2)', () => 
         await flush();
         expect(DxcTemplateDetails.open).toHaveBeenCalledTimes(1);
         const opts = DxcTemplateDetails.open.mock.calls[0][0];
-        expect(opts.size).toBe('medium');
+        expect(opts.size).toBe('large');
         expect(opts.templateInfo).toEqual(template);
         expect(opts.versions).toHaveLength(2);
 
