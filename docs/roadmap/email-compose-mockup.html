@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Runtime email compose mockup and plan</title>
+<style>
+:root{--brand:#0176d3;--bd:#d8dde6;--tx:#2b2b2b;--mut:#5c6b7f;--warn:#fe9339;--ok:#2e844a}
+*{box-sizing:border-box}body{margin:0;font:13px/1.45 "Salesforce Sans",Arial,sans-serif;color:var(--tx);background:#f3f3f3}
+h1{font-size:18px;margin:16px}h2{margin:24px 16px 4px;font-size:15px}h3{font-size:13px;margin:14px 0 4px}p.n{margin:0 16px 8px;color:var(--mut);max-width:980px}
+.row{display:flex;gap:24px;align-items:flex-start;margin:0 16px 16px;flex-wrap:wrap}
+.card{background:#fff;border:1px solid var(--bd);border-radius:6px;padding:12px 14px}
+.desk{width:560px}.mob{width:300px;border:6px solid #222;border-radius:24px;padding:10px;background:#fff}
+.hd{display:flex;gap:8px;align-items:center;font-weight:700;font-size:14px;margin-bottom:8px}
+.cap{font-weight:700;font-size:12px;color:var(--mut);margin-bottom:4px}
+.lab{font-size:11px;color:var(--mut);margin:8px 0 3px}
+.sel{border:1px solid #8a9bb0;border-radius:4px;padding:7px 9px;background:#fff;display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.area{border:1px solid #8a9bb0;border-radius:4px;padding:8px 9px;min-height:96px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}.ch{border:1px solid var(--bd);border-radius:14px;padding:3px 10px;font-size:12px;color:var(--mut)}.ch.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.btn{display:inline-block;border:1px solid #c9c9c9;border-radius:4px;padding:7px 12px;font-weight:600;color:var(--brand);background:#fff;margin:8px 6px 0 0}
+.btn.br{background:var(--brand);border-color:var(--brand);color:#fff}.btn.off{opacity:.5}
+.full{display:block;text-align:center;margin:6px 0;padding:11px}
+.note{border:1px solid var(--bd);background:#f3f3f3;border-radius:4px;padding:8px 10px;margin:8px 0}
+.note.ok{border-color:#b6e0c2;background:#f1faf3}.note.ok b{color:var(--ok)}
+.note.wrn{border-color:#fcdcc0;background:#fff7ef}.note.wrn b{color:#a45a12}
+.note.err{border-color:#ea001e;background:#fef1ee}.note.err b{color:#ba0517}
+.att{display:flex;justify-content:space-between;gap:8px;border:1px solid var(--bd);border-radius:4px;padding:7px 9px;background:#fafbfc}
+.mut{color:var(--mut);font-size:11px}
+.badge{font-size:10px;font-weight:700;border-radius:3px;padding:1px 5px;background:#d8f0dc;color:#1b6a2c;margin-left:4px}
+.spin{width:22px;height:22px;border:3px solid #cfe0f3;border-top-color:var(--brand);border-radius:50%;margin:18px auto 6px}
+.ctr{text-align:center}
+table{border-collapse:collapse;width:100%;font-size:12px}th,td{border:1px solid var(--bd);padding:4px 8px;text-align:left;vertical-align:top}th{background:#f3f6fa}
+.plan{margin:0 16px 16px;max-width:980px}
+.tag{display:inline-block;font-size:10px;background:#fff3cd;border:1px solid #f0d58a;border-radius:3px;padding:0 5px}
+code{font-size:12px}
+</style></head><body>
+<h1>Email a generated PDF: our own compose window (mockup and plan)</h1>
+<p class="n">Proposal for approval. Nothing is built. The compose window opens <b>inside the runtime card</b>, in place of the result (not a pop-up), so it behaves the same on the record page, in a quick action, in the mobile app and on a portal.</p>
+
+<h2>A. Desktop record page</h2>
+<div class="row">
+ <div class="card desk">
+  <div class="cap">A1. Result, with the Email button</div>
+  <div class="hd">&#128196; Customer Proposal <span class="badge">Ready</span></div>
+  <div class="note ok"><b>&#10003; Saved to this record's Files as Customer Proposal - Acme - 21 Dec 2026.pdf</b></div>
+  <span class="btn br">Download</span><span class="btn">Email&hellip;</span><span class="btn">Generate again</span>
+  <div class="note ctr mut" style="height:80px">PDF preview</div>
+ </div>
+ <div class="card desk">
+  <div class="cap">A2. Compose</div>
+  <div class="hd">&#9993; Email this document</div>
+  <div class="lab">From</div><div class="mut">Priya Sharma &lt;priya@example.com&gt; (you). Replies come to you.</div>
+  <div class="lab">To *</div>
+  <div class="sel"><span><span class="ch on">Ravi Kumar &#10005;</span> <span class="mut">Add a contact or type an address</span></span><span>&#9662;</span></div>
+  <div class="chips"><span class="ch">+ Anita Rao (Decision maker)</span><span class="ch">+ John Lee (Account contact)</span></div>
+  <div class="lab">Cc</div><div class="sel"><span class="mut">Add a contact or type an address</span><span>&#9662;</span></div>
+  <div class="lab">Email template (optional)</div><div class="sel"><span>None</span><span>&#9662;</span></div>
+  <div class="lab">Subject *</div><div class="sel"><span>Customer Proposal for Acme</span></div>
+  <div class="lab">Message</div><div class="area">Hello Ravi,<br><br>Please find the proposal attached.<br><br>Regards,<br>Priya</div>
+  <div class="lab">Attachment</div><div class="att"><span>&#128206; Customer Proposal - Acme - 21 Dec 2026.pdf <span class="mut">214 KB</span></span><span style="color:var(--brand)">View</span></div>
+  <p class="mut">&#9745; Save this email in the record's activity &nbsp; &#9744; Send me a copy (Bcc)</p>
+  <span class="btn br">Send</span><span class="btn">Cancel</span><span class="btn">Open standard composer</span>
+  <p class="mut">The standard composer opens with the subject and message filled in, but <b>without the PDF</b>. Attach it there from this record's Files.</p>
+ </div>
+</div>
+<div class="row">
+ <div class="card desk">
+  <div class="cap">A3. Sending</div>
+  <div class="hd">&#9993; Email this document</div>
+  <div class="spin"></div><div class="ctr mut">Sending to 2 recipients&hellip;</div>
+  <div class="ctr"><span class="btn br off">Send</span><span class="btn off">Cancel</span></div>
+  <p class="mut">Fields are locked. A second click cannot send a second email.</p>
+ </div>
+ <div class="card desk">
+  <div class="cap">A4. Success</div>
+  <div class="hd">&#128196; Customer Proposal <span class="badge">Ready</span></div>
+  <div class="note ok"><b>&#10003; Email sent to ravi@acme.com, anita@acme.com</b><div class="mut">Saved in the record's activity. Delivery to the inbox is not confirmed by Salesforce.</div></div>
+  <span class="btn br">Download</span><span class="btn">Email again&hellip;</span><span class="btn">Generate again</span>
+ </div>
+</div>
+<div class="row">
+ <div class="card desk">
+  <div class="cap">A5. Error: nothing sent, what was typed is kept</div>
+  <div class="hd">&#9993; Email this document</div>
+  <div class="note err" role="alert"><b>&#10007; The email was not sent.</b><div>Sending email is turned off in this org. Ask your administrator to check Setup &gt; Deliverability.</div></div>
+  <div class="mut">To, Cc, subject, message and attachment stay as they were.</div>
+  <span class="btn br">Try again</span><span class="btn">Cancel</span><span class="btn">Open standard composer</span>
+ </div>
+ <div class="card desk">
+  <div class="cap">A6. Other messages (same place)</div>
+  <div class="note err">Check the address "ravi@acme" in To.</div>
+  <div class="note err">The daily email limit of your org is reached. Try again tomorrow or download the file.</div>
+  <div class="note err">This PDF is too large to email. Download it and share it another way.</div>
+  <div class="note err">You can no longer view this record, so the document cannot be sent.</div>
+  <div class="note wrn"><b>&#9888; John Lee has opted out of email</b> and was not added.</div>
+  <div class="note wrn"><b>&#9888; Email sent, but not saved in the activity.</b></div>
+ </div>
+</div>
+
+<h2>B. Salesforce mobile app: one column, large buttons</h2>
+<div class="row">
+ <div class="mob">
+  <div class="cap">B1. Compose</div>
+  <div class="hd">&#9993; Email this document</div>
+  <div class="lab">To *</div><div class="sel"><span class="ch on">Ravi Kumar &#10005;</span><span>&#9662;</span></div>
+  <div class="lab">Cc</div><div class="sel"><span class="mut">Add</span><span>&#9662;</span></div>
+  <div class="lab">Email template</div><div class="sel"><span>None</span><span>&#9662;</span></div>
+  <div class="lab">Subject *</div><div class="sel"><span>Customer Proposal for Acme</span></div>
+  <div class="lab">Message</div><div class="area">Hello Ravi,<br>Please find the proposal attached.</div>
+  <div class="lab">Attachment</div><div class="att"><span>&#128206; Customer Proposal.pdf</span></div>
+  <p class="mut">&#9745; Save in activity</p>
+  <span class="btn br full">Send</span><span class="btn full">Cancel</span><span class="btn full">Open standard composer <span class="tag">verify on phone</span></span>
+ </div>
+ <div class="mob">
+  <div class="cap">B2. Sending</div>
+  <div class="hd">&#9993; Email this document</div>
+  <div class="spin"></div><div class="ctr mut">Sending&hellip;</div>
+  <span class="btn br full off">Send</span>
+ </div>
+ <div class="mob">
+  <div class="cap">B3. Success</div>
+  <div class="hd">&#128196; Customer Proposal <span class="badge">Ready</span></div>
+  <div class="note ok"><b>&#10003; Email sent to ravi@acme.com</b></div>
+  <span class="btn br full">View document</span><span class="btn full">Email again&hellip;</span><span class="btn full">Generate again</span>
+ </div>
+ <div class="mob">
+  <div class="cap">B4. Error</div>
+  <div class="hd">&#9993; Email this document</div>
+  <div class="note err" role="alert"><b>&#10007; Not sent.</b><div>No connection to Salesforce. Check your activity before trying again.</div></div>
+  <span class="btn br full">Try again</span><span class="btn full">Cancel</span>
+ </div>
+</div>
+
+<h2>C. Portal (Experience Cloud), recommended restrictions</h2>
+<p class="n">Fixed recipients (no free typing), organisation sender address, no template list, no standard composer. Off by default until the admin turns it on. All unverified on a site.</p>
+<div class="row">
+ <div class="card desk">
+  <div class="cap">C1. Compose</div>
+  <div class="hd">&#9993; Email this document</div>
+  <div class="lab">From</div><div class="mut">Acme Support &lt;support@yourcompany.com&gt;. Replies go to your address.</div>
+  <div class="lab">To</div>
+  <div class="chips"><span class="ch on">&#10003; Me (ravi@acme.com)</span><span class="ch">Anita Rao (my account)</span><span class="ch">My account owner</span></div>
+  <div class="lab">Subject *</div><div class="sel"><span>Customer Proposal for Acme</span></div>
+  <div class="lab">Message (plain text)</div><div class="area">A copy of the proposal.</div>
+  <div class="lab">Attachment</div><div class="att"><span>&#128206; Customer Proposal - Acme.pdf</span></div>
+  <span class="btn br">Send</span><span class="btn">Cancel</span>
+ </div>
+ <div style="width:400px">
+  <div class="card" style="margin-bottom:12px"><div class="cap">C2. Sending</div><div class="spin"></div><div class="ctr mut">Sending&hellip;</div></div>
+  <div class="card" style="margin-bottom:12px"><div class="cap">C3. Success</div><div class="note ok"><b>&#10003; Email sent to ravi@acme.com</b></div><span class="btn br">Download</span><span class="btn">Email again&hellip;</span></div>
+  <div class="card" style="margin-bottom:12px"><div class="cap">C4. Error</div><div class="note err"><b>&#10007; The email was not sent.</b><div>Please download the document, or contact us.</div></div><span class="btn br">Try again</span><span class="btn">Cancel</span></div>
+  <div class="card"><div class="cap">C5. Email not allowed (switch off, guest, or file not linked to the record)</div><span class="btn br">Download</span><span class="btn">Generate again</span><div class="mut">No Email button is shown.</div></div>
+ </div>
+</div>
+
+<h2>D. Plan</h2>
+<div class="card plan">
+<h3>Fields</h3>
+<table>
+<tr><th>Field</th><th>Behaviour</th></tr>
+<tr><td>To / Cc</td><td>Suggestions from the record, read in user mode: the record's Contact lookup, Opportunity contact roles, contacts of the record's Account; the record itself if it is a Contact or Lead. Typed addresses allowed for internal users (decision 2). Contacts who opted out are not added. Our own cap, for example 10 recipients in total. No Bcc field, only "send me a copy".</td></tr>
+<tr><td>Subject</td><td>Required. Default "Template name for Record name".</td></tr>
+<tr><td>Message</td><td>Plain text in version 1, sent with line breaks; the server never sends HTML typed by the user. The user's Salesforce signature is added.</td></tr>
+<tr><td>Email template</td><td>Optional. Templates the user can see. The server renders the chosen one (<code>Messaging.renderStoredEmailTemplate</code>) into subject and message, and the user can still edit. HTML templates: see decision 4.</td></tr>
+<tr><td>Attachment</td><td>Exactly the generated PDF (File or classic Attachment, whichever the setting saved). Not removable or replaceable in version 1. With "ask before saving", pressing Email saves first.</td></tr>
+<tr><td>Save as activity</td><td>On by default. Hidden when the object has no Activities.</td></tr>
+</table>
+
+<h3>Apex approach</h3>
+<p>New <code>DxEmailController</code> (<code>with sharing</code>) and LWC <code>dxEmailCompose</code>, placed at the existing <code>result-actions</code> extension point of <code>dxtemplateSelectorCmp</code>. It takes a record Id and a saved document Id, so the later history list can reuse it.</p>
+<ul>
+<li><code>getComposeInfo(recordId, documentId, templateId)</code>: allowed or not (with reason), sender, suggested recipients, email templates, defaults.</li>
+<li><code>renderTemplate(emailTemplateId, recordId, contactId)</code>: subject and plain message.</li>
+<li><code>send(request)</code>: one <code>Messaging.SingleEmailMessage</code> with <code>setToAddresses</code>, <code>setCcAddresses</code>, <code>setSubject</code>, <code>setPlainTextBody</code>/<code>setHtmlBody</code> (escaped), <code>setEntityAttachments({ContentVersion or Attachment Id})</code>, and <code>sendEmail(..., false)</code> so failures come back as messages.</li>
+<li>Activity: <code>setSaveAsActivity</code> with <code>setWhatId</code> needs a contact as <code>setTargetObjectId</code>; a Lead cannot be combined with WhatId. With typed addresses only, the class writes a completed Task (or EmailMessage with Enhanced Email) itself. <span class="tag">unverified: spike first</span></li>
+</ul>
+
+<h3>Security checks, all repeated on the server at send time</h3>
+<ol>
+<li><b>Record access:</b> query the record <code>WITH USER_MODE</code> (and/or <code>UserRecordAccess.HasReadAccess</code>). No read access: nothing is sent.</li>
+<li><b>Document belongs to the record:</b> never trust the Id from the browser. File: a <code>ContentDocumentLink</code> from it to this record, visible to the user. Attachment: <code>ParentId = recordId</code>. Must be a PDF. Without this, any file the user can see could be sent out.</li>
+<li><b>Who:</b> guest users are refused. A feature switch in <code>Dx_Runtime_Settings__c</code> (separate one for portal) is checked in Apex, not only hidden in the screen.</li>
+<li><b>Portal:</b> the client sends contact/user Ids from the allowed list, not addresses; the server looks the addresses up itself. No typed addresses, no template list, organisation-wide sender.</li>
+<li><b>Input:</b> validate addresses, cap recipients, subject and message length, no HTML or headers from the user. Contact emails read with field-level security.</li>
+<li><b>Logging:</b> failures to <code>TransactionLog__c</code> without the message text. New class added to the permission sets, with tests for each refusal.</li>
+</ol>
+
+<h3>Salesforce limits</h3>
+<table>
+<tr><th>Limit</th><th>Value</th><th>Status</th></tr>
+<tr><td><code>sendEmail</code> calls per transaction</td><td>10 (we use 1)</td><td>documented; not re-checked</td></tr>
+<tr><td>Single emails to external addresses per org per day</td><td>5,000 (GMT day); much lower in Developer and trial orgs</td><td><span class="tag">unverified</span></td></tr>
+<tr><td>Recipients per message</td><td>To 100, Cc 25, Bcc 25</td><td><span class="tag">unverified</span></td></tr>
+<tr><td>Total attachment size per email</td><td>about 10 MB (newer docs may allow more)</td><td><span class="tag">unverified</span></td></tr>
+<tr><td>Deliverability access level</td><td>Must be "All email"; new sandboxes and scratch orgs often allow system email only</td><td><span class="tag">unverified for our orgs</span></td></tr>
+<tr><td>Sender verification</td><td>The sender's address or domain may need to be verified (or DKIM) before anything is delivered</td><td><span class="tag">unverified</span></td></tr>
+<tr><td>"Send Email" permission, and what portal licences may send</td><td>May be required per user; community licences may be restricted</td><td><span class="tag">unverified</span></td></tr>
+<tr><td>Threading and bounces</td><td>Replies are not threaded onto the record without Email-to-Case or similar; a success means accepted, not delivered</td><td><span class="tag">unverified</span></td></tr>
+</table>
+
+<h3>"Open standard composer"</h3>
+<p>Navigates to the <code>Global.SendEmail</code> quick action with subject, message and related record filled in. It cannot attach the PDF. It is hidden on portals (not supported there) and when the PDF is not linked to the record. Behaviour in the mobile app and inside our own quick action is <span class="tag">unverified</span>; if it fails there, hide it there.</p>
+
+<h3>Build steps</h3>
+<ol>
+<li><b>Spike</b> on the canvas org: deliverability, attaching a File and an Attachment, activity with and without a contact, a user with only the package permission set, a portal user, the standard composer on phone.</li>
+<li><code>DxEmailController</code> with security checks and tests (internal users).</li>
+<li><code>dxEmailCompose</code> and the Email button; desktop states, then Jest tests.</li>
+<li>Templates and activity logging.</li>
+<li>Mobile check.</li>
+<li>Portal variant and its switch, only after the portal spike.</li>
+<li>Permission sets, user guide, admin switch (later moved to the planned admin screen).</li>
+</ol>
+</div>
+
+<h2>E. Decisions for the owner</h2>
+<div class="card plan"><ol>
+<li><b>Portal email in the first release?</b> Suggestion: internal users first; portal later, off by default.</li>
+<li><b>Typed addresses</b> for internal users: any address (suggested, with the cap), or contacts only?</li>
+<li><b>Sender:</b> the user's own address (suggested) or an organisation-wide address, and should the admin be able to choose? For portal: which organisation-wide address?</li>
+<li><b>Message format:</b> plain text (suggested for version 1), or rich text so HTML email templates keep their design? With plain text, a branded template loses its look.</li>
+<li><b>Activity:</b> on by default and can the user untick it (suggested), or always on?</li>
+<li><b>Admin switch:</b> is email on by default for internal users? Suggestion: on for new installs, under the planned admin screen.</li>
+<li><b>Too large to email:</b> only a message (suggested), or send a download link instead (needs a public link, which opens the file to anyone who has it)?</li>
+<li><b>Standard composer button:</b> keep it, given that it cannot carry the PDF?</li>
+</ol></div>
+</body></html>

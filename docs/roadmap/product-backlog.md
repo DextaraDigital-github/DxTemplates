@@ -85,7 +85,7 @@ Improve chart labelling a lot: values and names on slices, axes and points, not 
 Every feature, including PDF generation with image charts, must work for community / portal users. Check object and file access, image URLs under a site path prefix, and Generate / Preview screens.
 
 ## Open item (2026-12-08): saving the PDF from a portal when the user can only read the record (owner, needs more discussion)
-Save as Attachment fails for such a user ("insufficient access rights on cross-reference id"); a classic Attachment needs edit access. Proposed, not agreed: save a File linked to the record in that case, no change for internal users. Do not build before the discussion. See docs/testing/community-site-test-log.md (S8).
+Save as Attachment fails for such a user ("insufficient access rights on cross-reference id"); a classic Attachment needs edit access. Decided and built 2026-12-21 (not yet deployed or tested on a site): with the File setting portal users already save a File; with the Attachment setting a portal user whose Attachment is refused now gets the File save instead, no change for internal users. See docs/testing/community-site-test-log.md (S8).
 
 ## Open item (2026-12-08): sharing template pictures with portal users on activation (owner, to discuss)
 Activating a template shares the pictures it prints with everyone who can see the template. Built and pushed in commit 33f88e8 (`TemplatePictureSharing`, trigger `DocumentTemplateActivation`), then marked open by the owner: treat the behaviour as not final, and do not release it before the discussion. See docs/testing/community-site-test-log.md.

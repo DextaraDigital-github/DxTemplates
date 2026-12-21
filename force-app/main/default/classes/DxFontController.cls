@@ -40,6 +40,17 @@ public with sharing class DxFontController {
         @AuraEnabled public Datetime uploadedOn;
     }
 
+    public class FontUsageInfo {
+        @AuraEnabled public String familyName;
+        @AuraEnabled public Integer usedBy;
+        @AuraEnabled public List<String> templateNames;
+    }
+
+    public class FontUsageResult {
+        @AuraEnabled public Boolean complete;
+        @AuraEnabled public List<FontUsageInfo> families;
+    }
+
     private class FontMetadata {
         public String family;
         public String typographicFamily;
@@ -83,7 +94,7 @@ public with sharing class DxFontController {
             info.familyName = fam;
             info.faces = new List<FaceInfo>();
             info.totalSize = 0;
-            info.usedBy = 0; // TODO: step 5 counts templates
+            info.usedBy = 0; // counted separately by getFontUsage: listFonts is also called by every editor and must stay cheap
 
             Boolean hasBold = false;
             Boolean hasItalic = false;
@@ -157,6 +168,36 @@ public with sharing class DxFontController {
         for (String fam : includedOrder) {
             result.add(includedByFamily.get(fam));
         }
+    }
+
+    /** How many templates use each font of the library. complete is false when the org is too large to check in one go. */
+    @AuraEnabled
+    public static FontUsageResult getFontUsage() {
+        Set<String> names = new Set<String>();
+        for (FontFamilyInfo info : listFonts()) {
+            names.add(info.familyName);
+        }
+        DxFontUsage.UsageScan scan = DxFontUsage.scan(names);
+        FontUsageResult result = new FontUsageResult();
+        result.complete = scan.complete;
+        result.families = new List<FontUsageInfo>();
+        for (String name : names) {
+            FontUsageInfo info = new FontUsageInfo();
+            info.familyName = name;
+            info.usedBy = scan.countFor(name);
+            info.templateNames = DxFontUsage.templateNames(scan.templatesByFamily.get(name.toLowerCase()));
+            result.families.add(info);
+        }
+        return result;
+    }
+
+    /** Fonts a template asks for that the PDF cannot use, for the designer banner. */
+    @AuraEnabled
+    public static List<String> getMissingFonts(Id templateId) {
+        if (templateId == null) {
+            return new List<String>();
+        }
+        return DxFontUsage.missingFamilies(DxFontUsage.templateTexts(templateId, null));
     }
 
     @AuraEnabled
@@ -284,7 +325,7 @@ public with sharing class DxFontController {
             throw handled('Font id is required.');
         }
         List<Dx_Font__c> rows = [
-            SELECT Id, Source__c, Content_Version_Id__c
+            SELECT Id, Family__c, Source__c, Content_Version_Id__c
             FROM Dx_Font__c
             WHERE Id = :fontId
             WITH USER_MODE
@@ -297,6 +338,7 @@ public with sharing class DxFontController {
         if (fontRecord.Source__c != 'Uploaded') {
             throw handled('Included fonts cannot be removed.');
         }
+        ensureRemovable(fontRecord);
 
         Id contentDocId;
         if (String.isNotBlank(fontRecord.Content_Version_Id__c)) {
@@ -315,6 +357,24 @@ public with sharing class DxFontController {
         delete as user fontRecord;
         if (contentDocId != null) {
             delete as user new ContentDocument(Id = contentDocId);
+        }
+    }
+
+    // Another face may go; the last face of a family may not while a template uses the family.
+    private static void ensureRemovable(Dx_Font__c fontRecord) {
+        String family = fontRecord.Family__c;
+        Integer others = [SELECT COUNT() FROM Dx_Font__c WHERE Family__c = :family AND Id != :fontRecord.Id WITH USER_MODE];
+        if (others > 0 || DxIncludedFonts.isIncluded(family)) {
+            return;
+        }
+        DxFontUsage.UsageScan scan = DxFontUsage.scan(new Set<String>{ family });
+        Integer count = scan.countFor(family);
+        if (count > 0) {
+            throw handled(family + ' cannot be removed. It is used by ' + count + (count == 1 ? ' template: ' : ' templates: ')
+                + String.join(DxFontUsage.templateNames(scan.templatesByFamily.get(family.toLowerCase())), ', ') + '.');
+        }
+        if (!scan.complete) {
+            throw handled(family + ' cannot be removed: there are too many templates to check that none of them uses it.');
         }
     }
 

@@ -4,6 +4,7 @@ import { createElement } from 'lwc';
 import DxcCanvas from 'c/dxcCanvas';
 import getTemplates from '@salesforce/apex/DxcCanvasController.getTemplates';
 import getCanvas from '@salesforce/apex/DxcCanvasController.getCanvas';
+import getMissingFonts from '@salesforce/apex/DxFontController.getMissingFonts';
 import getLivePreviewForLanguage from '@salesforce/apex/DxcCanvasController.getLivePreviewForLanguage';
 import getAllUserLanguages from '@salesforce/apex/LanguageTranslatorClass.getAllUserLanguages';
 import saveItem from '@salesforce/apex/DxcCanvasLayoutController.saveItem';
@@ -36,6 +37,7 @@ jest.mock('@salesforce/apex/DxcCanvasController.getTemplates', () => {
     return { __esModule: true, default: createApexTestWireAdapter(jest.fn()) };
 }, { virtual: true });
 jest.mock('@salesforce/apex/DxcCanvasController.getCanvas', () => ({ default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/DxFontController.getMissingFonts', () => ({ default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/DxcCanvasController.getLivePreviewForLanguage', () => ({ default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/LanguageTranslatorClass.getAllUserLanguages', () => {
     const { createApexTestWireAdapter } = require('@salesforce/sfdx-lwc-jest');
@@ -3498,5 +3500,30 @@ describe('c-dxc-canvas: landing', () => {
         window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
         await settle();
         expect(find(element, 'c-dxc-template-drawer').open).toBe(true);
+    });
+});
+
+describe('missing font banner', () => {
+    afterEach(() => {
+        while (document.body.firstChild) {
+            document.body.removeChild(document.body.firstChild);
+        }
+        jest.clearAllMocks();
+        getMissingFonts.mockReset();
+    });
+
+    it('names each font of the open template that cannot be used', async () => {
+        getMissingFonts.mockResolvedValue(['Acme Serif']);
+        const element = await openTemplate();
+        await flush();
+        expect(getMissingFonts).toHaveBeenCalledWith({ templateId: 'T1' });
+        expect(find(element, '.font-banner').textContent).toBe('Font Acme Serif is not available. The PDF will use Arial. Choose another font.');
+    });
+
+    it('shows nothing when every font is available or the check fails', async () => {
+        getMissingFonts.mockRejectedValue(new Error('no access'));
+        const element = await openTemplate();
+        await flush();
+        expect(find(element, '.font-banner')).toBeNull();
     });
 });

@@ -173,6 +173,7 @@
 .live-banner { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 12px; background: color-mix(in srgb, var(--lwc-brandAccessible, #0176d3) 7%, white); border-bottom: 1px solid color-mix(in srgb, var(--lwc-brandAccessible, #0176d3) 24%, white); color: color-mix(in srgb, var(--lwc-brandAccessible, #0176d3) 78%, black); font-size: 12px; }
 .live-warnings { padding: 4px 12px; background: #fff8e6; border-bottom: 1px solid #f0d799; color: #5c4500; font-size: 12px; }
 .live-warning-item + .live-warning-item { margin-top: 2px; }
+.font-banner { padding: 4px 12px; background: #fff8e6; border-bottom: 1px solid #f0d799; color: #5c4500; font-size: 12px; }
 .limit-banner { padding: 4px 12px; background: #fff8e6; border-bottom: 1px solid #f0d799; color: #5c4500; font-size: 12px; }
 .locked-banner { display: flex; align-items: center; gap: 8px; padding: 4px 12px; background: #fff8e6; border-bottom: 1px solid #f0d799; color: #5c4500; font-size: 12px; }
 .live-banner-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

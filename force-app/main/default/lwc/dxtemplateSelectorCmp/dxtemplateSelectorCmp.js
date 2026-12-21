@@ -446,6 +446,10 @@ export default class DxtemplateSelectorCmp extends NavigationMixin(LightningElem
             case 'saved':
                 return this.fileSaved ? `Saved to this record's Files as ${name}` : `Saved to this record as ${name}`;
             case 'private':
+                // site visitors may have no place to browse their own files, so point them at the download
+                if (this.isSite) {
+                    return 'We could not add the document to this record. A copy was saved as your own file. Download it to keep it.';
+                }
                 return 'Saved to your files, not linked to the record. You may not be allowed to add files to this record.';
             case 'failed':
                 return 'We could not save the document to this record. You can still download it.';

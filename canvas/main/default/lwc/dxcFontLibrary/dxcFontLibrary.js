@@ -4,6 +4,7 @@ import LightningConfirm from 'lightning/confirm';
 import listFonts from '@salesforce/apex/DxFontController.listFonts';
 import saveFont from '@salesforce/apex/DxFontController.saveFont';
 import deleteFont from '@salesforce/apex/DxFontController.deleteFont';
+import getFontUsage from '@salesforce/apex/DxFontController.getFontUsage';
 import { readFontInfo } from './fontReader';
 
 const MAX_FONT_BYTES = 2621440;
@@ -46,11 +47,25 @@ function readAsArrayBuffer(file) {
     });
 }
 
+const templatesLabel = count => `${count} template${count === 1 ? '' : 's'}`;
+const usageKey = name => String(name || '').toLowerCase();
+
+async function fetchUsage() {
+    const result = await getFontUsage();
+    const families = (result && result.families) || [];
+    return {
+        complete: Boolean(result && result.complete),
+        byFamily: new Map(families.map(item => [usageKey(item.familyName), item]))
+    };
+}
+
 export default class DxcFontLibrary extends LightningElement {
     // when set, a Back button is shown and the host listens for the back event
     @api closable = false;
     handleBack = () => this.dispatchEvent(new CustomEvent('back'));
     families = [];
+    // undefined while counting, null when the count failed
+    usage;
     loading = true;
     busy = false;
     error;
@@ -92,6 +107,31 @@ export default class DxcFontLibrary extends LightningElement {
         } finally {
             this.loading = false;
         }
+        await this.loadUsage();
+    }
+
+    async loadUsage() {
+        this.usage = undefined;
+        try {
+            this.usage = await fetchUsage();
+        } catch (err) {
+            this.usage = null;
+        }
+    }
+
+    usedByOf(familyName) {
+        if (this.usage === undefined) {
+            return { label: 'Checking...', title: '' };
+        }
+        const info = this.usage && this.usage.byFamily.get(usageKey(familyName));
+        if (!info) {
+            return { label: 'Unknown', title: '' };
+        }
+        const label = templatesLabel(Number(info.usedBy || 0));
+        return {
+            label: this.usage.complete ? label : `at least ${label}`,
+            title: (info.templateNames || []).join(', ')
+        };
     }
 
     get hasRows() {
@@ -106,14 +146,15 @@ export default class DxcFontLibrary extends LightningElement {
             const sourceLabel = family.source === 'Included'
                 ? 'Included'
                 : `Uploaded by ${firstFace.uploadedBy || 'Admin'}${uploadedDate ? `, ${uploadedDate}` : ''}`;
-            const count = Number(family.usedBy || 0);
+            const usedBy = this.usedByOf(family.familyName);
             const isWarn = family.status === 'noBoldItalic';
             return {
                 ...family,
                 facesLabel: faces.map(f => f.face).join(', '),
                 sourceLabel,
                 sizeLabel: formatMb(family.totalSize),
-                usedByLabel: `${count} template${count === 1 ? '' : 's'}`,
+                usedByLabel: usedBy.label,
+                usedByTitle: usedBy.title,
                 statusLabel: isWarn ? 'no bold or italic' : 'ready',
                 statusClass: isWarn ? 'pill pill-warn' : 'pill pill-ok'
             };
@@ -240,6 +281,24 @@ export default class DxcFontLibrary extends LightningElement {
         }
     }
 
+    // Why the family may not be removed now (checked again at the click), or nothing when no template uses it.
+    async removalBlock(familyName) {
+        try {
+            this.usage = await fetchUsage();
+        } catch (err) {
+            return reason(err, 'Could not check which templates use this font, so it was not removed.');
+        }
+        const info = this.usage.byFamily.get(usageKey(familyName));
+        const count = Number((info && info.usedBy) || 0);
+        if (count > 0) {
+            return `${familyName} cannot be removed. It is used by ${templatesLabel(count)}: ${(info.templateNames || []).join(', ')}.`;
+        }
+        if (!info || !this.usage.complete) {
+            return `${familyName} cannot be removed: it could not be checked that no template uses it.`;
+        }
+        return undefined;
+    }
+
     // Remove operates per family row and deletes all uploaded faces in that family sequentially.
     async handleRemove(event) {
         const familyName = event.currentTarget.dataset.family;
@@ -249,17 +308,24 @@ export default class DxcFontLibrary extends LightningElement {
         }
         const faces = Array.isArray(family.faces) ? family.faces : [];
         const label = faces.length === 1 ? `${family.familyName} - ${faces[0].face}` : family.familyName;
+        this.busy = true;
+        this.error = undefined;
+        const blocked = await this.removalBlock(family.familyName);
+        if (blocked) {
+            this.error = blocked;
+            this.busy = false;
+            return;
+        }
         const confirmed = await LightningConfirm.open({
-            message: `Remove the font ${label}? Templates that use it will print with Arial.`,
+            message: `Remove the font ${label}? No template uses it.`,
             label: 'Remove font',
             theme: 'warning'
         });
         if (!confirmed) {
+            this.busy = false;
             return;
         }
 
-        this.busy = true;
-        this.error = undefined;
         try {
             for (const face of faces) {
                 await deleteFont({ fontId: face.id });

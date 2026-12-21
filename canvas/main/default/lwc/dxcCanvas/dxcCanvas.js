@@ -5,6 +5,7 @@ import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import LightningConfirm from 'lightning/confirm';
 import getTemplates from '@salesforce/apex/DxcCanvasController.getTemplates';
 import getCanvas from '@salesforce/apex/DxcCanvasController.getCanvas';
+import getMissingFonts from '@salesforce/apex/DxFontController.getMissingFonts';
 import getLivePreviewForLanguage from '@salesforce/apex/DxcCanvasController.getLivePreviewForLanguage';
 import getAllUserLanguages from '@salesforce/apex/LanguageTranslatorClass.getAllUserLanguages';
 import DxcCanvasPreview from 'c/dxcCanvasPreview';
@@ -375,6 +376,7 @@ export default class DxcCanvas extends LightningElement {
     }
     handleFontsBack() {
         this.fontsOpen = false;
+        this.checkFonts(this.templateId);
     }
     handleStartNew() {
         return this.handleNewTemplate();
@@ -425,6 +427,26 @@ export default class DxcCanvas extends LightningElement {
         }
     };
 
+    // fonts the open template asks for that the PDF cannot use
+    missingFonts = [];
+    async checkFonts(templateId) {
+        if (!templateId) {
+            return;
+        }
+        let names;
+        try {
+            names = await getMissingFonts({ templateId });
+        } catch (e) {
+            names = []; // only a warning: the builder works without it
+        }
+        if (templateId === this.templateId) {
+            this.missingFonts = Array.isArray(names) ? names : [];
+        }
+    }
+    get showFontWarnings() {
+        return !!this.model && !this.fontsOpen && this.missingFonts.length > 0;
+    }
+
     async loadTemplate(templateId, { selectSectionId, highlightSectionIds } = {}) {
         this.fontsOpen = false;
         const switchingTemplate = this.templateId && this.templateId !== templateId;
@@ -433,6 +455,7 @@ export default class DxcCanvas extends LightningElement {
         this.error = undefined;
         if (switchingTemplate) {
             this.copyBanner = undefined;
+            this.missingFonts = [];
         }
         if (this.isEditing) {
             this.fullScreen = !!this.savedFullScreen;
@@ -458,6 +481,7 @@ export default class DxcCanvas extends LightningElement {
         this.livePendingRecordId = this.readSavedLiveRecord(templateId);
         try {
             this.data = await getCanvas({ templateId });
+            this.checkFonts(templateId);
             this.model = buildModel(this.data.sections, this.data.pageSetup);
             this.baseline = layoutSignature(this.model);
             this.pendingPinSync = 'all';

@@ -76,6 +76,47 @@ private class DxRuntimeController_Test {
     }
 
     @IsTest
+    static void portalUserWhoMayAttachKeepsTheClassicSave() {
+        DxRuntimeController.portalUserInTest = true;
+        Account a = account();
+        Attachment tmp = tempPdf(null);
+        DxRuntimeController.SaveResult r = DxRuntimeController.saveDocument(tmp.Id, a.Id, 'ZZ Portal', null, null);
+        System.assertEquals('Attachment', r.savedAs);
+        System.assertEquals(a.Id, [SELECT ParentId FROM Attachment WHERE Id = :r.attachmentId].ParentId);
+        System.assertEquals(0, [SELECT COUNT() FROM ContentVersion]);
+    }
+
+    @IsTest
+    static void portalUserWhoseAttachmentIsRefusedGetsAFile() {
+        DxRuntimeController.portalUserInTest = true;
+        Account gone = account();
+        Id goneId = gone.Id;
+        delete gone;
+        Attachment tmp = tempPdf(null);
+        DxRuntimeController.SaveResult r = DxRuntimeController.saveDocument(tmp.Id, goneId, 'ZZ Portal', null, null);
+        System.assertEquals('File', r.savedAs);
+        System.assertEquals(false, r.linked);
+        System.assertEquals(null, r.attachmentId);
+        System.assertNotEquals(null, r.contentDocumentId);
+        System.assertEquals(1, [SELECT COUNT() FROM Attachment WHERE Id = :tmp.Id], 'the temporary PDF is still there to download');
+    }
+
+    @IsTest
+    static void internalUserWhoseAttachmentIsRefusedGetsNoFile() {
+        DxRuntimeController.portalUserInTest = false;
+        Account gone = account();
+        Id goneId = gone.Id;
+        delete gone;
+        Attachment tmp = tempPdf(null);
+        try {
+            DxRuntimeController.saveDocument(tmp.Id, goneId, 'ZZ', null, null);
+            System.assert(false, 'should have failed');
+        } catch (AuraHandledException ex) {
+            System.assertEquals(0, [SELECT COUNT() FROM ContentVersion]);
+        }
+    }
+
+    @IsTest
     static void fileModeCreatesAFileLinkedToTheRecord() {
         setting('File', true);
         Account a = account();

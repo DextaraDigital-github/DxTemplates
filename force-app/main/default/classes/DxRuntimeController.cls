@@ -7,6 +7,10 @@ public with sharing class DxRuntimeController {
 
     public static final String SAVE_AS_FILE = 'File';
     public static final String SAVE_AS_ATTACHMENT = 'Attachment';
+    private static final Set<String> PORTAL_USER_TYPES = new Set<String>{ 'CustomerSuccess', 'PowerCustomerSuccess', 'PowerPartner', 'CspLitePortal' };
+
+    // Tests cannot count on a portal licence, so they say who is asking.
+    @TestVisible private static Boolean portalUserInTest;
 
     /** @description What the panel needs to open. */
     public class RuntimeInfo {
@@ -122,6 +126,8 @@ public with sharing class DxRuntimeController {
      * @description Final save of a generated PDF. With the Attachment setting this is exactly the classic save
      *              (DisplayPDFController.savePDFtoQuote). With the File setting the PDF becomes a File linked to the record;
      *              if the user may not link it, the File stays private to the user and linked = false tells the panel.
+     *              A portal user whose classic Attachment is refused (it needs edit access to the record) gets the File
+     *              save instead; internal users do not.
      * @param documentid   Id of the temporary Attachment made by the generation.
      * @param recordId     The record the document belongs to.
      * @param pdfName      File name without extension.
@@ -142,12 +148,34 @@ public with sharing class DxRuntimeController {
         fillTemplate(result, templateId);
         if (readSettings().get('saveAs') == SAVE_AS_FILE) {
             saveAsFile(result, documentid, recordId, name);
+        } else if (isPortalUser()) {
+            saveAsAttachmentOrFile(result, documentid, recordId, name);
         } else {
-            result.savedAs = SAVE_AS_ATTACHMENT;
-            result.attachmentId = DisplayPDFController.savePDFtoQuote(documentid, String.valueOf(recordId), null, name);
-            result.linked = true;
+            saveAsAttachment(result, documentid, recordId, name);
         }
         return result;
+    }
+
+    private static Boolean isPortalUser() {
+        return portalUserInTest != null ? portalUserInTest : PORTAL_USER_TYPES.contains(UserInfo.getUserType());
+    }
+
+    private static void saveAsAttachment(SaveResult result, Id documentid, Id recordId, String name) {
+        result.attachmentId = DisplayPDFController.savePDFtoQuote(documentid, String.valueOf(recordId), null, name);
+        result.savedAs = SAVE_AS_ATTACHMENT;
+        result.linked = true;
+    }
+
+    private static void saveAsAttachmentOrFile(SaveResult result, Id documentid, Id recordId, String name) {
+        Savepoint beforeSave = Database.setSavepoint();
+        try {
+            saveAsAttachment(result, documentid, recordId, name);
+        } catch (Exception ex) {
+            // the classic save removes the temporary PDF first: bring it back before making the File from it
+            Database.rollback(beforeSave);
+            LogHandler.createLog((Id) null, 'DxRuntimeController.saveDocument()', 'Attachment refused, saving as File. recordId -> ' + recordId, ex.getMessage(), 'Information');
+            saveAsFile(result, documentid, recordId, name);
+        }
     }
 
     private static String cleanName(String pdfName, Id recordId) {

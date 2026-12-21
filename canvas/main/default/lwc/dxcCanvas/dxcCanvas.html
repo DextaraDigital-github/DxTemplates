@@ -134,6 +134,13 @@
                 </template>
             </div>
         </template>
+        <template lwc:if={showFontWarnings}>
+            <div class="font-banner" role="status">
+                <template for:each={missingFonts} for:item="font">
+                    <div key={font} class="font-banner-item">Font <strong>{font}</strong> is not available. The PDF will use Arial. Choose another font.</div>
+                </template>
+            </div>
+        </template>
         <template lwc:if={error}>
             <div class="slds-notify slds-notify_alert slds-alert_error" role="alert">{error}</div>
         </template>

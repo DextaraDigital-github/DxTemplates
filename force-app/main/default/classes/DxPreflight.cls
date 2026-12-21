@@ -154,7 +154,15 @@ public with sharing class DxPreflight {
                 }
             }
         }
-        result.warnings = DxCurrencyFormat.getWarnings();
+        result.warnings = new List<String>(DxCurrencyFormat.getWarnings());
+
+        List<String> fontTexts = DxFontUsage.templateTexts(templateId, visibleIds);
+        fontTexts.addAll(pictureText.values());
+        List<String> missingFonts = DxFontUsage.missingFamilies(fontTexts);
+        if (!missingFonts.isEmpty()) {
+            result.warnings.add(missingFonts.size() + (missingFonts.size() == 1 ? ' font' : ' fonts') + ' not available: '
+                + String.join(missingFonts, ', ') + ' (Arial used instead)');
+        }
     }
 
     private static void addImage(Map<Id, Set<Id>> bySection, Set<Id> all, Id sectionId, String rawId) {

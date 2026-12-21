@@ -3,11 +3,13 @@ import DxcFontLibrary from 'c/dxcFontLibrary';
 import listFonts from '@salesforce/apex/DxFontController.listFonts';
 import saveFont from '@salesforce/apex/DxFontController.saveFont';
 import deleteFont from '@salesforce/apex/DxFontController.deleteFont';
+import getFontUsage from '@salesforce/apex/DxFontController.getFontUsage';
 import LightningConfirm from 'lightning/confirm';
 
 jest.mock('@salesforce/apex/DxFontController.listFonts', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/DxFontController.saveFont', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/DxFontController.deleteFont', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/DxFontController.getFontUsage', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('lightning/confirm', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
 
 const flush = () => Promise.resolve().then(() => Promise.resolve()).then(() => Promise.resolve()).then(() => Promise.resolve());
@@ -91,6 +93,15 @@ async function mountComponent() {
 describe('c-dxc-font-library', () => {
     const OriginalFileReader = global.FileReader;
 
+    const usage = (counts, complete = true) => ({
+        complete,
+        families: Object.entries(counts).map(([familyName, names]) => ({ familyName, usedBy: names.length, templateNames: names }))
+    });
+
+    beforeEach(() => {
+        getFontUsage.mockResolvedValue(usage({ Roboto: ['A', 'B', 'C'], 'Acme Serif': [] }));
+    });
+
     afterEach(() => {
         while (document.body.firstChild) {
             document.body.removeChild(document.body.firstChild);
@@ -143,10 +154,42 @@ describe('c-dxc-font-library', () => {
         const element = await mountComponent();
         find(element, '.remove-btn').click();
         await flush();
+        await flush();
 
         expect(LightningConfirm.open).toHaveBeenCalledTimes(1);
         expect(deleteFont).toHaveBeenCalledWith({ fontId: 'f3' });
         expect(listFonts).toHaveBeenCalledTimes(2);
+    });
+
+    it('blocks Remove and names the templates while a template uses the font', async () => {
+        listFonts.mockResolvedValue(SAMPLE_FAMILIES);
+        getFontUsage.mockResolvedValue(usage({ Roboto: [], 'Acme Serif': ['Quote', 'Order'] }));
+
+        const element = await mountComponent();
+        await flush();
+        const cell = findAll(element, '.used-cell')[1];
+        expect(cell.textContent).toBe('2 templates');
+        expect(cell.title).toBe('Quote, Order');
+        find(element, '.remove-btn').click();
+        await flush();
+
+        expect(find(element, '.error-banner').textContent).toBe('Acme Serif cannot be removed. It is used by 2 templates: Quote, Order.');
+        expect(LightningConfirm.open).not.toHaveBeenCalled();
+        expect(deleteFont).not.toHaveBeenCalled();
+    });
+
+    it('does not remove a font when its use cannot be checked', async () => {
+        listFonts.mockResolvedValue(SAMPLE_FAMILIES);
+        getFontUsage.mockResolvedValue(usage({ 'Acme Serif': [] }, false));
+
+        const element = await mountComponent();
+        await flush();
+        expect(findAll(element, '.used-cell')[1].textContent).toBe('at least 0 templates');
+        find(element, '.remove-btn').click();
+        await flush();
+
+        expect(find(element, '.error-banner').textContent).toContain('could not be checked');
+        expect(deleteFont).not.toHaveBeenCalled();
     });
 
     it('handles the upload dialog flow, disables Add until licence is ticked, and saves', async () => {
