@@ -1,0 +1,16 @@
+{
+ "version": "0.23.0.8",
+ "packageId": "04tQm000003EAdhIAG",
+ "coverage": "86 percent, coverage check passed, not yet released",
+ "date": "2026-12-22",
+ "caseCount": 333,
+ "upgradeSentence": "Tested: an org with 0.15.0.1 holding 9 templates, 67 sections, a translation and an active template was upgraded to 0.23.0.8. Everything was kept, the settings defaults were set as in the table above, and the old template now makes a PDF.",
+ "summary": "Version 0.23.0.8 installs into an empty org and upgrades an org that has the customer's version 0.15.0.1; both were tested with PDF generation. Testing with large and combined templates found eleven problems; ten are fixed and one (many records with related lists in one transaction) is limited with a clear message. The package is built and validated but NOT released: releasing is permanent and waits for the owner's decision. Open: the customer and partner community could not be tested end to end in the installed and upgraded orgs, and the decisions in section 4.",
+ "rows": [
+  ["Raw code, canvas scratch org (namespaced)", "Heavy templates (64 to 65 sections) on Account, Opportunity and a custom object; Apex and Flow generation; builder, preview, settings; 508 Apex tests and the Jest tests", "Passed after fixes F1 to F11"],
+  ["Raw code, community scratch org", "Portal user (Customer Community Plus) sees templates and merges a record, with the portal permission set", "Passed on the server side. Not tested in the browser."],
+  ["Fresh installation of 0.23.0.8", "8 sample templates, default settings, 4 permission sets, PDFs for 3 sample templates", "Passed"],
+  ["Upgrade 0.15.0.1 to 0.23.0.8", "Legacy templates, sections, translation, defaults, PDFs for 4 templates including the legacy one", "Passed. Version 0.23.0.6 failed and was fixed (F1)."],
+  ["Community in the installed and upgraded orgs", "Portal user generates a PDF", "Not run. Needs the org setting to allow standard external profiles, which is a security setting and was not changed."]
+ ]
+}

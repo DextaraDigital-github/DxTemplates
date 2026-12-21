@@ -369,12 +369,11 @@
  },
  {
   "id": "D-017",
-  "status": "Fixed and passed",
+  "status": "Passed",
   "date": "2026-12-22",
-  "org": "dxt-probe-7d",
-  "build": "0.23.0.7 (probe)",
-  "notes": "Before: \"Cannot change the type of the existing Lightning Web Component action\" on dxtemplateSelectorCmp",
-  "finding": "F1",
+  "org": "dxt-upgrade-30d (0.15.0.1 to 0.23.0.8)",
+  "build": "0.23.0.8 (04tQm000003EAdhIAG)",
+  "notes": "First candidate 0.23.0.6 failed (F1); fixed; 0.23.0.8 upgrade succeeded.",
   "case": [
    "D-017",
    "Combinations and stress",
@@ -394,9 +393,9 @@
   "id": "D-018",
   "status": "Passed",
   "date": "2026-12-22",
-  "org": "dxt-install-30d",
-  "build": "0.23.0.6",
-  "notes": "",
+  "org": "dxt-fresh-30d",
+  "build": "0.23.0.8",
+  "notes": "8 sample templates, 60 sections, defaults File / e-mail on / preflight on / autosave on. A scratch org made from a project folder needs --no-ancestors, otherwise the install fails with \"used as a scratch org ancestor\" (test setup issue, not a product defect).",
   "case": [
    "D-018",
    "Combinations and stress",
@@ -460,12 +459,11 @@
  },
  {
   "id": "D-021",
-  "status": "Not run",
+  "status": "Passed",
   "date": "2026-12-22",
-  "org": "",
-  "build": "",
-  "notes": "Org seeded; upgrade waits for the validated build.",
-  "finding": "",
+  "org": "dxt-upgrade-30d",
+  "build": "0.23.0.8",
+  "notes": "9 templates and 67 sections kept, ZZ Legacy template still active, translation kept, 4 permission sets, defaults Attachment / e-mail off / cleanup 30 / preflight on. The legacy template makes a PDF (0.15 itself could not).",
   "case": [
    "D-021",
    "Combinations and stress",
@@ -684,6 +682,50 @@
    "The header content is removed or the button is not offered",
    "Low",
    "Raw"
+  ]
+ },
+ {
+  "id": "D-031",
+  "status": "Passed",
+  "date": "2026-12-22",
+  "org": "dxt-fresh-30d and dxt-upgrade-30d",
+  "build": "0.23.0.8",
+  "notes": "3 of 3 sample templates in the fresh org, 4 of 4 (incl. the legacy template) in the upgraded org. A harmless logged query error appears when the language field Document_Language__c does not exist on the object.",
+  "case": [
+   "D-031",
+   "Combinations and stress",
+   "Install and upgrade",
+   "Generate after install",
+   "PDFs by the Apex/Flow action from sample templates in a fresh install and from old and sample templates in an upgraded org",
+   "Happy",
+   "Technical QA",
+   "0.23.0.8 installed",
+   "Run the generate action for each Account template",
+   "PDF is made for each",
+   "High",
+   "Install, Upgrade"
+  ]
+ },
+ {
+  "id": "D-032",
+  "status": "Not run",
+  "date": "2026-12-22",
+  "org": "dxt-fresh-30d and dxt-upgrade-30d",
+  "build": "0.23.0.8",
+  "notes": "Blocked: creating a Customer Community Plus user needs the org setting \"Allow using standard external profiles for self-registration, user creation, and login\" (Setup, Digital Experiences, Settings). It is an org security setting, so it was not changed without the owner's approval. The same check passed in the community org on the raw code (D-019).",
+  "case": [
+   "D-032",
+   "Combinations and stress",
+   "Community",
+   "Portal user in install and upgrade orgs",
+   "Portal user (Customer Community Plus) in the installed and upgraded orgs generates a PDF",
+   "Happy",
+   "Business UAT",
+   "Install and upgrade orgs with an Experience Cloud site",
+   "Create a portal user with Dx_Template_Portal_Access; run as that user",
+   "PDF is made",
+   "High",
+   "Install, Upgrade"
   ]
  }
 ]
