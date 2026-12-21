@@ -119,4 +119,5 @@
 | F3 | A header/footer column without styles crashed the page; logging during page render turned any handled error into an unrecoverable one | Fixed, test added |
 | F4 | 12:xx printed as AM and midnight as 00 AM (Apex and widget preview) | Fixed, test added for Apex |
 | F5 | Install/upgrade could fail when the org cannot send email | Fixed, test added |
+| F6 | Page number printed over the right footer column text | Fixed (moved to the footer bottom only when that column has text); verified on screen |
 | L1 | Multi-record combined PDF leaves every Apex/Flow placeholder empty, without warning (by design in MergeFieldsClass) | Open: owner decision |
