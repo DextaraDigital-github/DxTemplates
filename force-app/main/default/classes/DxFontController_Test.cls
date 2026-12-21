@@ -112,6 +112,7 @@ private class DxFontController_Test {
         System.assertEquals(656568L, lato.faces[0].fileSize);
         System.assertEquals(null, lato.faces[0].uploadedBy);
         System.assertEquals(null, lato.faces[0].uploadedOn);
+        System.assertEquals(null, lato.faces[0].contentVersionId);
     }
 
     @IsTest

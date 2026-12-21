@@ -6,6 +6,7 @@ import saveFont from '@salesforce/apex/DxFontController.saveFont';
 import deleteFont from '@salesforce/apex/DxFontController.deleteFont';
 import getFontUsage from '@salesforce/apex/DxFontController.getFontUsage';
 import { readFontInfo } from './fontReader';
+import { previewFacesOf } from './fontSources';
 
 const MAX_FONT_BYTES = 2621440;
 const BYTES_PER_MB = 1048576;
@@ -76,6 +77,8 @@ export default class DxcFontLibrary extends LightningElement {
     selectedFileSize = 0;
     selectedBuffer;
     fontInfo;
+    // the chosen file, for the preview before it is added
+    uploadPreviewFaces;
     readError;
     saveError;
     licenceConfirmed = false;
@@ -100,7 +103,8 @@ export default class DxcFontLibrary extends LightningElement {
         this.error = undefined;
         try {
             const data = await listFonts();
-            this.families = Array.isArray(data) ? data : [];
+            // built once per load, so the previews keep what they have loaded
+            this.families = (Array.isArray(data) ? data : []).map(family => ({ ...family, previewFaces: previewFacesOf(family) }));
         } catch (err) {
             this.error = reason(err, 'Fonts could not be loaded.');
             this.families = [];
@@ -198,6 +202,7 @@ export default class DxcFontLibrary extends LightningElement {
         this.selectedFileSize = 0;
         this.selectedBuffer = undefined;
         this.fontInfo = undefined;
+        this.uploadPreviewFaces = undefined;
         this.readError = undefined;
         this.saveError = undefined;
         this.licenceConfirmed = false;
@@ -207,6 +212,7 @@ export default class DxcFontLibrary extends LightningElement {
         const files = event.detail && event.detail.files ? event.detail.files : event.target.files;
         const file = files && files[0];
         this.fontInfo = undefined;
+        this.uploadPreviewFaces = undefined;
         this.readError = undefined;
         this.saveError = undefined;
         this.selectedBuffer = undefined;
@@ -234,6 +240,7 @@ export default class DxcFontLibrary extends LightningElement {
             }
             this.selectedBuffer = buffer;
             this.fontInfo = parsed;
+            this.uploadPreviewFaces = [{ face: parsed.face, buffer }];
         } catch (err) {
             this.readError = reason(err, 'The selected file could not be read.');
         }

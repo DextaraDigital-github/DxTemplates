@@ -38,6 +38,7 @@ public with sharing class DxFontController {
         @AuraEnabled public String fileName;
         @AuraEnabled public String uploadedBy;
         @AuraEnabled public Datetime uploadedOn;
+        @AuraEnabled public String contentVersionId; // uploaded fonts only: the File the library preview loads
     }
 
     public class FontUsageInfo {
@@ -66,7 +67,7 @@ public with sharing class DxFontController {
     @AuraEnabled
     public static List<FontFamilyInfo> listFonts() {
         List<Dx_Font__c> rows = [
-            SELECT Id, Family__c, Face__c, Source__c, File_Size__c, File_Name__c, CreatedBy.Name, CreatedDate
+            SELECT Id, Family__c, Face__c, Source__c, File_Size__c, File_Name__c, Content_Version_Id__c, CreatedBy.Name, CreatedDate
             FROM Dx_Font__c
             WITH USER_MODE
             ORDER BY Family__c ASC, Face__c ASC
@@ -110,6 +111,7 @@ public with sharing class DxFontController {
                 faceInfo.fileName = row.File_Name__c;
                 faceInfo.uploadedBy = row.CreatedBy != null ? row.CreatedBy.Name : null;
                 faceInfo.uploadedOn = row.CreatedDate;
+                faceInfo.contentVersionId = row.Content_Version_Id__c;
                 info.faces.add(faceInfo);
 
                 info.totalSize += faceInfo.fileSize;

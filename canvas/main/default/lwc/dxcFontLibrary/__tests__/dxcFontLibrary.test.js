@@ -116,7 +116,7 @@ describe('c-dxc-font-library', () => {
 
         const rows = findAll(element, '.font-row');
         expect(rows).toHaveLength(2);
-        expect(rows[0].textContent).toContain('Roboto');
+        expect(rows[0].querySelector('c-dxc-font-preview').familyName).toBe('Roboto');
         expect(rows[0].textContent).toContain('Regular, Bold');
         expect(rows[0].textContent).toContain('Included');
         expect(rows[0].textContent).toContain('0.7 MB');
@@ -124,10 +124,21 @@ describe('c-dxc-font-library', () => {
         expect(rows[0].textContent).toContain('ready');
         expect(rows[0].querySelector('.remove-btn')).toBeNull();
 
-        expect(rows[1].textContent).toContain('Acme Serif');
+        expect(rows[1].querySelector('c-dxc-font-preview').familyName).toBe('Acme Serif');
         expect(rows[1].textContent).toContain('Uploaded by A. Admin');
         expect(rows[1].textContent).toContain('no bold or italic');
         expect(rows[1].querySelector('.remove-btn')).not.toBeNull();
+    });
+
+    it('previews included fonts from static resources and uploaded fonts from their File', async () => {
+        const uploaded = { ...SAMPLE_FAMILIES[1], faces: [{ id: 'f3', face: 'Regular', contentVersionId: '068000000000001AAA' }] };
+        listFonts.mockResolvedValue([SAMPLE_FAMILIES[0], uploaded]);
+        const element = await mountComponent();
+
+        const [included, own] = findAll(element, 'c-dxc-font-preview');
+        expect(included.faces.map(item => item.face)).toEqual(['Regular', 'Bold']);
+        expect(included.faces[0].url).toContain('DxFont_Roboto_Regular');
+        expect(own.faces).toEqual([{ face: 'Regular', url: '/sfc/servlet.shepherd/version/download/068000000000001AAA' }]);
     });
 
     it('renders the empty state when no fonts exist', async () => {
@@ -219,6 +230,9 @@ describe('c-dxc-font-library', () => {
 
         expect(find(element, '[role="dialog"]').textContent).toContain('Family: Acme Sans');
         expect(find(element, '[role="dialog"]').textContent).toContain('TrueType');
+        const preview = find(element, '.upload-preview c-dxc-font-preview');
+        expect(preview.familyName).toBe('Acme Sans');
+        expect(preview.faces).toEqual([{ face: 'Regular', buffer: ttfBuffer }]);
         expect(find(element, '.add-btn').disabled).toBe(true);
 
         find(element, '.licence-checkbox').dispatchEvent(new CustomEvent('change', { detail: { checked: true } }));

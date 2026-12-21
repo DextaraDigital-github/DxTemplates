@@ -1,0 +1,16 @@
+<template>
+    <div class="preview">
+        <div class="preview-name" style={primaryStyle}>{familyName}</div>
+        <template lwc:if={ready}>
+            <div class="preview-line">
+                <span class="preview-sample" style={primaryStyle}>{sample}</span>
+                <template for:each={styledSamples} for:item="item">
+                    <span key={item.face} class="preview-face" style={item.style}>{item.face}</span>
+                </template>
+            </div>
+            <div lwc:if={failedLabel} class="preview-status preview-failed">{failedLabel}</div>
+        </template>
+        <div lwc:if={failed} class="preview-status preview-failed">Preview not available</div>
+        <div lwc:if={loading} class="preview-status">Loading preview...</div>
+    </div>
+</template>

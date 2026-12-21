@@ -41,7 +41,14 @@
 }
 
 .family-cell {
-    font-weight: 600;
+    min-width: 14rem;
+    white-space: normal;
+}
+
+.upload-preview {
+    border: 1px solid #d8dde6;
+    border-radius: 0.25rem;
+    padding: 0.5rem 0.75rem;
 }
 
 .action-col {

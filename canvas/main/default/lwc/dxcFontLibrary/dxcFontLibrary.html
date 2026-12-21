@@ -42,7 +42,9 @@
                         <tbody>
                             <template for:each={rows} for:item="row">
                                 <tr key={row.familyName} class="font-row">
-                                    <td class="family-cell">{row.familyName}</td>
+                                    <td class="family-cell">
+                                        <c-dxc-font-preview family-name={row.familyName} faces={row.previewFaces}></c-dxc-font-preview>
+                                    </td>
                                     <td>{row.facesLabel}</td>
                                     <td>{row.sourceLabel}</td>
                                     <td>{row.sizeLabel}</td>
@@ -116,6 +118,9 @@
                         <div class="upload-step">
                             <span>2. We read the font: <strong>Family: {fontInfo.cssFamily} &middot; Face: {fontInfo.face}</strong></span>
                             <span class="pill pill-ok">TrueType &#10003;</span>
+                        </div>
+                        <div class="upload-step upload-preview">
+                            <c-dxc-font-preview family-name={fontInfo.cssFamily} faces={uploadPreviewFaces}></c-dxc-font-preview>
                         </div>
                         <template lwc:if={embeddingRestricted}>
                             <div class="dialog-note" role="status">
