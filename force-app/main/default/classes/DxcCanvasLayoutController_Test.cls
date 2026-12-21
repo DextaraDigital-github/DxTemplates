@@ -838,4 +838,14 @@ private class DxcCanvasLayoutController_Test {
         System.assert(DxcCanvasLayoutController.spaceHtml(500).contains('height:100mm'), 'the height is limited');
         System.assert(DxcCanvasLayoutController.spaceHtml(null).contains('height:5mm'), 'a missing height is 5 mm');
     }
+
+    @IsTest
+    static void bandHeightsInAnyUnitAreConvertedToMillimetres() {
+        System.assertEquals(30, DxcCanvasLayoutController.lengthInMm('30mm', '100px'));
+        System.assertEquals(30, DxcCanvasLayoutController.lengthInMm('3cm', '100px'));
+        System.assertEquals(25.4, DxcCanvasLayoutController.lengthInMm('1in', '100px'));
+        System.assertEquals(25.4, DxcCanvasLayoutController.lengthInMm('1inch', '100px'));
+        System.assertEquals((96 * 25.4 / 96.0).setScale(3), DxcCanvasLayoutController.lengthInMm('96px', '100px').setScale(3));
+        System.assertEquals(DxcCanvasLayoutController.lengthInMm('100px', '100px'), DxcCanvasLayoutController.lengthInMm('50%', '100px'), 'A percentage falls back to the default');
+    }
 }

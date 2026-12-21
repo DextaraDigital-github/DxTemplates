@@ -533,6 +533,21 @@ public with sharing class DxcCanvasLayoutController {
         return e;
     }
 
+    // "12px", "30mm", "3cm", "1in", "1inch": the length in mm. A percentage or anything else that is not a length gives the default.
+    @TestVisible
+    private static Decimal lengthInMm(String raw, String fallback) {
+        Matcher parts = Pattern.compile('(?i)^\\s*(\\d+(?:\\.\\d+)?)\\s*(px|mm|cm|inch|in)?\\s*$').matcher(String.isBlank(raw) ? '' : raw);
+        if (!parts.matches()) {
+            return raw == fallback ? 0 : lengthInMm(fallback, fallback);
+        }
+        Decimal amount = Decimal.valueOf(parts.group(1));
+        String unit = parts.group(2) == null ? 'px' : parts.group(2).toLowerCase();
+        if (unit == 'mm') { return amount; }
+        if (unit == 'cm') { return amount * 10; }
+        if (unit == 'in' || unit == 'inch') { return amount * 25.4; }
+        return amount * MM_PER_PX;
+    }
+
     private static Decimal bandHeightInMm(String pagePropsJson, String band, Map<String, Object> contentMap) {
         Map<String, Object> props = (Map<String, Object>) JSON.deserializeUntyped(
             String.isBlank(pagePropsJson) ? DefaultPageProperties.JSON_TEXT : pagePropsJson
@@ -560,8 +575,7 @@ public with sharing class DxcCanvasLayoutController {
                 rawHeight = '80px';
             }
         }
-        Decimal px = Decimal.valueOf(rawHeight.replaceAll('(?i)px', '').trim());
-        return px * MM_PER_PX;
+        return lengthInMm(rawHeight, band == 'header' ? '100px' : '80px');
     }
 
     private static Integer validateBandX(Object value, Integer maxBandX) {

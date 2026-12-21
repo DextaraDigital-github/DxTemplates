@@ -1,6 +1,7 @@
 // PROOF OF CONCEPT of the canvas designer (folder canvas/, never packaged). It only READS existing data and CALLS existing product code (merge fields,
 // rules, Related Objects, the PDF engine); no existing class is changed. See docs/roadmap/canvas-requirements.md and feature-inventory.md.
 public with sharing class DxcCanvasController {
+    private static final Integer CHUNK_SIZE = 100000;
     private static final Integer MAX_BODY = 131072;   // size of Document__c.Document_Body__c; the proof of concept does not split a larger document
     // renderAsPdfLWC insets the text by the body's default margin (8px) plus the padding of its content box (30px). A fixed box ignores both
     // (it is measured from the page area), so an "every page" pin is moved right by this much. Measured: docs/experiments/canvas-poc/.
@@ -132,7 +133,7 @@ public with sharing class DxcCanvasController {
             seenValues.add(sourceValue);
             Boolean isRichText = row.isRichText == true;
             Translator__c translation = new Translator__c(
-                Name = String.isBlank(row.name) ? sourceValue : row.name.trim(),
+                Name = (String.isBlank(row.name) ? sourceValue : row.name.trim()).left(80),
                 DxCPQ__FieldValue__c = sourceValue,
                 Translated_Value__c = row.translatedValue == null
                     ? null
@@ -218,7 +219,7 @@ public with sharing class DxcCanvasController {
             seenKeys.add(uniqueKey);
             Boolean isRichText = row.isRichText == true;
             Translator__c translation = new Translator__c(
-                Name = String.isBlank(row.name) ? sourceValue : row.name.trim(),
+                Name = (String.isBlank(row.name) ? sourceValue : row.name.trim()).left(80),
                 DxCPQ__FieldValue__c = sourceValue,
                 Translated_Value__c = row.translatedValue == null
                     ? null
@@ -449,10 +450,6 @@ public with sharing class DxcCanvasController {
             if (block.get('newPage') == true && sectionId == null) { content = '<div style="page-break-before: always;">' + content + '</div>'; }
             body += content;
         }
-        if (body.length() > MAX_BODY) {
-            throw handled('This document is too large for the proof of concept preview (' + body.length() + ' characters).');
-        }
-
         Map<String, String> headerFooter = new Map<String, String>();
         for (Document_Template_Section__c section : merged.values()) {
             if (section.Type__c == 'Header') { headerFooter.put('header', section.Section_Content__c); }
@@ -461,9 +458,23 @@ public with sharing class DxcCanvasController {
         List<String> parts = new List<String>();
         for (String key : headerFooter.keySet()) { parts.add('"' + key + '":' + headerFooter.get(key)); }
 
-        Document__c document = new Document__c(Document_Template__c = templateId, Document_Body__c = String.isBlank(body) ? ' ' : body, Document_Content__c = '{' + String.join(parts, ',') + '}');
-        insert as user document;
-        return document.Id;
+        String content = '{' + String.join(parts, ',') + '}';
+        if (body.length() <= MAX_BODY) {
+            Document__c document = new Document__c(Document_Template__c = templateId, Document_Body__c = String.isBlank(body) ? ' ' : body, Document_Content__c = content);
+            insert as user document;
+            return document.Id;
+        }
+        // a larger document is stored as the generation stores it: a parent record and the body in chunks that point to it
+        Document__c parent = new Document__c(Document_Template__c = templateId, Document_Content__c = content, Sequence__c = -1);
+        insert as user parent;
+        List<Document__c> chunks = new List<Document__c>();
+        Integer index = 0;
+        for (Integer start = 0; start < body.length(); start += CHUNK_SIZE) {
+            chunks.add(new Document__c(Sequence__c = index, Document_Body__c = body.substring(start, Math.min(body.length(), start + CHUNK_SIZE)), External_Id__c = parent.Id));
+            index++;
+        }
+        insert as user chunks;
+        return parent.Id;
     }
 
     // Live data preview for the canvas: merges sections, header/footer, related lists, and canvas texts for a record without saving a Document__c.

@@ -387,7 +387,7 @@ private class DxcCanvasController_Test {
     }
 
     @IsTest
-    static void createPreviewRejectsBodyLargerThanMaxBody() {
+    static void createPreviewKeepsABodyLargerThanOneRecordInChunks() {
         Document_Template__c t = template();
         Account a = new Account(Name = 'Large Doc');
         insert a;
@@ -400,12 +400,13 @@ private class DxcCanvasController_Test {
             'pinned' => new List<Object>()
         });
 
-        try {
-            DxcCanvasController.createPreview(t.Id, a.Id, payload);
-            System.assert(false, 'expected AuraHandledException when body exceeds MAX_BODY');
-        } catch (AuraHandledException e) {
-            System.assert(e.getMessage().contains('too large'), 'unexpected message: ' + e.getMessage());
-        }
+        Id parentId = DxcCanvasController.createPreview(t.Id, a.Id, payload);
+
+        List<Document__c> chunks = [SELECT Document_Body__c, Sequence__c FROM Document__c WHERE External_Id__c = :parentId ORDER BY Sequence__c];
+        Integer total = 0;
+        for (Document__c chunk : chunks) { total += chunk.Document_Body__c.length(); }
+        System.assertEquals(2, chunks.size(), 'A body of 131100+ characters needs two chunks');
+        System.assert(total >= 131100, 'Nothing is cut off: ' + total);
     }
 
     @IsTest
