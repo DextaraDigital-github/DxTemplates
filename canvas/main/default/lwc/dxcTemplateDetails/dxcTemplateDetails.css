@@ -42,14 +42,30 @@
 .flow {
     flex: 1 1 16rem;
 }
-.save {
-    margin-left: auto;
+.form-submit {
+    display: none;
 }
-.info-row {
+/* footer: version details on the left, Save and Close on the right; they drop to their own line when narrow */
+.footer-bar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    gap: 8px 16px;
+    width: 100%;
+    text-align: left;
+}
+.footer-info {
+    display: flex;
+    flex: 1 1 20rem;
+    min-width: 0;
+    flex-wrap: wrap;
+    align-items: center;
     gap: 6px 24px;
+}
+.footer-actions {
+    display: flex;
+    gap: 8px;
+    margin-left: auto;
 }
 .summary-grid {
     display: flex;
@@ -93,6 +109,11 @@
     margin: 0;
     padding: 0;
     font-size: 12px;
+}
+/* a long list scrolls sideways instead of squeezing or wrapping the links */
+.version-list li {
+    flex: none;
+    white-space: nowrap;
 }
 
 @media (min-width: 48em) {

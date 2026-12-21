@@ -167,6 +167,27 @@ describe('c-dxc-template-details', () => {
         expect(whenChanged).toHaveBeenCalledTimes(1);
     });
 
+    it('keeps Save, the version details and the version links in the footer', async () => {
+        const element = open({ versions: [{ id: 'T1', label: 'Version 1 · shown' }] });
+        await flush();
+        const footer = find(element, 'lightning-modal-footer');
+        for (const selector of ['lightning-button.save', 'lightning-button.close', '[data-section="details"]', '[data-section="versions"]']) {
+            expect(footer.querySelector(selector)).not.toBeNull();
+        }
+        const buttons = [...footer.querySelectorAll('.footer-actions lightning-button')].map(b => b.label);
+        expect(buttons).toEqual(['Save', 'Close']);
+    });
+
+    it('submits the form from the footer Save by pressing the submit button inside it', async () => {
+        const element = open();
+        await flush();
+        const inner = find(element, 'lightning-record-edit-form lightning-button.form-submit');
+        expect(inner.type).toBe('submit');
+        inner.click = jest.fn();
+        find(element, 'lightning-button.save').click();
+        expect(inner.click).toHaveBeenCalledTimes(1);
+    });
+
     it('is read only for a template that was active', async () => {
         const element = open({ templateInfo: { ...template, previouslyActive: true, classId: 'C1' } });
         await flush();
@@ -177,6 +198,7 @@ describe('c-dxc-template-details', () => {
         expect(find(element, 'lightning-combobox.currency-fallback').disabled).toBe(true);
         expect(find(element, 'lightning-radio-group.currency-style').disabled).toBe(true);
         expect(find(element, 'lightning-button.save')).toBeNull();
+        expect(find(element, 'lightning-button.form-submit')).toBeNull();
     });
 
     it('says "is active" when the template is currently active', async () => {

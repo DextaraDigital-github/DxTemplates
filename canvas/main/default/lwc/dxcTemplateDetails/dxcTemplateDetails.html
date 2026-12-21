@@ -73,41 +73,49 @@
                 <template lwc:if={isFlow}>
                     <lightning-combobox class="flow" label="Autolaunched Flow" options={flowOptions} value={flowId} disabled={locked} onchange={handleFlow}></lightning-combobox>
                 </template>
+                <!-- the footer is outside the form, so its Save presses this one; it also keeps the Enter key submitting -->
                 <template lwc:if={editable}>
-                    <lightning-button class="save" type="submit" variant="brand" label="Save" disabled={saveDisabled}></lightning-button>
+                    <lightning-button class="form-submit" type="submit" label="Save" disabled={saveDisabled}></lightning-button>
                 </template>
             </div>
         </lightning-record-edit-form>
 
-        <div class="info-row section">
-            <div class="details-section" data-section="details">
-                <dl class="summary-grid">
-                    <div class="summary-item">
-                        <dt>Version · Status</dt>
-                        <dd>{versionText} · {statusText}</dd>
-                    </div>
-                    <div class="summary-item">
-                        <dt>Watermark</dt>
-                        <dd>{watermarkText}</dd>
-                    </div>
-                </dl>
-            </div>
-
-            <template lwc:if={hasVersions}>
-                <div class="details-section versions-row" data-section="versions">
-                    <span class="versions-label">Versions:</span>
-                    <ul class="version-list">
-                        <template for:each={versions} for:item="v">
-                            <li key={v.id}>
-                                <lightning-button class="version" variant="base" data-id={v.id} label={v.label} title={v.label} onclick={handleVersion}></lightning-button>
-                            </li>
-                        </template>
-                    </ul>
-                </div>
-            </template>
-        </div>
     </lightning-modal-body>
     <lightning-modal-footer>
-        <lightning-button class="close" label="Close" onclick={handleClose}></lightning-button>
+        <div class="footer-bar">
+            <div class="footer-info">
+                <div class="details-section" data-section="details">
+                    <dl class="summary-grid">
+                        <div class="summary-item">
+                            <dt>Version · Status</dt>
+                            <dd>{versionText} · {statusText}</dd>
+                        </div>
+                        <div class="summary-item">
+                            <dt>Watermark</dt>
+                            <dd>{watermarkText}</dd>
+                        </div>
+                    </dl>
+                </div>
+
+                <template lwc:if={hasVersions}>
+                    <div class="details-section versions-row" data-section="versions">
+                        <span class="versions-label">Versions:</span>
+                        <ul class="version-list">
+                            <template for:each={versions} for:item="v">
+                                <li key={v.id}>
+                                    <lightning-button class="version" variant="base" data-id={v.id} label={v.label} title={v.label} onclick={handleVersion}></lightning-button>
+                                </li>
+                            </template>
+                        </ul>
+                    </div>
+                </template>
+            </div>
+            <div class="footer-actions">
+                <template lwc:if={editable}>
+                    <lightning-button class="save" variant="brand" label="Save" disabled={saveDisabled} onclick={handleSave}></lightning-button>
+                </template>
+                <lightning-button class="close" label="Close" onclick={handleClose}></lightning-button>
+            </div>
+        </div>
     </lightning-modal-footer>
 </template>

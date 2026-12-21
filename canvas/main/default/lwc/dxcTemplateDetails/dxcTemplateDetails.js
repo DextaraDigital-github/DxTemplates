@@ -240,6 +240,10 @@ export default class DxcTemplateDetails extends LightningModal {
         return was.field !== now.field || was.fallback !== now.fallback || was.style !== now.style;
     }
 
+    handleSave() {
+        this.template.querySelector('lightning-button.form-submit').click();
+    }
+
     // an emptied name renamed the template to its record id
     handleSubmit(event) {
         event.preventDefault();
