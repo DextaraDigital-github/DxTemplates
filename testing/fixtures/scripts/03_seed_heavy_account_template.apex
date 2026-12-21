@@ -50,8 +50,7 @@ List<List<DxCPQ__Rule_Condition__c>> condGroups = new List<List<DxCPQ__Rule_Cond
 Integer queueRule(String expr, String descr, List<DxCPQ__Rule_Condition__c> conds) {
     rulesToInsert.add(new DxCPQ__Rule__c(
         DxCPQ__Rule_Expression__c = expr,
-        DxCPQ__Rule_Description__c = descr,
-        DxCPQ__Evaluation_Object__c = 'Account'
+        DxCPQ__Rule_Description__c = descr
     ));
     condGroups.add(conds);
     return rulesToInsert.size() - 1;
