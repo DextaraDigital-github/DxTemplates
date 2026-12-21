@@ -5,12 +5,21 @@ import saveSettings from '@salesforce/apex/DxAdminController.saveSettings';
 import getFieldOptions from '@salesforce/apex/DxAdminController.getFieldOptions';
 import saveLanguageField from '@salesforce/apex/DxAdminController.saveLanguageField';
 import removeLanguageField from '@salesforce/apex/DxAdminController.removeLanguageField';
+import getFeatures from '@salesforce/apex/DxAdminController.getFeatures';
+import listFonts from '@salesforce/apex/DxFontController.listFonts';
+import getFontUsage from '@salesforce/apex/DxFontController.getFontUsage';
 
 jest.mock('@salesforce/apex/DxAdminController.getSettings', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/DxAdminController.saveSettings', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/DxAdminController.getFieldOptions', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/DxAdminController.saveLanguageField', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/DxAdminController.removeLanguageField', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/DxAdminController.getFeatures', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/DxFontController.listFonts', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/DxFontController.getFontUsage', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/DxFontController.saveFont', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/DxFontController.deleteFont', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/DxFontController.getFontData', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 
 const settle = () => new Promise(resolve => setTimeout(resolve, 0));
 const SETTINGS = {
@@ -31,6 +40,9 @@ describe('c-dxc-admin-settings', () => {
     beforeEach(() => {
         getSettings.mockResolvedValue(SETTINGS);
         saveSettings.mockResolvedValue();
+        getFeatures.mockResolvedValue({ isAdmin: true });
+        listFonts.mockResolvedValue([]);
+        getFontUsage.mockResolvedValue({ complete: true, families: [] });
     });
     afterEach(() => {
         while (document.body.firstChild) document.body.removeChild(document.body.firstChild);
@@ -70,6 +82,7 @@ describe('c-dxc-admin-settings', () => {
         expect(warning.textContent).toContain('DKIM Keys or Authorized Email Domains');
         expect(warning.textContent).toContain('never arrive');
         expect(query(element, '.email-warning lightning-icon').alternativeText).toBe('Warning');
+        expect(query(element, '.email-warning lightning-icon').title).toBe('Warning');
     });
 
     it('refuses an age below one day', async () => {
@@ -103,12 +116,47 @@ describe('c-dxc-admin-settings', () => {
         expect(query(element, '.language-row')).toBeNull();
     });
 
-    it('opens the Fonts library by closing with a request', async () => {
+    it('switches to the inline Fonts library, keeps unsaved settings across Back to settings, and reports font changes on close', async () => {
         const element = await mount();
         const closed = jest.fn();
         element.addEventListener('modalclose', closed);
-        query(element, '.open-fonts').click();
-        expect(closed.mock.calls[0][0].detail).toEqual({ openFonts: true });
+
+        const toggle = query(element, '.translations');
+        toggle.checked = false;
+        toggle.dispatchEvent(new CustomEvent('change'));
+        const days = query(element, '.cleanup');
+        days.value = '45';
+        days.dispatchEvent(new CustomEvent('change'));
+        await settle();
+
+        const openFonts = query(element, '.open-fonts');
+        expect(openFonts.disabled).toBe(false);
+        openFonts.click();
+        await settle();
+
+        expect(closed).not.toHaveBeenCalled();
+        expect(query(element, 'lightning-modal-header').label).toBe('Fonts');
+        const library = query(element, 'c-dxc-font-library');
+        expect(library).not.toBeNull();
+        expect(library.inline).toBe(true);
+        expect(library.closable).toBe(true);
+        expect(library.backLabel).toBe('Back to settings');
+        expect(library.backTooltip).toBe('Back to settings');
+
+        library.dispatchEvent(new CustomEvent('fontschange'));
+        query(element, '.back-to-settings').click();
+        await settle();
+
+        expect(closed).not.toHaveBeenCalled();
+        expect(query(element, 'lightning-modal-header').label).toBe('Admin settings');
+        expect(query(element, 'c-dxc-font-library')).toBeNull();
+        expect(query(element, '.translations').checked).toBe(false);
+        expect(query(element, '.cleanup').value).toBe(45);
+        expect(query(element, '.save').disabled).toBe(false);
+
+        query(element, '.close').click();
+        expect(closed).toHaveBeenCalledTimes(1);
+        expect(closed.mock.calls[0][0].detail).toEqual({ fontsChanged: true });
     });
 
     it('lays out the four titled blocks in the settings grid in reading order', async () => {

@@ -3585,13 +3585,18 @@ describe('admin settings and feature switches', () => {
         expect(find(element, '.admin-settings')).toBeNull();
     });
 
-    it('opens the Fonts library when the admin dialog asks for it', async () => {
+    it('refreshes the canvas font check after Admin settings closes', async () => {
         getFeatures.mockResolvedValue({ isAdmin: true, translationsEnabled: true });
-        DxcAdminSettings.open.mockResolvedValue({ openFonts: true });
+        getMissingFonts.mockResolvedValueOnce(['Acme Serif']).mockResolvedValueOnce([]);
+        DxcAdminSettings.open.mockResolvedValue({ fontsChanged: true });
         const element = await openTemplate();
+        await flush();
+        expect(find(element, '.font-banner').textContent).toContain('Acme Serif');
+
         clickIcon(element, '.admin-settings');
         await settle();
         expect(DxcAdminSettings.open).toHaveBeenCalledWith(expect.objectContaining({ size: 'large' }));
-        expect(find(element, 'c-dxc-font-library')).not.toBeNull();
+        expect(getMissingFonts).toHaveBeenCalledTimes(2);
+        expect(find(element, '.font-banner')).toBeNull();
     });
 });

@@ -216,6 +216,7 @@ export default class DxcCanvas extends LightningElement {
             this.handleStartFonts();
         }
         await this.loadFeatures();
+        await this.checkFonts(this.templateId);
     };
 
     connectedCallback() {

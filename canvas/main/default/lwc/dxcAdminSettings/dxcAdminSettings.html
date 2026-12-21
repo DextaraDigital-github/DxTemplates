@@ -1,7 +1,18 @@
 <template>
-    <lightning-modal-header label="Admin settings"></lightning-modal-header>
+    <lightning-modal-header label={modalLabel}></lightning-modal-header>
     <lightning-modal-body>
-        <template lwc:if={error}>
+        <template lwc:if={showFonts}>
+            <c-dxc-font-library
+                inline
+                closable
+                back-label="Back to settings"
+                back-tooltip="Back to settings"
+                onback={handleBackToSettings}
+                onfontschange={handleFontsChange}>
+            </c-dxc-font-library>
+        </template>
+        <template lwc:else>
+            <template lwc:if={error}>
             <div class="slds-notify slds-notify_alert slds-alert_error slds-m-bottom_small" role="alert">{error}</div>
         </template>
         <template lwc:if={saved}>
@@ -18,7 +29,7 @@
                     <p class="help">Off hides the tools. Saved translations are kept and still applied to documents.</p>
                     <lightning-input class="email" type="toggle" label="Email a document from the record" data-field="emailEnabled" checked={settings.emailEnabled} onchange={handleToggle}></lightning-input>
                     <div class="email-warning" role="note">
-                        <lightning-icon icon-name="utility:warning" variant="warning" size="xx-small" alternative-text="Warning"></lightning-icon>
+                        <lightning-icon icon-name="utility:warning" variant="warning" size="xx-small" alternative-text="Warning" title="Warning"></lightning-icon>
                         <span>Verify your sending domain (the part after @ in the sender's address) in Setup, under DKIM Keys or Authorized Email Domains. Otherwise email can be reported as sent but never arrive. gmail.com, hotmail.com and outlook.com addresses are exempt.</span>
                     </div>
                     <lightning-input class="preflight" type="toggle" label="Pre-flight check before generating" data-field="preflightEnabled" checked={settings.preflightEnabled} onchange={handleToggle}></lightning-input>
@@ -51,14 +62,20 @@
                 <section class="block">
                     <h2 class="block-title slds-text-heading_small">Fonts</h2>
                     <p class="help">Add or remove the fonts that templates can use.</p>
-                    <lightning-button class="open-fonts" label="Open Fonts library" icon-name="utility:text" disabled={dirty} onclick={handleOpenFonts}></lightning-button>
-                    <template lwc:if={dirty}><p class="help">Save your changes first.</p></template>
+                    <lightning-button class="open-fonts" label="Open Fonts library" title="Open Fonts library" icon-name="utility:text" disabled={busy} onclick={handleOpenFonts}></lightning-button>
                 </section>
             </div>
         </template>
+        </template>
     </lightning-modal-body>
     <lightning-modal-footer>
-        <lightning-button class="close" label="Close" onclick={handleClose}></lightning-button>
-        <lightning-button class="save slds-m-left_x-small" variant="brand" label="Save" disabled={saveDisabled} onclick={handleSave}></lightning-button>
+        <template lwc:if={showFonts}>
+            <lightning-button class="back-to-settings" label="Back to settings" title="Back to settings" onclick={handleBackToSettings}></lightning-button>
+            <lightning-button class="close slds-m-left_x-small" label="Close" onclick={handleClose}></lightning-button>
+        </template>
+        <template lwc:else>
+            <lightning-button class="close" label="Close" onclick={handleClose}></lightning-button>
+            <lightning-button class="save slds-m-left_x-small" variant="brand" label="Save" disabled={saveDisabled} onclick={handleSave}></lightning-button>
+        </template>
     </lightning-modal-footer>
 </template>

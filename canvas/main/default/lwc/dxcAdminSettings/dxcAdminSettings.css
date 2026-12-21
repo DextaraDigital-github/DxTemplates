@@ -73,3 +73,8 @@
     align-items: end;
     margin-top: 0.75rem;
 }
+
+c-dxc-font-library {
+    display: block;
+    max-width: 100%;
+}

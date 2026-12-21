@@ -64,6 +64,10 @@ async function fetchUsage() {
 export default class DxcFontLibrary extends LightningElement {
     // when set, a Back button is shown and the host listens for the back event
     @api closable = false;
+    // when set, upload and remove confirmation stay inline (no second modal)
+    @api inline = false;
+    @api backLabel = 'Back';
+    @api backTooltip = 'Back to the start screen';
     handleBack = () => this.dispatchEvent(new CustomEvent('back'));
     families = [];
     // undefined while counting, null when the count failed
@@ -71,6 +75,7 @@ export default class DxcFontLibrary extends LightningElement {
     loading = true;
     busy = false;
     error;
+    pendingRemove;
 
     uploadOpen = false;
     saving = false;
@@ -155,6 +160,46 @@ export default class DxcFontLibrary extends LightningElement {
         return this.rows.length > 0;
     }
 
+    get cardClass() {
+        return this.inline ? 'library-card library-card-inline' : 'library-card';
+    }
+
+    get showListContent() {
+        return !(this.inline && this.uploadOpen);
+    }
+
+    get showUploadBackdrop() {
+        return !this.inline;
+    }
+
+    get uploadRole() {
+        return this.inline ? 'region' : 'dialog';
+    }
+
+    get uploadAriaModal() {
+        return this.inline ? undefined : 'true';
+    }
+
+    get uploadContainerClass() {
+        return this.inline ? 'upload-inline' : 'slds-modal slds-fade-in-open';
+    }
+
+    get uploadDialogClass() {
+        return this.inline ? 'upload-inline-container' : 'slds-modal__container';
+    }
+
+    get uploadHeaderClass() {
+        return this.inline ? 'upload-inline-header' : 'slds-modal__header';
+    }
+
+    get uploadContentClass() {
+        return this.inline ? 'upload-inline-content slds-is-relative' : 'slds-modal__content slds-p-around_medium slds-is-relative';
+    }
+
+    get uploadFooterClass() {
+        return this.inline ? 'upload-inline-footer' : 'slds-modal__footer';
+    }
+
     get rows() {
         return this.families.map(family => {
             const faces = Array.isArray(family.faces) ? family.faces : [];
@@ -191,6 +236,7 @@ export default class DxcFontLibrary extends LightningElement {
     }
 
     handleOpenUpload = () => {
+        this.pendingRemove = undefined;
         this.resetUploadState();
         this.uploadOpen = true;
         this._focusPending = true;
@@ -293,6 +339,7 @@ export default class DxcFontLibrary extends LightningElement {
                 title: 'Font added',
                 variant: 'success'
             }));
+            this.dispatchEvent(new CustomEvent('fontschange'));
             await this.loadFonts();
         } catch (err) {
             this.saveError = reason(err, 'The font could not be saved.');
@@ -336,6 +383,11 @@ export default class DxcFontLibrary extends LightningElement {
             this.busy = false;
             return;
         }
+        if (this.inline) {
+            this.pendingRemove = { familyName: family.familyName, label, faces };
+            this.busy = false;
+            return;
+        }
         const confirmed = await LightningConfirm.open({
             message: `Remove the font ${label}? No template uses it.`,
             label: 'Remove font',
@@ -346,10 +398,30 @@ export default class DxcFontLibrary extends LightningElement {
             return;
         }
 
+        await this.deleteFaces(faces);
+    }
+
+    handleCancelRemove = () => {
+        this.pendingRemove = undefined;
+    };
+
+    async handleConfirmRemove() {
+        const pending = this.pendingRemove;
+        if (!pending) {
+            return;
+        }
+        this.pendingRemove = undefined;
+        this.busy = true;
+        this.error = undefined;
+        await this.deleteFaces(pending.faces);
+    }
+
+    async deleteFaces(faces) {
         try {
             for (const face of faces) {
                 await deleteFont({ fontId: face.id });
             }
+            this.dispatchEvent(new CustomEvent('fontschange'));
             await this.loadFonts();
         } catch (err) {
             this.error = reason(err, 'The font could not be removed.');

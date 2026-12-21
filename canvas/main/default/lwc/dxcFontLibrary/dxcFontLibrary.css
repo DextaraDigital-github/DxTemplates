@@ -9,6 +9,13 @@
     overflow: hidden;
     color: #181818;
     font-size: 0.875rem;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.library-card-inline {
+    border: none;
+    border-radius: 0;
 }
 
 .library-header {
@@ -38,6 +45,7 @@
 
 .table-wrap {
     overflow-x: auto;
+    max-width: 100%;
 }
 
 .family-cell {
@@ -121,4 +129,49 @@
     padding: 0.5rem 0.75rem;
     font-size: 0.8125rem;
     margin-bottom: 0.75rem;
+}
+
+.confirm-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 0.75rem;
+    padding: 0.625rem 0.75rem;
+    border-radius: 0.25rem;
+    background: #fff4e5;
+    border: 1px solid #e8b86a;
+    color: #5c3200;
+    font-size: 0.8125rem;
+    margin-bottom: 0.75rem;
+}
+
+.confirm-actions {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.upload-inline-container {
+    border: 1px solid #d8dde6;
+    border-radius: 0.375rem;
+    background: #fff;
+}
+
+.upload-inline-header {
+    padding: 0.625rem 1rem;
+    border-bottom: 1px solid #d8dde6;
+    background: #f8f9fa;
+}
+
+.upload-inline-content {
+    padding: 0.875rem 1rem;
+}
+
+.upload-inline-footer {
+    display: flex;
+    justify-content: flex-end;
+    padding: 0.625rem 1rem;
+    border-top: 1px solid #d8dde6;
+    background: #f8f9fa;
 }

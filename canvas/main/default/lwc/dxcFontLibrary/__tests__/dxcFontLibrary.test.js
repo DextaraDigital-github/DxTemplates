@@ -279,4 +279,59 @@ describe('c-dxc-font-library', () => {
         expect(find(element, '[role="dialog"]')).not.toBeNull();
         expect(find(element, '.dialog-error').textContent).toBe('This font already has a Regular face.');
     });
+
+    it('renders upload and remove confirmation inline without opening a second modal when inline is true', async () => {
+        const ttfBuffer = buildMinimalTtfBuffer('Acme Sans');
+        global.FileReader = jest.fn(() => ({
+            readAsArrayBuffer() {
+                this.result = ttfBuffer;
+                if (this.onload) {
+                    this.onload();
+                }
+            }
+        }));
+
+        listFonts.mockResolvedValueOnce(SAMPLE_FAMILIES).mockResolvedValueOnce(SAMPLE_FAMILIES).mockResolvedValueOnce([SAMPLE_FAMILIES[0]]);
+        saveFont.mockResolvedValue('a01FontId');
+        deleteFont.mockResolvedValue(undefined);
+
+        const element = createElement('c-dxc-font-library', { is: DxcFontLibrary });
+        element.inline = true;
+        document.body.appendChild(element);
+        await flush();
+
+        const fontsChanged = jest.fn();
+        element.addEventListener('fontschange', fontsChanged);
+
+        find(element, 'c-dxc-icon-button.upload-btn').shadowRoot.querySelector('button').click();
+        await flush();
+
+        expect(find(element, '[role="dialog"]')).toBeNull();
+        expect(find(element, '.slds-backdrop')).toBeNull();
+        expect(find(element, '.upload-inline')).not.toBeNull();
+
+        const file = { name: 'AcmeSans-Regular.ttf', size: ttfBuffer.byteLength };
+        find(element, '.file-input').dispatchEvent(new CustomEvent('change', { detail: { files: [file] } }));
+        await flush();
+        find(element, '.licence-checkbox').dispatchEvent(new CustomEvent('change', { detail: { checked: true } }));
+        await flush();
+        find(element, '.add-btn').click();
+        await flush();
+
+        expect(saveFont).toHaveBeenCalledTimes(1);
+        expect(fontsChanged).toHaveBeenCalledTimes(1);
+        expect(find(element, '.upload-inline')).toBeNull();
+
+        find(element, '.remove-btn').click();
+        await flush();
+
+        expect(LightningConfirm.open).not.toHaveBeenCalled();
+        expect(find(element, '.confirm-banner')).not.toBeNull();
+        find(element, '.confirm-remove-btn').click();
+        await flush();
+        await flush();
+
+        expect(deleteFont).toHaveBeenCalledWith({ fontId: 'f3' });
+        expect(fontsChanged).toHaveBeenCalledTimes(2);
+    });
 });

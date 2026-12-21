@@ -18,6 +18,8 @@ export default class DxcAdminSettings extends LightningModal {
     objectName;
     fieldName;
     fieldOptions = [];
+    showFonts = false;
+    fontsChanged = false;
     saveAsOptions = [
         { label: 'File', value: 'File' },
         { label: 'Attachment', value: 'Attachment' }
@@ -44,6 +46,9 @@ export default class DxcAdminSettings extends LightningModal {
     }
     get saveDisabled() {
         return this.busy || !this.dirty;
+    }
+    get modalLabel() {
+        return this.showFonts ? 'Fonts' : 'Admin settings';
     }
 
     change(field, value) {
@@ -118,9 +123,15 @@ export default class DxcAdminSettings extends LightningModal {
     }
 
     handleOpenFonts() {
-        this.close({ openFonts: true });
+        this.showFonts = true;
+    }
+    handleBackToSettings() {
+        this.showFonts = false;
+    }
+    handleFontsChange() {
+        this.fontsChanged = true;
     }
     handleClose() {
-        this.close();
+        this.close(this.fontsChanged ? { fontsChanged: true } : undefined);
     }
 }
