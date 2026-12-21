@@ -40,14 +40,15 @@ public with sharing class DxPictureSharingController {
     }
 
     @AuraEnabled
-    public static Result activate(Id templateId, String parentId, List<Choice> choices) {
+    public static Result activate(Id templateId, String parentId, String choicesJson) {
         requireTemplate(templateId);
         Map<String, Picture> own = new Map<String, Picture>();
         for (Picture picture : pictures(templateId)) {
             if (picture.canShare) { own.put(picture.documentId, picture); }
         }
         // everything is checked before anything changes
-        List<Choice> wanted = choices == null ? new List<Choice>() : choices;
+        // sent as JSON: as typed parameters the fields of each choice arrive empty from the screen
+        List<Choice> wanted = String.isBlank(choicesJson) ? new List<Choice>() : (List<Choice>) JSON.deserialize(choicesJson, List<Choice>.class);
         for (Choice choice : wanted) {
             if (!own.containsKey(choice.documentId) || !(choice.audience == ALL || choice.audience == INTERNAL || choice.audience == NONE)) {
                 throw failure('The pictures of this template have changed. Close this window and activate again.');

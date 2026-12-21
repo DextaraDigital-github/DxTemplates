@@ -301,7 +301,7 @@ describe('c-dxc-canvas: no right panel and Template details dialog (U2)', () => 
         open.mockResolvedValueOnce({ choices: [{ documentId: '069A', audience: 'ALL' }], skipped: false });
         clickIcon(element, 'c-dxc-icon-button.activate');
         await flush();
-        expect(activateWithPictures).toHaveBeenCalledWith(expect.objectContaining({ choices: [{ documentId: '069A', audience: 'ALL' }] }));
+        expect(activateWithPictures).toHaveBeenCalledWith(expect.objectContaining({ choicesJson: JSON.stringify([{ documentId: '069A', audience: 'ALL' }]) }));
         expect(activateTemplate).not.toHaveBeenCalled();
         open.mockRestore();
         getPictures.mockReset();

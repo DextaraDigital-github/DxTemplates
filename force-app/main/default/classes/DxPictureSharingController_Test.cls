@@ -65,10 +65,10 @@ private class DxPictureSharingController_Test {
         Document_Template__c template = template(new List<String>{ everyone.Id, staff.Id, skipped.Id, wide.Id });
         insert new ContentDocumentLink(ContentDocumentId = wide.ContentDocumentId, LinkedEntityId = template.Id, ShareType = 'V', Visibility = 'AllUsers');
 
-        DxPictureSharingController.Result result = DxPictureSharingController.activate(template.Id, null, new List<DxPictureSharingController.Choice>{
+        DxPictureSharingController.Result result = DxPictureSharingController.activate(template.Id, null, JSON.serialize(new List<DxPictureSharingController.Choice>{
             choice(everyone.ContentDocumentId, 'ALL'), choice(staff.ContentDocumentId, 'INTERNAL'),
             choice(skipped.ContentDocumentId, 'NONE'), choice(wide.ContentDocumentId, 'INTERNAL')
-        });
+        }));
 
         Assert.areEqual(0, result.failed.size());
         Assert.isTrue(isActive(template.Id));
@@ -84,7 +84,7 @@ private class DxPictureSharingController_Test {
         ContentVersion picture = file('private.png');
         Document_Template__c template = template(new List<String>{ picture.Id });
 
-        DxPictureSharingController.activate(template.Id, null, new List<DxPictureSharingController.Choice>());
+        DxPictureSharingController.activate(template.Id, null, JSON.serialize(new List<DxPictureSharingController.Choice>()));
 
         Assert.isTrue(isActive(template.Id));
         Assert.areEqual(0, links(template.Id).size());
@@ -98,9 +98,9 @@ private class DxPictureSharingController_Test {
         Document_Template__c template = template(new List<String>{ inside.Id });
 
         try {
-            DxPictureSharingController.activate(template.Id, null, new List<DxPictureSharingController.Choice>{
+            DxPictureSharingController.activate(template.Id, null, JSON.serialize(new List<DxPictureSharingController.Choice>{
                 choice(inside.ContentDocumentId, 'ALL'), choice(outside.ContentDocumentId, 'ALL')
-            });
+            }));
             Assert.fail('The other file must be refused');
         } catch (AuraHandledException e) {
             Assert.isTrue(e.getMessage().contains('have changed'), e.getMessage());

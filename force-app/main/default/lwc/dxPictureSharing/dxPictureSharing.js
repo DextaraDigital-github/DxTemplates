@@ -29,7 +29,7 @@ export async function askPictureSharing(templateId, templateName) {
 }
 
 export function activateReviewed(templateId, parentId, choices) {
-    return activate({ templateId, parentId, choices });
+    return activate({ templateId, parentId, choicesJson: JSON.stringify(choices || []) });
 }
 
 // What to tell the user after a reviewed activation: undefined when every picture is as chosen.
