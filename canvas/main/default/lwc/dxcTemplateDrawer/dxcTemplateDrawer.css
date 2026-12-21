@@ -11,7 +11,7 @@
 .sort-item { display: block; width: 100%; text-align: left; padding: 6px 12px; border: 0; background: transparent; font: inherit; cursor: pointer; }
 .sort-item:hover, .sort-item:focus-visible { background: #f3f3f3; color: var(--lwc-brandAccessible, #0176d3); }
 .sort-on { font-weight: 700; color: var(--lwc-brandAccessible, #0176d3); }
-.actions { display: flex; gap: 6px; padding: 0 10px 8px; }
+.actions { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 10px 8px; }
 .actions c-dxc-icon-button { flex: 1; }
 .import-file { display: none; }
 .error { margin: 0 10px 8px; padding: 6px 8px; border-radius: 4px; background: #fdecea; color: #8e030f; font-size: 12px; }
