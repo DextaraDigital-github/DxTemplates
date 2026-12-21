@@ -2606,4 +2606,20 @@ private class DisplayPDFController_Test {
             System.assert(!afterTrue.contains(byId.get(existing[4].Id).ContentDocumentId), 'Old OriginalImg should be deleted when wtImage=true');
         }
     }
+
+    // A heavy template: regular expressions over the whole document abort with "Regex too complicated"
+    @isTest
+    static void imageRewritesCopeWithVeryLargeDocuments() {
+        String filler = '<tr><td>ZZ row text that fills a large table</td></tr>'.repeat(12000);
+        String img = '<img src="/sfc/servlet.shepherd/version/download/068000000000001" style="max-height:100%;"/>';
+        String html = img + '<table>' + filler + '</table>' + img.repeat(3) + filler;
+
+        Test.startTest();
+        List<String> unique = DisplayPDFController.makeRepeatedImageUrlsUnique(new List<String>{ html });
+        String fitted = DisplayPDFController.fitBandImages(html, '40px');
+        Test.stopTest();
+
+        Assert.isTrue(unique[0].contains('068000000000001?dxi=4'), 'The fourth use gets its own address');
+        Assert.areEqual(4, fitted.countMatches('height:40px'), 'Every picture is fitted to the band');
+    }
 }

@@ -402,7 +402,6 @@ global with sharing class DisplayPDFController
     public Boolean taggedEngine { get { return PdfEngineProbe.isTagged(); } }
     public String inlineRteCss { get { return htmlMode ? PdfEngine.rteTableCss() : ''; } }
 
-    private static final Pattern IMG_TAG_PATTERN = Pattern.compile('(?i)<img\\b[^>]*>');
     private static final Pattern SRC_ATTR_PATTERN = Pattern.compile('(?i)\\ssrc\\s*=\\s*(["\'])(.*?)\\1');
     private static final Pattern STYLE_ATTR_PATTERN = Pattern.compile('(?i)\\bstyle\\s*=\\s*(["\'])(.*?)\\1');
     private static final Pattern DEFAULT_MAX_HEIGHT_PATTERN = Pattern.compile('(?i)\\bmax-height\\s*:\\s*100%');
@@ -478,16 +477,34 @@ global with sharing class DisplayPDFController
         }
         Integer heightPx = Math.max(10, targetPx);
 
-        Matcher imgMatcher = IMG_TAG_PATTERN.matcher(html);
-        String out = '';
-        Integer last = 0;
-        while (imgMatcher.find()) {
-            out += html.substring(last, imgMatcher.start());
-            out += fitSingleImgTag(imgMatcher.group(0), heightPx);
-            last = imgMatcher.end();
+        List<String> pieces = splitImgTags(html);
+        for (Integer i = 1; i < pieces.size(); i += 2) {
+            pieces[i] = fitSingleImgTag(pieces[i], heightPx);
         }
-        out += html.substring(last);
-        return out;
+        return String.join(pieces, '');
+    }
+
+    // Cuts html into [text, img tag, text, img tag, ..., text]: the tags are at the odd positions. Plain string search, because a
+    // regular expression run over a whole document aborts with "Regex too complicated" when the document is large.
+    private static List<String> splitImgTags(String html) {
+        List<String> pieces = new List<String>();
+        Integer done = 0;
+        Integer start = html.indexOfIgnoreCase('<img');
+        while (start >= 0) {
+            Integer after = start + 4;
+            String next = html.substring(after, Math.min(html.length(), after + 1));
+            Integer close = html.indexOf('>', after);
+            if (close < 0) { break; }
+            if (next == '>' || next == '/' || next.isWhitespace()) {
+                pieces.add(html.substring(done, start));
+                pieces.add(html.substring(start, close + 1));
+                done = close + 1;
+                after = done;
+            }
+            start = html.indexOfIgnoreCase('<img', after);
+        }
+        pieces.add(html.substring(done));
+        return pieces;
     }
 
     private static String fitSingleImgTag(String tag, Integer heightPx) {
@@ -535,18 +552,10 @@ global with sharing class DisplayPDFController
     }
 
     private static String rewriteRepeatedImgSrcs(String html, Map<String, Integer> seenCounts) {
-        Matcher imgMatcher = IMG_TAG_PATTERN.matcher(html);
-        List<String> pieces = new List<String>();
-        Integer last = 0;
-        while (imgMatcher.find()) {
-            pieces.add(html.substring(last, imgMatcher.start()));
-            pieces.add(rewriteSingleImgSrc(imgMatcher.group(0), seenCounts));
-            last = imgMatcher.end();
+        List<String> pieces = splitImgTags(html);
+        for (Integer i = 1; i < pieces.size(); i += 2) {
+            pieces[i] = rewriteSingleImgSrc(pieces[i], seenCounts);
         }
-        if (pieces.isEmpty()) {
-            return html;
-        }
-        pieces.add(html.substring(last));
         return String.join(pieces, '');
     }
 
