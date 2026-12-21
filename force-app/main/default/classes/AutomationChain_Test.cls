@@ -63,6 +63,113 @@ private class AutomationChain_Test {
         }
     }
 
+    private static List<Account> twoAccounts() {
+        List<Account> accounts = new List<Account>{ new Account(Name = 'One'), new Account(Name = 'Two') };
+        insert accounts;
+        return accounts;
+    }
+
+    private static List<String> idsOf(List<Account> accounts) {
+        return new List<String>{ accounts[0].Id, accounts[1].Id };
+    }
+
+    private static void assertOneFileOnBoth(List<Account> accounts, String title) {
+        List<ContentDocumentLink> first = [SELECT ContentDocumentId, ContentDocument.Title, ShareType FROM ContentDocumentLink WHERE LinkedEntityId = :accounts[0].Id];
+        List<ContentDocumentLink> second = [SELECT ContentDocumentId FROM ContentDocumentLink WHERE LinkedEntityId = :accounts[1].Id];
+        System.assertEquals(1, first.size(), 'the File is on the first record');
+        System.assertEquals(1, second.size(), 'the File is on the second record');
+        System.assertEquals(first[0].ContentDocumentId, second[0].ContentDocumentId, 'it is one File');
+        System.assertEquals(title, first[0].ContentDocument.Title);
+        System.assertEquals('V', first[0].ShareType);
+        System.assertEquals(0, [SELECT COUNT() FROM Attachment]);
+    }
+
+    @IsTest
+    static void theThreeArgumentMethodSavesThePdfOnItsRecord() {
+        Account account = new Account(Name = 'Acme');
+        insert account;
+        Id templateId = makeTemplate('Three');
+
+        Test.startTest();
+        documentAutomationController.generateDocument(templateId, new List<String>{ account.Id }, 'Offer');
+        Test.stopTest();
+
+        System.assertEquals('Offer.pdf', [SELECT Name FROM Attachment WHERE ParentId = :account.Id].Name);
+    }
+
+    @IsTest
+    static void theFourArgumentMethodSavesThePdfAndSendsNothing() {
+        Account account = new Account(Name = 'Acme');
+        insert account;
+        Id templateId = makeTemplate('Four');
+
+        Test.startTest();
+        documentAutomationController.generateDocument(templateId, new List<String>{ account.Id }, 'Offer.pdf', 'someone@example.com');
+        Integer emails = Limits.getEmailInvocations();
+        Test.stopTest();
+
+        System.assertEquals(0, emails);
+        System.assertEquals('Offer.pdf', [SELECT Name FROM Attachment WHERE ParentId = :account.Id].Name);
+    }
+
+    @IsTest
+    static void theThreeArgumentMethodWithSeveralRecordsSavesOneFileOnAll() {
+        List<Account> accounts = twoAccounts();
+        Id templateId = makeTemplate('Combined');
+
+        Test.startTest();
+        documentAutomationController.generateDocument(templateId, idsOf(accounts), 'Offer');
+        Test.stopTest();
+
+        assertOneFileOnBoth(accounts, 'Offer');
+    }
+
+    @IsTest
+    static void theCombinedPdfOfTheFlowActionIsOneFileOnEveryRecord() {
+        List<Account> accounts = twoAccounts();
+        documentAutomationController.recordParameters parameters = new documentAutomationController.recordParameters();
+        parameters.recordId = String.join(idsOf(accounts), ',');
+        parameters.templateId = makeTemplate('Flow combined');
+        parameters.documentName = 'Combined';
+        parameters.docOrientation = 'Portrait';
+        parameters.docSize = 'A4';
+        parameters.multiplePdf = false;
+
+        Test.startTest();
+        DxGeneratePdfAction.Result result = DxGeneratePdfAction.generate(new List<documentAutomationController.recordParameters>{ parameters })[0];
+        Test.stopTest();
+
+        System.assertEquals(true, result.isSuccess, 'message: ' + result.message);
+        assertOneFileOnBoth(accounts, 'Combined');
+        System.assertEquals('Combined.pdf', [SELECT PathOnClient FROM ContentVersion WHERE Title = 'Combined'].PathOnClient);
+    }
+
+    @IsTest
+    static void aCombinedPdfThatLeavesARecordOutIsReported() {
+        List<Account> accounts = twoAccounts();
+        documentAutomationController.recordParameters parameters = new documentAutomationController.recordParameters();
+        parameters.recordId = String.join(idsOf(accounts), ',');
+        parameters.templateId = makeTemplate('One gone');
+        parameters.documentName = 'Partly';
+        parameters.multiplePdf = false;
+        delete accounts[1];
+
+        Test.startTest();
+        DxGeneratePdfAction.Result result = DxGeneratePdfAction.generate(new List<documentAutomationController.recordParameters>{ parameters })[0];
+        Test.stopTest();
+
+        System.assertEquals(false, result.isSuccess);
+        System.assert(result.message.contains('1 of 2'), result.message);
+        System.assertEquals(1, [SELECT COUNT() FROM ContentDocumentLink WHERE LinkedEntityId = :accounts[0].Id], 'the other record still gets the File');
+    }
+
+    @IsTest
+    static void thePdfNameEndsWithOnePdf() {
+        System.assertEquals('a.pdf', documentAutomationController.pdfName('a'));
+        System.assertEquals('a.PDF', documentAutomationController.pdfName('a.PDF'));
+        System.assertEquals('Document.pdf', documentAutomationController.pdfName(null));
+    }
+
     @IsTest
     static void aHandlerClassThatDoesNotExistDoesNotSpoilTheRun() {
         Account account = new Account(Name = 'Acme');

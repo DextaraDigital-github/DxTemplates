@@ -121,6 +121,32 @@ global class sendEmailAutomation implements Queueable,Database.AllowsCallouts{
         }
     }
 
+    // One File for the whole combined PDF, shown on every record that is in it. Viewers only (ShareType V), so that nobody who can
+    // edit a record can change the PDF. A record that cannot take the File is logged; the others still get it.
+    private void saveCombinedFile(Attachment pdf, List<String> recordIds) {
+        ContentVersion version = new ContentVersion(VersionData = pdf.Body, PathOnClient = pdf.Name);
+        Database.insert(version, AccessLevel.USER_MODE);
+        if (recordIds == null || recordIds.isEmpty()) {
+            return;
+        }
+        Id fileId = [SELECT ContentDocumentId FROM ContentVersion WHERE Id = :version.Id WITH USER_MODE].ContentDocumentId;
+        List<ContentDocumentLink> links = new List<ContentDocumentLink>();
+        for (String recordId : new Set<String>(recordIds)) {
+            links.add(new ContentDocumentLink(ContentDocumentId = fileId, LinkedEntityId = recordId, ShareType = 'V'));
+        }
+        List<Database.SaveResult> results = Database.insert(links, false, AccessLevel.USER_MODE);
+        List<String> problems = new List<String>();
+        for (Integer i = 0; i < results.size(); i++) {
+            if (!results[i].isSuccess()) {
+                problems.add(links[i].LinkedEntityId + ': ' + results[i].getErrors()[0].getMessage());
+            }
+        }
+        if (!problems.isEmpty()) {
+            LogHandler.createLog((Id) null, 'sendEmailAutomation.saveCombinedFile()', 'File Id- ' + fileId + '\n' + String.join(problems, '\n'),
+                'The combined PDF was saved but not linked to ' + problems.size() + ' record(s).', 'Exception');
+        }
+    }
+
     public void execute(QueueableContext context) {
         try {
             // a limit error (CPU, memory, queries) cannot be caught here; the finalizer runs afterwards and records it
@@ -162,7 +188,7 @@ global class sendEmailAutomation implements Queueable,Database.AllowsCallouts{
 
             } else {
                 Attachment documentAttachment = new Attachment();
-                documentAttachment.Name = attachmentName +'.pdf';
+                documentAttachment.Name = emailStructure == 'MultiRecordPDF' ? documentAutomationController.pdfName(attachmentName) : attachmentName +'.pdf';
                 documentAttachment.Body = PdfEngine.render(documentRecordInserted, attachmentPageSize, attachmentOrientation);
                 removeChartImages();
 
@@ -170,10 +196,7 @@ global class sendEmailAutomation implements Queueable,Database.AllowsCallouts{
                 outputMap.put('PDFAttachment',documentAttachment);
                 outputMap.putAll(inputMap);
                 if (emailStructure == 'MultiRecordPDF'){
-                    ContentVersion cv = new ContentVersion();
-                    cv.VersionData = documentAttachment.Body;
-                    cv.PathOnClient = documentAttachment.Name;
-                    insert cv;
+                    saveCombinedFile(documentAttachment, (List<String>) inputMap.get('recordIds'));
                 }
 
                 callHandler(outputMap);

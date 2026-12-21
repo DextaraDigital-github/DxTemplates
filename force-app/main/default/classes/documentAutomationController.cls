@@ -56,7 +56,7 @@ global with sharing class documentAutomationController {
             }
             Map<string,object> inputmap = new Map<string,object>{'templateId'=> recordParam.templateId, 'recordIds' => recordIds, 'documentNameAfterGeneration' => documentNameAfterGeneration, 'orientation'=> orientation, 'pageSize' => pageSize, 'emailStructure' => 'MultiRecordPDF', 'isSpecificToFox' => true };
             generateDocument('',inputmap,true);
-            return lastFailure;
+            return lastFailure != null ? lastFailure : missingRecords(recordIds);
         } catch (Exception ex) {
             LogHandler.error('documentAutomationController.generate', null, ex, 'Template Id- ' + recordParam.templateId + ', Record Id- ' + recordParam.recordId);
             return ex.getMessage();
@@ -80,31 +80,54 @@ global with sharing class documentAutomationController {
         }
     }
     
-    /* This method is for Automated PDF document generation for FOX Cient. Email action is given for this client hence the parameter is accepted. */
+    /* Saves the PDF like the method below. No email is sent: emailToBeSent is ignored. */
     @deprecated
     global static void generateDocument(Id templateId, List<String> recordIds, String documentNameAfterGeneration, String emailToBeSent) {
+        generateAndSave(templateId, recordIds, documentNameAfterGeneration);
+    }
+
+    /* Generates one PDF (A4, Portrait) and saves it: for one record as an Attachment on it, for several as one combined File linked to each. */
+    global static void generateDocument(Id templateId, List<String> recordIds, String documentNameAfterGeneration) {
+        generateAndSave(templateId, recordIds, documentNameAfterGeneration);
+    }
+
+    private static void generateAndSave(Id templateId, List<String> recordIds, String documentName) {
         try {
-            Id insertedDocumentId = documentGenerationForAutomationContext(templateId,recordIds);
-            /* Queueing the process for a different Transaction */
-            if (insertedDocumentId != null) {
-                System.enqueueJob(new sendEmailAutomation(insertedDocumentId, documentNameAfterGeneration, emailToBeSent, true));
+            if (templateId == null || recordIds == null || recordIds.isEmpty()) {
+                failed('documentAutomationController.generateDocument()', 'A template id and a record id are needed.');
+                return;
             }
+            String fileName = pdfName(documentName);
+            if (recordIds.size() == 1) {
+                Id insertedDocumentId = documentGenerationForAutomationContext(templateId, recordIds);
+                if (insertedDocumentId != null) {
+                    System.enqueueJob(new sendEmailAutomation(insertedDocumentId, fileName, (Id) recordIds[0], 'Portrait', 'A4'));
+                }
+                return;
+            }
+            generateDocument('', new Map<String, Object>{ 'templateId' => templateId, 'recordIds' => recordIds, 'documentNameAfterGeneration' => fileName,
+                'orientation' => 'Portrait', 'pageSize' => 'A4', 'emailStructure' => 'MultiRecordPDF', 'isSpecificToFox' => true }, true);
         } catch (Exception ex) {
-            LogHandler.createLog((Id) null,'documentAutomationController.generateDocument()','Template Id- '+templateId+' '+ex.getLineNumber()+ex.getStackTraceString()+ex.getCause(),ex.getMessage(),'Exception');
+            LogHandler.error('documentAutomationController.generateDocument()', null, ex, 'Template Id- ' + templateId);
         }
     }
 
-    /* This method is for Automated PDF document generation for FOX Cient. Email action is given for this client hence the parameter is accepted. */
-    global static void generateDocument(Id templateId, List<String> recordIds, String documentNameAfterGeneration) {
-        try {
-            Id insertedDocumentId = documentGenerationForAutomationContext(templateId,recordIds);
-            /* Queueing the process for a different Transaction */
-            if (insertedDocumentId != null) {
-                System.enqueueJob(new sendEmailAutomation(insertedDocumentId, documentNameAfterGeneration, true));
-            }
-        } catch (Exception ex) {
-            LogHandler.createLog((Id) null,'documentAutomationController.generateDocument()','Template Id- '+templateId+' '+ex.getLineNumber()+ex.getStackTraceString()+ex.getCause(),ex.getMessage(),'Exception');
+    // the name with one ".pdf" at its end
+    public static String pdfName(String name) {
+        if (String.isBlank(name)) {
+            return 'Document.pdf';
         }
+        return name.endsWithIgnoreCase('.pdf') ? name : name + '.pdf';
+    }
+
+    // a combined PDF leaves out records that are not there or not visible to the user: say so
+    private static String missingRecords(List<Id> recordIds) {
+        Set<Id> wanted = new Set<Id>(recordIds);
+        String objectName = recordIds[0].getSObjectType().getDescribe().getName();
+        Integer found = Database.countQueryWithBinds('SELECT COUNT() FROM ' + objectName + ' WHERE Id IN :wanted',
+            new Map<String, Object>{ 'wanted' => wanted }, AccessLevel.USER_MODE);
+        return found == wanted.size() ? null
+            : 'The combined PDF is being made for ' + found + ' of ' + wanted.size() + ' records. The others were not found.';
     }
 
     /* This method is for Automated PDF document generation for FOX Cient. Email action is given for this client hence the parameter is accepted. */
