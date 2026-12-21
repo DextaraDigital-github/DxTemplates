@@ -325,8 +325,8 @@ describe('c-dxc-canvas: no right panel and Template details dialog (U2)', () => 
 
         const templateBtn = find(element, 'c-dxc-icon-button.template-details');
         expect(templateBtn).not.toBeNull();
-        expect(templateBtn.icon).toBe('utility:settings');
-        expect(templateBtn.tooltip).toBe('Template details and settings');
+        expect(templateBtn.icon).toBe('utility:description');
+        expect(templateBtn.tooltip).toBe('Template properties');
 
         templateBtn.shadowRoot.querySelector('button').click();
         await flush();

@@ -9,10 +9,10 @@
                     </button>
                 </div>
                 <template lwc:if={model}>
-                    <c-dxc-icon-button class="template-details" icon="utility:settings" label="Settings" tooltip="Template details and settings" variant="border" when-click={handleTemplateDetails}></c-dxc-icon-button>
+                    <c-dxc-icon-button class="template-details" icon="utility:description" label="Properties" tooltip="Template properties" variant="border" when-click={handleTemplateDetails}></c-dxc-icon-button>
                 </template>
                 <template lwc:if={isAdmin}>
-                    <c-dxc-icon-button class="admin-settings" icon="utility:setup" label="Admin" tooltip="Admin settings" variant="border" when-click={handleAdmin}></c-dxc-icon-button>
+                    <c-dxc-icon-button class="admin-settings" icon="utility:settings" label="Admin Settings" tooltip="Admin Settings" variant="border" when-click={handleAdmin}></c-dxc-icon-button>
                 </template>
             </div>
             <template lwc:if={model}>
