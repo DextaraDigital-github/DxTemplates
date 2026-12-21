@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Share template pictures on activation: mockup and plan</title>
+<style>
+:root{--brand:#0176d3;--bd:#d8dde6;--tx:#2b2b2b;--mut:#5c6b7f}
+*{box-sizing:border-box}body{margin:0;padding:0 16px 32px;font:13px/1.45 "Salesforce Sans",Arial,sans-serif;color:var(--tx);background:#f3f3f3}
+h1{font-size:18px}h2{font-size:15px;margin:26px 0 6px}p{max-width:980px}.mut{color:var(--mut);font-size:11px}
+.modal{background:#fff;border:1px solid var(--bd);border-radius:8px;max-width:940px;box-shadow:0 6px 24px rgba(0,0,0,.18);margin-bottom:14px}
+.mh,.mf{padding:12px 16px}.mh{border-bottom:1px solid var(--bd);font-size:16px;font-weight:700;text-align:center}
+.mf{border-top:1px solid var(--bd);display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}.mb{padding:10px 16px}
+table{border-collapse:collapse;width:100%;font-size:12px}th,td{border:1px solid var(--bd);padding:6px 8px;text-align:left;vertical-align:top}th{background:#f3f6fa}
+.plan{max-width:980px;background:#fff}
+.scroll{overflow-x:auto}
+.th{width:76px;height:52px;border:1px solid var(--bd);border-radius:4px;display:flex;align-items:center;justify-content:center;background:#eef4fb;font-weight:700;color:var(--brand)}
+select{font:inherit;padding:5px;border:1px solid #8a9bb0;border-radius:4px;max-width:100%}
+.btn{display:inline-block;border:1px solid #c9c9c9;border-radius:4px;padding:7px 12px;font-weight:600;color:var(--brand);background:#fff}
+.btn.br{background:var(--brand);border-color:var(--brand);color:#fff}a.l{color:var(--brand)}
+.note{border:1px solid var(--bd);background:#f3f3f3;border-radius:4px;padding:8px 10px;margin:8px 0}
+.ok{border-color:#b6e0c2;background:#f1faf3}.wrn{border-color:#fcdcc0;background:#fff7ef}.err{border-color:#ea001e;background:#fef1ee}
+.tag{display:inline-block;font-size:10px;font-weight:700;border-radius:3px;padding:1px 5px}.v{background:#d8f0dc;color:#1b6a2c}.a{background:#fff3cd;color:#7a5a00}
+</style></head><body>
+<h1>Share template pictures on activation (mockup and plan)</h1>
+<p>Proposal for approval. Nothing here is built. The controls in the mockup do nothing.</p>
+<div class="note wrn" style="max-width:940px"><b>Short answer:</b> a component cannot open the standard file Share popup (no documented way found), and that popup works on one file at a time. So we show our own review step, and link to the standard screens for anything beyond it.</div>
+
+<h2>1. Activate, when the template prints pictures</h2>
+<div class="modal">
+ <div class="mh">Activate "Customer Proposal" (version 3)</div>
+ <div class="mb">
+  <p>This template prints 4 pictures. People can only print a picture they are allowed to see. Check the access, then activate.</p>
+  <p><b>For all pictures:</b> <select><option>Everyone who can use this template, including portal users (recommended)</option><option>Internal users who can use this template</option><option>Do not change</option></select></p>
+  <div class="scroll"><table>
+   <tr><th>Picture</th><th>Name and where it prints</th><th>Access now</th><th>After activation</th></tr>
+   <tr><td><div class="th">LOGO</div></td><td><b>acme-logo.png</b><br><span class="mut">Header, first page</span><br><a class="l">Preview</a></td><td>Owner only</td><td><select><option>Everyone using the template</option><option>Internal users using the template</option><option>Do not change</option></select></td></tr>
+   <tr><td><div class="th">SIGN</div></td><td><b>signature.png</b><br><span class="mut">Footer</span><br><a class="l">Preview</a></td><td>Internal users using the template</td><td><select><option>Internal users using the template</option><option>Everyone using the template</option><option>Do not change</option></select></td></tr>
+   <tr><td><div class="th">MARK</div></td><td><b>draft-watermark.png</b><br><span class="mut">Watermark</span><br><a class="l">Preview</a></td><td><span class="tag v">Ready</span> Everyone using the template</td><td>No change needed</td></tr>
+   <tr><td><div class="th" style="color:#ba0517">?</div></td><td><b>Picture you cannot open</b><br><span class="mut">Section "Our offices"</span></td><td>Unknown</td><td><span style="color:#ba0517">Cannot be shared by you</span></td></tr>
+  </table></div>
+  <div class="note err"><b>1 picture cannot be shared by you.</b> You do not have access to it, or it was deleted. Other users may see an empty space in "Our offices". Ask its owner to share it, or upload the picture again.</div>
+  <div class="note"><b>Need to share with someone else?</b><br><a class="l">Choose who can use this template</a> (users, public groups, roles, portal roles): pictures follow the template.<br><a class="l">Preview</a> a picture and use its standard <b>Share</b> button to share that file with people or groups.</div>
+ </div>
+ <div class="mf"><span class="btn">Cancel</span><span class="btn">Activate without sharing</span><span class="btn br">Share 2 pictures and activate</span></div>
+</div>
+
+<h2>2. Other states</h2>
+<div class="note ok" style="max-width:940px"><b>No pictures, or all already shared as needed:</b> the step is not shown. Activate works as today.</div>
+<div class="note wrn" style="max-width:940px"><b>After activation, partly failed:</b> "Template activated. 1 of 2 pictures could not be shared: signature.png (sharing is blocked on this file, or you may not change its access)." With a Retry button.</div>
+<div class="note wrn" style="max-width:940px"><b>Skip chosen:</b> "Template activated without changing picture access. Some users may see empty spaces." The <b>Pictures</b> button on an active template reopens this step.</div>
+<div class="note" style="max-width:940px"><b>Portal warning (when "including portal users" is chosen):</b> portal users see a picture only if the template is also shared with them.</div>
+
+<h2>3. What "After activation" does</h2>
+<div class="scroll"><table class="plan">
+<tr><th>Choice</th><th>Technically</th><th>Who sees the picture</th></tr>
+<tr><td>Everyone using the template</td><td>ContentDocumentLink to the template record, ShareType V, Visibility AllUsers</td><td>Anyone with access to the template record, portal included</td></tr>
+<tr><td>Internal users using the template</td><td>Same link, Visibility InternalUsers</td><td>Internal users with access to the template (today: all, as the internal default is Read/Write)</td></tr>
+<tr><td>Do not change</td><td>Nothing</td><td>As before</td></tr>
+</table></div>
+<p>"Internal users" does not take away access given some other way. The step only adds or widens access, never removes it.</p>
+
+<h2>4. Plan</h2>
+<ol>
+<li>Apex: list a template's pictures (reuse the search in <code>TemplatePictureSharing</code>) with name, thumbnail, where used, current link and visibility.</li>
+<li>Apex: share the chosen pictures with the chosen visibility and return a result per picture.</li>
+<li>LWC: the review window above, opened by Activate in the canvas, and a Pictures button on active templates.</li>
+<li>Remove the automatic sharing in trigger <code>DocumentTemplateActivation</code>. Otherwise "without sharing" still shares.</li>
+<li>Test as a non-admin activator, a picture owned by someone else, a blocked file and a portal user.</li>
+</ol>
+
+<h2>5. Verified and assumed</h2>
+<p>"Verified" means found in Salesforce documentation through web search results on 21 December 2026. The documentation pages refused direct fetching, so the full text was not read. Nothing was tried in an org.</p>
+<div class="scroll"><table class="plan">
+<tr><th>Statement</th><th>Status</th></tr>
+<tr><td>File targets of ContentDocumentLink: users, Chatter groups, organization, records, libraries. Roles and public groups are not listed as targets.</td><td><span class="tag v">Verified</span></td></tr>
+<tr><td>Visibility: AllUsers, InternalUsers, SharedUsers. Can be updated on record links, not on user, group or library links. External users can set only AllUsers.</td><td><span class="tag v">Verified</span></td></tr>
+<tr><td>By default anyone who can see a file can share it, unless "Prevent others from sharing and unsharing" is on.</td><td><span class="tag v">Verified</span></td></tr>
+<tr><td>Record (manual) sharing offers users, public groups, roles and portal subordinates.</td><td><span class="tag v">Verified</span></td></tr>
+<tr><td>filePreview opens several files in one previewer with Share among its actions, in Lightning Experience. It is not supported on Experience Cloud sites; on mobile it downloads or opens one file.</td><td><span class="tag v">Verified</span></td></tr>
+<tr><td>No LWC or Aura way to open the file Share popup directly, for one file or several. None found; absence cannot be proven.</td><td><span class="tag a">Not found</span></td></tr>
+<tr><td>A link to the template record gives access to everyone who can see the template. Checked earlier for a portal user (community test log).</td><td><span class="tag v">Tested earlier</span></td></tr>
+<tr><td>The record Sharing button can be offered for templates in the package, and a link from our window can open it.</td><td><span class="tag a">Assumed</span></td></tr>
+<tr><td>Which user permissions are needed to link another person's file to a record, or to change its visibility.</td><td><span class="tag a">Assumed</span></td></tr>
+<tr><td>The activator can read existing links well enough to show "Access now".</td><td><span class="tag a">Assumed</span></td></tr>
+<tr><td>Thumbnails come from the standard file rendition address.</td><td><span class="tag a">Assumed</span></td></tr>
+</table></div>
+
+<h2>6. Open decisions</h2>
+<ol>
+<li>Default choice: include portal users (recommended, matches today), or internal only?</li>
+<li>Choice per picture, or only one choice for all?</li>
+<li>Classic builder: same window, or keep its automatic sharing?</li>
+<li>Do you need "share with a Chatter group" in our window, or are the standard links enough?</li>
+<li>May activation go ahead when a picture cannot be shared (recommended: yes, with a warning)?</li>
+</ol>
+</body></html>
