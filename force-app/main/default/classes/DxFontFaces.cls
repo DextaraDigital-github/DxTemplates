@@ -1,7 +1,7 @@
 // Builds @font-face CSS blocks for custom fonts actually referenced in a document's HTML.
 public with sharing class DxFontFaces {
     @TestVisible
-    private static final Integer MAX_FACES = 24;
+    private static final Integer MAX_FACES = 40;
 
     private static final Set<String> IGNORED_FAMILIES = new Set<String>{
         'serif', 'sans-serif', 'monospace', 'cursive', 'fantasy',

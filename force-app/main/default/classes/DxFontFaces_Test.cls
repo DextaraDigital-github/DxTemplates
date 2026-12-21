@@ -87,7 +87,7 @@ private class DxFontFaces_Test {
         ContentVersion cv = insertFontVersion('SharedFont');
         List<Dx_Font__c> rows = new List<Dx_Font__c>();
         List<String> familyNames = new List<String>{
-            'Alpha', 'Beta', 'Delta', 'Epsilon', 'Gamma', 'O\'Brien Sans', 'Zeta'
+            'Alpha', 'Beta', 'Delta', 'Epsilon', 'Gamma', 'Iota', 'Kappa', 'Lambda', 'Mu', 'O\'Brien Sans', 'Zeta'
         };
         for (String fam : familyNames) {
             rows.add(newUploadedFont(fam, 'Bold Italic', cv.Id));
@@ -98,12 +98,12 @@ private class DxFontFaces_Test {
         insert rows;
 
         String css = DxFontFaces.buildCss(
-            '<p style="font-family: Alpha, Beta, Delta, Epsilon, Gamma, Zeta;"></p>'
+            '<p style="font-family: Alpha, Beta, Delta, Epsilon, Gamma, Iota, Kappa, Lambda, Mu, Zeta;"></p>'
             + '<p style="font-family: &quot;O&#39;Brien Sans&quot;, Alpha;"></p>'
         );
         List<String> lines = css.split('\n');
         System.assertEquals(DxFontFaces.MAX_FACES, lines.size());
-        System.assertEquals(24, lines.size());
+        System.assertEquals(40, lines.size());
 
         System.assert(lines[0].contains('font-family: \'Alpha\'; font-weight: normal; font-style: normal;'));
         System.assert(lines[1].contains('font-family: \'Alpha\'; font-weight: bold; font-style: normal;'));
