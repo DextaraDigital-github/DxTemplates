@@ -24,9 +24,6 @@
 			<property label="Page Size" name='defaultPageSize'  description="Default Page Size (A4, A3, A5, B4, B5, Letter, Legal or Ledger). Anything else is A4."   type="String" />
 			<property label="Page Orientation" name='defaultPageOrientation'  description="Default Page Orientation (Portrait or Landscape)" type="String" />
 		</targetConfig>
-		<targetConfig targets="lightning__RecordAction">
-			<actionType>ScreenAction</actionType>
-		</targetConfig>
 		<targetConfig targets="lightningCommunity__Default">
 			<property label="Record Id" name="recordId" type="String" default="{!recordId}" description="Keep {!recordId} on a record page." />
 			<property label="Object API Name" name="objectApiName" type="String" default="{!objectApiName}" description="Keep {!objectApiName} on a record page." />
