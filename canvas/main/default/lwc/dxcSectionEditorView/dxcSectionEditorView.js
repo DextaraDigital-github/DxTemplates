@@ -7,10 +7,8 @@ export default class DxcSectionEditorView extends LightningElement {
     @api templateInfo; // the template as the canvas has it: id, name, relatedTo, active, versionNumber, previouslyActive, parentTemplateId
     @api position; // for a new section: its place in the template (the editors save it as Sequence__c)
     @api sections = [];
-    @api useClassicTable = false;
     _section;
     _newType;
-    _showClassicTable = false;
     pdfLinks;
     savedId;
     dirty = false;
@@ -55,7 +53,6 @@ export default class DxcSectionEditorView extends LightningElement {
         this.askDiscard = false;
         this.started = false;
         this.saving = false;
-        this._showClassicTable = false;
         this.setDirty(false);
     }
 
@@ -70,19 +67,6 @@ export default class DxcSectionEditorView extends LightningElement {
     }
     get isTable() {
         return this.type === 'Table';
-    }
-    get showClassicTable() {
-        return Boolean(this.useClassicTable || this._showClassicTable);
-    }
-    get showNewTable() {
-        return this.isTable && !this.showClassicTable;
-    }
-    get showClassicTableSwitch() {
-        return this.isTable && !this.showClassicTable;
-    }
-    handleUseClassicTable() {
-        this._showClassicTable = true;
-        this.started = false;
     }
     get isRelated() {
         return this.type === 'Related Objects';

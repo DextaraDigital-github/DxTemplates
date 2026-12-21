@@ -60,7 +60,6 @@ jest.mock('c/dxcTemplateDetails', () => ({ __esModule: true, default: { open: je
 jest.mock('c/templateHeader', () => require('../../../../../../jest-mocks/designer/templateHeaderStub'));
 jest.mock('c/templateFooter', () => require('../../../../../../jest-mocks/designer/templateFooterStub'));
 jest.mock('c/templateContentDetails', () => require('../../../../../../jest-mocks/designer/templateContentDetailsStub'));
-jest.mock('c/templateTableDetails', () => require('../../../../../../jest-mocks/designer/templateTableDetailsStub'));
 jest.mock('c/dxcTableEditor', () => require('../testStubs/dxcTableEditorSectionsStub'));
 jest.mock('c/templateRelatedObjects', () => require('../../../../../../jest-mocks/designer/templateRelatedObjectsStub'));
 jest.mock('c/dxApexCache', () => ({ getPDFLinks: jest.fn(() => Promise.resolve([{ label: 'help' }])) }), { virtual: true });
@@ -465,16 +464,6 @@ describe('c-dxc-canvas: editing sections in page (U3)', () => {
         await flush();
         expect(editorView(element).section).toMatchObject({ id: 'S2', type: 'Table' });
         expect(editorChild(element, 'c-dxc-table-editor')).not.toBeNull();
-    });
-
-    it('opens the classic table editor when useClassicTable is true on the editor view', async () => {
-        const element = await openTemplate();
-        findAll(element, '.block')[1].dispatchEvent(new CustomEvent('dblclick'));
-        await flush();
-        editorView(element).useClassicTable = true;
-        await flush();
-        expect(editorChild(element, 'c-template-table-details')).not.toBeNull();
-        expect(editorChild(element, 'c-dxc-table-editor')).toBeNull();
     });
 
     it('opens the header editor in-page from the header of the page', async () => {

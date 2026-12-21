@@ -7,7 +7,6 @@ import { calls, reset as resetCalls } from '../../../../../../jest-mocks/designe
 jest.mock('c/templateHeader', () => require('../../../../../../jest-mocks/designer/templateHeaderStub'));
 jest.mock('c/templateFooter', () => require('../../../../../../jest-mocks/designer/templateFooterStub'));
 jest.mock('c/templateContentDetails', () => require('../../../../../../jest-mocks/designer/templateContentDetailsStub'));
-jest.mock('c/templateTableDetails', () => require('../../../../../../jest-mocks/designer/templateTableDetailsStub'));
 jest.mock('c/dxcTableEditor', () => require('../testStubs/dxcTableEditorSectionsStub'));
 jest.mock('c/templateRelatedObjects', () => require('../../../../../../jest-mocks/designer/templateRelatedObjectsStub'));
 jest.mock('c/dxApexCache', () => ({ getPDFLinks: jest.fn(() => Promise.resolve([{ label: 'help' }])) }), { virtual: true });
@@ -207,29 +206,12 @@ describe('c-dxc-section-editor-view', () => {
         expect(callsOf('save')).toEqual([{ child: 'dxcTable', method: 'save', args: [] }]);
     });
 
-    it('falls back to the classic table editor when useClassicTable is true', async () => {
-        const element = open({ section: { id: 'S1', type: 'Table', name: 'Pricing', sequence: 1 }, useClassicTable: true });
-        await flush();
-        expect(find(element, 'c-template-table-details')).not.toBeNull();
-        expect(find(element, 'c-dxc-table-editor')).toBeNull();
-        expect(find(element, 'lightning-button.classic-table-btn')).toBeNull();
-    });
-
-    it('swaps to the classic table editor when clicking "Use the classic table editor"', async () => {
+    it('shows no classic-editor button for a Table section and renders c-dxc-table-editor', async () => {
         const element = open({ section: { id: 'S1', type: 'Table', name: 'Pricing', sequence: 1 } });
         await flush();
+        expect(find(element, 'lightning-button.classic-table-btn')).toBeNull();
         expect(find(element, 'c-dxc-table-editor')).not.toBeNull();
-        const switchBtn = find(element, 'lightning-button.classic-table-btn');
-        expect(switchBtn).not.toBeNull();
-
-        switchBtn.click();
-        await flush();
-
-        expect(find(element, 'c-dxc-table-editor')).toBeNull();
-        const classic = find(element, 'c-template-table-details');
-        expect(classic).not.toBeNull();
-        expect(classic.hideVisibilityFilter).toBe(true);
-        expect(classic.hideActionButtons).toBe(true);
+        expect(find(element, 'c-template-table-details')).toBeNull();
     });
 
     it('disables the top bar Save button when the template is active or previously active', async () => {
