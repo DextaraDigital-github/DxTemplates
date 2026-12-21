@@ -1,5 +1,24 @@
 <template>
+	<template lwc:if={builderLoading}>
+		<div class="builder-loading slds-is-relative">
+			<lightning-spinner alternative-text="Loading template builder" size="medium"></lightning-spinner>
+		</div>
+	</template>
+	<template lwc:elseif={useNewBuilder}>
+		<c-dxc-canvas></c-dxc-canvas>
+	</template>
+	<template lwc:else>
 	<div class="dxt">
+		<div class="builder-banner">
+			<div class="builder-banner-text">
+				<lightning-icon icon-name="utility:info" size="xx-small" alternative-text="New template builder" title="New template builder"></lightning-icon>
+				<span>Try the new template builder for a visual page layout experience.</span>
+				<lightning-button class="switch-builder-btn" label="Switch to the new builder" title="Switch to the new builder" variant="brand" onclick={handleSwitchToNewBuilder}></lightning-button>
+			</div>
+			<template lwc:if={isAdmin}>
+				<lightning-button class="admin-settings-btn" label="Admin Settings" title="Open Admin Settings" icon-name="utility:settings" variant="neutral" onclick={handleOpenAdminSettings}></lightning-button>
+			</template>
+		</div>
 		<div class="slds-grid slds-wrap dx-w-100p">
 			<div class="slds-col">
 				<div class="ag_lp_base dx-customleftmenufixer">
@@ -21,7 +40,8 @@
 				<template if:true={showUpdatedTemplate}>
 					<c-template-designer-c-m-p record-id={selectedDocumentId} relatedto-type-obj-name={relatedtoTypeObj}
 						ondoccreated={handleNewTemplateCreation} ondeletetemplate={deleteTemplateHandler}
-						ondocedited={editTemplateHandler} ondatasaved={handleDataSaved} is-saved={isSaved}>
+						ondocedited={editTemplateHandler} ondatasaved={handleDataSaved} is-saved={isSaved}
+						onswitchbuilder={handleSwitchToNewBuilder}>
 					</c-template-designer-c-m-p>
 				</template>
 			</div>
@@ -296,4 +316,5 @@
 				</template>
 	</c-modal>
 	</div>
+	</template>
 </template>

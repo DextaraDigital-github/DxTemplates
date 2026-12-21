@@ -1,10 +1,13 @@
 // The admin settings dialog of the designer. It only shows what DxAdminController returns; every change is checked on the server.
 import LightningModal from 'lightning/modal';
+import LightningConfirm from 'lightning/confirm';
 import getSettings from '@salesforce/apex/DxAdminController.getSettings';
 import saveSettings from '@salesforce/apex/DxAdminController.saveSettings';
 import getFieldOptions from '@salesforce/apex/DxAdminController.getFieldOptions';
 import saveLanguageField from '@salesforce/apex/DxAdminController.saveLanguageField';
 import removeLanguageField from '@salesforce/apex/DxAdminController.removeLanguageField';
+import getState from '@salesforce/apex/DxBuilderController.getState';
+import enableForOrg from '@salesforce/apex/DxBuilderController.enableForOrg';
 
 const reason = (error, fallback) => (error && error.body && error.body.message) || (error && error.message) || fallback;
 
@@ -20,6 +23,8 @@ export default class DxcAdminSettings extends LightningModal {
     fieldOptions = [];
     showFonts = false;
     fontsChanged = false;
+    orgEnabled = false;
+    newBuilderEnabledChanged = false;
     saveAsOptions = [
         { label: 'File', value: 'File' },
         { label: 'Attachment', value: 'Attachment' }
@@ -27,7 +32,12 @@ export default class DxcAdminSettings extends LightningModal {
 
     async connectedCallback() {
         try {
-            this.settings = { ...(await getSettings()) };
+            const [settings, builderState] = await Promise.all([
+                getSettings(),
+                getState({ templateId: null }).catch(() => null)
+            ]);
+            this.settings = { ...settings };
+            this.orgEnabled = !!(builderState && builderState.orgEnabled);
         } catch (e) {
             this.error = reason(e, 'The settings could not be loaded.');
         } finally {
@@ -49,6 +59,9 @@ export default class DxcAdminSettings extends LightningModal {
     }
     get modalLabel() {
         return this.showFonts ? 'Fonts' : 'Admin settings';
+    }
+    get isOrgBuilderEnabled() {
+        return !!this.orgEnabled;
     }
 
     change(field, value) {
@@ -131,7 +144,30 @@ export default class DxcAdminSettings extends LightningModal {
     handleFontsChange() {
         this.fontsChanged = true;
     }
+    async handleEnableNewBuilder() {
+        const confirmed = await LightningConfirm.open({
+            message: 'Enabling the new template builder for the whole org is permanent: there is no way back to the old builder, and if something blocks you there is no fallback until a fix is released. Try it in a sandbox first. Nothing is converted or lost.',
+            label: 'Enable new template builder for everyone',
+            theme: 'warning'
+        });
+        if (!confirmed) {
+            return;
+        }
+        await this.run(async () => {
+            await enableForOrg();
+            this.orgEnabled = true;
+            this.newBuilderEnabledChanged = true;
+        }, 'The new template builder could not be enabled.');
+    }
+
     handleClose() {
-        this.close(this.fontsChanged ? { fontsChanged: true } : undefined);
+        const detail = {};
+        if (this.fontsChanged) {
+            detail.fontsChanged = true;
+        }
+        if (this.newBuilderEnabledChanged) {
+            detail.newBuilderEnabled = true;
+        }
+        this.close(Object.keys(detail).length ? detail : undefined);
     }
 }

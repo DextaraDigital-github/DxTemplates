@@ -81,6 +81,7 @@ export default class TemplateRelatedObjects extends NavigationMixin(LightningEle
   @api sectionrecordid;
   @api hideVisibilityFilter = false;
   @api hideActionButtons = false;
+  @api checkBeforeSave;
   _dirty = false;
 
   @api
@@ -631,13 +632,16 @@ export default class TemplateRelatedObjects extends NavigationMixin(LightningEle
   /*
   This function handles the deletion part of a section
   */
-  handlesectionDelete(event) {
+  async handlesectionDelete(event) {
       if (this.sectionrecordid.indexOf('NotSaved') !== -1) {
           var firecustomevent = new CustomEvent('deletesectiondata', {
               detail: this.sectionrecordid
           });
           this.dispatchEvent(firecustomevent);
       } else {
+          if (this.checkBeforeSave && !(await this.checkBeforeSave())) {
+              return;
+          }
           deletetemplate({
                   secidtobedeleted: this.sectionrecordid,
                   doctemplateid: this.documenttemplaterecordid
@@ -1222,7 +1226,10 @@ export default class TemplateRelatedObjects extends NavigationMixin(LightningEle
   /*
   All the data entered above will be stored in the JSON Format and will get saved in the Document Template section 
   */
-  handlesectionsave(event) {
+  async handlesectionsave(event) {
+      if (this.checkBeforeSave && !(await this.checkBeforeSave())) {
+          return undefined;
+      }
       if (this.selChildObjName == '' || this.Recorddetailsnew.Name == '' || this.lstofaddedfields == '') {
           const Errormsg = new ShowToastEvent({
               title: 'Error',
@@ -2079,7 +2086,10 @@ export default class TemplateRelatedObjects extends NavigationMixin(LightningEle
   /*
   The piece of code is to create the rules after entering the conditions in rules popup window.
   */
-  handleCreateRules(event) {
+  async handleCreateRules(event) {
+      if (this.checkBeforeSave && !(await this.checkBeforeSave())) {
+          return;
+      }
       const conditionChild = this.template.querySelector('c-conditioncmp').getConditionDetails();
       this.ruleExpression = this.ruleCondition == true?  conditionChild.expression: this.ruleExpression;
       this.visibilityRuleExpression = this.visibilityRuleCondition== true? conditionChild.expression: this.visibilityRuleExpression;
@@ -2224,7 +2234,10 @@ let ruleIdtoReset = this.ruleCondition == true ? this.ruleIdCreated: this.visibi
   The piece of code is to update  the rules wnich are already saved aftere entering the coditions in rules popup window .
   (As condition1 && condition2 || condition3)
   */
-  handleRuleUpdates(event) {
+  async handleRuleUpdates(event) {
+      if (this.checkBeforeSave && !(await this.checkBeforeSave())) {
+          return;
+      }
       this.ruleConditions = this.ruleCondition == true? []: this.ruleConditions;
       this.visibilityRuleConditions = this.visibilityRuleCondition == true? [] : this.visibilityRuleConditions;
       const conditionChild = this.template.querySelector('c-conditioncmp').getConditionDetails();

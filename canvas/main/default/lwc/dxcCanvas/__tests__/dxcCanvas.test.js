@@ -34,6 +34,7 @@ import deleteTemplate from '@salesforce/apex/SaveDocumentTemplate.deleteTemplate
 import deletetemplate from '@salesforce/apex/SaveDocumentTemplatesection.deletetemplate';
 import duplicateSection from '@salesforce/apex/DxcCopySectionController.duplicate';
 import undoCopy from '@salesforce/apex/DxcCopySectionController.undo';
+import markTemplate from '@salesforce/apex/DxBuilderController.markTemplate';
 import { calls as editorCalls, reset as resetEditorCalls } from '../../../../../../jest-mocks/designer/recorder';
 
 // the last template opened is remembered in the browser: every test starts as a first visit
@@ -76,6 +77,7 @@ jest.mock('@salesforce/apex/SaveDocumentTemplate.deleteTemplate', () => ({ __esM
 jest.mock('@salesforce/apex/SaveDocumentTemplatesection.deletetemplate', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/DxcCopySectionController.duplicate', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/DxcCopySectionController.undo', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/DxBuilderController.markTemplate', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 
 jest.mock('c/dxcAdminSettings', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
 jest.mock('@salesforce/apex/DxAdminController.getFeatures', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
@@ -3598,5 +3600,62 @@ describe('admin settings and feature switches', () => {
         expect(DxcAdminSettings.open).toHaveBeenCalledWith(expect.objectContaining({ size: 'large' }));
         expect(getMissingFonts).toHaveBeenCalledTimes(2);
         expect(find(element, '.font-banner')).toBeNull();
+    });
+});
+
+describe('markTemplate on first save', () => {
+    beforeEach(() => {
+        markTemplate.mockResolvedValue();
+        activateTemplate.mockResolvedValue();
+        saveSequences.mockResolvedValue();
+    });
+
+    afterEach(() => {
+        while (document.body.firstChild) {
+            document.body.removeChild(document.body.firstChild);
+        }
+        jest.clearAllMocks();
+    });
+
+    it('does not mark on open, preview, activate, or clone alone', async () => {
+        const element = await openTemplate();
+        expect(markTemplate).not.toHaveBeenCalled();
+
+        clickIcon(element, '.preview');
+        await flush();
+        expect(markTemplate).not.toHaveBeenCalled();
+
+        clickIcon(element, '.activate');
+        await flush();
+        expect(markTemplate).not.toHaveBeenCalled();
+
+        clickIcon(element, '.save-as');
+        await flush();
+        expect(markTemplate).not.toHaveBeenCalled();
+    });
+
+    it('marks once after the first successful save and retries if marking fails', async () => {
+        const element = await openTemplate();
+
+        markTemplate.mockRejectedValueOnce(new Error('transient'));
+        find(element, '.page-setup-label').click();
+        const pageCall = DxcPageSettings.open.mock.calls[0][0];
+        await pageCall.whenSaved();
+        await flush();
+        expect(markTemplate).toHaveBeenCalledTimes(1);
+        expect(markTemplate).toHaveBeenCalledWith({ templateId: 'T1' });
+
+        markTemplate.mockResolvedValueOnce();
+        clickIcon(element, 'c-dxc-icon-button.watermark');
+        const wmCall = DxcWatermark.open.mock.calls[0][0];
+        await wmCall.whenSaved();
+        await flush();
+        expect(markTemplate).toHaveBeenCalledTimes(2);
+
+        clickIcon(element, 'c-dxc-icon-button.template-details');
+        const detailsCall = DxcTemplateDetails.open.mock.calls[0][0];
+        await detailsCall.whenChanged();
+        await flush();
+        expect(markTemplate).toHaveBeenCalledTimes(2);
     });
 });

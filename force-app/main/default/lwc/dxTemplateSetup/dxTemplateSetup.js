@@ -1,4 +1,8 @@
 import { LightningElement, track, wire, api } from 'lwc';
+import LightningConfirm from 'lightning/confirm';
+import DxcAdminSettings from 'c/dxcAdminSettings';
+import getState from '@salesforce/apex/DxBuilderController.getState';
+import chooseNewBuilder from '@salesforce/apex/DxBuilderController.chooseNewBuilder';
 import { logError } from 'c/dxError';
 import getDocumentTemplates from '@salesforce/apex/SaveDocumentTemplate.getDocumentTemplates';
 import createDocumentTemplate from '@salesforce/apex/SaveDocumentTemplate.createDocumentTemplate';
@@ -121,6 +125,10 @@ export default class DxTemplateSetup extends LightningElement {
     flowname;
     @track isBundled=false;
     //variables added by reethika regarding dynamic flow or class selection ends here
+    builderLoading = true;
+    builderStateLoaded = false;
+    useNewBuilder = false;
+    isAdmin = false;
 
     @wire(getAllPopupMessages)
     allConstants({ error, data }) {
@@ -133,6 +141,9 @@ export default class DxTemplateSetup extends LightningElement {
     }
 
     connectedCallback() {
+        if (!this.builderStateLoaded) {
+            this.loadBuilderState();
+        }
         getSFDomainBaseURL()
         .then(result => {
                         this.baseURL = result;
@@ -180,6 +191,60 @@ export default class DxTemplateSetup extends LightningElement {
             .catch(error => {
                 console.log('error', error);
             })
+    }
+
+    async loadBuilderState() {
+        this.builderLoading = true;
+        try {
+            const state = await getState({ templateId: this.selectedDocumentId || null });
+            if (state) {
+                this.useNewBuilder = !!state.useNewBuilder;
+                this.isAdmin = !!state.isAdmin;
+            }
+        } catch (error) {
+            this.useNewBuilder = false;
+            this.isAdmin = false;
+        } finally {
+            this.builderStateLoaded = true;
+            this.builderLoading = false;
+        }
+    }
+
+    async handleSwitchToNewBuilder() {
+        const confirmed = await LightningConfirm.open({
+            message: 'Switching to the new template builder is permanent: there is no way back to the old builder, and if something blocks you there is no fallback until a fix is released. Try it in a sandbox first. Nothing is converted or lost.',
+            label: 'Switch to the new builder',
+            theme: 'warning'
+        });
+        if (!confirmed) {
+            return;
+        }
+        try {
+            await chooseNewBuilder();
+            this.useNewBuilder = true;
+        } catch (error) {
+            this.dispatchEvent(new ShowToastEvent({
+                title: 'Error',
+                message: this.errorText(error, 'Could not switch to the new builder.'),
+                variant: 'error'
+            }));
+        }
+    }
+
+    async handleOpenAdminSettings() {
+        const result = await DxcAdminSettings.open({ label: 'Admin settings', size: 'large' });
+        if (result && result.newBuilderEnabled) {
+            this.useNewBuilder = true;
+            return;
+        }
+        try {
+            const state = await getState({ templateId: this.selectedDocumentId || null });
+            if (state && state.useNewBuilder) {
+                this.useNewBuilder = true;
+            }
+        } catch (error) {
+            // Keep current state if re-check fails.
+        }
     }
 
     /**

@@ -2,6 +2,7 @@
 import getRelatedToChoices from '@salesforce/apex/DxcCanvasController.getRelatedToChoices';
 import exportData from '@salesforce/apex/TemplateMigration.exportData';
 import importData from '@salesforce/apex/TemplateMigration.importData';
+import markTemplate from '@salesforce/apex/DxBuilderController.markTemplate';
 
 // Exports the chosen templates and hands the browser a JSON file to save.
 export async function exportTemplates(templateIds) {
@@ -36,6 +37,11 @@ export async function importTemplates(fileContent) {
         throw new Error(`${invalidType.Name} has the "Related to Type" value - ${invalidType.DxCPQ__Related_To_Type__c}. Please check if the value has been added in the picklist options.`);
     }
     const result = await importData({ fileContent: JSON.stringify(parsed) });
+    for (const created of (result.templates || [])) {
+        if (created && created.id) {
+            await markTemplate({ templateId: created.id }).catch(() => {}); // eslint-disable-line no-await-in-loop
+        }
+    }
     const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
     return {
         summaryLines: [

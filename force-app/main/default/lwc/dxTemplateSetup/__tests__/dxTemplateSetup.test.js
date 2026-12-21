@@ -2,6 +2,10 @@ import { createElement } from 'lwc';
 import DxTemplateSetup from 'c/dxTemplateSetup';
 import getDocumentTemplates from '@salesforce/apex/SaveDocumentTemplate.getDocumentTemplates';
 import getRelatedToTypeOptions from '@salesforce/apex/SaveDocumentTemplate.getRelatedToTypeOptions';
+import getState from '@salesforce/apex/DxBuilderController.getState';
+import chooseNewBuilder from '@salesforce/apex/DxBuilderController.chooseNewBuilder';
+import LightningConfirm from 'lightning/confirm';
+import DxcAdminSettings from 'c/dxcAdminSettings';
 import { getDomainUrl, getClassNames, getFlowNames } from 'c/dxApexCache';
 
 jest.mock('c/dxError', () => ({ logError: jest.fn() }), { virtual: true });
@@ -14,6 +18,14 @@ jest.mock('c/dxApexCache', () => ({
 }), { virtual: true });
 
 jest.mock('c/templateDesignerCMP', () => require('../../../../../../jest-mocks/designer/templateDesignerCMPStub'));
+jest.mock('c/dxcCanvas', () => {
+    const { LightningElement } = require('lwc');
+    return { __esModule: true, default: class DxcCanvasStub extends LightningElement {} };
+}, { virtual: true });
+jest.mock('c/dxcAdminSettings', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
+jest.mock('lightning/confirm', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
+jest.mock('@salesforce/apex/DxBuilderController.getState', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/DxBuilderController.chooseNewBuilder', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 
 jest.mock('@salesforce/apex/PopUpMessageSelector.getAllConstants', () => {
     const { createApexTestWireAdapter } = require('@salesforce/sfdx-lwc-jest');
@@ -43,6 +55,9 @@ describe('c-dx-template-setup', () => {
         getClassNames.mockResolvedValue({});
         getFlowNames.mockResolvedValue({});
         getRelatedToTypeOptions.mockResolvedValue([]);
+        getState.mockResolvedValue({ orgEnabled: false, userChose: false, useNewBuilder: false, isAdmin: false, templateLocked: false });
+        chooseNewBuilder.mockResolvedValue();
+        LightningConfirm.open.mockResolvedValue(true);
         getDocumentTemplates.mockResolvedValue([
             { Id: 'a001', Name: 'First Template', DxCPQ__Version_Number__c: 1, DxCPQ__Related_To_Type__c: 'Account' },
             { Id: 'a002', Name: 'No Version Template', DxCPQ__Version_Number__c: null, DxCPQ__Related_To_Type__c: 'Account' }
@@ -88,5 +103,74 @@ describe('c-dx-template-setup', () => {
         expect(rows[0].selected).toBe('');
         expect(rows[1].selected).toBe('active');
         expect(rows[1].label).toBe('Renamed Second - v2');
+    });
+
+    it('shows a spinner while loading and renders only c-dxc-canvas when useNewBuilder is true', async () => {
+        let resolveState;
+        getState.mockReturnValue(new Promise(resolve => { resolveState = resolve; }));
+        const element = createElement('c-dx-template-setup', { is: DxTemplateSetup });
+        document.body.appendChild(element);
+        await Promise.resolve();
+
+        expect(element.shadowRoot.querySelector('lightning-spinner')).not.toBeNull();
+        expect(element.shadowRoot.querySelector('c-dxc-canvas')).toBeNull();
+
+        resolveState({ orgEnabled: false, userChose: true, useNewBuilder: true, isAdmin: false, templateLocked: false });
+        await flush();
+
+        expect(element.shadowRoot.querySelector('lightning-spinner')).toBeNull();
+        expect(element.shadowRoot.querySelector('c-dxc-canvas')).not.toBeNull();
+        expect(element.shadowRoot.querySelector('.dxt')).toBeNull();
+    });
+
+    it('falls back to the old builder when getState fails', async () => {
+        getState.mockRejectedValue(new Error('network error'));
+        const element = createElement('c-dx-template-setup', { is: DxTemplateSetup });
+        document.body.appendChild(element);
+        await flush();
+
+        expect(element.shadowRoot.querySelector('.dxt')).not.toBeNull();
+        expect(element.shadowRoot.querySelector('c-dxc-canvas')).toBeNull();
+    });
+
+    it('confirms before switching to the new builder and switches on confirmation', async () => {
+        const element = createElement('c-dx-template-setup', { is: DxTemplateSetup });
+        document.body.appendChild(element);
+        await flush();
+
+        LightningConfirm.open.mockResolvedValueOnce(false);
+        element.shadowRoot.querySelector('.switch-builder-btn').click();
+        await flush();
+        expect(chooseNewBuilder).not.toHaveBeenCalled();
+        expect(element.shadowRoot.querySelector('c-dxc-canvas')).toBeNull();
+
+        LightningConfirm.open.mockResolvedValueOnce(true);
+        element.shadowRoot.querySelector('.switch-builder-btn').click();
+        await flush();
+        expect(chooseNewBuilder).toHaveBeenCalledTimes(1);
+        expect(element.shadowRoot.querySelector('c-dxc-canvas')).not.toBeNull();
+    });
+
+    it('shows Admin Settings only to admins and switches to the new builder if enabled in the modal', async () => {
+        const element = createElement('c-dx-template-setup', { is: DxTemplateSetup });
+        document.body.appendChild(element);
+        await flush();
+        expect(element.shadowRoot.querySelector('.admin-settings-btn')).toBeNull();
+
+        document.body.removeChild(element);
+        getState.mockResolvedValue({ orgEnabled: false, userChose: false, useNewBuilder: false, isAdmin: true, templateLocked: false });
+        DxcAdminSettings.open.mockResolvedValue({ newBuilderEnabled: true });
+
+        const adminElement = createElement('c-dx-template-setup', { is: DxTemplateSetup });
+        document.body.appendChild(adminElement);
+        await flush();
+
+        const adminBtn = adminElement.shadowRoot.querySelector('.admin-settings-btn');
+        expect(adminBtn).not.toBeNull();
+        adminBtn.click();
+        await flush();
+
+        expect(DxcAdminSettings.open).toHaveBeenCalled();
+        expect(adminElement.shadowRoot.querySelector('c-dxc-canvas')).not.toBeNull();
     });
 });

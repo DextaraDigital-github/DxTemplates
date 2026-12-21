@@ -25,6 +25,7 @@ export default class TemplateHeader extends NavigationMixin(LightningElement) {
   @api documenttemplaterecord;
   @api showheaderdetails = false;
   @api hideActionButtons = false;
+  @api checkBeforeSave;
   _dirty = false;
 
   @api
@@ -407,7 +408,10 @@ export default class TemplateHeader extends NavigationMixin(LightningElement) {
     
   }
 
-  handlesectionsave(event) {
+  async handlesectionsave(event) {
+    if (this.checkBeforeSave && !(await this.checkBeforeSave())) {
+      return undefined;
+    }
     if (!this.columnvalue) {
       this.showToast('Column count needed', 'Choose a column count for the header before saving.', 'error');
       return undefined;

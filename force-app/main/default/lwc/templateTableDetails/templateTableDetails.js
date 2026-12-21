@@ -28,6 +28,7 @@ export default class TemplateTableDetails extends NavigationMixin(LightningEleme
     @api pdfLinks;
     @api hideVisibilityFilter = false;
     @api hideActionButtons = false;
+    @api checkBeforeSave;
     _dirty = false;
 
     @api
@@ -292,7 +293,10 @@ export default class TemplateTableDetails extends NavigationMixin(LightningEleme
         }
 
     }
-    handleCreateRules(event) {
+    async handleCreateRules(event) {
+        if (this.checkBeforeSave && !(await this.checkBeforeSave())) {
+            return;
+        }
         let conditionChild = this.template.querySelector('c-conditioncmp').getConditionDetails();
         this.ruleExpression = conditionChild.expression;
         this.createRuleConditionObjects(conditionChild.listOfConditions);
@@ -1020,7 +1024,10 @@ export default class TemplateTableDetails extends NavigationMixin(LightningEleme
     * Method to save the template section details into the database.
     */
 
-    handlesectionsave(event) {
+    async handlesectionsave(event) {
+        if (this.checkBeforeSave && !(await this.checkBeforeSave())) {
+            return undefined;
+        }
         if (this.tableOnLoad === true && this.tableDisplayed === false && this.showtablecontent === false) {
             this.showErrorToast('Please Click on Create Table button before Saving/Updating Table Section');
         }
@@ -1208,12 +1215,15 @@ export default class TemplateTableDetails extends NavigationMixin(LightningEleme
     /**
     * Method to delete template section 
     */
-    handlesectionDelete(event) {
+    async handlesectionDelete(event) {
         if (this.sectionrecordid.indexOf('NotSaved') !== -1) {
             let firecustomevent = new CustomEvent('deletesectiondata', { detail: this.sectionrecordid });
             this.dispatchEvent(firecustomevent);
         }
         else {
+            if (this.checkBeforeSave && !(await this.checkBeforeSave())) {
+                return;
+            }
             deletetemplate({ secidtobedeleted: this.sectionrecordid, doctemplateid: this.documenttemplaterecordid })
                 .then(result => {
                     if (result != null) {

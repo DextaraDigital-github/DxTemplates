@@ -23,6 +23,7 @@ export default class TemplateFooter extends NavigationMixin(LightningElement) {
   @api selectedObjectName;
   @api pdfLinks;
   @api hideActionButtons = false;
+  @api checkBeforeSave;
   _dirty = false;
 
   @api
@@ -267,7 +268,10 @@ export default class TemplateFooter extends NavigationMixin(LightningElement) {
       })
   }
 
-  handlesectionsave(event) {
+  async handlesectionsave(event) {
+    if (this.checkBeforeSave && !(await this.checkBeforeSave())) {
+      return undefined;
+    }
     if (!this.columnvalue || this.columnvalue === '0') {
       const msg = this.displaypagesequence
         ? 'Choose a column count for the footer before saving so page numbers can print.'

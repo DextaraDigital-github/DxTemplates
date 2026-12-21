@@ -8,6 +8,9 @@ import removeLanguageField from '@salesforce/apex/DxAdminController.removeLangua
 import getFeatures from '@salesforce/apex/DxAdminController.getFeatures';
 import listFonts from '@salesforce/apex/DxFontController.listFonts';
 import getFontUsage from '@salesforce/apex/DxFontController.getFontUsage';
+import getState from '@salesforce/apex/DxBuilderController.getState';
+import enableForOrg from '@salesforce/apex/DxBuilderController.enableForOrg';
+import LightningConfirm from 'lightning/confirm';
 
 jest.mock('@salesforce/apex/DxAdminController.getSettings', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/DxAdminController.saveSettings', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
@@ -20,6 +23,9 @@ jest.mock('@salesforce/apex/DxFontController.getFontUsage', () => ({ __esModule:
 jest.mock('@salesforce/apex/DxFontController.saveFont', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/DxFontController.deleteFont', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/DxFontController.getFontData', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/DxBuilderController.getState', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/DxBuilderController.enableForOrg', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
+jest.mock('lightning/confirm', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
 
 const settle = () => new Promise(resolve => setTimeout(resolve, 0));
 const SETTINGS = {
@@ -43,6 +49,9 @@ describe('c-dxc-admin-settings', () => {
         getFeatures.mockResolvedValue({ isAdmin: true });
         listFonts.mockResolvedValue([]);
         getFontUsage.mockResolvedValue({ complete: true, families: [] });
+        getState.mockResolvedValue({ orgEnabled: false });
+        enableForOrg.mockResolvedValue();
+        LightningConfirm.open.mockResolvedValue(true);
     });
     afterEach(() => {
         while (document.body.firstChild) document.body.removeChild(document.body.firstChild);
@@ -159,12 +168,40 @@ describe('c-dxc-admin-settings', () => {
         expect(closed.mock.calls[0][0].detail).toEqual({ fontsChanged: true });
     });
 
-    it('lays out the four titled blocks in the settings grid in reading order', async () => {
+    it('lays out the five titled blocks in the settings grid in reading order', async () => {
         const element = await mount();
         const grid = query(element, '.settings-grid');
         expect(grid).not.toBeNull();
         const titles = [...grid.querySelectorAll('.block > h2')].map(h => h.textContent);
-        expect(titles).toEqual(['Features', 'Generated PDFs', 'Document language', 'Fonts']);
+        expect(titles).toEqual(['Features', 'Generated PDFs', 'Document language', 'Fonts', 'New template builder']);
+    });
+
+    it('enables the new template builder for the whole org after confirmation and reports it on close', async () => {
+        const element = await mount();
+        const closed = jest.fn();
+        element.addEventListener('modalclose', closed);
+
+        LightningConfirm.open.mockResolvedValueOnce(false);
+        query(element, '.enable-new-builder').click();
+        await settle();
+        expect(enableForOrg).not.toHaveBeenCalled();
+
+        LightningConfirm.open.mockResolvedValueOnce(true);
+        query(element, '.enable-new-builder').click();
+        await settle();
+        expect(enableForOrg).toHaveBeenCalledTimes(1);
+        expect(query(element, '.new-builder-status').textContent).toContain('Enabled for everyone');
+        expect(query(element, '.enable-new-builder')).toBeNull();
+
+        query(element, '.close').click();
+        expect(closed.mock.calls[0][0].detail).toEqual({ newBuilderEnabled: true });
+    });
+
+    it('shows the enabled status without an enable button when already enabled for the org', async () => {
+        getState.mockResolvedValue({ orgEnabled: true });
+        const element = await mount();
+        expect(query(element, '.new-builder-status').textContent).toContain('Enabled for everyone');
+        expect(query(element, '.enable-new-builder')).toBeNull();
     });
 
     it('shows the server message when the settings are refused', async () => {

@@ -86,6 +86,7 @@ export default class TemplateContentDetails extends NavigationMixin(LightningEle
   whereClause = " IsActive__c = true";
   @api hideVisibilityFilter = false;
   @api hideActionButtons = false;
+  @api checkBeforeSave;
   _dirty = false;
   @track customFamilies = [];
 
@@ -251,7 +252,10 @@ export default class TemplateContentDetails extends NavigationMixin(LightningEle
       });
     }
   }
-     handleCreateRules(event) {
+     async handleCreateRules(event) {
+      if (this.checkBeforeSave && !(await this.checkBeforeSave())) {
+          return;
+      }
       const conditionChild = this.template.querySelector('c-conditioncmp').getConditionDetails();
       this.ruleExpression = conditionChild.expression;
       this.createRuleConditionObjects(conditionChild.listOfConditions);
@@ -306,7 +310,10 @@ export default class TemplateContentDetails extends NavigationMixin(LightningEle
           }
       })
   }
-   handleRuleUpdates(event) {
+   async handleRuleUpdates(event) {
+      if (this.checkBeforeSave && !(await this.checkBeforeSave())) {
+          return;
+      }
       this.ruleConditions = [];
       const conditionChild = this.template.querySelector('c-conditioncmp').getConditionDetails();
       this.createRuleConditionObjects(conditionChild.listOfConditions);
@@ -489,7 +496,10 @@ export default class TemplateContentDetails extends NavigationMixin(LightningEle
     return str;
   }
 
-  handlesectionsave(event) {
+  async handlesectionsave(event) {
+    if (this.checkBeforeSave && !(await this.checkBeforeSave())) {
+      return undefined;
+    }
     this.richtextVal = this.removePageBreakWrappers(this.upgradeLegacyFonts(this.handleWhiteSpacesinText(this.richtextVal)));
     if (this.cssPrefilled) {
       const wrapped = this.readCssWrapper(this.richtextVal);
@@ -711,12 +721,15 @@ export default class TemplateContentDetails extends NavigationMixin(LightningEle
     }
   }
 
-  handlesectionDelete(event) {
+  async handlesectionDelete(event) {
     if (this.sectionrecordid.indexOf('NotSaved') !== -1) {
       var firecustomevent = new CustomEvent('deletesectiondata', { detail: this.sectionrecordid });
       this.dispatchEvent(firecustomevent);
     }
     else {
+      if (this.checkBeforeSave && !(await this.checkBeforeSave())) {
+        return;
+      }
       deletetemplate({ secidtobedeleted: this.sectionrecordid, doctemplateid: this.documenttemplaterecord.Id })
         .then(result => {
           if (result != null) {

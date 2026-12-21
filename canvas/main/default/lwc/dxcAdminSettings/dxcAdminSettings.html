@@ -64,6 +64,17 @@
                     <p class="help">Add or remove the fonts that templates can use.</p>
                     <lightning-button class="open-fonts" label="Open Fonts library" title="Open Fonts library" icon-name="utility:text" disabled={busy} onclick={handleOpenFonts}></lightning-button>
                 </section>
+
+                <section class="block new-builder-block">
+                    <h2 class="block-title slds-text-heading_small">New template builder</h2>
+                    <template lwc:if={isOrgBuilderEnabled}>
+                        <p class="new-builder-status">Enabled for everyone in this org.</p>
+                    </template>
+                    <template lwc:else>
+                        <p class="help">Enable the new template builder for everyone in this org. This switch is permanent.</p>
+                        <lightning-button class="enable-new-builder" label="Enable for everyone" title="Enable the new template builder for everyone in this org" variant="brand" disabled={busy} onclick={handleEnableNewBuilder}></lightning-button>
+                    </template>
+                </section>
             </div>
         </template>
         </template>

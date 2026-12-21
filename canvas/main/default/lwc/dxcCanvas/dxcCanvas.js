@@ -30,6 +30,7 @@ import saveBandPins from '@salesforce/apex/DxcCanvasLayoutController.saveBandPin
 import saveSequences from '@salesforce/apex/SaveDocumentTemplatesection.saveDocumentTemplateSectionSequences';
 import duplicateSection from '@salesforce/apex/DxcCopySectionController.duplicate';
 import undoCopy from '@salesforce/apex/DxcCopySectionController.undo';
+import markTemplate from '@salesforce/apex/DxBuilderController.markTemplate';
 import {
     PAPER, MM_PX, SIZE, sheetPinBounds, pageBodyBounds, buildModel, refreshSections, layoutSignature, savePlan, orderedSectionIds, moveBlock, SPACE, spaceBlock, addSpaceBlock, addTextBlock, removeBlock, updateBlock, addPinned, updatePinned, movePinOnSheet, findTargetBlock, syncPinsToSheet, resolvePinsForSave, setPinImage, sizeAfterChange, resetPinSize, removePinned, previewPayload,
     startsNewPage, ZOOM, zoomFor, stepZoom, pinStyle, draggedTo, watermarkView, mergedBandCellMap, printablePageWidthPx, fitTablesToPageWidth
@@ -167,6 +168,23 @@ export default class DxcCanvas extends LightningElement {
     liveValues; // display-only merged values for the active live record; never included in model or layoutSignature
     editingTextKey;
     textEditedWhileLive = false;
+    markedTemplates = new Set();
+    markingTemplates = new Set();
+
+    async markTemplateSaved(templateId) {
+        if (!templateId || this.markedTemplates.has(templateId) || this.markingTemplates.has(templateId)) {
+            return;
+        }
+        this.markingTemplates.add(templateId);
+        try {
+            await markTemplate({ templateId });
+            this.markedTemplates.add(templateId);
+        } catch (e) {
+            // A mark failure must not fail the save; leave unmarked so the next save retries.
+        } finally {
+            this.markingTemplates.delete(templateId);
+        }
+    }
 
     @wire(getTemplates)
     wiredTemplates({ data, error }) {
@@ -445,6 +463,9 @@ export default class DxcCanvas extends LightningElement {
             previewLanguage: this.previewLanguage,
             sourceWords: translationWords(this.data, this.model)
         });
+        if (result && result.saved) {
+            this.markTemplateSaved(this.templateId);
+        }
         if (result && result.language) {
             this.previewLanguage = result.language;
             if (this.isLiveActive) {
@@ -1492,6 +1513,7 @@ export default class DxcCanvas extends LightningElement {
         this.error = undefined;
         try {
             await saveSequences({ allSectionRecords: order.map((id, idx) => ({ Id: id, DxCPQ__Sequence__c: idx })) });
+            this.markTemplateSaved(this.templateId);
             this.refreshBaseline();
         } catch (e) {
             this.error = reason(e);
@@ -1510,7 +1532,10 @@ export default class DxcCanvas extends LightningElement {
             sectionName: block.name,
             objectApiName: this.data.template.relatedTo,
             readOnly: this.layoutLocked,
-            whenSaved: () => this.reload()
+            whenSaved: () => {
+                this.markTemplateSaved(this.templateId);
+                return this.reload();
+            }
         });
     };
     handleDeleteBlock = async () => {
@@ -1543,6 +1568,7 @@ export default class DxcCanvas extends LightningElement {
             if (!res) {
                 throw new Error('Could not delete the section.');
             }
+            this.markTemplateSaved(this.templateId);
             this.pendingSelectSectionId = nextBlock && nextBlock.sectionId ? nextBlock.sectionId : undefined;
             this.pendingSelectKey = nextBlock && !nextBlock.sectionId ? nextBlock.key : undefined;
             this.model = removeBlock(this.model, block.key);
@@ -1747,11 +1773,13 @@ export default class DxcCanvas extends LightningElement {
         this.closeEditor({ restoreScroll: true });
     }
     async handleEditorSaved() {
+        this.markTemplateSaved(this.templateId);
         const selectAdded = !(this.editingOptions && this.editingOptions.section);
         await this.reload({ selectAdded });
         this.closeEditor({ restoreScroll: !selectAdded });
     }
     async handleEditorDeleted() {
+        this.markTemplateSaved(this.templateId);
         await this.reload();
         this.closeEditor({ restoreScroll: true });
     }
@@ -1894,6 +1922,7 @@ export default class DxcCanvas extends LightningElement {
         this.copyBanner = undefined;
         try {
             const res = await duplicateSection({ sectionId: block.sectionId });
+            this.markTemplateSaved(this.templateId);
             const messages = Array.isArray(res && res.messages) ? res.messages : [];
             const banner = {
                 mode: 'duplicate',
@@ -1996,6 +2025,7 @@ export default class DxcCanvas extends LightningElement {
         };
         this.copyBanner = banner;
         if (mode === 'addFrom') {
+            this.markTemplateSaved(this.templateId);
             const highlightIds = [
                 ...(Array.isArray(copyResult.createdSectionIds) ? copyResult.createdSectionIds : []),
                 copyResult.replacedHeaderId,
@@ -2007,6 +2037,8 @@ export default class DxcCanvas extends LightningElement {
                 highlightSectionIds: highlightIds
             });
             this.copyBanner = banner;
+        } else if (mode === 'copyTo' && copyResult.targetTemplateId) {
+            this.markTemplateSaved(copyResult.targetTemplateId);
         }
     }
     handleOpenCopiedTemplate = async () => {
@@ -2242,6 +2274,7 @@ export default class DxcCanvas extends LightningElement {
                 || (this.selectedPin && this.selectedPin.sectionId);
             const order = orderedSectionIds(this.model, ids);
             await saveSequences({ allSectionRecords: order.map((id, index) => ({ Id: id, DxCPQ__Sequence__c: index })) });
+            this.markTemplateSaved(templateId);
             await this.loadTemplate(templateId, { selectSectionId: selectedSectionId });
         } catch (e) {
             this.error = reason(e);
@@ -2361,7 +2394,10 @@ export default class DxcCanvas extends LightningElement {
             size: 'large',
             templateInfo: this.data.template,
             versions: this.versions,
-            whenChanged: () => this.reload(),
+            whenChanged: () => {
+                this.markTemplateSaved(this.templateId);
+                return this.reload();
+            },
             whenSelectVersion: async id => ((await this.confirmLeaveTemplate()) ? this.loadTemplate(id) : undefined)
         });
     };
@@ -2375,19 +2411,36 @@ export default class DxcCanvas extends LightningElement {
             size: 'large',
             templateInfo: this.data.template,
             hasFirstHeader: this.model.page.hasFirstHeader,
-            whenSaved: () => this.reload(),
+            whenSaved: () => {
+                this.markTemplateSaved(this.templateId);
+                return this.reload();
+            },
             notify: this.toast
         });
     }
     handleWatermark = () => {
-        return DxcWatermark.open({ size: 'large', templateInfo: this.data.template, whenSaved: () => this.reload(), notify: this.toast });
+        return DxcWatermark.open({
+            size: 'large',
+            templateInfo: this.data.template,
+            whenSaved: () => {
+                this.markTemplateSaved(this.templateId);
+                return this.reload();
+            },
+            notify: this.toast
+        });
     };
     // New template: an empty draft for the chosen object, then the canvas opens it (leaving an unsaved editor is confirmed first).
     handleNewTemplate = async () => {
         if (!(await this.confirmLeaveTemplate())) {
             return undefined;
         }
-        return DxcTemplateNew.open({ size: 'small', whenCreated: id => this.loadTemplate(id) });
+        return DxcTemplateNew.open({
+            size: 'small',
+            whenCreated: id => {
+                this.markTemplateSaved(id);
+                return this.loadTemplate(id);
+            }
+        });
     };
     handleTemplateHome = () => DxcTemplateHome.open({
         size: 'large',

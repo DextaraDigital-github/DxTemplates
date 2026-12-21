@@ -1,14 +1,21 @@
 <template>
 	<div class="dxqt">
+		<template lwc:if={isTemplateLocked}>
+			<div class="slds-notify slds-notify_alert slds-alert_warning slds-m-bottom_x-small locked-builder-banner" role="alert">
+				<lightning-icon icon-name="utility:lock" size="x-small" alternative-text="Locked" title="Locked"></lightning-icon>
+				<span class="slds-m-left_x-small">This template was saved in the new builder and can only be edited in the new builder.</span>
+				<lightning-button class="slds-m-left_small locked-switch-btn" label="Switch to the new builder" title="Switch to the new builder" variant="neutral" onclick={handleSwitchToNewBuilder}></lightning-button>
+			</div>
+		</template>
 
 		<div class="lgc-bg slds-text-align_left dx-box1 slds-box slds-m-horizontal_xx-small">
 			<div class="slds-grid slds-wrap">
 				<div class="slds-col slds-text-align_left" style="padding-top:2px;">
 					<lightning-button-group>
-						<lightning-button label={activateTemplateLabel} onclick={handleAllButtonsClicked} disabled={isActivateTemplateDisabled}>
+						<lightning-button label={activateTemplateLabel} onclick={handleAllButtonsClicked} disabled={activateDisabled}>
 						</lightning-button>
 						<lightning-button label="Clone" onclick={handleAllButtonsClicked}></lightning-button>
-						<lightning-button label="Delete" onclick={handleAllButtonsClicked}>
+						<lightning-button label="Delete" onclick={handleAllButtonsClicked} disabled={isTemplateLocked}>
 						</lightning-button>
 						<lightning-button label="Refresh" onclick={handleAllButtonsClicked}>
 						</lightning-button>
@@ -71,7 +78,8 @@
 								rowcount={header.rowCount} sectiontype={header.Type}
 								ondeletesectiondata={handledeletesectiondata} onsavesectiondata={handlesavedheaderdata}
 								sectionrecordid={header.Id}
-								documenttemplaterecord={doctemplatedetails} pdf-links ={pdfLinksData} ondatasaved={handleDataSaved} onfirstheader = {handleFirstUniqueHeader}>
+								documenttemplaterecord={doctemplatedetails} pdf-links ={pdfLinksData} ondatasaved={handleDataSaved} onfirstheader = {handleFirstUniqueHeader}
+								check-before-save={ensureUnlockedBeforeSave}>
 							</c-template-header>
 
 							<c-template-content-details showdetails={showcontextdetails}
@@ -79,7 +87,8 @@
 								rowcount={rowCount} sectiontype={SectionTypename} ondatasaved={handleDataSaved}
 								onsavesectiondata={handlesavedsectiondata} ondeletesectiondata={handledeletesectiondata}
 								showclausescreen={showclausescreen}
-								sectionrecordid={selectedSectionRecordID} documenttemplaterecord={doctemplatedetails} pdf-links ={pdfLinksData}> </c-template-content-details>
+								sectionrecordid={selectedSectionRecordID} documenttemplaterecord={doctemplatedetails} pdf-links ={pdfLinksData}
+								check-before-save={ensureUnlockedBeforeSave}> </c-template-content-details>
 
 
 							<c-template-table-details showtabledetails={showtabledetails}
@@ -88,7 +97,8 @@
 								onsavesectiondata={handlesavedsectiondata} ondeletesectiondata={handledeletesectiondata}
 								sectionrecordid={selectedSectionRecordID}
 								documenttemplaterecordid={doctemplatedetails.Id}
-								documenttemplaterecord={doctemplatedetails} ondatasaved={handleDataSaved}>
+								documenttemplaterecord={doctemplatedetails} ondatasaved={handleDataSaved}
+								check-before-save={ensureUnlockedBeforeSave}>
 							</c-template-table-details>
 
 							<c-template-related-objects showrelatedobjectdetails={showrelatedobjectdetails}
@@ -97,7 +107,8 @@
 								onsavesectiondata={handlesavedsectiondata} ondeletesectiondata={handledeletesectiondata}
 								sectionrecordid={selectedSectionRecordID}
 								documenttemplaterecordid={doctemplatedetails.Id} ondatasaved={handleDataSaved}
-								documenttemplaterecord={doctemplatedetails} pdf-links ={pdfLinksData}>
+								documenttemplaterecord={doctemplatedetails} pdf-links ={pdfLinksData}
+								check-before-save={ensureUnlockedBeforeSave}>
 							</c-template-related-objects>
 
 							<c-template-footer showfooterdetails={showfooterdetails}
@@ -105,7 +116,8 @@
 								rowcount={footer.rowCount} sectiontype={footer.Type} ondatasaved={handleDataSaved}
 								ondeletesectiondata={handledeletesectiondata} onsavesectiondata={handlesavedfooterdata}
 								sectionrecordid={footer.Id}
-								documenttemplaterecord={doctemplatedetails} pdf-links ={pdfLinksData}>
+								documenttemplaterecord={doctemplatedetails} pdf-links ={pdfLinksData}
+								check-before-save={ensureUnlockedBeforeSave}>
 							</c-template-footer>
 							<!-- </template> -->
 						</div>
@@ -158,7 +170,7 @@
 
 							<template if:true={sections}>
 								<template for:each={sections} for:item="section" for:index="index">
-									<div class="grabable" key={section.Id} id={section.Id} draggable="true"
+									<div class="grabable" key={section.Id} id={section.Id} draggable={isSectionDraggable}
 										data-drag-id={index} ondragstart={onDragStart} ondragover={onDragOver}
 										data-sectiontype={section.Type}
 										ondrop={onDrop} onclick={handleAllButtonsClicked} data-index={index} data-id={index}>
@@ -312,7 +324,7 @@
 									<label class="slds-checkbox_toggle slds-grid">
 										<label class="slds-form-element__label slds-no-flex">PROCESS TYPE</label>
 										<input type="checkbox" class="slds-p-top_x-large" name="checkbox-toggle-16"
-											onchange={handleRelationshipType} checked={isBundled}
+											onchange={handleRelationshipType} checked={isBundled} disabled={readonlyVal}
 											aria-describedby="checkbox-toggle-16" />
 										<span id="checkbox-toggle-16" class="slds-checkbox_faux_container" aria-live="assertive">
 											<span class="slds-checkbox_faux"></span>

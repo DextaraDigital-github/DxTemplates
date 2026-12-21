@@ -10,6 +10,7 @@ jest.mock('@salesforce/apex/DxPictureSharingController.getPictures', () => ({ __
 import updateTemplateDetails from '@salesforce/apex/SaveDocumentTemplate.updateTemplateDetails';
 import gettemplatedata from '@salesforce/apex/SaveDocumentTemplate.gettemplatedata';
 import getAllPopupMessages from '@salesforce/apex/PopUpMessageSelector.getAllConstants';
+import getState from '@salesforce/apex/DxBuilderController.getState';
 
 // The five section editors are replaced by stubs that record every call the designer makes on them.
 jest.mock('c/templateHeader', () => require('../../../../../../jest-mocks/designer/templateHeaderStub'));
@@ -51,6 +52,7 @@ jest.mock('@salesforce/apex/LanguageTranslatorClass.createUpdateMethod', () => (
 jest.mock('@salesforce/apex/LanguageTranslatorClass.deleteMethod', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/LanguageTranslatorClass.selectedLangMethod', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/LanguageTranslatorClass.currectUserLang', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/DxBuilderController.getState', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 
 // Microtasks only, so it also works while timers are faked.
 const flush = async () => {
@@ -78,6 +80,14 @@ function mount(recordId = 'a00TEMPLATE') {
 const child = (element, tag) => element.shadowRoot.querySelector(tag);
 const button = (element, label) => [...element.shadowRoot.querySelectorAll('lightning-button')].find(b => b.label === label);
 
+async function mountLoaded() {
+    const element = mount();
+    await flush();
+    jest.advanceTimersByTime(2500);
+    await flush();
+    return element;
+}
+
 describe('c-template-designer-c-m-p', () => {
     beforeEach(() => {
         jest.useFakeTimers();
@@ -91,6 +101,7 @@ describe('c-template-designer-c-m-p', () => {
         getAllUserLanguages.mockResolvedValue([{ label: 'English', value: 'en_US' }]);
         getAllDocumentTemplateSections.mockResolvedValue(sections());
         activateTemplate.mockResolvedValue({ DxCPQ__Previously_Active__c: true });
+        getState.mockResolvedValue({ templateLocked: false });
     });
 
     afterEach(() => {
@@ -103,13 +114,6 @@ describe('c-template-designer-c-m-p', () => {
         jest.clearAllMocks();
     });
 
-    async function mountLoaded() {
-        const element = mount();
-        await flush();
-        jest.advanceTimersByTime(2500);
-        await flush();
-        return element;
-    }
 
     // B4: `borderOptions` was both a getter and a field, which the LWC engine reports as "Invalid observed
     // borderOptions field. Found a duplicate accessor" when the class is registered.
@@ -381,5 +385,39 @@ describe('Classic designer fixes (U43, U45)', () => {
         const markup = require('fs').readFileSync(require.resolve('../templateDesignerCMP.html'), 'utf8');
         expect(markup).toContain('permanently');
         expect(markup).not.toContain('permanantly');
+    });
+
+    it('locks editing, disables actions, keeps Preview enabled, and emits switchbuilder when templateLocked is true', async () => {
+        getState.mockResolvedValue({ templateLocked: true });
+        const element = await mountLoaded();
+
+        const banner = element.shadowRoot.querySelector('.locked-builder-banner');
+        expect(banner).not.toBeNull();
+        expect(banner.textContent).toContain('new builder');
+        expect(button(element, 'Activate').disabled).toBe(true);
+        expect(button(element, 'Delete').disabled).toBe(true);
+        expect(button(element, 'Preview').disabled).toBeFalsy();
+
+        const sectionRow = element.shadowRoot.querySelector('[data-sectiontype="Context"]');
+        expect(sectionRow.draggable).toBe(false);
+
+        const switchHandler = jest.fn();
+        element.addEventListener('switchbuilder', switchHandler);
+        element.shadowRoot.querySelector('.locked-switch-btn').click();
+        expect(switchHandler).toHaveBeenCalledTimes(1);
+    });
+
+    it('re-checks the lock right before saving from an already-open tab', async () => {
+        getState.mockResolvedValueOnce({ templateLocked: false });
+        const element = await mountLoaded();
+        expect(element.shadowRoot.querySelector('.locked-builder-banner')).toBeNull();
+
+        getState.mockResolvedValueOnce({ templateLocked: true });
+        element.isSaved = true;
+        button(element, 'Activate').click();
+        await flush();
+
+        expect(activateTemplate).not.toHaveBeenCalled();
+        expect(element.shadowRoot.querySelector('.locked-builder-banner')).not.toBeNull();
     });
 });

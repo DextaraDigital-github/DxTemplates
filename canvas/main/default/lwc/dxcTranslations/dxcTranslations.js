@@ -84,6 +84,7 @@ export default class DxcTranslations extends LightningModal {
     fieldOptions = [];
     selectedField;
     csvName;
+    anySaved = false;
 
     connectedCallback() {
         this.language = this.previewLanguage || 'en_US';
@@ -359,6 +360,7 @@ export default class DxcTranslations extends LightningModal {
                 templateId: this.templateId,
                 rowsJson: JSON.stringify(importRows)
             });
+            this.anySaved = true;
             if (byLanguage.has(this.language)) {
                 await this.loadRows();
             }
@@ -450,6 +452,6 @@ export default class DxcTranslations extends LightningModal {
     }
 
     handleClose() {
-        this.close({ language: this.language, saved: false });
+        this.close({ language: this.language, saved: this.anySaved });
     }
 }

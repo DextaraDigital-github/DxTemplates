@@ -30,6 +30,7 @@ import selectedLangMethod from '@salesforce/apex/LanguageTranslatorClass.selecte
 //import translateTextBatchList from '@salesforce/apex/LanguageTranslatorClass.translateTextBatchList';
 import currectUserLang from '@salesforce/apex/LanguageTranslatorClass.currectUserLang';
 import getFeatures from '@salesforce/apex/DxAdminController.getFeatures';
+import getState from '@salesforce/apex/DxBuilderController.getState';
 
 import { savingPageProperties , updatePropertiesFromJSON} from "./templateDesignerCMPUtils";
 import { defaultPageProperties } from "./templateDesignerCMPDefaults";
@@ -184,6 +185,8 @@ export default class TemplateDesignerCMP extends NavigationMixin(LightningElemen
   selectedSectionRecordID = ''; // ID of the selected section record.
   isconnectedcalledonLoad = false; // Flag to indicate whether connected is called on load.
   sectionsRequestId = 0; // Counts the server loads of the sections; see refreshSections.
+  isTemplateLocked = false;
+  templatePreviouslyActive = false;
   showrelatedobjectdetails = false; // Flag to indicate whether to show related object details section.
   activateTemplateLabel = 'Activate'; // Label for activating the template.
   @track showPreview = false; // Flag to indicate whether to show/hide the preview.
@@ -674,6 +677,8 @@ export default class TemplateDesignerCMP extends NavigationMixin(LightningElemen
     this.showheaderdetails = false;
     this.showfooterdetails = false;
     this.disableEditing = false;
+    this.isTemplateLocked = false;
+    this.templatePreviouslyActive = false;
     this.readonlyVal = false;
     this.imageUrl = '';
     this.originalImageCvId = '';
@@ -828,6 +833,7 @@ export default class TemplateDesignerCMP extends NavigationMixin(LightningElemen
       // Only the answer to the latest request may fill the list: when another template is selected while this one is
       // still loading, the late answer would otherwise add its sections to the new template's list.
       const requestId = ++this.sectionsRequestId;
+      this.checkTemplateLockState(this.documenttemplaterecordid);
       getAllDocumentTemplateSections({ docTempId: this.documenttemplaterecordid })
         .then(result => {
           if (requestId !== this.sectionsRequestId) {
@@ -895,8 +901,8 @@ export default class TemplateDesignerCMP extends NavigationMixin(LightningElemen
                 this.rowCount = val.DxCPQ__Sequence__c;
                 this.optionsList.push({ Id: val.Id, Type: val.DxCPQ__Type__c, rowCount: val.DxCPQ__Sequence__c, sectionNameEntered: val.Name, visibility: val.DxCPQ__Section_Visibility_Rule__c });
               }
-              this.disableEditing = val.DxCPQ__Document_Template__r.DxCPQ__Previously_Active__c;
-              this.disableEditingHandler(this.disableEditing);
+              this.templatePreviouslyActive = !!val.DxCPQ__Document_Template__r.DxCPQ__Previously_Active__c;
+              this.applyEffectiveLock();
             });
             this.sections = this.optionsList;
             this.isLoaded2 = false;
@@ -988,10 +994,76 @@ export default class TemplateDesignerCMP extends NavigationMixin(LightningElemen
     }
   }
 
+  get activateDisabled() {
+    return this.isActivateTemplateDisabled || this.isTemplateLocked;
+  }
+
+  get isDisabled() {
+    return !!(this.disableEditing || this.isTemplateLocked);
+  }
+
+  get isSectionDraggable() {
+    return !this.disableEditing && !this.isTemplateLocked;
+  }
+
+  async checkTemplateLockState(templateId) {
+    if (!templateId) {
+      this.isTemplateLocked = false;
+      this.applyEffectiveLock();
+      return false;
+    }
+    try {
+      const state = await getState({ templateId });
+      if (templateId !== this.documenttemplaterecordid) {
+        return false;
+      }
+      this.isTemplateLocked = !!(state && state.templateLocked);
+    } catch (error) {
+      this.isTemplateLocked = false;
+    }
+    this.applyEffectiveLock();
+    return this.isTemplateLocked;
+  }
+
+  applyEffectiveLock() {
+    this.disableEditing = !!(this.templatePreviouslyActive || this.isTemplateLocked);
+    this.disableEditingHandler(this.disableEditing);
+  }
+
+  ensureUnlockedBeforeSave = async () => {
+    const templateId = this.documenttemplaterecordid || this.recordId;
+    if (!templateId) {
+      return true;
+    }
+    try {
+      const state = await getState({ templateId });
+      if (state && state.templateLocked) {
+        this.isTemplateLocked = true;
+        this.applyEffectiveLock();
+        this.showToast('Template locked', 'This template was saved in the new builder and can only be edited there.', 'error');
+        return false;
+      }
+    } catch (error) {
+      // If lock check fails, fall back to the known lock state.
+    }
+    if (this.isTemplateLocked) {
+      this.showToast('Template locked', 'This template was saved in the new builder and can only be edited there.', 'error');
+      return false;
+    }
+    return true;
+  };
+
+  handleSwitchToNewBuilder() {
+    this.dispatchEvent(new CustomEvent('switchbuilder', { bubbles: true, composed: true }));
+  }
+
   /**
   * Method to active the template selected 
   */
   async handleActiveTemplate() {
+    if (!(await this.ensureUnlockedBeforeSave())) {
+      return;
+    }
     // activating first asks about the pictures the template prints; cancelling leaves everything as it was
     let review = { review: false };
     if (this.activateTemplateLabel == 'Activate') {
@@ -1229,7 +1301,10 @@ export default class TemplateDesignerCMP extends NavigationMixin(LightningElemen
      this.sectionToClone = event.detail.selectedRecord;
   }
 
-  handleClone(event) {
+  async handleClone(event) {
+     if (!(await this.ensureUnlockedBeforeSave())) {
+       return;
+     }
      let sectionObj ={'sobjectType':'DxCPQ__Document_Template_Section__c'};
      sectionObj.Name = this.sectionToClone.sectionName;
      sectionObj.DxCPQ__Document_Template__c = this.templateId;
@@ -1293,7 +1368,23 @@ export default class TemplateDesignerCMP extends NavigationMixin(LightningElemen
     if ('Name' in fields && !String(fields.Name || '').trim()) {
       event.preventDefault();
       this.dispatchEvent(new ShowToastEvent({ title: 'Error', message: 'Enter a template name.', variant: 'error' }));
+      return;
     }
+    if (this._bypassLockSubmit) {
+      return;
+    }
+    event.preventDefault();
+    this.ensureUnlockedBeforeSave().then(unlocked => {
+      if (!unlocked) {
+        return;
+      }
+      const form = this.template.querySelector('lightning-record-edit-form');
+      if (form && typeof form.submit === 'function') {
+        this._bypassLockSubmit = true;
+        form.submit(fields);
+        this._bypassLockSubmit = false;
+      }
+    });
   }
 
   handleEditSuccess(event) {
@@ -1353,7 +1444,10 @@ export default class TemplateDesignerCMP extends NavigationMixin(LightningElemen
   /**
   * Method called to delete the document template
   */
-  permanantDeleteHandler() {
+  async permanantDeleteHandler() {
+    if (!(await this.ensureUnlockedBeforeSave())) {
+      return;
+    }
     deleteTemplate({ templateId: this.documenttemplaterecordid }).then(result => {
             const toastEvt = new ShowToastEvent({
         title: 'Success',
@@ -1386,7 +1480,12 @@ export default class TemplateDesignerCMP extends NavigationMixin(LightningElemen
   /**
   * Method called to save the document template sections in the same sequence they are arranged on the UI
   */
-  handleSubmit() {
+  async handleSubmit() {
+    if (!(await this.ensureUnlockedBeforeSave())) {
+      this.isconnectedcalledonLoad = false;
+      this.refreshSections();
+      return;
+    }
     var allRecords = [];
     this.sections.forEach(function (val) {
       var Recorddetails = { Name: '', DxCPQ__Sequence__c: 0, DxCPQ__Type__c: '', Id: '' };
@@ -1430,6 +1529,10 @@ export default class TemplateDesignerCMP extends NavigationMixin(LightningElemen
  * @param {Object} evt
  */
   onDragStart(evt) {
+    if (this.isTemplateLocked || this.disableEditing) {
+      evt.preventDefault();
+      return;
+    }
     this.dragMap = new Map();
     let eventRowDataId = evt.currentTarget.dataset.dragId;
     evt.dataTransfer.setData("dragId", eventRowDataId);
@@ -1455,6 +1558,9 @@ export default class TemplateDesignerCMP extends NavigationMixin(LightningElemen
   */
   onDrop(evt) {
     evt.preventDefault();
+    if (this.isTemplateLocked || this.disableEditing) {
+      return;
+    }
     let sourceId = evt.dataTransfer.getData("dragId");
     const sy = evt.dataTransfer.getData("sy");
     const cy = evt.pageY;
@@ -1623,7 +1729,10 @@ export default class TemplateDesignerCMP extends NavigationMixin(LightningElemen
    * Once the images drawn in both cases - text & image are saved then their contentversion IDs are captured and using the updateRecord the Watermark_Data__c field on Document_Template__c object is updated based on the selected ID
    */
 
-  handleWaterMarkSave() {
+  async handleWaterMarkSave() {
+    if (!(await this.ensureUnlockedBeforeSave())) {
+      return;
+    }
     try{
       let canvasText = this.template.querySelector('.canvasText');
       if (canvasText && this.watermarkText !== '') {
@@ -2127,7 +2236,7 @@ this.resetImageWatermarkFields();
     this.originalData.push({ ...row });
   }
 
-  handleRemoveRow(event) {
+  async handleRemoveRow(event) {
       event.preventDefault();
       const indexVal = event.target.dataset.index;
       const id = this.translatedRecords[indexVal].Id;
@@ -2138,6 +2247,9 @@ this.resetImageWatermarkFields();
       };
 
       if(regex.test(id)){
+          if (!(await this.ensureUnlockedBeforeSave())) {
+            return;
+          }
           deleteMethod({deleteRecordId : id })
           .then(result => {
             if(result){
@@ -2205,7 +2317,10 @@ this.resetImageWatermarkFields();
     this.template.querySelector('c-modal').hide();
   }
 
-  handleSave() {
+  async handleSave() {
+    if (!(await this.ensureUnlockedBeforeSave())) {
+      return;
+    }
     // The full list is saved, not just the rows a search is showing.
     const rowsToSave = this.originalData;
     if (rowsToSave.some(record => !record.Name)) {
@@ -2288,7 +2403,10 @@ this.resetImageWatermarkFields();
     return ['.csv','.xlsx'];
   }
 
-  handleCreateTranslations(){
+  async handleCreateTranslations(){
+    if (!(await this.ensureUnlockedBeforeSave())) {
+      return;
+    }
     console.log('handleCreateTranslations clicked --> ');
     if (this.translatedRecords.length === 0) {
       console.error('No records to insert');
@@ -2837,7 +2955,10 @@ handleSecondHeaderPropertiesChange(event) {
         return valueObj.value !== undefined && valueObj.unit ? `${valueObj.value}${valueObj.unit}` : null;
     }
 
-    handleSavePageProperties() {
+    async handleSavePageProperties() {
+      if (!(await this.ensureUnlockedBeforeSave())) {
+        return;
+      }
       console.log('edited values page --> ',this.pageType, this.pageOrientation, this.pageMargins);
       console.log('this.firstheaderproperties --> ', this.firstHeaderProperties);
       console.log('this.secondheaderproperties --> ', this.secondHeaderProperties);
