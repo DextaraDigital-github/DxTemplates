@@ -8,6 +8,9 @@ public with sharing class LogHandler {
     
     public class SafeClassException extends Exception{ }
     public static Safely safe = new Safely();
+
+    // true while a Visualforce page builds itself: rows are then only written to the debug log
+    public static Boolean writesBlocked = false;
     // The logger never throws: it runs inside catch blocks, where a failure of its own would replace the real error.
 
     public static void createException(Id recordId,String className,String exceptionMessage,String LogData) {
@@ -37,6 +40,12 @@ public with sharing class LogHandler {
     private static void save(List<TransactionLog__c> logs) {
         try {
             if (logs == null || logs.isEmpty()) {
+                return;
+            }
+            if (writesBlocked) {
+                for (TransactionLog__c log : logs) {
+                    System.debug(LoggingLevel.ERROR, log.Process_Name__c + ': ' + log.LogData__c + ' ' + log.LogMessage__c);
+                }
                 return;
             }
             for (TransactionLog__c log : logs) {

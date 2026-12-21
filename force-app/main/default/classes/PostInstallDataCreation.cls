@@ -77,13 +77,17 @@ global class PostInstallDataCreation implements InstallHandler {
     }
 
     global void statusOfTheInstallation(String mailSubject,String messageBody, Id userId) {
-        String installerEmailAddress = [Select Email from User where Id =: userId WITH SECURITY_ENFORCED].Email;
-        Messaging.SingleEmailMessage emailDraft = new Messaging.SingleEmailMessage();
-        emailDraft.toAddresses = new String[] { installerEmailAddress };
-        emailDraft.subject = mailSubject;
-        emailDraft.plainTextBody = messageBody;
-        Messaging.SingleEmailMessage[] messages =   new List<Messaging.SingleEmailMessage> {emailDraft};
-        Messaging.SendEmailResult[] results = Messaging.sendEmail(messages);
+        try {
+            String installerEmailAddress = [Select Email from User where Id =: userId WITH SECURITY_ENFORCED].Email;
+            Messaging.SingleEmailMessage emailDraft = new Messaging.SingleEmailMessage();
+            emailDraft.toAddresses = new String[] { installerEmailAddress };
+            emailDraft.subject = mailSubject;
+            emailDraft.plainTextBody = messageBody;
+            Messaging.sendEmail(new List<Messaging.SingleEmailMessage> { emailDraft });
+        } catch (Exception ex) {
+            // the notice is a courtesy: an org that cannot send email must still install and upgrade
+            System.debug(LoggingLevel.ERROR, 'Install notice not sent: ' + ex.getMessage());
+        }
     }
 
     private Boolean createSampleTemplateAndTemplateSection(){

@@ -608,6 +608,8 @@ global with sharing class DisplayPDFController
     *              This constructor initializes a new instance of the DisplayPDFController class.
     */
     public DisplayPDFController() {
+        // a page may not write to the database while it is being built: a log written here would stop the PDF (uncatchable)
+        LogHandler.writesBlocked = true;
         try {
             styleList = new Map<String,String>();
             headerRelative = null;
@@ -914,6 +916,7 @@ global with sharing class DisplayPDFController
         } catch(Exception ex) {
             LogHandler.createLog((Id) null,'DisplayPDFController.DisplayPDFController() - Constructor','Template Id-  '+ex.getLineNumber()+ex.getStackTraceString()+ex.getCause(),ex.getMessage(),'Exception');
         }
+        LogHandler.writesBlocked = false;
     }
 
     //Added by Vivek - Start
@@ -1610,6 +1613,9 @@ global with sharing class DisplayPDFController
     }
     
     public static String sanitizeCss(String cssString) {
+        if (cssString == null) {
+            return '';   // a template with no styles for one of the header or footer columns
+        }
         cssString = cssString.replaceAll('\\s+', ' ');
         cssString = cssString.replaceAll('[\\n\\r]+', '');
         return cssString.trim();

@@ -67,4 +67,10 @@ private class PostInstallDataCreation_Test {
         System.assertEquals(false, orgSettings.Auto_Save__c);
         System.assertEquals(true, orgSettings.Translations_Disabled__c);
     }
+
+    @isTest
+    static void aNoticeThatCannotBeSentDoesNotStopTheInstall() {
+        new PostInstallDataCreation().statusOfTheInstallation('subject', 'body', null);
+        Assert.areEqual(0, Limits.getEmailInvocations(), 'Nothing was sent and nothing was thrown');
+    }
 }

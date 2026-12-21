@@ -604,4 +604,12 @@ private class ROsectionAutomationController_Test {
             ROsectionAutomationController.formatMixedTotalLines(new Map<String, Decimal>{ 'JPY' => 1.5, 'EUR' => 1.5 }, 2)
         );
     }
+
+    @isTest
+    static void noonAndMidnightAreShownCorrectly() {
+        Assert.areEqual('12:05 AM', ROsectionAutomationController.toTwelveHour('00:05:09', false));
+        Assert.areEqual('09:05:09 AM', ROsectionAutomationController.toTwelveHour('09:05:09', true));
+        Assert.areEqual('12:05 PM', ROsectionAutomationController.toTwelveHour('12:05:09', false));
+        Assert.areEqual('1:05:09 PM', ROsectionAutomationController.toTwelveHour('13:05:09', true));
+    }
 }

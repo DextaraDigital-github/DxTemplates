@@ -2622,4 +2622,14 @@ private class DisplayPDFController_Test {
         Assert.isTrue(unique[0].contains('068000000000001?dxi=4'), 'The fourth use gets its own address');
         Assert.areEqual(4, fitted.countMatches('height:40px'), 'Every picture is fitted to the band');
     }
+
+    @isTest
+    static void missingStylesAndPageLoggingDoNotStopThePdf() {
+        Assert.areEqual('', DisplayPDFController.sanitizeCss(null), 'A missing style is no style');
+
+        LogHandler.writesBlocked = true;
+        LogHandler.createLog((Id) null, 'test', 'message', 'data', 'Exception');
+        LogHandler.writesBlocked = false;
+        Assert.areEqual(0, Limits.getDmlStatements(), 'Nothing is written while a page builds itself');
+    }
 }

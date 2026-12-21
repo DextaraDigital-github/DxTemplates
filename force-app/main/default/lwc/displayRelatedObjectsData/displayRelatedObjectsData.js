@@ -410,22 +410,16 @@ export default class DisplayRelatedObjectsData extends LightningElement {
         if (timeStr != null && timeFormatStr != null) {
             if (timeFormatStr.includes('4')) {
 
+                // same rule as ROsectionAutomationController.toTwelveHour: midnight is 12 AM and noon is 12 PM
                 time = String(timeStr).split(':');
-                let hr = Number(String(timeStr).split(':')[0]);
-
-                if (hr <= 12) {
-                    if (timeFormatStr.includes('3'))
-                        timeFormatted = timeStr + ' AM';
-                    else
-                        timeFormatted = time[0] + ':' + time[1] + ' AM';
+                const hr = Number(time[0]);
+                const suffix = hr < 12 ? ' AM' : ' PM';
+                if (hr === 0) {
+                    time[0] = '12';
+                } else if (hr > 12) {
+                    time[0] = String(hr - 12);
                 }
-                else {
-
-                    if (timeFormatStr.includes('3'))
-                        timeFormatted = (Number(String(timeStr).split(':')[0])-12) + ':' + String(timeStr).split(':')[1] + ':' + String(timeStr).split(':')[2] + ' PM';
-                    else
-                        timeFormatted = (Number(String(timeStr).split(':')[0])-12) + ':' + String(timeStr).split(':')[1]  + ' PM';
-                }
+                timeFormatted = time.slice(0, timeFormatStr.includes('3') ? 3 : 2).join(':') + suffix;
             }
             else {
                 if (timeFormatStr.includes('3'))

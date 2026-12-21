@@ -635,6 +635,20 @@ public with sharing class ROsectionAutomationController {
         return 'User';
     }
 
+    // "HH:mm:ss" as a 12 hour time: midnight is 12 AM and noon is 12 PM
+    public static String toTwelveHour(String time24, Boolean withSeconds) {
+        List<String> parts = time24.split(':');
+        Integer hour = Integer.valueOf(parts[0]);
+        String suffix = hour < 12 ? ' AM' : ' PM';
+        if (hour == 0) {
+            parts[0] = '12';
+        } else if (hour > 12) {
+            parts[0] = String.valueOf(hour - 12);
+        }
+        String shown = parts[0] + ':' + parts[1];
+        return (withSeconds && parts.size() > 2 ? shown + ':' + parts[2] : shown) + suffix;
+    }
+
     public static string getReferenceObjectAPIName(String fromObjName, String lkpField)  {
         try {            
             Schema.DescribeFieldResult scehmaMap = Schema.getGlobalDescribe().get(fromObjName).getDescribe().fields.getMap().get(lkpField).getDescribe();
@@ -1180,19 +1194,7 @@ public with sharing class ROsectionAutomationController {
             
             if (timeStr != null && timeFormatStr != null) {
                 if (timeFormatStr.contains('4')) {                    
-                    timer = (List<String>)(timeStr).split(':');
-                    Integer hr = (Integer.valueOf((timeStr).split(':')[0]));
-
-                    if (hr <= 12) {
-                        if (timeFormatStr.contains('3')) { timeFormatted = timeStr + ' AM'; }
-                        else { timeFormatted = timer[0] + ':' + timer[1] + ' AM'; }
-                    }
-                    else {
-                        hr = (Integer.valueOf(timeStr.split(':')[0])); 
-                        hr = (Integer)hr - 12;                     
-                        if (timeFormatStr.contains('3')) { timeFormatted = String.valueOf(hr + ':' + (String)timeStr.split(':')[1]) + ':' + (String)timeStr.split(':')[2] + ' PM'; }
-                        else { timeFormatted = String.valueOf(hr) + ':' +(String)timeStr.split(':')[1]  + ' PM'; }
-                    }
+                    timeFormatted = toTwelveHour(timeStr, timeFormatStr.contains('3'));
                 }
                 else {
                     if (timeFormatStr.contains('3')) { timeFormatted = timeStr; }
