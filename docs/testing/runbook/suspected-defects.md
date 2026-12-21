@@ -109,3 +109,14 @@
 17. **Uploaded custom fonts shared only to internal org users** — [DxFontController.cls](file:///C:/Dev/wt-runbook/force-app/main/default/classes/DxFontController.cls#L340) and [DxFontFaces.cls](file:///C:/Dev/wt-runbook/force-app/main/default/classes/DxFontFaces.cls#L299): uploaded font `ContentDocumentLink` targets `UserInfo.getOrganizationId()` (`Visibility='AllUsers'`, internal org) and `DxFontFaces` runs `with sharing`, so portal/community users fall back to Arial.
 18. **PNG chart currency symbol whitelist omits non-`$, €, £, ₹` symbols** — [PdfChartRenderer.cls](file:///C:/Dev/wt-runbook/force-app/main/default/classes/PdfChartRenderer.cls#L368): `imageSymbol` only retains `'$', '€', '£', '₹'` inside Apex-drawn PNG bitmaps while HTML legends show the full symbol.
 19. **Misleading `defaultTemplateName` builder metadata description** — [dxtemplateSelectorCmp.js-meta.xml](file:///C:/Dev/wt-runbook/force-app/main/default/lwc/dxtemplateSelectorCmp/dxtemplateSelectorCmp.js-meta.xml#L25) (and line 39) vs [runtimeUtils.js](file:///C:/Dev/wt-runbook/force-app/main/default/lwc/dxtemplateSelectorCmp/runtimeUtils.js#L49): metadata describes `defaultTemplateName` as case-sensitive, whereas `pickInitialTemplate` matches `.toLowerCase()` exact then `.includes()` substring.
+
+## Confirmed in execution (2026-12-22)
+
+| # | Finding | Status |
+|---|---|---|
+| F1 | Upgrade from 0.15.0.1 blocked: record action definition of dxtemplateSelectorCmp changed | Fixed 519a28b; upgrade verified on a probe org with 0.23.0.7 |
+| F2 | Large templates with images produced no PDF ("Regex too complicated") | Fixed, test added, heavy templates generate |
+| F3 | A header/footer column without styles crashed the page; logging during page render turned any handled error into an unrecoverable one | Fixed, test added |
+| F4 | 12:xx printed as AM and midnight as 00 AM (Apex and widget preview) | Fixed, test added for Apex |
+| F5 | Install/upgrade could fail when the org cannot send email | Fixed, test added |
+| L1 | Multi-record combined PDF leaves every Apex/Flow placeholder empty, without warning (by design in MergeFieldsClass) | Open: owner decision |

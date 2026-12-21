@@ -117,3 +117,5 @@ Verified against `force-app/main/default/classes/`:
 ## Notes from the first run
 - `03_seed_heavy_account_template.apex` is over the anonymous Apex size limit as written. Strip leading whitespace, comment lines, blank lines and `System.debug` lines before running it.
 - Before `05`, add `ZZ_Project__c` as a value of the template's Related To Type picklist (scratch orgs only).
+## Note
+In a namespaced scratch org the fixture's custom objects are DxCPQ__ZZ_*; script 05 stores the bare name, so field types are not resolved there. Valid as written in a subscriber org.
