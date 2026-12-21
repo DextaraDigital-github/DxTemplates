@@ -252,4 +252,51 @@ private class DxFontController_Test {
             System.assertEquals('Font id is required.', ex.getMessage());
         }
     }
+
+    // A non-admin user; users and assignments are setup records, so they are made in their own runAs block.
+    private static User standardUser(Boolean withPermissionSet) {
+        User u;
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            u = new User(
+                ProfileId = [SELECT Id FROM Profile WHERE Name = 'Standard User' LIMIT 1].Id,
+                LastName = 'FontUser', Alias = 'fontu', Email = 'font.user@example.com',
+                Username = 'font.user.' + System.currentTimeMillis() + '@example.com',
+                TimeZoneSidKey = 'GMT', LocaleSidKey = 'en_US', EmailEncodingKey = 'UTF-8', LanguageLocaleKey = 'en_US'
+            );
+            insert u;
+            if (withPermissionSet) {
+                PermissionSet ps = [SELECT Id FROM PermissionSet WHERE Name = 'Dx_Template_Access' LIMIT 1];
+                insert new PermissionSetAssignment(AssigneeId = u.Id, PermissionSetId = ps.Id);
+            }
+        }
+        return u;
+    }
+
+    @IsTest
+    static void nonAdminWithPermissionSetHasClassAccessAndSeesFonts() {
+        User u = standardUser(true);
+        Id classId = [SELECT Id FROM ApexClass WHERE Name = 'DxFontController' LIMIT 1].Id;
+        System.assertNotEquals(0, [
+            SELECT COUNT() FROM SetupEntityAccess
+            WHERE SetupEntityId = :classId
+            AND ParentId IN (SELECT PermissionSetId FROM PermissionSetAssignment WHERE AssigneeId = :u.Id)
+        ]);
+        System.runAs(u) {
+            System.assert(DxFontController.listFonts().size() >= 8);
+        }
+    }
+
+    @IsTest
+    static void userWithoutPermissionSetCannotListFonts() {
+        User u = standardUser(false);
+        Boolean refused = false;
+        System.runAs(u) {
+            try {
+                DxFontController.listFonts();
+            } catch (Exception ex) {
+                refused = true;
+            }
+        }
+        System.assert(refused);
+    }
 }
