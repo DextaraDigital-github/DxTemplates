@@ -405,6 +405,61 @@ describe('Classic designer fixes (U43, U45)', () => {
         element.addEventListener('switchbuilder', switchHandler);
         element.shadowRoot.querySelector('.locked-switch-btn').click();
         expect(switchHandler).toHaveBeenCalledTimes(1);
+
+        ['Section : Context', 'Section : Related Objects', 'Section : Clause', 'Section : Table'].forEach(title => {
+            expect(element.shadowRoot.querySelector(`lightning-button-icon[title="${title}"]`).disabled).toBe(true);
+        });
+    });
+
+    it('disables or hides change controls and shows the locked note in view-only dialogs when templateLocked is true', async () => {
+        getState.mockResolvedValue({ templateLocked: true });
+        gettemplatedata.mockResolvedValue([{}]);
+        const currectUserLang = require('@salesforce/apex/LanguageTranslatorClass.currectUserLang').default;
+        const selectedLangMethod = require('@salesforce/apex/LanguageTranslatorClass.selectedLangMethod').default;
+        currectUserLang.mockResolvedValue('English');
+        selectedLangMethod.mockResolvedValue([]);
+
+        const element = await mountLoaded();
+        element.isSaved = true;
+
+        // Edit Properties
+        element.shadowRoot.querySelector('[title="Edit Properties"]').click();
+        await flush();
+        expect(element.shadowRoot.querySelector('.locked-dialog-note').textContent).toContain('only be edited in the new builder');
+        const editInputFields = [...element.shadowRoot.querySelectorAll('lightning-input-field')];
+        expect(editInputFields.map(f => f.fieldName)).toEqual(['Name', 'DxCPQ__Description__c']);
+        editInputFields.forEach(field => expect(field.disabled).toBe(true));
+        expect(element.shadowRoot.querySelector('input[name="checkbox-toggle-16"]').disabled).toBe(true);
+        expect(element.shadowRoot.querySelector('c-search-category').disabled).toBe(true);
+        expect([...element.shadowRoot.querySelectorAll('lightning-button')].find(b => b.label === 'Save' || b.type === 'submit')).toBeUndefined();
+
+        // Watermark Settings (opened from Edit Properties)
+        button(element, 'Watermark Settings').click();
+        await flush();
+        expect(element.shadowRoot.querySelector('.locked-dialog-note').textContent).toContain('only be edited in the new builder');
+        expect(element.shadowRoot.querySelector('lightning-input[data-label="watermarkText"]').disabled).toBe(true);
+        expect(element.shadowRoot.querySelector('input[type="file"]').disabled).toBe(true);
+        expect(element.shadowRoot.querySelector('.slds-modal__footer button.slds-button_brand')).toBeNull();
+
+        // Page Properties
+        element.shadowRoot.querySelector('[title="Configure Page properties"]').click();
+        await flush();
+        expect(element.shadowRoot.querySelector('.locked-dialog-note').textContent).toContain('only be edited in the new builder');
+        expect(element.shadowRoot.querySelector('lightning-input[data-id="bottomMarginVal"]').disabled).toBe(true);
+        expect([...element.shadowRoot.querySelectorAll('.slds-modal__footer lightning-button')].find(b => b.label === 'Save').disabled).toBe(true);
+        element.shadowRoot.querySelector('.slds-modal__footer button.slds-button_neutral').click();
+        await flush();
+
+        // Translations
+        element.shadowRoot.querySelector('button.la-language').click();
+        await flush();
+        const transModal = element.shadowRoot.querySelector('c-modal[data-id="translation"]');
+        expect(transModal.querySelector('.locked-dialog-note').textContent).toContain('only be edited in the new builder');
+        expect(transModal.querySelector('[data-id="importTranslation"]').disabled).toBe(true);
+        expect(transModal.querySelector('lightning-button-icon[title="Delete"]').disabled).toBe(true);
+        expect(transModal.querySelector('lightning-button-icon[title="New"]').disabled).toBe(true);
+        expect(transModal.querySelector('lightning-rich-text-toolbar-button').disabled).toBe(true);
+        expect([...transModal.querySelectorAll('lightning-button')].find(b => b.label === 'Save').disabled).toBe(true);
     });
 
     it('re-checks the lock right before saving from an already-open tab', async () => {

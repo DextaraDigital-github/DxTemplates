@@ -151,6 +151,9 @@ describe('c-dxc-admin-settings', () => {
         expect(library.closable).toBe(true);
         expect(library.backLabel).toBe('Back to settings');
         expect(library.backTooltip).toBe('Back to settings');
+        expect(library.shadowRoot.querySelector('.library-title')).toBeNull();
+        expect(library.shadowRoot.querySelector('.back-btn')).not.toBeNull();
+        expect(library.shadowRoot.querySelector('.upload-btn')).not.toBeNull();
 
         library.dispatchEvent(new CustomEvent('fontschange'));
         query(element, '.back-to-settings').click();

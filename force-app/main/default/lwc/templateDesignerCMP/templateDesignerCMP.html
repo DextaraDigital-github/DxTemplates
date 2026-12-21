@@ -42,16 +42,16 @@
 						<lightning-button-group data-id='section menu items' class="slds-button-group" role="group">
 
 							<lightning-button-icon icon-name="utility:snippet" alternative-text="Section : Context"
-								title="Section : Context" onclick={handleAllButtonsClicked} disabled={disableEditing}>
+								title="Section : Context" onclick={handleAllButtonsClicked} disabled={isDisabled}>
 							</lightning-button-icon>
 							<lightning-button-icon icon-name="utility:strategy"
 								alternative-text="Section : Related Objects" title="Section : Related Objects"
-								onclick={handleAllButtonsClicked} disabled={disableEditing}></lightning-button-icon>
+								onclick={handleAllButtonsClicked} disabled={isDisabled}></lightning-button-icon>
 							<lightning-button-icon icon-name="utility:task" alternative-text="Section : Clause"
-								title="Section : Clause" onclick={handleAllButtonsClicked} disabled={disableEditing}>
+								title="Section : Clause" onclick={handleAllButtonsClicked} disabled={isDisabled}>
 							</lightning-button-icon>
 							<lightning-button-icon icon-name="utility:table" alternative-text="Section : Table"
-								title="Section : Table" onclick={handleAllButtonsClicked} disabled={disableEditing}>
+								title="Section : Table" onclick={handleAllButtonsClicked} disabled={isDisabled}>
 							</lightning-button-icon>
 							<span style="line-height:32px"> &nbsp; - &nbsp; </span>
 							<!-- <lightning-button-icon icon-name="utility:edit" alternative-text="Edit Template"
@@ -310,21 +310,22 @@
 				<template if:true={editTemplate}>
 					<span slot="header">Edit Template</span>
 					<div class="slds-modal__content slds-p-around_medium" style="min-height: 240px;">
+						<p lwc:if={isTemplateLocked} class="slds-text-body_small slds-text-color_weak slds-m-bottom_small locked-dialog-note" role="note">This template can only be edited in the new builder.</p>
 						<lightning-record-edit-form record-id={documenttemplaterecordid}
 							object-api-name="DxCPQ__Document_Template__c" onsubmit={handleEditSubmit} onsuccess={handleEditSuccess}>
-							<lightning-input-field field-name="Name" disabled ={readonlyVal}> </lightning-input-field>
+							<lightning-input-field field-name="Name" disabled={isDisabled}> </lightning-input-field>
 							<div class="slds-grid">
 								<lightning-output-field field-name="DxCPQ__Related_To_Type__c" class = "slds col slds-size_1-of-1 slds-medium-size_2-of-12"> </lightning-output-field>
 								<lightning-output-field field-name="DxCPQ__Version_Number__c" class = "slds col slds-size_1-of-1 slds-medium-size_2-of-12"> </lightning-output-field>
 							</div>
-							<lightning-input-field field-name="DxCPQ__Description__c" disabled ={readonlyVal}> </lightning-input-field>
+							<lightning-input-field field-name="DxCPQ__Description__c" disabled={isDisabled}> </lightning-input-field>
 							<!-- Changes by Reethika - selecting apex classes and auto launched flows -->
 							<div class="slds-grid slds-wrap">
 								<div class="slds-col slds-size_1-of-1 slds-medium-size_2-of-12">
 									<label class="slds-checkbox_toggle slds-grid">
 										<label class="slds-form-element__label slds-no-flex">PROCESS TYPE</label>
 										<input type="checkbox" class="slds-p-top_x-large" name="checkbox-toggle-16"
-											onchange={handleRelationshipType} checked={isBundled} disabled={readonlyVal}
+											onchange={handleRelationshipType} checked={isBundled} disabled={isDisabled}
 											aria-describedby="checkbox-toggle-16" />
 										<span id="checkbox-toggle-16" class="slds-checkbox_faux_container" aria-live="assertive">
 											<span class="slds-checkbox_faux"></span>
@@ -352,7 +353,7 @@
 										</lightning-button-icon>
 								</div>
 								<div class="slds-col slds-size_1-of-1 slds-medium-size_6-of-12 slds-m-top_large slds-text-align_right">
-									<lightning-button class="slds-m-top_small" type="submit" label="Save" variant="brand" if:false={readonlyVal}>
+									<lightning-button class="slds-m-top_small" type="submit" label="Save" variant="brand" if:false={isDisabled}>
 									</lightning-button>
 								</div>
 							</div>
@@ -370,6 +371,7 @@
 					<span slot="header">Watermark Settings</span>
 					<div class="slds-modal__content slds-p-around_medium" id="modal-content-id-1"
 						style="max-height: 500px;">
+						<p lwc:if={isTemplateLocked} class="slds-text-body_small slds-text-color_weak slds-m-bottom_x-small locked-dialog-note" role="note">This template can only be edited in the new builder.</p>
 						<p class="slds-text-body_small slds-text-color_weak slds-m-bottom_x-small">
 							Watermarks sit behind page content. Filled table or related list cells will hide the watermark where they overlap.
 						</p>
@@ -380,38 +382,38 @@
 									<div
 										class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12 slds-large-size_4-of-12">
 										<lightning-input type="text" label="Watermark Text" value={watermarkText}
-											onchange={handleWatermarkChange} data-label="watermarkText" disabled ={readonlyVal}>
+											onchange={handleWatermarkChange} data-label="watermarkText" disabled={isDisabled}>
 										</lightning-input>
 									</div>
 									<div
 										class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12 slds-large-size_4-of-12">
 										<lightning-input type="color" name="input-color" label="Color"
-											value={colorValue} data-label="color" onchange={handleWatermarkChange} disabled ={readonlyVal}>
+											value={colorValue} data-label="color" onchange={handleWatermarkChange} disabled={isDisabled}>
 										</lightning-input>
 									</div>
 									<div
 										class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12 slds-large-size_4-of-12">
 										<lightning-combobox name="FontSize" label="Font Size" value={fontSizeValue}
 											placeholder="" data-label="fontSize" options={fontSizeOptions}
-											onchange={handleWatermarkChange} disabled ={readonlyVal}> </lightning-combobox>
+											onchange={handleWatermarkChange} disabled={isDisabled}> </lightning-combobox>
 									</div>
 									<div
 										class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12 slds-large-size_4-of-12">
 										<lightning-slider class="rotationSlider" label="Rotation" size="x-small"
 											value={rotationValue} onchange={handleRotationChange} data-label="rotation"
-											min="-180" max="180" step="5" data-type="Text" disabled ={readonlyVal}></lightning-slider>
+											min="-180" max="180" step="5" data-type="Text" disabled={isDisabled}></lightning-slider>
 									</div>
 									<div
 										class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12 slds-large-size_4-of-12">
 										<lightning-combobox name="opacity" label="Opacity" data-label="opacity"
 											value={opacityValue} placeholder="" options={opacityOptions}
-											onchange={handleWatermarkChange} disabled ={readonlyVal}> </lightning-combobox>
+											onchange={handleWatermarkChange} disabled={isDisabled}> </lightning-combobox>
 									</div>
 									<div
 										class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12 slds-large-size_4-of-12">
 										<lightning-input type="checkbox" label="Primary" name="textPrimary"
 											checked={checkedValText} onchange={handleWatermarkPrimary}
-											data-label="textPrimary" disabled ={readonlyVal}></lightning-input>
+											data-label="textPrimary" disabled={isDisabled}></lightning-input>
 									</div>
 								</div>
 								<div class="slds-grid slds-gutters_small">
@@ -419,7 +421,7 @@
 										<fieldset key={item.value} style="display: block; float: left;">
 											<div class="slds-form-element__control" style="margin:15px 0px 10px 15px">
 												<span class="slds-radio">
-																<input name="radiogroup" id={item.value} type="radio" value={item.value} onchange={handleWatermarkPageChange} checked = {item.checked} disabled ={readonlyVal}/>
+																<input name="radiogroup" id={item.value} type="radio" value={item.value} onchange={handleWatermarkPageChange} checked = {item.checked} disabled={isDisabled}/>
 																<label class="slds-radio__label" for={item.value}>
 																	<span class="slds-radio_faux"></span>
 												<span class="slds-form-element__label" style="display: inline !important;">{item.label}</span>
@@ -443,33 +445,33 @@
 								<div class="slds-grid slds-wrap slds-gutters_small slds-grid_vertical-align-center">
 									<div
 										class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12 slds-large-size_4-of-12">
-										<input type="file" accept="image/*" onchange={handleUploadFinished} disabled ={readonlyVal}>
+										<input type="file" accept="image/*" onchange={handleUploadFinished} disabled={isDisabled}>
 												</div>
 										<div
 											class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12 slds-large-size_4-of-12">
 											<lightning-slider label="Image Scaling %" size="x-small"
 												value={imageScalingValue} onchange={handleWatermarkChange} min="0"
-												max="200" data-label="imagescaling" disabled ={readonlyVal}></lightning-slider>
+												max="200" data-label="imagescaling" disabled={isDisabled}></lightning-slider>
 										</div>
 										<div
 											class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12 slds-large-size_4-of-12">
 											<lightning-combobox name="opacityImage" label="Opacity"
 												value={opacityImageValue} placeholder="" data-label="opacityImage"
-												options={opacityOptions} onchange={handleWatermarkChange} disabled ={readonlyVal}>
+												options={opacityOptions} onchange={handleWatermarkChange} disabled={isDisabled}>
 											</lightning-combobox>
 										</div>
 										<div
 											class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12 slds-large-size_4-of-12">
 											<lightning-slider class="rotationSlider" label="Rotation" size="x-small"
 												value={rotationImagevalue} onchange={handleRotationChange}
-												data-label="rotation" min="-180" max="180" step="5" data-type="Image" disabled ={readonlyVal}>
+												data-label="rotation" min="-180" max="180" step="5" data-type="Image" disabled={isDisabled}>
 											</lightning-slider>
 										</div>
 
 										<div
 											class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12 slds-large-size_4-of-12">
 											<lightning-input type="checkbox" label="Primary" name="imagePrimary"
-												checked={checkedValImage} onchange={handleWatermarkPrimary} disabled ={readonlyVal}
+												checked={checkedValImage} onchange={handleWatermarkPrimary} disabled={isDisabled}
 												data-label="imagePrimary"></lightning-input>
 										</div>
 									</div>
@@ -479,7 +481,7 @@
 												<div class="slds-form-element__control"
 													style="margin:15px 0px 10px 15px">
 													<span class="slds-radio">
-															<input name="radiogroupforImage" id={item.value} type="radio" value={item.value} onchange={handleWatermarkPageChange} checked = {item.checked} disabled ={readonlyVal}/>
+															<input name="radiogroupforImage" id={item.value} type="radio" value={item.value} onchange={handleWatermarkPageChange} checked = {item.checked} disabled={isDisabled}/>
 															<label class="slds-radio__label" for={item.value}>
 																<span class="slds-radio_faux"></span>
 													<span class="slds-form-element__label" style="display: inline !important;">{item.label}</span>
@@ -503,7 +505,7 @@
 					</div>
 					<div class="slds-modal__footer">
 						<button class="slds-button slds-button_neutral" aria-label="Cancel and close" onclick={handleWaterMarkCancel} >Cancel</button>
-						<button class="slds-button slds-button_brand" onclick={handleWaterMarkSave} if:false={readonlyVal}>Save</button>
+						<button class="slds-button slds-button_brand" onclick={handleWaterMarkSave} if:false={isDisabled}>Save</button>
 					</div>
 				</template>
 
@@ -511,6 +513,7 @@
 				<template if:true={showPageProperties}>
 					<span slot="header">Configure Page Properties</span>
 					<div class="slds-modal__content slds-p-around_medium pageSettings" id="modal-content-id-3">
+						<p lwc:if={isTemplateLocked} class="slds-text-body_small slds-text-color_weak slds-m-bottom_x-small locked-dialog-note" role="note">This template can only be edited in the new builder.</p>
 						 <lightning-tabset variant="vertical" class="slds-vertical-tabs">
 							<!-- Page Properties Tab -->
 							<lightning-tab label="Page Properties" id="page-properties">
@@ -1214,7 +1217,7 @@
 					</div>
 					<div class="slds-modal__footer">
 						<button class="slds-button slds-button_neutral" aria-label="Cancel and close" onclick={handleCancelPageSettings} >Cancel</button>
-						<lightning-button label="Save" class="slds-m-top_medium slds-m-left_x-small" onclick={handleSavePageProperties} variant="brand" disabled={disableEditing}></lightning-button>
+						<lightning-button label="Save" class="slds-m-top_medium slds-m-left_x-small" onclick={handleSavePageProperties} variant="brand" disabled={isDisabled}></lightning-button>
 					</div>
 				</template>
 				<!--Code added by Bhavya for selecting Page properties ends here -->
@@ -1226,6 +1229,7 @@
 		<template lwc:if={isTranslateModalOpen}>
 			<span slot="header">Translate</span>
 			<div class="slds-modal__content slds-p-around_x-small">
+				<p lwc:if={isTemplateLocked} class="slds-text-body_small slds-text-color_weak slds-m-bottom_x-small locked-dialog-note" role="note">This template can only be edited in the new builder.</p>
 				<template if:true={translatedRecords}>
 					<div class="slds-grid slds-gutters slds-p-around_x-small">
 						<div class="slds-col slds-large-size_4-of-12 slds-medium-size_4-of-12 slds-size_4-of-12 slds-p-top_x-small">
@@ -1341,10 +1345,11 @@
 			<template if:true={showTranslations}>
 				<span slot="header">Import Translation(s)</span>
 				<div class="slds-modal__content slds-p-around_medium" style="min-height: 300px;">
+						<p lwc:if={isTemplateLocked} class="slds-text-body_small slds-text-color_weak slds-m-bottom_x-small locked-dialog-note" role="note">This template can only be edited in the new builder.</p>
 						<!---Grid to have file upload and the table -->
 						<div class="slds-grid slds-grid_vertical">
 							<div class="slds-col">
-								 <lightning-input type="file" label="Upload Translations File" accept=".csv" onchange={handleFileUpload}></lightning-input>
+								 <lightning-input type="file" label="Upload Translations File" accept=".csv" onchange={handleFileUpload} disabled={isDisabled}></lightning-input>
 							</div>
 							<div class="slds-col">
 								<!---Table to show translations-->
@@ -1386,7 +1391,7 @@
 						<lightning-button class="slds-p-right_x-small" variant="neutral" label="Cancel" title="Cancel" onclick={handleCloseImportTranslations}>
 						</lightning-button>
 						<lightning-button class="slds-p-right_x-small" variant="brand" label="Create Translations"
-							title="Reset" onclick={handleCreateTranslations} disabled={disableCreate}></lightning-button>
+							title="Reset" onclick={handleCreateTranslations} disabled={createTranslationsDisabled}></lightning-button>
 					</div>
 				</footer>
 			</template>

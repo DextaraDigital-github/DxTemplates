@@ -164,6 +164,10 @@ export default class DxcFontLibrary extends LightningElement {
         return this.inline ? 'library-card library-card-inline' : 'library-card';
     }
 
+    get showTitle() {
+        return !this.inline;
+    }
+
     get showListContent() {
         return !(this.inline && this.uploadOpen);
     }

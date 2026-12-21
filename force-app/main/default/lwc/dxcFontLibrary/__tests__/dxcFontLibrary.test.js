@@ -115,6 +115,7 @@ describe('c-dxc-font-library', () => {
         listFonts.mockResolvedValue(SAMPLE_FAMILIES);
         const element = await mountComponent();
 
+        expect(find(element, '.library-title').textContent).toBe('Fonts');
         const rows = findAll(element, '.font-row');
         expect(rows).toHaveLength(2);
         expect(rows[0].querySelector('c-dxc-font-preview').familyName).toBe('Roboto');
@@ -299,6 +300,9 @@ describe('c-dxc-font-library', () => {
         element.inline = true;
         document.body.appendChild(element);
         await flush();
+
+        expect(find(element, '.library-title')).toBeNull();
+        expect(find(element, 'c-dxc-icon-button.upload-btn')).not.toBeNull();
 
         const fontsChanged = jest.fn();
         element.addEventListener('fontschange', fontsChanged);

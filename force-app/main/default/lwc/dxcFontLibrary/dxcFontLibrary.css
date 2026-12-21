@@ -34,6 +34,10 @@
     font-weight: 700;
 }
 
+.upload-btn {
+    margin-left: auto;
+}
+
 .library-body {
     padding: 1rem;
 }

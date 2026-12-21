@@ -2231,6 +2231,9 @@ this.resetImageWatermarkFields();
   }
 
   handleClick() {
+    if (this.isDisabled) {
+      return;
+    }
     const row = this.newTranslationRow();
     this.translatedRecords.push(row);
     this.originalData.push({ ...row });
@@ -2393,6 +2396,9 @@ this.resetImageWatermarkFields();
 
   //code added by Bhavya for Import Translations
   handleImportTranslation(event){
+    if (this.isDisabled) {
+      return;
+    }
     this.template.querySelector('c-modal').hide();
     this.template.querySelector('c-modal[data-id="translation"]').hide();
     this.showTranslations = true;
@@ -2401,6 +2407,10 @@ this.resetImageWatermarkFields();
 
   get acceptedFormats() {
     return ['.csv','.xlsx'];
+  }
+
+  get createTranslationsDisabled() {
+    return this.disableCreate || this.isDisabled;
   }
 
   async handleCreateTranslations(){

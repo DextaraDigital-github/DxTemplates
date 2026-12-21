@@ -2,7 +2,7 @@
     <div class={cardClass}>
         <header class="library-header">
             <c-dxc-icon-button lwc:if={closable} class="back-btn" icon="utility:back" label={backLabel} mode="expand" variant="border" tooltip={backTooltip} when-click={handleBack}></c-dxc-icon-button>
-            <h1 class="library-title">Fonts</h1>
+            <h1 lwc:if={showTitle} class="library-title">Fonts</h1>
             <c-dxc-icon-button
                 lwc:if={canUpload}
                 class="upload-btn"
