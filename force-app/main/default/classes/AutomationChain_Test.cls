@@ -234,4 +234,14 @@ private class AutomationChain_Test {
         System.assertEquals('A4 Landscape', DisplayPDFController.selectedSize);
         System.assertEquals(true, DisplayPDFController.isLandscape);
     }
+
+    @isTest
+    static void tooManyRecordsAreRefusedWithTheNumberThatFits() {
+        Assert.isNull(documentAutomationController.tooManyRecords(0, 200, false, 100), 'No related lists: the combined PDF reads all records in one query');
+        Assert.isNull(documentAutomationController.tooManyRecords(2, 3, false, 100), '15 + 3 x 10 fits');
+        String refused = documentAutomationController.tooManyRecords(12, 2, false, 100);
+        Assert.isTrue(refused != null && refused.contains('at most 1 record(s)'), refused);
+        String separate = documentAutomationController.tooManyRecords(1, 20, true, 100);
+        Assert.isTrue(separate.contains('at most 6 record(s)') && separate.contains('separate PDFs'), separate);
+    }
 }

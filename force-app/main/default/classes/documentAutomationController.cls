@@ -44,6 +44,10 @@ global with sharing class documentAutomationController {
                 return null;
             }
             List<Id> recordIds = recordParam.recordId.split(',');
+            String tooMany = tooManyRecords(recordParam.templateId, recordIds.size(), recordParam.multiplePdf == true);
+            if (tooMany != null) {
+                return failed('documentAutomationController.generate', tooMany);
+            }
             if (recordParam.multiplePdf == true) {
                 Map<Id,Id> documentByRecord = documentGenerationForAutomationContextMultiplePdf(recordParam.templateId, recordIds);
                 for (Id recordId : documentByRecord.keySet()) {
@@ -61,6 +65,28 @@ global with sharing class documentAutomationController {
             LogHandler.error('documentAutomationController.generate', null, ex, 'Template Id- ' + recordParam.templateId + ', Record Id- ' + recordParam.recordId);
             return ex.getMessage();
         }
+    }
+
+    // Every related-list section of a template reads its rows from the database for each record, and a Salesforce transaction may run
+    // 100 queries. Measured: about 5 queries per related-list section and record, about 10 per record for a separate PDF, about 15 in all
+    // for the rest of a combined PDF. Such a limit cannot be caught, so the work is refused before it starts, with the number that fits.
+    @TestVisible
+    private static String tooManyRecords(Id templateId, Integer records, Boolean separatePdfs) {
+        Integer relatedLists = [SELECT COUNT() FROM Document_Template_Section__c WHERE Document_Template__c = :templateId AND Type__c = 'Related Objects' WITH SECURITY_ENFORCED];
+        return tooManyRecords(relatedLists, records, separatePdfs, Limits.getLimitQueries() - Limits.getQueries());
+    }
+
+    @TestVisible
+    private static String tooManyRecords(Integer relatedLists, Integer records, Boolean separatePdfs, Integer queriesLeft) {
+        Integer perRecord = (separatePdfs ? 10 : 0) + 5 * relatedLists;
+        Integer fixed = separatePdfs ? 0 : 15;
+        Integer usable = queriesLeft - 10;
+        if (perRecord == 0 || fixed + records * perRecord <= usable) {
+            return null;
+        }
+        Integer fits = Math.max(0, (usable - fixed) / perRecord);
+        return 'This template has ' + relatedLists + ' related-list section(s), so at most ' + fits + ' record(s) can be made into ' + (separatePdfs ? 'separate PDFs' : 'one combined PDF')
+            + ' in one go, and ' + records + ' were given. Send the records in groups of ' + Math.max(1, fits) + ' or fewer.';
     }
 
     private static String notMade() {
@@ -103,6 +129,11 @@ global with sharing class documentAutomationController {
                 if (insertedDocumentId != null) {
                     System.enqueueJob(new sendEmailAutomation(insertedDocumentId, fileName, (Id) recordIds[0], 'Portrait', 'A4'));
                 }
+                return;
+            }
+            String tooMany = tooManyRecords(templateId, recordIds.size(), false);
+            if (tooMany != null) {
+                failed('documentAutomationController.generateDocument()', tooMany);
                 return;
             }
             generateDocument('', new Map<String, Object>{ 'templateId' => templateId, 'recordIds' => recordIds, 'documentNameAfterGeneration' => fileName,

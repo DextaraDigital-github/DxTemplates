@@ -1,0 +1,1045 @@
+# BASELINE: commit ef36bb7 (2025-09-09, package Dx_Templates 0.21.0), likely close to what customers run; not confirmed.
+# commits since baseline: 302
+# name-status force-app
+M	force-app/main/default/classes/AttachmentDeletionBatch.cls
+A	force-app/main/default/classes/AutomationChain_Test.cls
+A	force-app/main/default/classes/AutomationChain_Test.cls-meta.xml
+A	force-app/main/default/classes/AutomationGeneration_Test.cls
+A	force-app/main/default/classes/AutomationGeneration_Test.cls-meta.xml
+A	force-app/main/default/classes/DefaultPageProperties.cls
+A	force-app/main/default/classes/DefaultPageProperties.cls-meta.xml
+M	force-app/main/default/classes/DisplayPDFController.cls
+M	force-app/main/default/classes/DisplayPDFController_Test.cls
+A	force-app/main/default/classes/DisplayPDFFontNeed_Test.cls
+A	force-app/main/default/classes/DisplayPDFFontNeed_Test.cls-meta.xml
+M	force-app/main/default/classes/DisplayRelatedController_Test.cls
+M	force-app/main/default/classes/DisplayRelatedObjects.cls
+A	force-app/main/default/classes/DisplayRelatedObjects_Test.cls
+A	force-app/main/default/classes/DisplayRelatedObjects_Test.cls-meta.xml
+A	force-app/main/default/classes/DxAccess.cls
+A	force-app/main/default/classes/DxAccess.cls-meta.xml
+A	force-app/main/default/classes/DxAdminController.cls
+A	force-app/main/default/classes/DxAdminController.cls-meta.xml
+A	force-app/main/default/classes/DxAdminController_Test.cls
+A	force-app/main/default/classes/DxAdminController_Test.cls-meta.xml
+A	force-app/main/default/classes/DxCurrencyController.cls
+A	force-app/main/default/classes/DxCurrencyController.cls-meta.xml
+A	force-app/main/default/classes/DxCurrencyController_Test.cls
+A	force-app/main/default/classes/DxCurrencyController_Test.cls-meta.xml
+A	force-app/main/default/classes/DxCurrencyFormat.cls
+A	force-app/main/default/classes/DxCurrencyFormat.cls-meta.xml
+A	force-app/main/default/classes/DxCurrencyFormat_Test.cls
+A	force-app/main/default/classes/DxCurrencyFormat_Test.cls-meta.xml
+A	force-app/main/default/classes/DxEmailController.cls
+A	force-app/main/default/classes/DxEmailController.cls-meta.xml
+A	force-app/main/default/classes/DxEmailController_Test.cls
+A	force-app/main/default/classes/DxEmailController_Test.cls-meta.xml
+A	force-app/main/default/classes/DxFontController.cls
+A	force-app/main/default/classes/DxFontController.cls-meta.xml
+A	force-app/main/default/classes/DxFontController_Test.cls
+A	force-app/main/default/classes/DxFontController_Test.cls-meta.xml
+A	force-app/main/default/classes/DxFontFaces.cls
+A	force-app/main/default/classes/DxFontFaces.cls-meta.xml
+A	force-app/main/default/classes/DxFontFaces_Test.cls
+A	force-app/main/default/classes/DxFontFaces_Test.cls-meta.xml
+A	force-app/main/default/classes/DxFontUsage.cls
+A	force-app/main/default/classes/DxFontUsage.cls-meta.xml
+A	force-app/main/default/classes/DxFontUsage_Test.cls
+A	force-app/main/default/classes/DxFontUsage_Test.cls-meta.xml
+A	force-app/main/default/classes/DxGeneratePdfAction.cls
+A	force-app/main/default/classes/DxGeneratePdfAction.cls-meta.xml
+A	force-app/main/default/classes/DxIncludedFonts.cls
+A	force-app/main/default/classes/DxIncludedFonts.cls-meta.xml
+A	force-app/main/default/classes/DxIncludedFonts_Test.cls
+A	force-app/main/default/classes/DxIncludedFonts_Test.cls-meta.xml
+A	force-app/main/default/classes/DxLanguageFields.cls
+A	force-app/main/default/classes/DxLanguageFields.cls-meta.xml
+A	force-app/main/default/classes/DxMergeCollector.cls
+A	force-app/main/default/classes/DxMergeCollector.cls-meta.xml
+A	force-app/main/default/classes/DxPdfJobFinalizer.cls
+A	force-app/main/default/classes/DxPdfJobFinalizer.cls-meta.xml
+A	force-app/main/default/classes/DxPictureSharingController.cls
+A	force-app/main/default/classes/DxPictureSharingController.cls-meta.xml
+A	force-app/main/default/classes/DxPictureSharingController_Test.cls
+A	force-app/main/default/classes/DxPictureSharingController_Test.cls-meta.xml
+A	force-app/main/default/classes/DxPreflight.cls
+A	force-app/main/default/classes/DxPreflight.cls-meta.xml
+A	force-app/main/default/classes/DxPreflight_Test.cls
+A	force-app/main/default/classes/DxPreflight_Test.cls-meta.xml
+A	force-app/main/default/classes/DxRuntimeController.cls
+A	force-app/main/default/classes/DxRuntimeController.cls-meta.xml
+A	force-app/main/default/classes/DxRuntimeController_Test.cls
+A	force-app/main/default/classes/DxRuntimeController_Test.cls-meta.xml
+A	force-app/main/default/classes/ErrorHandling_Test.cls
+A	force-app/main/default/classes/ErrorHandling_Test.cls-meta.xml
+M	force-app/main/default/classes/ImportExportData.cls
+M	force-app/main/default/classes/ImportExportData_Test.cls
+M	force-app/main/default/classes/LanguageTranslatorClass.cls
+M	force-app/main/default/classes/LanguageTranslatorClassTest.cls
+M	force-app/main/default/classes/LogHandler.cls
+M	force-app/main/default/classes/MergeFieldsClass.cls
+A	force-app/main/default/classes/MergeFieldsClass_Test.cls
+A	force-app/main/default/classes/MergeFieldsClass_Test.cls-meta.xml
+A	force-app/main/default/classes/MergeFieldsLanguage_Test.cls
+A	force-app/main/default/classes/MergeFieldsLanguage_Test.cls-meta.xml
+A	force-app/main/default/classes/MergeValueFormatter.cls
+A	force-app/main/default/classes/MergeValueFormatter.cls-meta.xml
+A	force-app/main/default/classes/MergeValueFormatter_Test.cls
+A	force-app/main/default/classes/MergeValueFormatter_Test.cls-meta.xml
+A	force-app/main/default/classes/MultiRecordSections.cls
+A	force-app/main/default/classes/MultiRecordSections.cls-meta.xml
+A	force-app/main/default/classes/MultiRecordSections_Test.cls
+A	force-app/main/default/classes/MultiRecordSections_Test.cls-meta.xml
+A	force-app/main/default/classes/PdfChartGlyphs.cls
+A	force-app/main/default/classes/PdfChartGlyphs.cls-meta.xml
+A	force-app/main/default/classes/PdfChartImage.cls
+A	force-app/main/default/classes/PdfChartImage.cls-meta.xml
+A	force-app/main/default/classes/PdfChartRenderer.cls
+A	force-app/main/default/classes/PdfChartRenderer.cls-meta.xml
+A	force-app/main/default/classes/PdfChartRenderer_Test.cls
+A	force-app/main/default/classes/PdfChartRenderer_Test.cls-meta.xml
+A	force-app/main/default/classes/PdfChartService.cls
+A	force-app/main/default/classes/PdfChartService.cls-meta.xml
+A	force-app/main/default/classes/PdfChartService_Test.cls
+A	force-app/main/default/classes/PdfChartService_Test.cls-meta.xml
+A	force-app/main/default/classes/PdfDefaultProperties_Test.cls
+A	force-app/main/default/classes/PdfDefaultProperties_Test.cls-meta.xml
+A	force-app/main/default/classes/PdfEngine.cls
+A	force-app/main/default/classes/PdfEngine.cls-meta.xml
+A	force-app/main/default/classes/PdfEngineProbe.cls
+A	force-app/main/default/classes/PdfEngineProbe.cls-meta.xml
+A	force-app/main/default/classes/PdfEngineProbe_Test.cls
+A	force-app/main/default/classes/PdfEngineProbe_Test.cls-meta.xml
+A	force-app/main/default/classes/PdfEngine_Test.cls
+A	force-app/main/default/classes/PdfEngine_Test.cls-meta.xml
+A	force-app/main/default/classes/PlaceholderBigHandler.cls
+A	force-app/main/default/classes/PlaceholderBigHandler.cls-meta.xml
+A	force-app/main/default/classes/PlaceholderMerge_Test.cls
+A	force-app/main/default/classes/PlaceholderMerge_Test.cls-meta.xml
+A	force-app/main/default/classes/PlaceholderTestHandler.cls
+A	force-app/main/default/classes/PlaceholderTestHandler.cls-meta.xml
+M	force-app/main/default/classes/PostInstallDataCreation.cls
+M	force-app/main/default/classes/PostInstallDataCreation_Test.cls
+M	force-app/main/default/classes/ProductSetupCtrl_Test.cls
+M	force-app/main/default/classes/ROsectionAutomationController.cls
+A	force-app/main/default/classes/ROsectionAutomationController_Test.cls
+A	force-app/main/default/classes/ROsectionAutomationController_Test.cls-meta.xml
+M	force-app/main/default/classes/RelatedObjectsClass.cls
+M	force-app/main/default/classes/SaveDocumentTemplate.cls
+A	force-app/main/default/classes/SaveDocumentTemplateClone_Test.cls
+A	force-app/main/default/classes/SaveDocumentTemplateClone_Test.cls-meta.xml
+M	force-app/main/default/classes/SaveDocumentTemplatesection.cls
+M	force-app/main/default/classes/ScreenshotController.cls
+A	force-app/main/default/classes/ScreenshotControllerTest.cls
+A	force-app/main/default/classes/ScreenshotControllerTest.cls-meta.xml
+A	force-app/main/default/classes/SectionVisibility.cls
+A	force-app/main/default/classes/SectionVisibility.cls-meta.xml
+A	force-app/main/default/classes/SectionVisibility_Test.cls
+A	force-app/main/default/classes/SectionVisibility_Test.cls-meta.xml
+A	force-app/main/default/classes/TemplateCloneVersioning_Test.cls
+A	force-app/main/default/classes/TemplateCloneVersioning_Test.cls-meta.xml
+A	force-app/main/default/classes/TemplateLifecycle_Test.cls
+A	force-app/main/default/classes/TemplateLifecycle_Test.cls-meta.xml
+A	force-app/main/default/classes/TemplateMigration.cls
+A	force-app/main/default/classes/TemplateMigration.cls-meta.xml
+A	force-app/main/default/classes/TemplateMigration_Test.cls
+A	force-app/main/default/classes/TemplateMigration_Test.cls-meta.xml
+A	force-app/main/default/classes/TemplatePictureSharing.cls
+A	force-app/main/default/classes/TemplatePictureSharing.cls-meta.xml
+A	force-app/main/default/classes/TemplatePictureSharing_Test.cls
+A	force-app/main/default/classes/TemplatePictureSharing_Test.cls-meta.xml
+A	force-app/main/default/classes/TypeLookup.cls
+A	force-app/main/default/classes/TypeLookup.cls-meta.xml
+A	force-app/main/default/classes/TypeLookup_Test.cls
+A	force-app/main/default/classes/TypeLookup_Test.cls-meta.xml
+M	force-app/main/default/classes/documentAutomationController.cls
+M	force-app/main/default/classes/sendEmailAutomation.cls
+A	force-app/main/default/customMetadata/DXTemplates_PdfEngine.Default.md-meta.xml
+A	force-app/main/default/customPermissions/Dx_Templates_Admin.customPermission-meta.xml
+A	force-app/main/default/lwc/cloneDocumentCmp/__tests__/cloneDocumentCmp.test.js
+M	force-app/main/default/lwc/cloneDocumentCmp/cloneDocumentCmp.html
+M	force-app/main/default/lwc/cloneDocumentCmp/cloneDocumentCmp.js
+M	force-app/main/default/lwc/conditionRowcmp/conditionRowcmp.html
+M	force-app/main/default/lwc/conditionRowcmp/conditionRowcmp.js
+M	force-app/main/default/lwc/conditioncmp/conditioncmp.js
+A	force-app/main/default/lwc/displayRelatedObjectsData/__tests__/displayRelatedObjectsData.test.js
+M	force-app/main/default/lwc/displayRelatedObjectsData/displayRelatedObjectsData.html
+M	force-app/main/default/lwc/displayRelatedObjectsData/displayRelatedObjectsData.js
+A	force-app/main/default/lwc/dxApexCache/__tests__/dxApexCache.test.js
+A	force-app/main/default/lwc/dxApexCache/dxApexCache.js
+A	force-app/main/default/lwc/dxApexCache/dxApexCache.js-meta.xml
+A	force-app/main/default/lwc/dxClipboard/__tests__/dxClipboard.test.js
+A	force-app/main/default/lwc/dxClipboard/dxClipboard.js
+A	force-app/main/default/lwc/dxClipboard/dxClipboard.js-meta.xml
+A	force-app/main/default/lwc/dxCurrencyPicker/__tests__/dxCurrencyPicker.test.js
+A	force-app/main/default/lwc/dxCurrencyPicker/currencyCatalog.js
+A	force-app/main/default/lwc/dxCurrencyPicker/dxCurrencyPicker.css
+A	force-app/main/default/lwc/dxCurrencyPicker/dxCurrencyPicker.html
+A	force-app/main/default/lwc/dxCurrencyPicker/dxCurrencyPicker.js
+A	force-app/main/default/lwc/dxCurrencyPicker/dxCurrencyPicker.js-meta.xml
+A	force-app/main/default/lwc/dxEmailCompose/__tests__/dxEmailCompose.test.js
+A	force-app/main/default/lwc/dxEmailCompose/dxEmailCompose.css
+A	force-app/main/default/lwc/dxEmailCompose/dxEmailCompose.html
+A	force-app/main/default/lwc/dxEmailCompose/dxEmailCompose.js
+A	force-app/main/default/lwc/dxEmailCompose/dxEmailCompose.js-meta.xml
+A	force-app/main/default/lwc/dxError/__tests__/dxError.test.js
+A	force-app/main/default/lwc/dxError/dxError.js
+A	force-app/main/default/lwc/dxError/dxError.js-meta.xml
+A	force-app/main/default/lwc/dxFontList/__tests__/dxFontList.test.js
+A	force-app/main/default/lwc/dxFontList/dxFontList.js
+A	force-app/main/default/lwc/dxFontList/dxFontList.js-meta.xml
+A	force-app/main/default/lwc/dxLineSpacing/dxLineSpacing.js
+A	force-app/main/default/lwc/dxLineSpacing/dxLineSpacing.js-meta.xml
+A	force-app/main/default/lwc/dxLookupFieldsDisplaycmp/__tests__/dxLookupFieldsDisplaycmp.test.js
+M	force-app/main/default/lwc/dxLookupFieldsDisplaycmp/dxLookupFieldsDisplaycmp.html
+M	force-app/main/default/lwc/dxLookupFieldsDisplaycmp/dxLookupFieldsDisplaycmp.js
+A	force-app/main/default/lwc/dxPageRefresh/__tests__/dxPageRefresh.test.js
+A	force-app/main/default/lwc/dxPageRefresh/dxPageRefresh.js
+A	force-app/main/default/lwc/dxPageRefresh/dxPageRefresh.js-meta.xml
+A	force-app/main/default/lwc/dxPdfFonts/__tests__/dxPdfFonts.test.js
+A	force-app/main/default/lwc/dxPdfFonts/dxPdfFonts.js
+A	force-app/main/default/lwc/dxPdfFonts/dxPdfFonts.js-meta.xml
+A	force-app/main/default/lwc/dxPictureSharing/__tests__/dxPictureSharing.test.js
+A	force-app/main/default/lwc/dxPictureSharing/dxPictureSharing.js
+A	force-app/main/default/lwc/dxPictureSharing/dxPictureSharing.js-meta.xml
+A	force-app/main/default/lwc/dxPictureSharingModal/__tests__/dxPictureSharingModal.test.js
+A	force-app/main/default/lwc/dxPictureSharingModal/dxPictureSharingModal.css
+A	force-app/main/default/lwc/dxPictureSharingModal/dxPictureSharingModal.html
+A	force-app/main/default/lwc/dxPictureSharingModal/dxPictureSharingModal.js
+A	force-app/main/default/lwc/dxPictureSharingModal/dxPictureSharingModal.js-meta.xml
+A	force-app/main/default/lwc/dxPreflightSummary/__tests__/dxPreflightSummary.test.js
+A	force-app/main/default/lwc/dxPreflightSummary/dxPreflightSummary.css
+A	force-app/main/default/lwc/dxPreflightSummary/dxPreflightSummary.html
+A	force-app/main/default/lwc/dxPreflightSummary/dxPreflightSummary.js
+A	force-app/main/default/lwc/dxPreflightSummary/dxPreflightSummary.js-meta.xml
+A	force-app/main/default/lwc/dxPreflightUtils/__tests__/dxPreflightUtils.test.js
+A	force-app/main/default/lwc/dxPreflightUtils/dxPreflightUtils.js
+A	force-app/main/default/lwc/dxPreflightUtils/dxPreflightUtils.js-meta.xml
+A	force-app/main/default/lwc/dxSectionCss/__tests__/cssCheck.test.js
+A	force-app/main/default/lwc/dxSectionCss/__tests__/dxSectionCss.test.js
+A	force-app/main/default/lwc/dxSectionCss/cssCheck.js
+A	force-app/main/default/lwc/dxSectionCss/dxSectionCss.css
+A	force-app/main/default/lwc/dxSectionCss/dxSectionCss.html
+A	force-app/main/default/lwc/dxSectionCss/dxSectionCss.js
+A	force-app/main/default/lwc/dxSectionCss/dxSectionCss.js-meta.xml
+A	force-app/main/default/lwc/dxShowSelectedTemplate/__tests__/visibilityRules.test.js
+M	force-app/main/default/lwc/dxShowSelectedTemplate/dxShowSelectedTemplate.html
+M	force-app/main/default/lwc/dxShowSelectedTemplate/dxShowSelectedTemplate.js
+A	force-app/main/default/lwc/dxShowSelectedTemplate/visibilityRules.js
+A	force-app/main/default/lwc/dxTemplateSetup/__tests__/dxTemplateSetup.test.js
+A	force-app/main/default/lwc/dxTemplateSetup/__tests__/importExport.test.js
+M	force-app/main/default/lwc/dxTemplateSetup/dxTemplateSetup.css
+M	force-app/main/default/lwc/dxTemplateSetup/dxTemplateSetup.html
+M	force-app/main/default/lwc/dxTemplateSetup/dxTemplateSetup.js
+A	force-app/main/default/lwc/dxtemplateSelectorCmp/__tests__/dxtemplateSelectorCmp.test.js
+A	force-app/main/default/lwc/dxtemplateSelectorCmp/__tests__/dxtemplateSelectorCmpMobile.test.js
+A	force-app/main/default/lwc/dxtemplateSelectorCmp/__tests__/pageOptions.test.js
+A	force-app/main/default/lwc/dxtemplateSelectorCmp/__tests__/runtimeUtils.test.js
+A	force-app/main/default/lwc/dxtemplateSelectorCmp/__tests__/sitePage.test.js
+A	force-app/main/default/lwc/dxtemplateSelectorCmp/dxtemplateSelectorCmp.css
+M	force-app/main/default/lwc/dxtemplateSelectorCmp/dxtemplateSelectorCmp.html
+M	force-app/main/default/lwc/dxtemplateSelectorCmp/dxtemplateSelectorCmp.js
+M	force-app/main/default/lwc/dxtemplateSelectorCmp/dxtemplateSelectorCmp.js-meta.xml
+A	force-app/main/default/lwc/dxtemplateSelectorCmp/pageOptions.js
+A	force-app/main/default/lwc/dxtemplateSelectorCmp/runtimeUtils.js
+M	force-app/main/default/lwc/generatePDF/generatePDF.js
+A	force-app/main/default/lwc/imageResizeCMP/__tests__/imageResizeCMP.test.js
+M	force-app/main/default/lwc/imageResizeCMP/imageResizeCMP.css
+M	force-app/main/default/lwc/imageResizeCMP/imageResizeCMP.html
+M	force-app/main/default/lwc/imageResizeCMP/imageResizeCMP.js
+A	force-app/main/default/lwc/menuSetup/__tests__/menuSetup.test.js
+M	force-app/main/default/lwc/menuSetup/menuSetup.html
+M	force-app/main/default/lwc/menuSetup/menuSetup.js
+M	force-app/main/default/lwc/menuSetupRow/menuSetupRow.html
+M	force-app/main/default/lwc/menuSetupRow/menuSetupRow.js
+A	force-app/main/default/lwc/modal/__tests__/modal.test.js
+M	force-app/main/default/lwc/modal/modal.css
+M	force-app/main/default/lwc/modal/modal.html
+M	force-app/main/default/lwc/modal/modal.js
+A	force-app/main/default/lwc/multiLookupComponent/__tests__/multiLookupComponent.test.js
+A	force-app/main/default/lwc/multiLookupComponent/multiLookupComponent.css
+M	force-app/main/default/lwc/multiLookupComponent/multiLookupComponent.html
+M	force-app/main/default/lwc/multiLookupComponent/multiLookupComponent.js
+A	force-app/main/default/lwc/searchCategory/__tests__/searchCategory.test.js
+M	force-app/main/default/lwc/searchCategory/searchCategory.html
+M	force-app/main/default/lwc/searchCategory/searchCategory.js
+M	force-app/main/default/lwc/summaryChildHierarchy/summaryChildHierarchy.js
+A	force-app/main/default/lwc/templateContentDetails/__tests__/templateContentDetails.test.js
+M	force-app/main/default/lwc/templateContentDetails/templateContentDetails.css
+M	force-app/main/default/lwc/templateContentDetails/templateContentDetails.html
+M	force-app/main/default/lwc/templateContentDetails/templateContentDetails.js
+A	force-app/main/default/lwc/templateDesignerCMP/__tests__/pagePropertiesMarkup.test.js
+A	force-app/main/default/lwc/templateDesignerCMP/__tests__/templateDesignerCMP.test.js
+A	force-app/main/default/lwc/templateDesignerCMP/__tests__/templateDesignerCMPUtils.test.js
+A	force-app/main/default/lwc/templateDesignerCMP/__tests__/translations.test.js
+M	force-app/main/default/lwc/templateDesignerCMP/templateDesignerCMP.css
+M	force-app/main/default/lwc/templateDesignerCMP/templateDesignerCMP.html
+M	force-app/main/default/lwc/templateDesignerCMP/templateDesignerCMP.js
+A	force-app/main/default/lwc/templateDesignerCMP/templateDesignerCMPDefaults.js
+M	force-app/main/default/lwc/templateDesignerCMP/templateDesignerCMPUtils.js
+A	force-app/main/default/lwc/templateFooter/__tests__/templateFooter.test.js
+M	force-app/main/default/lwc/templateFooter/templateFooter.css
+M	force-app/main/default/lwc/templateFooter/templateFooter.html
+M	force-app/main/default/lwc/templateFooter/templateFooter.js
+A	force-app/main/default/lwc/templateFooterType/__tests__/templateFooterType.test.js
+M	force-app/main/default/lwc/templateFooterType/templateFooterType.html
+M	force-app/main/default/lwc/templateFooterType/templateFooterType.js
+A	force-app/main/default/lwc/templateHeader/__tests__/templateHeader.test.js
+M	force-app/main/default/lwc/templateHeader/templateHeader.css
+M	force-app/main/default/lwc/templateHeader/templateHeader.html
+M	force-app/main/default/lwc/templateHeader/templateHeader.js
+A	force-app/main/default/lwc/templateHeaderType/__tests__/templateHeaderType.test.js
+M	force-app/main/default/lwc/templateHeaderType/templateHeaderType.html
+M	force-app/main/default/lwc/templateHeaderType/templateHeaderType.js
+A	force-app/main/default/lwc/templateRelatedObjects/__tests__/templateRelatedObjects.test.js
+A	force-app/main/default/lwc/templateRelatedObjects/templateRelatedObjects.css
+M	force-app/main/default/lwc/templateRelatedObjects/templateRelatedObjects.html
+M	force-app/main/default/lwc/templateRelatedObjects/templateRelatedObjects.js
+A	force-app/main/default/lwc/templateTableDetails/__tests__/templateTableDetails.test.js
+M	force-app/main/default/lwc/templateTableDetails/templateTableDetails.css
+M	force-app/main/default/lwc/templateTableDetails/templateTableDetails.html
+M	force-app/main/default/lwc/templateTableDetails/templateTableDetails.js
+M	force-app/main/default/lwc/transalatorLWC/transalatorLWC.js
+A	force-app/main/default/objects/DXTemplates_PdfEngine__mdt/DXTemplates_PdfEngine__mdt.object-meta.xml
+A	force-app/main/default/objects/DXTemplates_PdfEngine__mdt/fields/Use_Direct_Engine__c.field-meta.xml
+A	force-app/main/default/objects/Document_Template_Section__c/fields/Layout_Details__c.field-meta.xml
+A	force-app/main/default/objects/Document_Template__c/fields/Currency_Settings__c.field-meta.xml
+A	force-app/main/default/objects/Dx_Font__c/Dx_Font__c.object-meta.xml
+A	force-app/main/default/objects/Dx_Font__c/fields/Content_Version_Id__c.field-meta.xml
+A	force-app/main/default/objects/Dx_Font__c/fields/Embedding_Allowed__c.field-meta.xml
+A	force-app/main/default/objects/Dx_Font__c/fields/Face__c.field-meta.xml
+A	force-app/main/default/objects/Dx_Font__c/fields/Family__c.field-meta.xml
+A	force-app/main/default/objects/Dx_Font__c/fields/File_Name__c.field-meta.xml
+A	force-app/main/default/objects/Dx_Font__c/fields/File_Size__c.field-meta.xml
+A	force-app/main/default/objects/Dx_Font__c/fields/Is_Bold__c.field-meta.xml
+A	force-app/main/default/objects/Dx_Font__c/fields/Is_Italic__c.field-meta.xml
+A	force-app/main/default/objects/Dx_Font__c/fields/Licence_Confirmed__c.field-meta.xml
+A	force-app/main/default/objects/Dx_Font__c/fields/Source__c.field-meta.xml
+A	force-app/main/default/objects/Dx_Font__c/fields/Static_Resource_Name__c.field-meta.xml
+A	force-app/main/default/objects/Dx_Font__c/fields/Typographic_Family__c.field-meta.xml
+A	force-app/main/default/objects/Dx_Font__c/fields/Weight__c.field-meta.xml
+A	force-app/main/default/objects/Dx_Language_Field__c/Dx_Language_Field__c.object-meta.xml
+A	force-app/main/default/objects/Dx_Language_Field__c/fields/Field_API_Name__c.field-meta.xml
+A	force-app/main/default/objects/Dx_Language_Field__c/fields/Object_API_Name__c.field-meta.xml
+A	force-app/main/default/objects/Dx_Runtime_Settings__c/Dx_Runtime_Settings__c.object-meta.xml
+A	force-app/main/default/objects/Dx_Runtime_Settings__c/fields/Auto_Save__c.field-meta.xml
+A	force-app/main/default/objects/Dx_Runtime_Settings__c/fields/Cleanup_After_Days__c.field-meta.xml
+A	force-app/main/default/objects/Dx_Runtime_Settings__c/fields/Email_Enabled__c.field-meta.xml
+A	force-app/main/default/objects/Dx_Runtime_Settings__c/fields/Preflight_Enabled__c.field-meta.xml
+A	force-app/main/default/objects/Dx_Runtime_Settings__c/fields/Save_As__c.field-meta.xml
+A	force-app/main/default/objects/Dx_Runtime_Settings__c/fields/Translations_Disabled__c.field-meta.xml
+M	force-app/main/default/pages/renderAsPdfLWC.page
+M	force-app/main/default/permissionsets/Dx_Template_Access.permissionset-meta.xml
+A	force-app/main/default/permissionsets/Dx_Template_Designer.permissionset-meta.xml
+A	force-app/main/default/permissionsets/Dx_Template_Portal_Access.permissionset-meta.xml
+M	force-app/main/default/permissionsets/Dx_Template_User_Access.permissionset-meta.xml
+A	force-app/main/default/staticresources/DxCurrencyFonts.resource-meta.xml
+A	force-app/main/default/staticresources/DxCurrencyFonts/NOTICE.txt
+A	force-app/main/default/staticresources/DxFont_Lato_Bold.resource-meta.xml
+A	force-app/main/default/staticresources/DxFont_Lato_BoldItalic.resource-meta.xml
+A	force-app/main/default/staticresources/DxFont_Lato_Italic.resource-meta.xml
+A	force-app/main/default/staticresources/DxFont_Lato_Regular.resource-meta.xml
+A	force-app/main/default/staticresources/DxFont_Merriweather_Bold.resource-meta.xml
+A	force-app/main/default/staticresources/DxFont_Merriweather_BoldItalic.resource-meta.xml
+A	force-app/main/default/staticresources/DxFont_Merriweather_Italic.resource-meta.xml
+A	force-app/main/default/staticresources/DxFont_Merriweather_Regular.resource-meta.xml
+A	force-app/main/default/staticresources/DxFont_Montserrat_Bold.resource-meta.xml
+A	force-app/main/default/staticresources/DxFont_Montserrat_BoldItalic.resource-meta.xml
+A	force-app/main/default/staticresources/DxFont_Montserrat_Italic.resource-meta.xml
+A	force-app/main/default/staticresources/DxFont_Montserrat_Regular.resource-meta.xml
+A	force-app/main/default/staticresources/DxFont_OpenSans_Bold.resource-meta.xml
+A	force-app/main/default/staticresources/DxFont_OpenSans_BoldItalic.resource-meta.xml
+A	force-app/main/default/staticresources/DxFont_OpenSans_Italic.resource-meta.xml
+A	force-app/main/default/staticresources/DxFont_OpenSans_Regular.resource-meta.xml
+A	force-app/main/default/staticresources/DxFont_PlayfairDisplay_Bold.resource-meta.xml
+A	force-app/main/default/staticresources/DxFont_PlayfairDisplay_BoldItalic.resource-meta.xml
+A	force-app/main/default/staticresources/DxFont_PlayfairDisplay_Italic.resource-meta.xml
+A	force-app/main/default/staticresources/DxFont_PlayfairDisplay_Regular.resource-meta.xml
+A	force-app/main/default/staticresources/DxFont_RobotoMono_Bold.resource-meta.xml
+A	force-app/main/default/staticresources/DxFont_RobotoMono_BoldItalic.resource-meta.xml
+A	force-app/main/default/staticresources/DxFont_RobotoMono_Italic.resource-meta.xml
+A	force-app/main/default/staticresources/DxFont_RobotoMono_Regular.resource-meta.xml
+A	force-app/main/default/staticresources/DxFont_Roboto_Bold.resource-meta.xml
+A	force-app/main/default/staticresources/DxFont_Roboto_BoldItalic.resource-meta.xml
+A	force-app/main/default/staticresources/DxFont_Roboto_Italic.resource-meta.xml
+A	force-app/main/default/staticresources/DxFont_Roboto_Regular.resource-meta.xml
+A	force-app/main/default/staticresources/DxFont_SourceSerif_Bold.resource-meta.xml
+A	force-app/main/default/staticresources/DxFont_SourceSerif_BoldItalic.resource-meta.xml
+A	force-app/main/default/staticresources/DxFont_SourceSerif_Italic.resource-meta.xml
+A	force-app/main/default/staticresources/DxFont_SourceSerif_Regular.resource-meta.xml
+A	force-app/main/default/staticresources/DxRteTableCss.resource
+A	force-app/main/default/staticresources/DxRteTableCss.resource-meta.xml
+M	force-app/main/default/staticresources/rte_tbl/rte_tbl1.css
+A	force-app/main/default/triggers/DocumentTemplateActivation.trigger
+A	force-app/main/default/triggers/DocumentTemplateActivation.trigger-meta.xml
+# object/field diffs
+diff --git a/force-app/main/default/objects/DXTemplates_PdfEngine__mdt/DXTemplates_PdfEngine__mdt.object-meta.xml b/force-app/main/default/objects/DXTemplates_PdfEngine__mdt/DXTemplates_PdfEngine__mdt.object-meta.xml
+new file mode 100644
+index 0000000..419da97
+--- /dev/null
++++ b/force-app/main/default/objects/DXTemplates_PdfEngine__mdt/DXTemplates_PdfEngine__mdt.object-meta.xml
+@@ -0,0 +1,7 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
++    <description>Which engine turns a generated document into a PDF when there is no screen (Flow, Apex, API). One record, "Default". The admin changes the checkbox of that record: Setup, Custom Metadata Types, DXTemplates_PdfEngine, Manage Records.</description>
++    <label>DXTemplates_PdfEngine</label>
++    <pluralLabel>DXTemplates_PdfEngine</pluralLabel>
++    <visibility>Public</visibility>
++</CustomObject>
+diff --git a/force-app/main/default/objects/DXTemplates_PdfEngine__mdt/fields/Use_Direct_Engine__c.field-meta.xml b/force-app/main/default/objects/DXTemplates_PdfEngine__mdt/fields/Use_Direct_Engine__c.field-meta.xml
+new file mode 100644
+index 0000000..e6144e1
+--- /dev/null
++++ b/force-app/main/default/objects/DXTemplates_PdfEngine__mdt/fields/Use_Direct_Engine__c.field-meta.xml
+@@ -0,0 +1,11 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
++    <fullName>Use_Direct_Engine__c</fullName>
++    <defaultValue>false</defaultValue>
++    <description>Off (default): PDFs without a screen are made by the Visualforce page, as before. On: they are made directly by Blob.toPdf (faster, no Visualforce, works after saving data in the same transaction). If the direct engine fails, the Visualforce route is used and the failure is logged.</description>
++    <externalId>false</externalId>
++    <fieldManageability>SubscriberControlled</fieldManageability>
++    <inlineHelpText>Tick to make PDFs from Flow, Apex and API generation with the direct engine (Blob.toPdf). Leave it off to keep the Visualforce route.</inlineHelpText>
++    <label>Use Direct Engine</label>
++    <type>Checkbox</type>
++</CustomField>
+diff --git a/force-app/main/default/objects/Document_Template_Section__c/fields/Layout_Details__c.field-meta.xml b/force-app/main/default/objects/Document_Template_Section__c/fields/Layout_Details__c.field-meta.xml
+new file mode 100644
+index 0000000..ddccc66
+--- /dev/null
++++ b/force-app/main/default/objects/Document_Template_Section__c/fields/Layout_Details__c.field-meta.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
++    <fullName>Layout_Details__c</fullName>
++    <externalId>false</externalId>
++    <label>Layout Details</label>
++    <length>32768</length>
++    <trackTrending>false</trackTrending>
++    <type>LongTextArea</type>
++    <visibleLines>3</visibleLines>
++</CustomField>
+diff --git a/force-app/main/default/objects/Document_Template__c/fields/Currency_Settings__c.field-meta.xml b/force-app/main/default/objects/Document_Template__c/fields/Currency_Settings__c.field-meta.xml
+new file mode 100644
+index 0000000..3704173
+--- /dev/null
++++ b/force-app/main/default/objects/Document_Template__c/fields/Currency_Settings__c.field-meta.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
++    <fullName>Currency_Settings__c</fullName>
++    <externalId>false</externalId>
++    <label>Currency Settings</label>
++    <length>4000</length>
++    <trackTrending>false</trackTrending>
++    <type>LongTextArea</type>
++    <visibleLines>3</visibleLines>
++</CustomField>
+diff --git a/force-app/main/default/objects/Dx_Font__c/Dx_Font__c.object-meta.xml b/force-app/main/default/objects/Dx_Font__c/Dx_Font__c.object-meta.xml
+new file mode 100644
+index 0000000..cd9a9fd
+--- /dev/null
++++ b/force-app/main/default/objects/Dx_Font__c/Dx_Font__c.object-meta.xml
+@@ -0,0 +1,166 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
++    <actionOverrides>
++        <actionName>Accept</actionName>
++        <type>Default</type>
++    </actionOverrides>
++    <actionOverrides>
++        <actionName>Accept</actionName>
++        <formFactor>Large</formFactor>
++        <type>Default</type>
++    </actionOverrides>
++    <actionOverrides>
++        <actionName>Accept</actionName>
++        <formFactor>Small</formFactor>
++        <type>Default</type>
++    </actionOverrides>
++    <actionOverrides>
++        <actionName>CancelEdit</actionName>
++        <type>Default</type>
++    </actionOverrides>
++    <actionOverrides>
++        <actionName>CancelEdit</actionName>
++        <formFactor>Large</formFactor>
++        <type>Default</type>
++    </actionOverrides>
++    <actionOverrides>
++        <actionName>CancelEdit</actionName>
++        <formFactor>Small</formFactor>
++        <type>Default</type>
++    </actionOverrides>
++    <actionOverrides>
++        <actionName>Clone</actionName>
++        <type>Default</type>
++    </actionOverrides>
++    <actionOverrides>
++        <actionName>Clone</actionName>
++        <formFactor>Large</formFactor>
++        <type>Default</type>
++    </actionOverrides>
++    <actionOverrides>
++        <actionName>Clone</actionName>
++        <formFactor>Small</formFactor>
++        <type>Default</type>
++    </actionOverrides>
++    <actionOverrides>
++        <actionName>Delete</actionName>
++        <type>Default</type>
++    </actionOverrides>
++    <actionOverrides>
++        <actionName>Delete</actionName>
++        <formFactor>Large</formFactor>
++        <type>Default</type>
++    </actionOverrides>
++    <actionOverrides>
++        <actionName>Delete</actionName>
++        <formFactor>Small</formFactor>
++        <type>Default</type>
++    </actionOverrides>
++    <actionOverrides>
++        <actionName>Edit</actionName>
++        <type>Default</type>
++    </actionOverrides>
++    <actionOverrides>
++        <actionName>Edit</actionName>
++        <formFactor>Large</formFactor>
++        <type>Default</type>
++    </actionOverrides>
++    <actionOverrides>
++        <actionName>Edit</actionName>
++        <formFactor>Small</formFactor>
++        <type>Default</type>
++    </actionOverrides>
++    <actionOverrides>
++        <actionName>List</actionName>
++        <type>Default</type>
++    </actionOverrides>
++    <actionOverrides>
++        <actionName>List</actionName>
++        <formFactor>Large</formFactor>
++        <type>Default</type>
++    </actionOverrides>
++    <actionOverrides>
++        <actionName>List</actionName>
++        <formFactor>Small</formFactor>
++        <type>Default</type>
++    </actionOverrides>
++    <actionOverrides>
++        <actionName>New</actionName>
++        <type>Default</type>
++    </actionOverrides>
++    <actionOverrides>
++        <actionName>New</actionName>
++        <formFactor>Large</formFactor>
++        <type>Default</type>
++    </actionOverrides>
++    <actionOverrides>
++        <actionName>New</actionName>
++        <formFactor>Small</formFactor>
++        <type>Default</type>
++    </actionOverrides>
++    <actionOverrides>
++        <actionName>SaveEdit</actionName>
++        <type>Default</type>
++    </actionOverrides>
++    <actionOverrides>
++        <actionName>SaveEdit</actionName>
++        <formFactor>Large</formFactor>
++        <type>Default</type>
++    </actionOverrides>
++    <actionOverrides>
++        <actionName>SaveEdit</actionName>
++        <formFactor>Small</formFactor>
++        <type>Default</type>
++    </actionOverrides>
++    <actionOverrides>
++        <actionName>Tab</actionName>
++        <type>Default</type>
++    </actionOverrides>
++    <actionOverrides>
++        <actionName>Tab</actionName>
++        <formFactor>Large</formFactor>
++        <type>Default</type>
++    </actionOverrides>
++    <actionOverrides>
++        <actionName>Tab</actionName>
++        <formFactor>Small</formFactor>
++        <type>Default</type>
++    </actionOverrides>
++    <actionOverrides>
++        <actionName>View</actionName>
++        <type>Default</type>
++    </actionOverrides>
++    <actionOverrides>
++        <actionName>View</actionName>
++        <formFactor>Large</formFactor>
++        <type>Default</type>
++    </actionOverrides>
++    <actionOverrides>
++        <actionName>View</actionName>
++        <formFactor>Small</formFactor>
++        <type>Default</type>
++    </actionOverrides>
++    <allowInChatterGroups>false</allowInChatterGroups>
++    <compactLayoutAssignment>SYSTEM</compactLayoutAssignment>
++    <deploymentStatus>Deployed</deploymentStatus>
++    <description>TrueType fonts available for PDF generation in DxTemplates.</description>
++    <enableActivities>false</enableActivities>
++    <enableBulkApi>true</enableBulkApi>
++    <enableFeeds>false</enableFeeds>
++    <enableHistory>false</enableHistory>
++    <enableLicensing>false</enableLicensing>
++    <enableReports>false</enableReports>
++    <enableSearch>true</enableSearch>
++    <enableSharing>true</enableSharing>
++    <enableStreamingApi>true</enableStreamingApi>
++    <externalSharingModel>ReadWrite</externalSharingModel>
++    <label>Font</label>
++    <nameField>
++        <label>Font Name</label>
++        <type>Text</type>
++    </nameField>
++    <pluralLabel>Fonts</pluralLabel>
++    <searchLayouts></searchLayouts>
++    <sharingModel>ReadWrite</sharingModel>
++    <visibility>Public</visibility>
++</CustomObject>
+diff --git a/force-app/main/default/objects/Dx_Font__c/fields/Content_Version_Id__c.field-meta.xml b/force-app/main/default/objects/Dx_Font__c/fields/Content_Version_Id__c.field-meta.xml
+new file mode 100644
+index 0000000..5dbab2c
+--- /dev/null
++++ b/force-app/main/default/objects/Dx_Font__c/fields/Content_Version_Id__c.field-meta.xml
+@@ -0,0 +1,12 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
++    <fullName>Content_Version_Id__c</fullName>
++    <description>ContentVersion Id of the stored TrueType file for uploaded fonts.</description>
++    <externalId>false</externalId>
++    <label>Content Version Id</label>
++    <length>18</length>
++    <required>false</required>
++    <trackTrending>false</trackTrending>
++    <type>Text</type>
++    <unique>false</unique>
++</CustomField>
+diff --git a/force-app/main/default/objects/Dx_Font__c/fields/Embedding_Allowed__c.field-meta.xml b/force-app/main/default/objects/Dx_Font__c/fields/Embedding_Allowed__c.field-meta.xml
+new file mode 100644
+index 0000000..67f6680
+--- /dev/null
++++ b/force-app/main/default/objects/Dx_Font__c/fields/Embedding_Allowed__c.field-meta.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
++    <fullName>Embedding_Allowed__c</fullName>
++    <defaultValue>false</defaultValue>
++    <description>Informational flag read from the font OS/2 fsType field.</description>
++    <externalId>false</externalId>
++    <label>Embedding Allowed</label>
++    <trackTrending>false</trackTrending>
++    <type>Checkbox</type>
++</CustomField>
+diff --git a/force-app/main/default/objects/Dx_Font__c/fields/Face__c.field-meta.xml b/force-app/main/default/objects/Dx_Font__c/fields/Face__c.field-meta.xml
+new file mode 100644
+index 0000000..b561653
+--- /dev/null
++++ b/force-app/main/default/objects/Dx_Font__c/fields/Face__c.field-meta.xml
+@@ -0,0 +1,35 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
++    <fullName>Face__c</fullName>
++    <externalId>false</externalId>
++    <label>Face</label>
++    <required>false</required>
++    <trackTrending>false</trackTrending>
++    <type>Picklist</type>
++    <valueSet>
++        <restricted>true</restricted>
++        <valueSetDefinition>
++            <sorted>false</sorted>
++            <value>
++                <fullName>Regular</fullName>
++                <default>false</default>
++                <label>Regular</label>
++            </value>
++            <value>
++                <fullName>Bold</fullName>
++                <default>false</default>
++                <label>Bold</label>
++            </value>
++            <value>
++                <fullName>Italic</fullName>
++                <default>false</default>
++                <label>Italic</label>
++            </value>
++            <value>
++                <fullName>Bold Italic</fullName>
++                <default>false</default>
++                <label>Bold Italic</label>
++            </value>
++        </valueSetDefinition>
++    </valueSet>
++</CustomField>
+diff --git a/force-app/main/default/objects/Dx_Font__c/fields/Family__c.field-meta.xml b/force-app/main/default/objects/Dx_Font__c/fields/Family__c.field-meta.xml
+new file mode 100644
+index 0000000..ecd24b1
+--- /dev/null
++++ b/force-app/main/default/objects/Dx_Font__c/fields/Family__c.field-meta.xml
+@@ -0,0 +1,12 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
++    <fullName>Family__c</fullName>
++    <description>Internal legacy family name (name ID 1) used by the PDF engine CSS.</description>
++    <externalId>false</externalId>
++    <label>Family</label>
++    <length>255</length>
++    <required>true</required>
++    <trackTrending>false</trackTrending>
++    <type>Text</type>
++    <unique>false</unique>
++</CustomField>
+diff --git a/force-app/main/default/objects/Dx_Font__c/fields/File_Name__c.field-meta.xml b/force-app/main/default/objects/Dx_Font__c/fields/File_Name__c.field-meta.xml
+new file mode 100644
+index 0000000..8f69a5c
+--- /dev/null
++++ b/force-app/main/default/objects/Dx_Font__c/fields/File_Name__c.field-meta.xml
+@@ -0,0 +1,11 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
++    <fullName>File_Name__c</fullName>
++    <externalId>false</externalId>
++    <label>File Name</label>
++    <length>255</length>
++    <required>false</required>
++    <trackTrending>false</trackTrending>
++    <type>Text</type>
++    <unique>false</unique>
++</CustomField>
+diff --git a/force-app/main/default/objects/Dx_Font__c/fields/File_Size__c.field-meta.xml b/force-app/main/default/objects/Dx_Font__c/fields/File_Size__c.field-meta.xml
+new file mode 100644
+index 0000000..4d37713
+--- /dev/null
++++ b/force-app/main/default/objects/Dx_Font__c/fields/File_Size__c.field-meta.xml
+@@ -0,0 +1,13 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
++    <fullName>File_Size__c</fullName>
++    <description>Size of the font file in bytes.</description>
++    <externalId>false</externalId>
++    <label>File Size</label>
++    <precision>10</precision>
++    <required>false</required>
++    <scale>0</scale>
++    <trackTrending>false</trackTrending>
++    <type>Number</type>
++    <unique>false</unique>
++</CustomField>
+diff --git a/force-app/main/default/objects/Dx_Font__c/fields/Is_Bold__c.field-meta.xml b/force-app/main/default/objects/Dx_Font__c/fields/Is_Bold__c.field-meta.xml
+new file mode 100644
+index 0000000..042317c
+--- /dev/null
++++ b/force-app/main/default/objects/Dx_Font__c/fields/Is_Bold__c.field-meta.xml
+@@ -0,0 +1,9 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
++    <fullName>Is_Bold__c</fullName>
++    <defaultValue>false</defaultValue>
++    <externalId>false</externalId>
++    <label>Is Bold</label>
++    <trackTrending>false</trackTrending>
++    <type>Checkbox</type>
++</CustomField>
+diff --git a/force-app/main/default/objects/Dx_Font__c/fields/Is_Italic__c.field-meta.xml b/force-app/main/default/objects/Dx_Font__c/fields/Is_Italic__c.field-meta.xml
+new file mode 100644
+index 0000000..2b22556
+--- /dev/null
++++ b/force-app/main/default/objects/Dx_Font__c/fields/Is_Italic__c.field-meta.xml
+@@ -0,0 +1,9 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
++    <fullName>Is_Italic__c</fullName>
++    <defaultValue>false</defaultValue>
++    <externalId>false</externalId>
++    <label>Is Italic</label>
++    <trackTrending>false</trackTrending>
++    <type>Checkbox</type>
++</CustomField>
+diff --git a/force-app/main/default/objects/Dx_Font__c/fields/Licence_Confirmed__c.field-meta.xml b/force-app/main/default/objects/Dx_Font__c/fields/Licence_Confirmed__c.field-meta.xml
+new file mode 100644
+index 0000000..fa81bcb
+--- /dev/null
++++ b/force-app/main/default/objects/Dx_Font__c/fields/Licence_Confirmed__c.field-meta.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
++    <fullName>Licence_Confirmed__c</fullName>
++    <defaultValue>false</defaultValue>
++    <description>Admin confirmed the font licence allows PDF embedding.</description>
++    <externalId>false</externalId>
++    <label>Licence Confirmed</label>
++    <trackTrending>false</trackTrending>
++    <type>Checkbox</type>
++</CustomField>
+diff --git a/force-app/main/default/objects/Dx_Font__c/fields/Source__c.field-meta.xml b/force-app/main/default/objects/Dx_Font__c/fields/Source__c.field-meta.xml
+new file mode 100644
+index 0000000..d039ee3
+--- /dev/null
++++ b/force-app/main/default/objects/Dx_Font__c/fields/Source__c.field-meta.xml
+@@ -0,0 +1,25 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
++    <fullName>Source__c</fullName>
++    <externalId>false</externalId>
++    <label>Source</label>
++    <required>false</required>
++    <trackTrending>false</trackTrending>
++    <type>Picklist</type>
++    <valueSet>
++        <restricted>true</restricted>
++        <valueSetDefinition>
++            <sorted>false</sorted>
++            <value>
++                <fullName>Uploaded</fullName>
++                <default>true</default>
++                <label>Uploaded</label>
++            </value>
++            <value>
++                <fullName>Included</fullName>
++                <default>false</default>
++                <label>Included</label>
++            </value>
++        </valueSetDefinition>
++    </valueSet>
++</CustomField>
+diff --git a/force-app/main/default/objects/Dx_Font__c/fields/Static_Resource_Name__c.field-meta.xml b/force-app/main/default/objects/Dx_Font__c/fields/Static_Resource_Name__c.field-meta.xml
+new file mode 100644
+index 0000000..7513d80
+--- /dev/null
++++ b/force-app/main/default/objects/Dx_Font__c/fields/Static_Resource_Name__c.field-meta.xml
+@@ -0,0 +1,12 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
++    <fullName>Static_Resource_Name__c</fullName>
++    <description>Static resource name for included fonts.</description>
++    <externalId>false</externalId>
++    <label>Static Resource Name</label>
++    <length>80</length>
++    <required>false</required>
++    <trackTrending>false</trackTrending>
++    <type>Text</type>
++    <unique>false</unique>
++</CustomField>
+diff --git a/force-app/main/default/objects/Dx_Font__c/fields/Typographic_Family__c.field-meta.xml b/force-app/main/default/objects/Dx_Font__c/fields/Typographic_Family__c.field-meta.xml
+new file mode 100644
+index 0000000..449bf54
+--- /dev/null
++++ b/force-app/main/default/objects/Dx_Font__c/fields/Typographic_Family__c.field-meta.xml
+@@ -0,0 +1,12 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
++    <fullName>Typographic_Family__c</fullName>
++    <description>Preferred typographic family name (name ID 16) for display when available.</description>
++    <externalId>false</externalId>
++    <label>Typographic Family</label>
++    <length>255</length>
++    <required>false</required>
++    <trackTrending>false</trackTrending>
++    <type>Text</type>
++    <unique>false</unique>
++</CustomField>
+diff --git a/force-app/main/default/objects/Dx_Font__c/fields/Weight__c.field-meta.xml b/force-app/main/default/objects/Dx_Font__c/fields/Weight__c.field-meta.xml
+new file mode 100644
+index 0000000..d9ba781
+--- /dev/null
++++ b/force-app/main/default/objects/Dx_Font__c/fields/Weight__c.field-meta.xml
+@@ -0,0 +1,13 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
++    <fullName>Weight__c</fullName>
++    <description>OS/2 usWeightClass value from the font file.</description>
++    <externalId>false</externalId>
++    <label>Weight</label>
++    <precision>4</precision>
++    <required>false</required>
++    <scale>0</scale>
++    <trackTrending>false</trackTrending>
++    <type>Number</type>
++    <unique>false</unique>
++</CustomField>
+diff --git a/force-app/main/default/objects/Dx_Language_Field__c/Dx_Language_Field__c.object-meta.xml b/force-app/main/default/objects/Dx_Language_Field__c/Dx_Language_Field__c.object-meta.xml
+new file mode 100644
+index 0000000..8a91d0a
+--- /dev/null
++++ b/force-app/main/default/objects/Dx_Language_Field__c/Dx_Language_Field__c.object-meta.xml
+@@ -0,0 +1,17 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
++    <deploymentStatus>Deployed</deploymentStatus>
++    <description>Which field of an object holds the language of the documents generated for its records. One row per object, chosen in the DxTemplates admin settings.</description>
++    <enableActivities>false</enableActivities>
++    <enableReports>false</enableReports>
++    <enableSearch>false</enableSearch>
++    <label>DXTemplates Language Field</label>
++    <nameField>
++        <label>Language Field Name</label>
++        <type>Text</type>
++    </nameField>
++    <pluralLabel>DXTemplates Language Fields</pluralLabel>
++    <sharingModel>ReadWrite</sharingModel>
++    <externalSharingModel>Private</externalSharingModel>
++    <visibility>Public</visibility>
++</CustomObject>
+diff --git a/force-app/main/default/objects/Dx_Language_Field__c/fields/Field_API_Name__c.field-meta.xml b/force-app/main/default/objects/Dx_Language_Field__c/fields/Field_API_Name__c.field-meta.xml
+new file mode 100644
+index 0000000..5e3a705
+--- /dev/null
++++ b/force-app/main/default/objects/Dx_Language_Field__c/fields/Field_API_Name__c.field-meta.xml
+@@ -0,0 +1,11 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
++    <fullName>Field_API_Name__c</fullName>
++    <description>API name of the text or picklist field on that object that holds the language.</description>
++    <externalId>false</externalId>
++    <label>Field API Name</label>
++    <length>80</length>
++    <required>false</required>
++    <type>Text</type>
++    <unique>false</unique>
++</CustomField>
+diff --git a/force-app/main/default/objects/Dx_Language_Field__c/fields/Object_API_Name__c.field-meta.xml b/force-app/main/default/objects/Dx_Language_Field__c/fields/Object_API_Name__c.field-meta.xml
+new file mode 100644
+index 0000000..e758b35
+--- /dev/null
++++ b/force-app/main/default/objects/Dx_Language_Field__c/fields/Object_API_Name__c.field-meta.xml
+@@ -0,0 +1,12 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
++    <fullName>Object_API_Name__c</fullName>
++    <description>API name of the object of the record the document is generated for.</description>
++    <externalId>false</externalId>
++    <label>Object API Name</label>
++    <length>80</length>
++    <required>false</required>
++    <type>Text</type>
++    <unique>true</unique>
++    <caseSensitive>false</caseSensitive>
++</CustomField>
+diff --git a/force-app/main/default/objects/Dx_Runtime_Settings__c/Dx_Runtime_Settings__c.object-meta.xml b/force-app/main/default/objects/Dx_Runtime_Settings__c/Dx_Runtime_Settings__c.object-meta.xml
+new file mode 100644
+index 0000000..285b8b6
+--- /dev/null
++++ b/force-app/main/default/objects/Dx_Runtime_Settings__c/Dx_Runtime_Settings__c.object-meta.xml
+@@ -0,0 +1,8 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
++    <customSettingsType>Hierarchy</customSettingsType>
++    <description>Admin settings of the document panel that end users see: where a generated PDF is saved and whether it is saved automatically.</description>
++    <enableFeeds>false</enableFeeds>
++    <label>DXTemplates Runtime Settings</label>
++    <visibility>Public</visibility>
++</CustomObject>
+diff --git a/force-app/main/default/objects/Dx_Runtime_Settings__c/fields/Auto_Save__c.field-meta.xml b/force-app/main/default/objects/Dx_Runtime_Settings__c/fields/Auto_Save__c.field-meta.xml
+new file mode 100644
+index 0000000..63c4c8f
+--- /dev/null
++++ b/force-app/main/default/objects/Dx_Runtime_Settings__c/fields/Auto_Save__c.field-meta.xml
+@@ -0,0 +1,11 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
++    <fullName>Auto_Save__c</fullName>
++    <defaultValue>true</defaultValue>
++    <description>When checked the generated PDF is saved to the record at once. When cleared the user is asked to save it.</description>
++    <externalId>false</externalId>
++    <inlineHelpText>Checked: the PDF is saved to the record as soon as it is generated. Cleared: the user chooses to save.</inlineHelpText>
++    <label>Save automatically</label>
++    <trackTrending>false</trackTrending>
++    <type>Checkbox</type>
++</CustomField>
+diff --git a/force-app/main/default/objects/Dx_Runtime_Settings__c/fields/Cleanup_After_Days__c.field-meta.xml b/force-app/main/default/objects/Dx_Runtime_Settings__c/fields/Cleanup_After_Days__c.field-meta.xml
+new file mode 100644
+index 0000000..91e80cd
+--- /dev/null
++++ b/force-app/main/default/objects/Dx_Runtime_Settings__c/fields/Cleanup_After_Days__c.field-meta.xml
+@@ -0,0 +1,13 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
++    <fullName>Cleanup_After_Days__c</fullName>
++    <description>The monthly job deletes the temporary PDF copies (Attachments on DXTemplates Document records) older than this many days. Empty (the default) means never delete. PDFs saved to business records are not touched.</description>
++    <externalId>false</externalId>
++    <label>Delete temporary PDFs after (days)</label>
++    <precision>5</precision>
++    <required>false</required>
++    <scale>0</scale>
++    <trackTrending>false</trackTrending>
++    <type>Number</type>
++    <unique>false</unique>
++</CustomField>
+diff --git a/force-app/main/default/objects/Dx_Runtime_Settings__c/fields/Email_Enabled__c.field-meta.xml b/force-app/main/default/objects/Dx_Runtime_Settings__c/fields/Email_Enabled__c.field-meta.xml
+new file mode 100644
+index 0000000..b9e9a48
+--- /dev/null
++++ b/force-app/main/default/objects/Dx_Runtime_Settings__c/fields/Email_Enabled__c.field-meta.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
++    <fullName>Email_Enabled__c</fullName>
++    <defaultValue>false</defaultValue>
++    <description>When on, internal users can email a generated PDF from the document panel. Never offered to portal or guest users. New installs have it on.</description>
++    <externalId>false</externalId>
++    <label>Email from the document panel</label>
++    <trackTrending>false</trackTrending>
++    <type>Checkbox</type>
++</CustomField>
+diff --git a/force-app/main/default/objects/Dx_Runtime_Settings__c/fields/Preflight_Enabled__c.field-meta.xml b/force-app/main/default/objects/Dx_Runtime_Settings__c/fields/Preflight_Enabled__c.field-meta.xml
+new file mode 100644
+index 0000000..3385e4a
+--- /dev/null
++++ b/force-app/main/default/objects/Dx_Runtime_Settings__c/fields/Preflight_Enabled__c.field-meta.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
++    <fullName>Preflight_Enabled__c</fullName>
++    <defaultValue>true</defaultValue>
++    <description>When on (the default), users are told before generating which merge fields are empty, which sections are skipped, and which pictures or translations are missing.</description>
++    <externalId>false</externalId>
++    <label>Pre-flight check enabled</label>
++    <trackTrending>false</trackTrending>
++    <type>Checkbox</type>
++</CustomField>
+diff --git a/force-app/main/default/objects/Dx_Runtime_Settings__c/fields/Save_As__c.field-meta.xml b/force-app/main/default/objects/Dx_Runtime_Settings__c/fields/Save_As__c.field-meta.xml
+new file mode 100644
+index 0000000..2b83f16
+--- /dev/null
++++ b/force-app/main/default/objects/Dx_Runtime_Settings__c/fields/Save_As__c.field-meta.xml
+@@ -0,0 +1,13 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
++    <fullName>Save_As__c</fullName>
++    <defaultValue>&quot;File&quot;</defaultValue>
++    <description>File (Salesforce Files, the default of new installs) or Attachment (classic, the behaviour of earlier versions). With no row at all the panel uses Attachment.</description>
++    <externalId>false</externalId>
++    <inlineHelpText>Type File or Attachment. File saves the PDF to the record's Files; Attachment keeps the classic behaviour.</inlineHelpText>
++    <label>Save generated PDFs as</label>
++    <length>20</length>
++    <required>false</required>
++    <type>Text</type>
++    <unique>false</unique>
++</CustomField>
+diff --git a/force-app/main/default/objects/Dx_Runtime_Settings__c/fields/Translations_Disabled__c.field-meta.xml b/force-app/main/default/objects/Dx_Runtime_Settings__c/fields/Translations_Disabled__c.field-meta.xml
+new file mode 100644
+index 0000000..fd62048
+--- /dev/null
++++ b/force-app/main/default/objects/Dx_Runtime_Settings__c/fields/Translations_Disabled__c.field-meta.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
++    <fullName>Translations_Disabled__c</fullName>
++    <defaultValue>false</defaultValue>
++    <description>When on, the designers hide the translation tools. Saved translations are kept and still applied to documents. Off (the default) shows the tools.</description>
++    <externalId>false</externalId>
++    <label>Translation tools hidden</label>
++    <trackTrending>false</trackTrending>
++    <type>Checkbox</type>
++</CustomField>

@@ -121,3 +121,10 @@
 | F5 | Install/upgrade could fail when the org cannot send email | Fixed, test added |
 | F6 | Page number printed over the right footer column text | Fixed (moved to the footer bottom only when that column has text); verified on screen |
 | L1 | Multi-record combined PDF leaves every Apex/Flow placeholder empty, without warning (by design in MergeFieldsClass) | Open: owner decision |
+
+| F7 | Template list vanished (no New button, no filter) when there were no templates; creating the first one crashed | Fixed, Jest test added |
+| F8 | Watermark "Only First Page" on the Image tab stored as Text; first-page header border color picker ignored | Fixed |
+| F9 | Canvas preview refused documents over 131072 characters | Fixed (chunked like generation), test added |
+| F10 | Header/footer height in mm/cm/in broke saving pins; translation names over 80 characters failed | Fixed, tests added |
+| F11 | Combined/separate PDFs of several records with related-list sections hit the 100 query limit, uncatchable, no explanation | Guarded: refused up front with the number that fits (5 queries per related-list section and record). Redesign (spread over several jobs) open: owner decision |
+| O1 | Header and footer editors have a Delete button with no code behind it | Open: owner decision (remove or build) |
