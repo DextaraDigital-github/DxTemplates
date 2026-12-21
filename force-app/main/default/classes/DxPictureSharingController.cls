@@ -74,13 +74,15 @@ public with sharing class DxPictureSharingController {
         List<String> insertNames = new List<String>();
         List<String> updateNames = new List<String>();
         Set<String> done = new Set<String>();
+        // Without Digital Experiences there is no Network object, no outside user, and Salesforce refuses InternalUsers.
+        Boolean hasExternalUsers = Schema.getGlobalDescribe().containsKey('Network');
         for (Choice choice : choices) {
             if (choice.audience == NONE || !done.add(choice.documentId)) { continue; }
             Id documentId = Id.valueOf(choice.documentId);
             ContentDocumentLink link = existing.get(documentId);
             if (link == null) {
                 inserts.add(new ContentDocumentLink(ContentDocumentId = documentId, LinkedEntityId = templateId, ShareType = 'V',
-                    Visibility = choice.audience == ALL ? 'AllUsers' : 'InternalUsers'));
+                    Visibility = choice.audience == ALL || !hasExternalUsers ? 'AllUsers' : 'InternalUsers'));
                 insertNames.add(own.get(choice.documentId).name);
             } else if (choice.audience == ALL && link.Visibility != 'AllUsers') {
                 updates.add(new ContentDocumentLink(Id = link.Id, Visibility = 'AllUsers'));

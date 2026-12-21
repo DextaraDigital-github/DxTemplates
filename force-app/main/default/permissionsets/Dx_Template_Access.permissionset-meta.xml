@@ -603,11 +603,6 @@
         <field>Translator__c.Translated_Value__c</field>
         <readable>true</readable>
     </fieldPermissions>
-    <customPermissions>
-        <enabled>true</enabled>
-        <name>Dx_Templates_Admin</name>
-    </customPermissions>
-    <description>Administrators: admin settings, font upload and removal, and everything a designer does. Full record access, including delete.</description>
     <fieldPermissions>
         <editable>true</editable>
         <field>Dx_Language_Field__c.Field_API_Name__c</field>
@@ -618,6 +613,11 @@
         <field>Dx_Language_Field__c.Object_API_Name__c</field>
         <readable>true</readable>
     </fieldPermissions>
+    <customPermissions>
+        <enabled>true</enabled>
+        <name>Dx_Templates_Admin</name>
+    </customPermissions>
+    <description>Administrators: admin settings, font upload and removal, and everything a designer does. Full record access, including delete.</description>
     <hasActivationRequired>false</hasActivationRequired>
     <label>DxTemplates Admin</label>
     <objectPermissions>

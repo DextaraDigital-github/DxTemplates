@@ -73,7 +73,9 @@ private class DxPictureSharingController_Test {
         Assert.areEqual(0, result.failed.size());
         Assert.isTrue(isActive(template.Id));
         Assert.areEqual(new Map<Id, String>{
-            everyone.ContentDocumentId => 'AllUsers', staff.ContentDocumentId => 'InternalUsers', wide.ContentDocumentId => 'AllUsers'
+            everyone.ContentDocumentId => 'AllUsers', wide.ContentDocumentId => 'AllUsers',
+            // an org without Digital Experiences has no internal-only visibility
+            staff.ContentDocumentId => Schema.getGlobalDescribe().containsKey('Network') ? 'InternalUsers' : 'AllUsers'
         }, links(template.Id));
     }
 
