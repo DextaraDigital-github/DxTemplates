@@ -12,7 +12,7 @@ public with sharing class DxEmailController {
     private static final Integer MAX_SUGGESTIONS = 20;
     // About 10 MB of attachments per email; Salesforce refuses more.
     @TestVisible private static Integer maxBytes = 10 * 1024 * 1024;
-    private static final Pattern ADDRESS = Pattern.compile('^[^\\s@<>(),;:"\\[\\]]+@[^\\s@<>(),;:"\\[\\]]+\\.[^\\s@<>(),;:"\\[\\]]+$');
+    private static final Pattern ADDRESS_PATTERN = Pattern.compile('^[^\\s@<>(),;:"\\[\\]]+@[^\\s@<>(),;:"\\[\\]]+\\.[^\\s@<>(),;:"\\[\\]]+$');
 
     // Tests cannot count on a portal licence or on the deliverability setting of the org, and never send a real email.
     @TestVisible private static String userTypeInTest;
@@ -307,7 +307,7 @@ public with sharing class DxEmailController {
         return null;
     }
 
-    private static String collect(List<String> addresses, String field, List<String> into, Set<String> seen) {
+    private static String collect(List<String> addresses, String field, List<String> target, Set<String> seen) {
         if (addresses == null) {
             return null;
         }
@@ -316,11 +316,11 @@ public with sharing class DxEmailController {
             if (address == '') {
                 continue;
             }
-            if (address.length() > 254 || !ADDRESS.matcher(address).matches()) {
+            if (address.length() > 254 || !ADDRESS_PATTERN.matcher(address).matches()) {
                 return 'Check the address "' + address.left(100) + '" in ' + field + '.';
             }
             if (seen.add(address.toLowerCase())) {
-                into.add(address);
+                target.add(address);
             }
         }
         return null;

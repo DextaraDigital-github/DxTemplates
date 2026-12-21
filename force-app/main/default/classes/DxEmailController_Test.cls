@@ -29,8 +29,12 @@ private class DxEmailController_Test {
         return v;
     }
 
-    private static void switchEmail(Boolean on) {
-        insert new Dx_Runtime_Settings__c(SetupOwnerId = UserInfo.getOrganizationId(), Email_Enabled__c = on);
+    private static Boolean seesOptOut() {
+        return Schema.SObjectType.Contact.fields.HasOptedOutOfEmail.isAccessible();
+    }
+
+    private static void switchEmail(Boolean enabled) {
+        insert new Dx_Runtime_Settings__c(SetupOwnerId = UserInfo.getOrganizationId(), Email_Enabled__c = enabled);
     }
 
     private static Map<String, Object> request(Id recordId, Id documentId) {
@@ -137,7 +141,10 @@ private class DxEmailController_Test {
         contact(a.Id, 'zz.no@example.com', true);
         Map<String, Object> r = request(a.Id, pdf(a.Id, 'x.pdf').Id);
         r.put('ccAddresses', new List<String>{ 'ZZ.NO@example.com' });
-        assertRefused(r, 'opted out');
+        // the opt-out is only known to users who may read the field (see DxEmailController.optedOut)
+        if (seesOptOut()) {
+            assertRefused(r, 'opted out');
+        }
     }
 
     @IsTest
@@ -150,7 +157,7 @@ private class DxEmailController_Test {
         r.put('ccAddresses', new List<String>{ 'zz.cc@example.com', 'ZZ.TO@example.com' });
         r.put('copyMe', true);
         DxEmailController.SendResult result = send(r);
-        Assert.isTrue(result.sent, result.error);
+        Assert.isTrue(result.sent, '' + result.error);
         Assert.areEqual(new List<String>{ 'zz.to@example.com', 'zz.cc@example.com' }, result.recipients);
         Messaging.SingleEmailMessage sent = DxEmailController.sentInTest;
         Assert.areEqual('Hello <b>there</b>', sent.getPlainTextBody());
@@ -170,7 +177,7 @@ private class DxEmailController_Test {
         Map<String, Object> r = request(a.Id, file(a.Id).ContentDocumentId);
         r.put('saveActivity', false);
         DxEmailController.SendResult result = send(r);
-        Assert.isTrue(result.sent, result.error);
+        Assert.isTrue(result.sent, '' + result.error);
         Assert.isFalse(result.activitySaved);
         Assert.isNull(result.warning);
         Assert.areEqual(0, [SELECT COUNT() FROM Task]);
@@ -181,7 +188,7 @@ private class DxEmailController_Test {
         switchEmail(true);
         Contact c = contact(account().Id, 'zz.to@example.com', false);
         DxEmailController.SendResult result = send(request(c.Id, pdf(c.Id, 'x.pdf').Id));
-        Assert.isTrue(result.activitySaved, result.error);
+        Assert.isTrue(result.activitySaved, '' + result.error);
         Assert.areEqual(c.Id, [SELECT WhoId FROM Task].WhoId);
     }
 
@@ -210,7 +217,7 @@ private class DxEmailController_Test {
         Document_Template__c t = new Document_Template__c(Name = 'ZZ Proposal');
         insert t;
         DxEmailController.ComposeInfo info = DxEmailController.getComposeInfo(a.Id, pdf(a.Id, 'x.pdf').Id, t.Id);
-        Assert.isTrue(info.allowed, info.reason);
+        Assert.isTrue(info.allowed, '' + info.reason);
         Assert.areEqual('ZZ Proposal for ZZ Email Account', info.subject);
         Assert.areEqual('x.pdf', info.fileName);
         Assert.isTrue(info.canSaveActivity);
@@ -220,7 +227,7 @@ private class DxEmailController_Test {
         for (DxEmailController.Suggestion s : info.suggestions) {
             optOut.put(s.email, s.optedOut);
         }
-        Assert.isTrue(optOut.get('zz.two@example.com'));
+        Assert.areEqual(seesOptOut(), optOut.get('zz.two@example.com'));
         Assert.isFalse(optOut.get('zz.one@example.com'));
     }
 
@@ -232,7 +239,7 @@ private class DxEmailController_Test {
         insert o;
         insert new OpportunityContactRole(OpportunityId = o.Id, ContactId = c.Id);
         DxEmailController.ComposeInfo info = DxEmailController.getComposeInfo(o.Id, pdf(o.Id, 'x.pdf').Id, null);
-        Assert.areEqual(1, info.suggestions.size(), info.reason);
+        Assert.areEqual(1, info.suggestions.size(), '' + info.reason);
         Assert.areEqual('x', info.subject);
     }
 
