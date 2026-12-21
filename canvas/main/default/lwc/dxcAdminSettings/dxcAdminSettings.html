@@ -11,48 +11,50 @@
             <div class="slds-is-relative loading"><lightning-spinner alternative-text="Loading settings" size="small"></lightning-spinner></div>
         </template>
         <template lwc:if={settings}>
-            <section class="block">
-                <h2 class="slds-text-heading_small">Fonts</h2>
-                <p class="help">Add or remove the fonts that templates can use.</p>
-                <lightning-button class="open-fonts" label="Open Fonts library" icon-name="utility:text" disabled={dirty} onclick={handleOpenFonts}></lightning-button>
-                <template lwc:if={dirty}><p class="help">Save your changes first.</p></template>
-            </section>
-
-            <section class="block">
-                <h2 class="slds-text-heading_small">Features</h2>
-                <lightning-input class="translations" type="toggle" label="Translation tools in the designer" data-field="translationsEnabled" checked={settings.translationsEnabled} onchange={handleToggle}></lightning-input>
-                <p class="help">Off hides the tools. Saved translations are kept and still applied to documents.</p>
-                <lightning-input class="email" type="toggle" label="Email a document from the record" data-field="emailEnabled" checked={settings.emailEnabled} onchange={handleToggle}></lightning-input>
-                <div class="email-warning" role="note">
-                    <lightning-icon icon-name="utility:warning" variant="warning" size="xx-small" alternative-text="Warning"></lightning-icon>
-                    <span>Verify your sending domain (the part after @ in the sender's address) in Setup, under DKIM Keys or Authorized Email Domains. Otherwise email can be reported as sent but never arrive. gmail.com, hotmail.com and outlook.com addresses are exempt.</span>
-                </div>
-                <lightning-input class="preflight" type="toggle" label="Pre-flight check before generating" data-field="preflightEnabled" checked={settings.preflightEnabled} onchange={handleToggle}></lightning-input>
-            </section>
-
-            <section class="block">
-                <h2 class="slds-text-heading_small">Generated PDFs</h2>
-                <lightning-combobox class="save-as" label="Save generated PDFs as" data-field="saveAs" value={settings.saveAs} options={saveAsOptions} onchange={handleSaveAs}></lightning-combobox>
-                <lightning-input class="auto-save" type="toggle" label="Save automatically" data-field="autoSave" checked={settings.autoSave} onchange={handleToggle}></lightning-input>
-                <lightning-input class="cleanup" type="number" min="1" max="36500" step="1" label="Delete temporary PDF copies older than (days)" placeholder="Never" value={settings.cleanupAfterDays} onchange={handleCleanup}></lightning-input>
-                <p class="help">Empty means never delete. A monthly job removes only the working copies kept on DXTemplates Document records. PDFs saved to your records, as Files or as Attachments, are not deleted.</p>
-            </section>
-
-            <section class="block">
-                <h2 class="slds-text-heading_small">Document language</h2>
-                <p class="help">For each object, choose the field of the record that holds the language of its documents. Changes here are saved at once.</p>
-                <template for:each={languageRows} for:item="row">
-                    <div key={row.objectName} class="language-row">
-                        <span><strong>{row.objectName}</strong>: {row.fieldName}</span>
-                        <lightning-button-icon class="remove-language" icon-name="utility:delete" alternative-text={row.removeLabel} title={row.removeLabel} data-object={row.objectName} onclick={handleRemoveLanguage}></lightning-button-icon>
+            <div class="settings-grid">
+                <section class="block">
+                    <h2 class="block-title slds-text-heading_small">Features</h2>
+                    <lightning-input class="translations" type="toggle" label="Translation tools in the designer" data-field="translationsEnabled" checked={settings.translationsEnabled} onchange={handleToggle}></lightning-input>
+                    <p class="help">Off hides the tools. Saved translations are kept and still applied to documents.</p>
+                    <lightning-input class="email" type="toggle" label="Email a document from the record" data-field="emailEnabled" checked={settings.emailEnabled} onchange={handleToggle}></lightning-input>
+                    <div class="email-warning" role="note">
+                        <lightning-icon icon-name="utility:warning" variant="warning" size="xx-small" alternative-text="Warning"></lightning-icon>
+                        <span>Verify your sending domain (the part after @ in the sender's address) in Setup, under DKIM Keys or Authorized Email Domains. Otherwise email can be reported as sent but never arrive. gmail.com, hotmail.com and outlook.com addresses are exempt.</span>
                     </div>
-                </template>
-                <div class="language-add">
-                    <lightning-combobox class="language-object" label="Object" value={objectName} options={settings.objectOptions} onchange={handleObject}></lightning-combobox>
-                    <lightning-combobox class="language-field" label="Language field" value={fieldName} options={fieldOptions} disabled={fieldDisabled} onchange={handleField}></lightning-combobox>
-                    <lightning-button class="set-language" label="Set" disabled={setDisabled} onclick={handleSetLanguage}></lightning-button>
-                </div>
-            </section>
+                    <lightning-input class="preflight" type="toggle" label="Pre-flight check before generating" data-field="preflightEnabled" checked={settings.preflightEnabled} onchange={handleToggle}></lightning-input>
+                </section>
+
+                <section class="block">
+                    <h2 class="block-title slds-text-heading_small">Generated PDFs</h2>
+                    <lightning-combobox class="save-as" label="Save generated PDFs as" data-field="saveAs" value={settings.saveAs} options={saveAsOptions} onchange={handleSaveAs}></lightning-combobox>
+                    <lightning-input class="auto-save" type="toggle" label="Save automatically" data-field="autoSave" checked={settings.autoSave} onchange={handleToggle}></lightning-input>
+                    <lightning-input class="cleanup" type="number" min="1" max="36500" step="1" label="Delete temporary PDF copies older than (days)" placeholder="Never" value={settings.cleanupAfterDays} onchange={handleCleanup}></lightning-input>
+                    <p class="help">Empty means never delete. A monthly job removes only the working copies kept on DXTemplates Document records. PDFs saved to your records, as Files or as Attachments, are not deleted.</p>
+                </section>
+
+                <section class="block">
+                    <h2 class="block-title slds-text-heading_small">Document language</h2>
+                    <p class="help">For each object, choose the field of the record that holds the language of its documents. Changes here are saved at once.</p>
+                    <template for:each={languageRows} for:item="row">
+                        <div key={row.objectName} class="language-row">
+                            <span><strong>{row.objectName}</strong>: {row.fieldName}</span>
+                            <lightning-button-icon class="remove-language" icon-name="utility:delete" alternative-text={row.removeLabel} title={row.removeLabel} data-object={row.objectName} onclick={handleRemoveLanguage}></lightning-button-icon>
+                        </div>
+                    </template>
+                    <div class="language-add">
+                        <lightning-combobox class="language-object" label="Object" value={objectName} options={settings.objectOptions} onchange={handleObject}></lightning-combobox>
+                        <lightning-combobox class="language-field" label="Language field" value={fieldName} options={fieldOptions} disabled={fieldDisabled} onchange={handleField}></lightning-combobox>
+                        <lightning-button class="set-language" label="Set" disabled={setDisabled} onclick={handleSetLanguage}></lightning-button>
+                    </div>
+                </section>
+
+                <section class="block">
+                    <h2 class="block-title slds-text-heading_small">Fonts</h2>
+                    <p class="help">Add or remove the fonts that templates can use.</p>
+                    <lightning-button class="open-fonts" label="Open Fonts library" icon-name="utility:text" disabled={dirty} onclick={handleOpenFonts}></lightning-button>
+                    <template lwc:if={dirty}><p class="help">Save your changes first.</p></template>
+                </section>
+            </div>
         </template>
     </lightning-modal-body>
     <lightning-modal-footer>

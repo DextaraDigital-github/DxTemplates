@@ -211,7 +211,7 @@ export default class DxcCanvas extends LightningElement {
         this.showTranslationTools = !features || features.translationsEnabled !== false;
     }
     handleAdmin = async () => {
-        const result = await DxcAdminSettings.open({ label: 'Admin settings', size: 'medium' });
+        const result = await DxcAdminSettings.open({ label: 'Admin settings', size: 'large' });
         if (result && result.openFonts) {
             this.handleStartFonts();
         }

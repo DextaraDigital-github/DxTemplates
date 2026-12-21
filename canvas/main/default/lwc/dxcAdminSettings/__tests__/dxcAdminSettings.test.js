@@ -111,6 +111,14 @@ describe('c-dxc-admin-settings', () => {
         expect(closed.mock.calls[0][0].detail).toEqual({ openFonts: true });
     });
 
+    it('lays out the four titled blocks in the settings grid in reading order', async () => {
+        const element = await mount();
+        const grid = query(element, '.settings-grid');
+        expect(grid).not.toBeNull();
+        const titles = [...grid.querySelectorAll('.block > h2')].map(h => h.textContent);
+        expect(titles).toEqual(['Features', 'Generated PDFs', 'Document language', 'Fonts']);
+    });
+
     it('shows the server message when the settings are refused', async () => {
         getSettings.mockRejectedValue({ body: { message: 'Only a DxTemplates administrator can do this.' } });
         const element = await mount();

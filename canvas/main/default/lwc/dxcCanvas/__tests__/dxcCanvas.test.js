@@ -3602,6 +3602,7 @@ describe('admin settings and feature switches', () => {
         const element = await openTemplate();
         clickIcon(element, '.admin-settings');
         await settle();
+        expect(DxcAdminSettings.open).toHaveBeenCalledWith(expect.objectContaining({ size: 'large' }));
         expect(find(element, 'c-dxc-font-library')).not.toBeNull();
     });
 });
