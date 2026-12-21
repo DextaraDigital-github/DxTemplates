@@ -3,11 +3,13 @@ import DxcTranslations from 'c/dxcTranslations';
 import getAllUserLanguages from '@salesforce/apex/LanguageTranslatorClass.getAllUserLanguages';
 import getCanvasTranslations from '@salesforce/apex/DxcCanvasController.getCanvasTranslations';
 import saveCanvasTranslations from '@salesforce/apex/DxcCanvasController.saveCanvasTranslations';
+import importCanvasTranslations from '@salesforce/apex/DxcCanvasController.importCanvasTranslations';
 import getFields from '@salesforce/apex/MergeFieldsClass.getFields';
 
 jest.mock('@salesforce/apex/LanguageTranslatorClass.getAllUserLanguages', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/DxcCanvasController.getCanvasTranslations', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/DxcCanvasController.saveCanvasTranslations', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/DxcCanvasController.importCanvasTranslations', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/MergeFieldsClass.getFields', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 
 const flush = () => Promise.resolve().then(() => Promise.resolve()).then(() => Promise.resolve());
@@ -30,6 +32,7 @@ describe('c-dxc-translations', () => {
             { id: 'a0T000000000001AAA', name: 'Goodbye', fieldValue: 'Goodbye', translatedValue: 'Au revoir' }
         ]);
         saveCanvasTranslations.mockResolvedValue([]);
+        importCanvasTranslations.mockResolvedValue({ en_US: 1, de: 1 });
         getFields.mockResolvedValue([{ name: 'Account name', apiName: 'Name', dataType: 'STRING' }]);
     });
 
@@ -129,14 +132,14 @@ describe('c-dxc-translations', () => {
         expect(saveCanvasTranslations).not.toHaveBeenCalled();
     });
 
-    it('imports the classic designer columns for the selected language only', async () => {
-        const element = open();
+    it('imports all languages from a multi-language CSV in one go and reports counts per language', async () => {
+        const element = open({ sourceWords: [] });
         await flush();
         await flush();
         jest.spyOn(FileReader.prototype, 'readAsText').mockImplementation(function () {
             Object.defineProperty(this, 'result', {
                 configurable: true,
-                value: 'Name,DxCPQ__FieldValue__c,DxCPQ__Translated_Value__c,DxCPQ__Language__c\nHi,ZzClassic,Salut,en_US\nHi2,ZzOther,Hallo,de'
+                value: 'Name,DxCPQ__FieldValue__c,DxCPQ__Translated_Value__c,DxCPQ__Language__c\nHi,ZzClassic,Salut,en_US\nHi2,ZzOther,"<b>Hallo</b>",German'
             });
             this.onload();
         });
@@ -144,10 +147,101 @@ describe('c-dxc-translations', () => {
         Object.defineProperty(input, 'files', { configurable: true, value: [new File(['csv'], 'old.csv', { type: 'text/csv' })] });
         input.dispatchEvent(new CustomEvent('change'));
         await flush();
+        await flush();
 
-        const values = [...element.shadowRoot.querySelectorAll('lightning-input[data-field="fieldValue"]')].map(item => item.value);
-        expect(values).toContain('ZzClassic');
-        expect(values).not.toContain('ZzOther');
+        expect(importCanvasTranslations).toHaveBeenCalledTimes(1);
+        const call = importCanvasTranslations.mock.calls[0][0];
+        expect(call.templateId).toBe('T1');
+        expect(JSON.parse(call.rowsJson)).toEqual([
+            { language: 'en_US', name: 'Hi', fieldValue: 'ZzClassic', translatedValue: 'Salut', isRichText: false },
+            { language: 'de', name: 'Hi2', fieldValue: 'ZzOther', translatedValue: '<b>Hallo</b>', isRichText: true }
+        ]);
+        expect(getCanvasTranslations).toHaveBeenCalledTimes(2);
+        expect(element.shadowRoot.textContent).toContain('old.csv imported: English (en_US): 1, de: 1.');
+    });
+
+    it('rejects unknown language in CSV without importing', async () => {
+        const element = open({ sourceWords: [] });
+        await flush();
+        await flush();
+        jest.spyOn(FileReader.prototype, 'readAsText').mockImplementation(function () {
+            Object.defineProperty(this, 'result', {
+                configurable: true,
+                value: 'Name,DxCPQ__FieldValue__c,DxCPQ__Translated_Value__c,DxCPQ__Language__c\nHi,ZzClassic,Salut,Klingon'
+            });
+            this.onload();
+        });
+        const input = find(element, '.toolbar lightning-input');
+        Object.defineProperty(input, 'files', { configurable: true, value: [new File(['csv'], 'bad.csv', { type: 'text/csv' })] });
+        input.dispatchEvent(new CustomEvent('change'));
+        await flush();
+
+        expect(importCanvasTranslations).not.toHaveBeenCalled();
+        expect(find(element, '.slds-alert_error').textContent).toContain('Unknown language "Klingon"');
+    });
+
+    it('edits rich-text rows with lightning-input-rich-text, keeps plain rows as textarea, and preserves markup on save', async () => {
+        const html = '<p><b>Bonjour</b> <a href="https://example.com">site</a> <img src="/img.png"/> {!Account.Name}</p>';
+        getCanvasTranslations.mockResolvedValue([
+            { id: 'a0T000000000001AAA', name: 'Rich', fieldValue: 'Rich', translatedValue: html, isRichText: true },
+            { id: 'a0T000000000002AAA', name: 'Plain', fieldValue: 'Plain', translatedValue: 'Plain & <text>', isRichText: false }
+        ]);
+        const element = open({ sourceWords: [] });
+        await flush();
+        await flush();
+
+        const richEditor = find(element, 'lightning-input-rich-text[data-field="translatedValue"]');
+        const plainEditor = find(element, 'lightning-textarea[data-field="translatedValue"]');
+        expect(richEditor).not.toBeNull();
+        expect(plainEditor).not.toBeNull();
+        expect(richEditor.value).toBe(html);
+        expect(plainEditor.value).toBe('Plain & <text>');
+
+        const updatedHtml = '<p><b>Salut</b></p>';
+        richEditor.dispatchEvent(new CustomEvent('change', { detail: { value: updatedHtml } }));
+        await flush();
+        find(element, 'lightning-button.save').click();
+        await flush();
+
+        const savedRows = JSON.parse(saveCanvasTranslations.mock.calls[0][0].rowsJson);
+        expect(savedRows).toEqual([
+            { id: 'a0T000000000001AAA', name: 'Rich', fieldValue: 'Rich', translatedValue: updatedHtml, isRichText: true },
+            { id: 'a0T000000000002AAA', name: 'Plain', fieldValue: 'Plain', translatedValue: 'Plain & <text>', isRichText: false }
+        ]);
+    });
+
+    it('keeps HTML markup in CSV download and single-language CSV import', async () => {
+        const html = '<p><b>Bonjour</b></p>';
+        getCanvasTranslations.mockResolvedValue([
+            { id: 'a0T000000000001AAA', name: 'Rich', fieldValue: 'Rich', translatedValue: html, isRichText: true }
+        ]);
+        const element = open({ sourceWords: [] });
+        await flush();
+        await flush();
+
+        let downloadedHref = '';
+        const clickSpy = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () {
+            downloadedHref = this.href;
+        });
+        find(element, 'lightning-button[title="Download these words as a CSV file to fill in and import again"]').click();
+        clickSpy.mockRestore();
+        expect(decodeURIComponent(downloadedHref)).toContain('"<p><b>Bonjour</b></p>"');
+
+        jest.spyOn(FileReader.prototype, 'readAsText').mockImplementation(function () {
+            Object.defineProperty(this, 'result', {
+                configurable: true,
+                value: 'Name,Field Value,Translated Value\r\nRich,Rich,"<p><i>Salut</i></p>"'
+            });
+            this.onload();
+        });
+        const input = find(element, '.toolbar lightning-input');
+        Object.defineProperty(input, 'files', { configurable: true, value: [new File(['csv'], 'rich.csv', { type: 'text/csv' })] });
+        input.dispatchEvent(new CustomEvent('change'));
+        await flush();
+
+        const richEditor = find(element, 'lightning-input-rich-text[data-field="translatedValue"]');
+        expect(richEditor).not.toBeNull();
+        expect(richEditor.value).toBe('<p><i>Salut</i></p>');
     });
 
     it('shows required and duplicate messages instead of silently blocking save, and keeps <<Word>> rows deduplicated', async () => {

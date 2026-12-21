@@ -1214,4 +1214,98 @@ private class DxcCanvasController_Test {
             DxCurrencyFormat.multiCurrencyTestOverride = null;
         }
     }
+
+    // Salesforce tidies stored rich text (adds link targets, closes tags), so check the parts.
+    private static void assertKeepsFormatting(String value) {
+        for (String part : new List<String>{ '<b>Bonjour</b>', 'href="https://example.com"', '>link</a>', 'src="/img.png"', '{!Account.Name}' }) {
+            System.assert(value.contains(part), 'Lost ' + part + ' in ' + value);
+        }
+    }
+
+    @IsTest
+    static void canvasTranslationsPreserveRichTextHtmlAndKeepPlainEscaping() {
+        Document_Template__c t = template();
+        String richHtml = '<p><b>Bonjour</b> <a href="https://example.com">link</a> <img src="/img.png"/> {!Account.Name}</p>';
+        insert new List<Translator__c>{
+            new Translator__c(Name = 'A_Rich', DocumentTemplate__c = t.Id, DxCPQ__FieldValue__c = 'A_Rich', Language__c = 'fr', Translated_Value__c = richHtml),
+            new Translator__c(Name = 'B_Plain', DocumentTemplate__c = t.Id, DxCPQ__FieldValue__c = 'B_Plain', Language__c = 'fr', Translated_Value__c = 'Plain &amp; &lt;text&gt;')
+        };
+
+        List<DxcCanvasController.TranslationRow> loaded = DxcCanvasController.getCanvasTranslations(t.Id, 'fr');
+        System.assertEquals(2, loaded.size());
+        System.assertEquals(true, loaded[0].isRichText);
+        assertKeepsFormatting(loaded[0].translatedValue);
+        System.assertEquals(false, loaded[1].isRichText);
+        System.assertEquals('Plain & <text>', loaded[1].translatedValue);
+
+        List<DxcCanvasController.TranslationRow> saved = DxcCanvasController.saveCanvasTranslations(t.Id, 'fr', JSON.serialize(loaded));
+        assertKeepsFormatting(saved[0].translatedValue);
+        System.assertEquals('Plain & <text>', saved[1].translatedValue);
+
+        Map<String, Translator__c> stored = new Map<String, Translator__c>();
+        for (Translator__c rec : [SELECT DxCPQ__FieldValue__c, Translated_Value__c FROM Translator__c WHERE DocumentTemplate__c = :t.Id AND Language__c = 'fr']) {
+            stored.put(rec.DxCPQ__FieldValue__c, rec);
+        }
+        assertKeepsFormatting(stored.get('A_Rich').Translated_Value__c);
+        System.assertEquals('Plain &amp; &lt;text&gt;', stored.get('B_Plain').Translated_Value__c);
+    }
+
+    @IsTest
+    static void importCanvasTranslationsImportsMultipleLanguagesWithoutOverwritingUnlistedRows() {
+        Document_Template__c t = template();
+        insert new List<Translator__c>{
+            new Translator__c(Name = 'KeepEn', DocumentTemplate__c = t.Id, DxCPQ__FieldValue__c = 'KeepEn', Language__c = 'en_US', Translated_Value__c = 'Stay EN'),
+            new Translator__c(Name = 'Greeting', DocumentTemplate__c = t.Id, DxCPQ__FieldValue__c = 'Greeting', Language__c = 'en_US', Translated_Value__c = 'Old EN'),
+            new Translator__c(Name = 'KeepFr', DocumentTemplate__c = t.Id, DxCPQ__FieldValue__c = 'KeepFr', Language__c = 'fr', Translated_Value__c = 'Stay FR'),
+            new Translator__c(Name = 'Greeting', DocumentTemplate__c = t.Id, DxCPQ__FieldValue__c = 'Greeting', Language__c = 'fr', Translated_Value__c = 'Old FR'),
+            new Translator__c(Name = 'KeepDe', DocumentTemplate__c = t.Id, DxCPQ__FieldValue__c = 'KeepDe', Language__c = 'de', Translated_Value__c = 'Stay DE')
+        };
+
+        List<DxcCanvasController.TranslationRow> payload = new List<DxcCanvasController.TranslationRow>();
+        DxcCanvasController.TranslationRow r1 = new DxcCanvasController.TranslationRow();
+        r1.language = 'en_US';
+        r1.name = 'Greeting';
+        r1.fieldValue = 'Greeting';
+        r1.translatedValue = '<b>Hi</b>';
+        r1.isRichText = true;
+        payload.add(r1);
+
+        DxcCanvasController.TranslationRow r2 = new DxcCanvasController.TranslationRow();
+        r2.language = 'en_US';
+        r2.name = 'NewEn';
+        r2.fieldValue = 'NewEn';
+        r2.translatedValue = 'Added';
+        r2.isRichText = false;
+        payload.add(r2);
+
+        DxcCanvasController.TranslationRow r3 = new DxcCanvasController.TranslationRow();
+        r3.language = 'fr';
+        r3.name = 'Greeting';
+        r3.fieldValue = 'Greeting';
+        r3.translatedValue = 'Salut & "bonjour"';
+        r3.isRichText = false;
+        payload.add(r3);
+
+        Map<String, Integer> counts = DxcCanvasController.importCanvasTranslations(t.Id, JSON.serialize(payload));
+        System.assertEquals(2, counts.get('en_US'));
+        System.assertEquals(1, counts.get('fr'));
+
+        Map<String, String> byKey = new Map<String, String>();
+        for (Translator__c rec : [SELECT Language__c, DxCPQ__FieldValue__c, Translated_Value__c FROM Translator__c WHERE DocumentTemplate__c = :t.Id]) {
+            byKey.put(rec.Language__c + ':' + rec.DxCPQ__FieldValue__c, rec.Translated_Value__c);
+        }
+        System.assertEquals('Stay EN', byKey.get('en_US:KeepEn'));
+        System.assertEquals('<b>Hi</b>', byKey.get('en_US:Greeting'));
+        System.assertEquals('Added', byKey.get('en_US:NewEn'));
+        System.assertEquals('Stay FR', byKey.get('fr:KeepFr'));
+        System.assertEquals('Salut &amp; &quot;bonjour&quot;', byKey.get('fr:Greeting'));
+        System.assertEquals('Stay DE', byKey.get('de:KeepDe'));
+
+        try {
+            DxcCanvasController.importCanvasTranslations(t.Id, JSON.serialize(new List<DxcCanvasController.TranslationRow>{ r1, r1 }));
+            System.assert(false, 'expected AuraHandledException for duplicate row in same language');
+        } catch (AuraHandledException e) {
+            System.assert(String.isNotBlank(e.getMessage()));
+        }
+    }
 }

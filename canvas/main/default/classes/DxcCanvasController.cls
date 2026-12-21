@@ -68,6 +68,8 @@ public with sharing class DxcCanvasController {
         @AuraEnabled public String name;
         @AuraEnabled public String fieldValue;
         @AuraEnabled public String translatedValue;
+        @AuraEnabled public String language;
+        @AuraEnabled public Boolean isRichText;
         @AuraEnabled public Boolean deleted;
     }
 
@@ -87,6 +89,7 @@ public with sharing class DxcCanvasController {
             row.id = translation.Id;
             row.name = translation.Name;
             row.fieldValue = translation.DxCPQ__FieldValue__c;
+            row.isRichText = hasHtmlMarkup(translation.Translated_Value__c);
             row.translatedValue = decodeTranslationText(translation.Translated_Value__c);
             result.add(row);
         }
@@ -127,10 +130,13 @@ public with sharing class DxcCanvasController {
                 throw handled('Each source word or token can only appear once per language.');
             }
             seenValues.add(sourceValue);
+            Boolean isRichText = row.isRichText == true;
             Translator__c translation = new Translator__c(
                 Name = String.isBlank(row.name) ? sourceValue : row.name.trim(),
                 DxCPQ__FieldValue__c = sourceValue,
-                Translated_Value__c = row.translatedValue == null ? null : row.translatedValue.escapeHtml4(),
+                Translated_Value__c = row.translatedValue == null
+                    ? null
+                    : (isRichText ? row.translatedValue : row.translatedValue.escapeHtml4()),
                 Language__c = language,
                 DocumentTemplate__c = templateId
             );
@@ -157,13 +163,92 @@ public with sharing class DxcCanvasController {
         return getCanvasTranslations(templateId, language);
     }
 
-    // Decodes HTML entities stored in Translated_Value__c (Rich Text Area) back to the plain text typed in the editor.
+    // Imports translation rows across one or more languages without touching other rows or other languages.
+    @AuraEnabled
+    public static Map<String, Integer> importCanvasTranslations(Id templateId, String rowsJson) {
+        if (templateId == null) {
+            throw handled('Choose a template.');
+        }
+        List<Document_Template__c> templates = [
+            SELECT Id FROM Document_Template__c WHERE Id = :templateId WITH USER_MODE LIMIT 1
+        ];
+        if (templates.isEmpty()) {
+            throw handled('The selected template is unavailable.');
+        }
+        List<TranslationRow> rows = String.isBlank(rowsJson) ? null : (List<TranslationRow>) JSON.deserialize(rowsJson, List<TranslationRow>.class);
+        if (rows == null || rows.isEmpty()) {
+            throw handled('Translation rows are required.');
+        }
+        Set<String> targetLanguages = new Set<String>();
+        for (TranslationRow row : rows) {
+            if (row == null || String.isBlank(row.language)) {
+                throw handled('Every imported translation needs a language.');
+            }
+            if (String.isBlank(row.fieldValue)) {
+                throw handled('Every translation needs a source word or token.');
+            }
+            targetLanguages.add(row.language.trim());
+        }
+        Map<String, Map<String, Translator__c>> existingByLangAndField = new Map<String, Map<String, Translator__c>>();
+        for (Translator__c existing : [
+            SELECT Id, Language__c, DxCPQ__FieldValue__c
+            FROM Translator__c
+            WHERE DocumentTemplate__c = :templateId AND Language__c IN :targetLanguages
+            WITH USER_MODE
+        ]) {
+            if (String.isBlank(existing.Language__c) || String.isBlank(existing.DxCPQ__FieldValue__c)) {
+                continue;
+            }
+            String langKey = existing.Language__c.trim();
+            if (!existingByLangAndField.containsKey(langKey)) {
+                existingByLangAndField.put(langKey, new Map<String, Translator__c>());
+            }
+            existingByLangAndField.get(langKey).put(existing.DxCPQ__FieldValue__c.trim(), existing);
+        }
+        List<Translator__c> records = new List<Translator__c>();
+        Set<String> seenKeys = new Set<String>();
+        Map<String, Integer> countsByLanguage = new Map<String, Integer>();
+        for (TranslationRow row : rows) {
+            String lang = row.language.trim();
+            String sourceValue = row.fieldValue.trim();
+            String uniqueKey = lang + '\n' + sourceValue;
+            if (seenKeys.contains(uniqueKey)) {
+                throw handled('Each source word or token can only appear once per language.');
+            }
+            seenKeys.add(uniqueKey);
+            Boolean isRichText = row.isRichText == true;
+            Translator__c translation = new Translator__c(
+                Name = String.isBlank(row.name) ? sourceValue : row.name.trim(),
+                DxCPQ__FieldValue__c = sourceValue,
+                Translated_Value__c = row.translatedValue == null
+                    ? null
+                    : (isRichText ? row.translatedValue : row.translatedValue.escapeHtml4()),
+                Language__c = lang,
+                DocumentTemplate__c = templateId
+            );
+            Map<String, Translator__c> langMap = existingByLangAndField.get(lang);
+            if (langMap != null && langMap.containsKey(sourceValue)) {
+                translation.Id = langMap.get(sourceValue).Id;
+            }
+            records.add(translation);
+            countsByLanguage.put(lang, (countsByLanguage.containsKey(lang) ? countsByLanguage.get(lang) : 0) + 1);
+        }
+        if (!records.isEmpty()) {
+            upsert as user records;
+        }
+        return countsByLanguage;
+    }
+
+    private static Boolean hasHtmlMarkup(String raw) {
+        return raw != null && Pattern.compile('<[a-zA-Z!/][^>]*>').matcher(raw).find();
+    }
+
+    // Preserves HTML markup stored in Translated_Value__c (Rich Text Area); decodes entities for plain-text rows.
     private static String decodeTranslationText(String raw) {
         if (raw == null) {
             return null;
         }
-        String stripped = (raw.contains('<') && raw.contains('>')) ? raw.replaceAll('<[^>]+>', '') : raw;
-        return stripped.unescapeHtml4();
+        return hasHtmlMarkup(raw) ? raw : raw.unescapeHtml4();
     }
 
     private static void requireTranslationScope(Id templateId, String language) {

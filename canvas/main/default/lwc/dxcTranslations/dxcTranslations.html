@@ -83,14 +83,25 @@
                                 </lightning-input>
                             </td>
                             <td>
-                                <lightning-textarea
-                                    label="Translated value"
-                                    variant="label-hidden"
-                                    value={row.translatedValue}
-                                    data-key={row.key}
-                                    data-field="translatedValue"
-                                    onchange={handleRowChange}>
-                                </lightning-textarea>
+                                <template lwc:if={row.isRichText}>
+                                    <lightning-input-rich-text
+                                        label="Translated value"
+                                        value={row.translatedValue}
+                                        data-key={row.key}
+                                        data-field="translatedValue"
+                                        onchange={handleRowChange}>
+                                    </lightning-input-rich-text>
+                                </template>
+                                <template lwc:else>
+                                    <lightning-textarea
+                                        label="Translated value"
+                                        variant="label-hidden"
+                                        value={row.translatedValue}
+                                        data-key={row.key}
+                                        data-field="translatedValue"
+                                        onchange={handleRowChange}>
+                                    </lightning-textarea>
+                                </template>
                             </td>
                             <td class="remove">
                                 <lightning-button-icon

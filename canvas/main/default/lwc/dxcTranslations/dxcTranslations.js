@@ -3,9 +3,31 @@ import LightningModal from 'lightning/modal';
 import getAllUserLanguages from '@salesforce/apex/LanguageTranslatorClass.getAllUserLanguages';
 import getCanvasTranslations from '@salesforce/apex/DxcCanvasController.getCanvasTranslations';
 import saveCanvasTranslations from '@salesforce/apex/DxcCanvasController.saveCanvasTranslations';
+import importCanvasTranslations from '@salesforce/apex/DxcCanvasController.importCanvasTranslations';
 import getFields from '@salesforce/apex/MergeFieldsClass.getFields';
 
 const reason = error => (error && error.body && error.body.message) || (error && error.message) || String(error);
+const hasHtmlMarkup = value => typeof value === 'string' && /<[a-zA-Z!/][^>]*>/.test(value);
+const CLASSIC_LANGUAGES = {
+    english: 'en_US',
+    german: 'de',
+    spanish: 'es',
+    french: 'fr',
+    italian: 'it',
+    japanese: 'ja',
+    swedish: 'sv',
+    korean: 'ko',
+    'chinese (traditional)': 'zh_TW',
+    'chinese (simplified)': 'zh_CN',
+    'portuguese (brazil)': 'pt_BR',
+    dutch: 'nl_NL',
+    danish: 'da',
+    thai: 'th',
+    finnish: 'fi',
+    russian: 'ru',
+    'spanish (mexico)': 'es_MX',
+    norwegian: 'no'
+};
 let nextKey = 0;
 
 function parseCsv(text) {
@@ -94,7 +116,11 @@ export default class DxcTranslations extends LightningModal {
         this.removedIds = [];
         try {
             const saved = await getCanvasTranslations({ templateId: this.templateId, language: this.language });
-            const loaded = (saved || []).map(row => ({ ...row, key: row.id || `saved-${++nextKey}` }));
+            const loaded = (saved || []).map(row => ({
+                ...row,
+                isRichText: Boolean(row.isRichText),
+                key: row.id || `saved-${++nextKey}`
+            }));
             const knownKeys = new Set();
             loaded.forEach(row => {
                 if (row.fieldValue) {
@@ -108,7 +134,7 @@ export default class DxcTranslations extends LightningModal {
                 const trimmed = (word || '').trim();
                 if (trimmed && !knownKeys.has(trimmed)) {
                     knownKeys.add(trimmed);
-                    loaded.push({ key: `source-${++nextKey}`, id: null, name: trimmed, fieldValue: trimmed, translatedValue: '' });
+                    loaded.push({ key: `source-${++nextKey}`, id: null, name: trimmed, fieldValue: trimmed, translatedValue: '', isRichText: false });
                 }
             });
             this.rows = loaded;
@@ -191,7 +217,7 @@ export default class DxcTranslations extends LightningModal {
     }
 
     handleAddRow() {
-        this.rows = [...this.rows, { key: `new-${++nextKey}`, id: null, name: '', fieldValue: '', translatedValue: '' }];
+        this.rows = [...this.rows, { key: `new-${++nextKey}`, id: null, name: '', fieldValue: '', translatedValue: '', isRichText: false }];
     }
 
     async handleLoadFields() {
@@ -228,7 +254,8 @@ export default class DxcTranslations extends LightningModal {
             id: null,
             name: this.selectedField,
             fieldValue: this.selectedField,
-            translatedValue: ''
+            translatedValue: '',
+            isRichText: false
         }];
     }
 
@@ -246,7 +273,7 @@ export default class DxcTranslations extends LightningModal {
         reader.readAsText(file);
     }
 
-    importCsv(text) {
+    async importCsv(text) {
         const records = parseCsv(text);
         if (records.length < 2) {
             this.error = 'The CSV needs a header row and at least one translation.';
@@ -258,39 +285,119 @@ export default class DxcTranslations extends LightningModal {
         const translatedIndex = header.indexOf('translatedvalue');
         const nameIndex = header.indexOf('name');
         const languageIndex = header.indexOf('language');
-        let skipped = 0;
         if (fieldIndex < 0 || translatedIndex < 0) {
             this.error = 'CSV columns must include Field Value and Translated Value.';
             return;
         }
-        const existing = new Map(this.rows.map(row => [row.fieldValue, row]));
-        records.slice(1).forEach(record => {
+        const byLanguage = new Map();
+        for (const record of records.slice(1)) {
             const fieldValue = (record[fieldIndex] || '').trim();
             if (!fieldValue) {
+                continue;
+            }
+            const rawLang = languageIndex >= 0 ? record[languageIndex] : '';
+            const langCode = languageIndex >= 0 ? this.resolveLanguageCode(rawLang) : this.language;
+            if (!langCode) {
+                this.error = `Unknown language "${String(rawLang || '').trim()}" in CSV.`;
+                this.success = undefined;
                 return;
             }
-            if (languageIndex >= 0 && !this.isSelectedLanguage(record[languageIndex])) {
-                skipped += 1;
-                return;
+            if (!byLanguage.has(langCode)) {
+                byLanguage.set(langCode, new Map());
             }
-            const previous = existing.get(fieldValue);
-            existing.set(fieldValue, {
-                key: previous ? previous.key : `csv-${++nextKey}`,
-                id: previous ? previous.id : null,
+            const langRows = byLanguage.get(langCode);
+            const previous = langRows.get(fieldValue);
+            const translatedValue = record[translatedIndex] || '';
+            langRows.set(fieldValue, {
                 name: (nameIndex < 0 ? '' : record[nameIndex] || '').trim() || (previous && previous.name) || fieldValue,
                 fieldValue,
-                translatedValue: record[translatedIndex] || ''
+                translatedValue,
+                isRichText: hasHtmlMarkup(translatedValue)
+            });
+        }
+        if (!byLanguage.size) {
+            this.error = 'No translation rows with a Field Value were found in the CSV.';
+            this.success = undefined;
+            return;
+        }
+        const languagesInFile = [...byLanguage.keys()];
+        if (languageIndex < 0 || (languagesInFile.length === 1 && languagesInFile[0] === this.language)) {
+            const existing = new Map(this.rows.map(row => [row.fieldValue, row]));
+            byLanguage.get(languagesInFile[0]).forEach((item, fieldValue) => {
+                const previous = existing.get(fieldValue);
+                existing.set(fieldValue, {
+                    key: previous ? previous.key : `csv-${++nextKey}`,
+                    id: previous ? previous.id : null,
+                    name: item.name || (previous && previous.name) || fieldValue,
+                    fieldValue,
+                    translatedValue: item.translatedValue,
+                    isRichText: item.isRichText
+                });
+            });
+            this.rows = [...existing.values()];
+            this.error = undefined;
+            this.success = `${this.csvName || 'CSV'} loaded. Save to apply the imported words.`;
+            return;
+        }
+        const importRows = [];
+        byLanguage.forEach((rowsMap, lang) => {
+            rowsMap.forEach(item => {
+                importRows.push({
+                    language: lang,
+                    name: item.name,
+                    fieldValue: item.fieldValue,
+                    translatedValue: item.translatedValue,
+                    isRichText: item.isRichText
+                });
             });
         });
-        this.rows = [...existing.values()];
+        this.busy = true;
         this.error = undefined;
-        this.success = `${this.csvName || 'CSV'} loaded. Save to apply the imported words.${skipped ? ` ${skipped} row(s) for other languages were skipped: choose that language and import the file again.` : ''}`;
+        this.success = undefined;
+        try {
+            const counts = await importCanvasTranslations({
+                templateId: this.templateId,
+                rowsJson: JSON.stringify(importRows)
+            });
+            if (byLanguage.has(this.language)) {
+                await this.loadRows();
+            }
+            const summary = [...byLanguage.entries()]
+                .map(([lang, rowsMap]) => {
+                    const count = counts && counts[lang] !== undefined ? counts[lang] : rowsMap.size;
+                    return `${this.languageDisplay(lang)}: ${count}`;
+                })
+                .join(', ');
+            this.success = `${this.csvName || 'CSV'} imported: ${summary}.`;
+        } catch (error) {
+            this.error = `Translations could not be imported: ${reason(error)}`;
+        } finally {
+            this.busy = false;
+        }
     }
 
-    isSelectedLanguage(text) {
-        const wanted = (text || '').trim().toLowerCase();
-        const option = this.languages.find(item => item.value === this.language);
-        return !wanted || wanted === String(this.language).toLowerCase() || Boolean(option && wanted === String(option.label).toLowerCase());
+    resolveLanguageCode(text) {
+        const trimmed = (text || '').trim();
+        if (!trimmed) {
+            return this.language;
+        }
+        const lower = trimmed.toLowerCase();
+        const option = (this.languages || []).find(
+            item => String(item.value).toLowerCase() === lower || String(item.label).toLowerCase() === lower
+        );
+        if (option) {
+            return option.value;
+        }
+        if (CLASSIC_LANGUAGES[lower]) {
+            return CLASSIC_LANGUAGES[lower];
+        }
+        const classicCode = Object.values(CLASSIC_LANGUAGES).find(code => code.toLowerCase() === lower);
+        return classicCode || '';
+    }
+
+    languageDisplay(code) {
+        const option = (this.languages || []).find(item => item.value === code);
+        return option && option.label ? `${option.label} (${code})` : code;
     }
 
     // The same columns the import accepts, so the file can be filled in and imported again.
@@ -325,7 +432,13 @@ export default class DxcTranslations extends LightningModal {
                 language: this.language,
                 rowsJson: JSON.stringify([
                     ...this.removedIds.map(id => ({ id, deleted: true })),
-                    ...this.rows.map(({ id, name, fieldValue, translatedValue }) => ({ id, name, fieldValue, translatedValue }))
+                    ...this.rows.map(({ id, name, fieldValue, translatedValue, isRichText }) => ({
+                        id,
+                        name,
+                        fieldValue,
+                        translatedValue,
+                        isRichText: Boolean(isRichText)
+                    }))
                 ])
             });
             this.close({ language: this.language, saved: true });
