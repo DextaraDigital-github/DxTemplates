@@ -47,10 +47,7 @@ public with sharing class DxAdminController {
 
     /** @description Translation tools are shown unless an administrator switched them off. */
     public static Boolean translationsEnabled() {
-        Dx_Runtime_Settings__c row = Dx_Runtime_Settings__c.getInstance();
-        if (row == null || row.Id == null) {
-            row = Dx_Runtime_Settings__c.getOrgDefaults();
-        }
+        Dx_Runtime_Settings__c row = Dx_Runtime_Settings__c.getOrgDefaults();
         return row == null || row.Translations_Disabled__c != true;
     }
 

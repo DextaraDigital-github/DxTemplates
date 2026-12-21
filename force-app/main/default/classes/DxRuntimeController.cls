@@ -55,7 +55,7 @@ public with sharing class DxRuntimeController {
      * @return Map with 'saveAs' (File or Attachment) and 'autoSave' ('true' or 'false').
      */
     public static Map<String, String> readSettings() {
-        Dx_Runtime_Settings__c row = Dx_Runtime_Settings__c.getInstance();
+        Dx_Runtime_Settings__c row = Dx_Runtime_Settings__c.getOrgDefaults();
         Boolean hasRow = row != null && (row.Id != null || String.isNotBlank(row.Save_As__c));
         String saveAs = SAVE_AS_ATTACHMENT;
         if (hasRow && String.isNotBlank(row.Save_As__c) && row.Save_As__c.trim().equalsIgnoreCase(SAVE_AS_FILE)) {

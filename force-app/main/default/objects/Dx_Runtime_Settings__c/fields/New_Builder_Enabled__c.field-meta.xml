@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>New_Builder_Enabled__c</fullName>
+    <defaultValue>false</defaultValue>
+    <description>When on, the whole org uses the new template builder. Once enabled by an administrator, it cannot be turned off.</description>
+    <externalId>false</externalId>
+    <label>New template builder enabled</label>
+    <trackTrending>false</trackTrending>
+    <type>Checkbox</type>
+</CustomField>

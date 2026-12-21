@@ -70,6 +70,18 @@ public with sharing class SaveDocumentTemplate {
                 if (String.isNotBlank(sourceSettings)) {
                     docTemp.Currency_Settings__c = sourceSettings;
                 }
+                if (docTempId != null && docTemp.Edited_In_New_Builder__c != true) {
+                    List<Document_Template__c> source = [
+                        SELECT Edited_In_New_Builder__c
+                        FROM Document_Template__c
+                        WHERE Id = :docTempId
+                        WITH SECURITY_ENFORCED
+                        LIMIT 1
+                    ];
+                    if (!source.isEmpty() && source[0].Edited_In_New_Builder__c == true) {
+                        docTemp.Edited_In_New_Builder__c = true;
+                    }
+                }
                 docTemp.Version_Number__c = docCloneTemplate.isEmpty() ? 1 : docCloneTemplate[0].Version_Number__c + 1;
                 if (sp1 == null) sp1 = Database.setSavepoint();
                 Database.SaveResult[] urListsave = safe.doInsert(new List<Document_Template__c> {docTemp});

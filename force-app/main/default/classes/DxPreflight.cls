@@ -39,8 +39,7 @@ public with sharing class DxPreflight {
 
     /** The admin switch: on unless an administrator turned it off in DXTemplates Runtime Settings. */
     public static Boolean isEnabled() {
-        Dx_Runtime_Settings__c settings = Dx_Runtime_Settings__c.getInstance();
-        if (settings == null || settings.Id == null) { settings = Dx_Runtime_Settings__c.getOrgDefaults(); }
+        Dx_Runtime_Settings__c settings = Dx_Runtime_Settings__c.getOrgDefaults();
         // A checkbox is never empty in Apex: with no saved setting the value reads false, so only a saved setting can switch it off.
         return settings == null || settings.Id == null || settings.Preflight_Enabled__c == true;
     }

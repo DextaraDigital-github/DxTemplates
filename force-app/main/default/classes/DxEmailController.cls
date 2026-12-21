@@ -85,10 +85,7 @@ public with sharing class DxEmailController {
         if (userType != 'Standard') {
             return false;
         }
-        Dx_Runtime_Settings__c settings = Dx_Runtime_Settings__c.getInstance();
-        if (settings == null || settings.Id == null) {
-            settings = Dx_Runtime_Settings__c.getOrgDefaults();
-        }
+        Dx_Runtime_Settings__c settings = Dx_Runtime_Settings__c.getOrgDefaults();
         // no saved setting (an upgraded org that never switched it on) means off; new installs get it switched on
         return settings != null && settings.Id != null && settings.Email_Enabled__c == true;
     }

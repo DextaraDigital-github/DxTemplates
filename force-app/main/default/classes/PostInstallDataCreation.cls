@@ -25,7 +25,7 @@ global class PostInstallDataCreation implements InstallHandler {
 
                 /* New installs save generated PDFs as Files; an upgraded org with no row keeps the classic Attachment. */
                 try {
-                    insert new Dx_Runtime_Settings__c(SetupOwnerId = UserInfo.getOrganizationId(), Save_As__c = 'File', Auto_Save__c = true, Preflight_Enabled__c = true, Email_Enabled__c = true);
+                    insert new Dx_Runtime_Settings__c(SetupOwnerId = UserInfo.getOrganizationId(), Save_As__c = 'File', Auto_Save__c = true, Preflight_Enabled__c = true, Email_Enabled__c = true, New_Builder_Enabled__c = true);
                 } catch (Exception settingError) {
                     System.debug(LoggingLevel.WARN, 'Runtime settings row not created: ' + settingError.getMessage());
                 }
@@ -49,6 +49,24 @@ global class PostInstallDataCreation implements InstallHandler {
                 }  else  {
                     String errorBody = 'Hello Team, an error occured when creating a Template record through Apex transaction' + orgDetails;
                     statusOfTheInstallation('Post Install Script run was unsuccessful.',errorBody,context.installerId());
+                }
+            } else {
+                Dx_Runtime_Settings__c existing = Dx_Runtime_Settings__c.getOrgDefaults();
+                if (existing == null || existing.Id == null) {
+                    try {
+                        insert new Dx_Runtime_Settings__c(
+                            SetupOwnerId = UserInfo.getOrganizationId(),
+                            New_Builder_Enabled__c = false,
+                            Save_As__c = 'Attachment',
+                            Email_Enabled__c = false,
+                            Cleanup_After_Days__c = 30,
+                            Preflight_Enabled__c = true,
+                            Auto_Save__c = true,
+                            Translations_Disabled__c = false
+                        );
+                    } catch (Exception settingError) {
+                        System.debug(LoggingLevel.WARN, 'Runtime settings row not created: ' + settingError.getMessage());
+                    }
                 }
             }
         } catch(Exception error) {

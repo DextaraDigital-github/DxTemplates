@@ -29,6 +29,10 @@
         <enabled>true</enabled>
     </classAccesses>
     <classAccesses>
+        <apexClass>DxBuilderController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
         <apexClass>DxFontController</apexClass>
         <enabled>true</enabled>
     </classAccesses>
@@ -401,6 +405,11 @@
     <fieldPermissions>
         <editable>true</editable>
         <field>Document_Template__c.Description__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>true</editable>
+        <field>Document_Template__c.Edited_In_New_Builder__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>

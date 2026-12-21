@@ -18,7 +18,53 @@ private class PostInstallDataCreation_Test {
         Test.startTest();
             PostInstallDataCreation myClass = new PostInstallDataCreation();
             Test.testInstall(myClass, null);
-            System.assertEquals(true, Dx_Runtime_Settings__c.getOrgDefaults().Email_Enabled__c, 'new installs may email');
+            Dx_Runtime_Settings__c orgSettings = Dx_Runtime_Settings__c.getOrgDefaults();
+            System.assertEquals(true, orgSettings.Email_Enabled__c, 'new installs may email');
+            System.assertEquals(true, orgSettings.New_Builder_Enabled__c, 'new installs get the new builder enabled');
         Test.stopTest();
+    }
+
+    @IsTest
+    public static void upgradeCreatesDefaultSettingsWhenMissing() {
+        Test.startTest();
+            Test.testInstall(new PostInstallDataCreation(), new Version(0, 15, 0));
+        Test.stopTest();
+
+        Dx_Runtime_Settings__c orgSettings = Dx_Runtime_Settings__c.getOrgDefaults();
+        System.assertNotEquals(null, orgSettings.Id);
+        System.assertEquals(false, orgSettings.New_Builder_Enabled__c);
+        System.assertEquals('Attachment', orgSettings.Save_As__c);
+        System.assertEquals(false, orgSettings.Email_Enabled__c);
+        System.assertEquals(30, orgSettings.Cleanup_After_Days__c);
+        System.assertEquals(true, orgSettings.Preflight_Enabled__c);
+        System.assertEquals(true, orgSettings.Auto_Save__c);
+        System.assertEquals(false, orgSettings.Translations_Disabled__c);
+    }
+
+    @IsTest
+    public static void upgradeNeverModifiesExistingSettings() {
+        insert new Dx_Runtime_Settings__c(
+            SetupOwnerId = UserInfo.getOrganizationId(),
+            New_Builder_Enabled__c = true,
+            Save_As__c = 'File',
+            Email_Enabled__c = true,
+            Cleanup_After_Days__c = 90,
+            Preflight_Enabled__c = false,
+            Auto_Save__c = false,
+            Translations_Disabled__c = true
+        );
+
+        Test.startTest();
+            Test.testInstall(new PostInstallDataCreation(), new Version(0, 15, 0));
+        Test.stopTest();
+
+        Dx_Runtime_Settings__c orgSettings = Dx_Runtime_Settings__c.getOrgDefaults();
+        System.assertEquals(true, orgSettings.New_Builder_Enabled__c);
+        System.assertEquals('File', orgSettings.Save_As__c);
+        System.assertEquals(true, orgSettings.Email_Enabled__c);
+        System.assertEquals(90, orgSettings.Cleanup_After_Days__c);
+        System.assertEquals(false, orgSettings.Preflight_Enabled__c);
+        System.assertEquals(false, orgSettings.Auto_Save__c);
+        System.assertEquals(true, orgSettings.Translations_Disabled__c);
     }
 }

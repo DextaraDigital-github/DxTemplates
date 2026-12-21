@@ -347,4 +347,20 @@ private class TemplateMigration_Test {
         ];
         System.assertEquals(settings, copy.Currency_Settings__c, 'export/import must preserve Currency_Settings__c');
     }
+
+    @IsTest
+    static void exportAndImportPreserveEditedInNewBuilder() {
+        Document_Template__c source = makeSource('NewBuilderMig', makeFile('Logo'), makeFile('Mark'));
+        source.Edited_In_New_Builder__c = true;
+        update source;
+
+        String file = TemplateMigration.exportData(new List<String>{ source.Id });
+        TemplateMigration.importData(file);
+
+        Document_Template__c copy = [
+            SELECT Edited_In_New_Builder__c FROM Document_Template__c
+            WHERE Name = 'NewBuilderMig' AND Id != :source.Id
+        ];
+        System.assertEquals(true, copy.Edited_In_New_Builder__c, 'export/import must preserve Edited_In_New_Builder__c');
+    }
 }

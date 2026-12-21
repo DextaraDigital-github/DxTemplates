@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Use_New_Builder__c</fullName>
+    <defaultValue>false</defaultValue>
+    <description>User-level opt-in to the new template builder while it is not yet enabled for the whole org. One-way.</description>
+    <externalId>false</externalId>
+    <label>Use new template builder</label>
+    <trackTrending>false</trackTrending>
+    <type>Checkbox</type>
+</CustomField>
