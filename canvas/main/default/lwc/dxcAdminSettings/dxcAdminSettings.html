@@ -23,6 +23,10 @@
                 <lightning-input class="translations" type="toggle" label="Translation tools in the designer" data-field="translationsEnabled" checked={settings.translationsEnabled} onchange={handleToggle}></lightning-input>
                 <p class="help">Off hides the tools. Saved translations are kept and still applied to documents.</p>
                 <lightning-input class="email" type="toggle" label="Email a document from the record" data-field="emailEnabled" checked={settings.emailEnabled} onchange={handleToggle}></lightning-input>
+                <div class="email-warning" role="note">
+                    <lightning-icon icon-name="utility:warning" variant="warning" size="xx-small" alternative-text="Warning"></lightning-icon>
+                    <span>Verify your sending domain (the part after @ in the sender's address) in Setup, under DKIM Keys or Authorized Email Domains. Otherwise email can be reported as sent but never arrive. gmail.com, hotmail.com and outlook.com addresses are exempt.</span>
+                </div>
                 <lightning-input class="preflight" type="toggle" label="Pre-flight check before generating" data-field="preflightEnabled" checked={settings.preflightEnabled} onchange={handleToggle}></lightning-input>
             </section>
 

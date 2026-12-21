@@ -62,6 +62,16 @@ describe('c-dxc-admin-settings', () => {
         expect(JSON.parse(saveSettings.mock.calls[1][0].settingsJson).cleanupAfterDays).toBeNull();
     });
 
+    it('warns beside the email switch that the sending domain must be verified', async () => {
+        const element = await mount();
+        const warning = query(element, '.email-warning');
+        expect(query(element, '.email').nextElementSibling).toBe(warning);
+        expect(warning.getAttribute('role')).toBe('note');
+        expect(warning.textContent).toContain('DKIM Keys or Authorized Email Domains');
+        expect(warning.textContent).toContain('never arrive');
+        expect(query(element, '.email-warning lightning-icon').alternativeText).toBe('Warning');
+    });
+
     it('refuses an age below one day', async () => {
         const element = await mount();
         const days = query(element, '.cleanup');
