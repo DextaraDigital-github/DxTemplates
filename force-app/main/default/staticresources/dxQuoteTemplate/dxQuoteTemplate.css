@@ -123,3 +123,133 @@ html { scroll-behavior:smooth;font-family:'Proxima Nova',apple-system,BlinkMacSy
 
 .dxqt_content {  }
 .dxqt_footer{ position:absolute; bottom:0; left:0; width:100%; max-height:60px; padding:10px; border-top:1px solid rgba(0, 0, 0, 0.2);}
+
+/* Keep disabled buttons in the classic builder (.dxqt) visually disabled despite .dxt button overrides */
+.dxqt .slds-button:disabled,
+.dxqt .slds-button[disabled],
+.dxqt .slds-button:disabled:hover,
+.dxqt .slds-button:disabled:focus,
+.dxqt .slds-button:disabled:active,
+.dxqt .slds-button[disabled]:hover,
+.dxqt .slds-button[disabled]:focus,
+.dxqt .slds-button[disabled]:active,
+.dxt .dxqt .slds-button:disabled,
+.dxt .dxqt .slds-button[disabled],
+.dxt .dxqt .slds-button:disabled:hover,
+.dxt .dxqt .slds-button:disabled:focus,
+.dxt .dxqt .slds-button:disabled:active,
+.dxt .dxqt .slds-button[disabled]:hover,
+.dxt .dxqt .slds-button[disabled]:focus,
+.dxt .dxqt .slds-button[disabled]:active {
+    cursor: not-allowed !important;
+    box-shadow: none !important;
+    transform: none !important;
+}
+
+.dxqt .slds-button_icon:disabled,
+.dxqt .slds-button_icon[disabled],
+.dxqt .slds-button--icon:disabled,
+.dxqt .slds-button--icon[disabled],
+.dxqt .slds-button_icon:disabled:hover,
+.dxqt .slds-button_icon:disabled:focus,
+.dxqt .slds-button_icon:disabled:active,
+.dxqt .slds-button_icon[disabled]:hover,
+.dxqt .slds-button_icon[disabled]:focus,
+.dxqt .slds-button_icon[disabled]:active,
+.dxt .dxqt .slds-button_icon:disabled,
+.dxt .dxqt .slds-button_icon[disabled],
+.dxt .dxqt .slds-button--icon:disabled,
+.dxt .dxqt .slds-button--icon[disabled],
+.dxt .dxqt .slds-button_icon:disabled:hover,
+.dxt .dxqt .slds-button_icon:disabled:focus,
+.dxt .dxqt .slds-button_icon:disabled:active,
+.dxt .dxqt .slds-button_icon[disabled]:hover,
+.dxt .dxqt .slds-button_icon[disabled]:focus,
+.dxt .dxqt .slds-button_icon[disabled]:active {
+    color: #c9c7c5 !important;
+}
+
+.dxqt .slds-button_icon-border:disabled,
+.dxqt .slds-button_icon-border[disabled],
+.dxqt .slds-button_icon-border-filled:disabled,
+.dxqt .slds-button_icon-border-filled[disabled],
+.dxqt .slds-button_icon-border:disabled:hover,
+.dxqt .slds-button_icon-border-filled:disabled:hover,
+.dxt .dxqt .slds-button_icon-border:disabled,
+.dxt .dxqt .slds-button_icon-border[disabled],
+.dxt .dxqt .slds-button_icon-border-filled:disabled,
+.dxt .dxqt .slds-button_icon-border-filled[disabled],
+.dxt .dxqt .slds-button_icon-border:disabled:hover,
+.dxt .dxqt .slds-button_icon-border-filled:disabled:hover {
+    background-color: #f3f3f3 !important;
+    border-color: #c9c7c5 !important;
+    color: #c9c7c5 !important;
+}
+
+.dxqt .slds-button_neutral:disabled,
+.dxqt .slds-button_neutral[disabled],
+.dxqt .slds-button--neutral:disabled,
+.dxqt .slds-button--neutral[disabled],
+.dxqt .slds-button_outline-brand:disabled,
+.dxqt .slds-button_outline-brand[disabled],
+.dxqt .slds-button--outline-brand:disabled,
+.dxqt .slds-button--outline-brand[disabled],
+.dxqt .slds-button_neutral:disabled:hover,
+.dxqt .slds-button_neutral:disabled:focus,
+.dxqt .slds-button_neutral:disabled:active,
+.dxqt .slds-button_neutral[disabled]:hover,
+.dxqt .slds-button_neutral[disabled]:focus,
+.dxqt .slds-button_neutral[disabled]:active,
+.dxt .dxqt .slds-button_neutral:disabled,
+.dxt .dxqt .slds-button_neutral[disabled],
+.dxt .dxqt .slds-button--neutral:disabled,
+.dxt .dxqt .slds-button--neutral[disabled],
+.dxt .dxqt .slds-button_outline-brand:disabled,
+.dxt .dxqt .slds-button_outline-brand[disabled],
+.dxt .dxqt .slds-button--outline-brand:disabled,
+.dxt .dxqt .slds-button--outline-brand[disabled],
+.dxt .dxqt .slds-button_neutral:disabled:hover,
+.dxt .dxqt .slds-button_neutral:disabled:focus,
+.dxt .dxqt .slds-button_neutral:disabled:active,
+.dxt .dxqt .slds-button_neutral[disabled]:hover,
+.dxt .dxqt .slds-button_neutral[disabled]:focus,
+.dxt .dxqt .slds-button_neutral[disabled]:active {
+    background-color: #f3f3f3 !important;
+    border-color: #c9c7c5 !important;
+    color: #706e6b !important;
+}
+
+.dxqt .slds-button_brand:disabled,
+.dxqt .slds-button_brand[disabled],
+.dxqt .slds-button--brand:disabled,
+.dxqt .slds-button--brand[disabled],
+.dxqt .slds-button_icon-brand:disabled,
+.dxqt .slds-button_icon-brand[disabled],
+.dxqt .slds-button_brand:disabled:hover,
+.dxqt .slds-button_brand:disabled:focus,
+.dxqt .slds-button_brand:disabled:active,
+.dxqt .slds-button_brand[disabled]:hover,
+.dxqt .slds-button_brand[disabled]:focus,
+.dxqt .slds-button_brand[disabled]:active,
+.dxqt .slds-button_icon-brand:disabled:hover,
+.dxqt .slds-button_icon-brand:disabled:focus,
+.dxqt .slds-button_icon-brand:disabled:active,
+.dxt .dxqt .slds-button_brand:disabled,
+.dxt .dxqt .slds-button_brand[disabled],
+.dxt .dxqt .slds-button--brand:disabled,
+.dxt .dxqt .slds-button--brand[disabled],
+.dxt .dxqt .slds-button_icon-brand:disabled,
+.dxt .dxqt .slds-button_icon-brand[disabled],
+.dxt .dxqt .slds-button_brand:disabled:hover,
+.dxt .dxqt .slds-button_brand:disabled:focus,
+.dxt .dxqt .slds-button_brand:disabled:active,
+.dxt .dxqt .slds-button_brand[disabled]:hover,
+.dxt .dxqt .slds-button_brand[disabled]:focus,
+.dxt .dxqt .slds-button_brand[disabled]:active,
+.dxt .dxqt .slds-button_icon-brand:disabled:hover,
+.dxt .dxqt .slds-button_icon-brand:disabled:focus,
+.dxt .dxqt .slds-button_icon-brand:disabled:active {
+    background-color: #c9c7c5 !important;
+    border-color: #c9c7c5 !important;
+    color: #ffffff !important;
+}
