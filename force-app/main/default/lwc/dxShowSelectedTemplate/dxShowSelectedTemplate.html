@@ -109,7 +109,7 @@
 	</div>
 
 	<c-modal>
-		<span slot="header"><h2 style="font-size:20px;">Quote Preview</h2></span>
+		<span slot="header"><h2 style="font-size:20px;">{previewTitle}</h2></span>
 		<template if:true={showpreview}>
 			<iframe src={downloadURL} style=" width: 100%; height: calc(100vh - 250px);"></iframe>
 		</template>

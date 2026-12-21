@@ -25,7 +25,7 @@ const ICONS = {
     page_header: { line: 'M5 3h14v18H5zM5 9h14' },
     page_footer: { line: 'M5 3h14v18H5zM5 15h14' },
     anchor: { line: 'M12 3a2.2 2.2 0 110 4.4A2.2 2.2 0 0112 3zM12 7.4V21M8 11h8M5 13c0 4 3 8 7 8s7-4 7-8M3 14l2-2 2 2M17 14l2-2 2 2' },
-    watermark: { line: 'M12 3c3 4 6 7 6 11a6 6 0 01-12 0c0-4 3-7 6-11z' }
+    watermark: { line: 'M5 3h14v18H5zM8.5 17l3.5-9 3.5 9M9.8 14h4.4' }
 };
 
 // drawn icons leave more room around the shape than Salesforce's, so they are a little larger to look the same size

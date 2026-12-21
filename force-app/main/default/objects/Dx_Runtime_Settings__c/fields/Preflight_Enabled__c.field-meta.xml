@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Preflight_Enabled__c</fullName>
+    <defaultValue>true</defaultValue>
+    <description>When on (the default), users are told before generating which merge fields are empty, which sections are skipped, and which pictures or translations are missing.</description>
+    <externalId>false</externalId>
+    <label>Pre-flight check enabled</label>
+    <trackTrending>false</trackTrending>
+    <type>Checkbox</type>
+</CustomField>

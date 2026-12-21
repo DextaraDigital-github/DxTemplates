@@ -3,7 +3,7 @@
         <template lwc:if={showScrim}>
             <div class="scrim" style={drawerStyle} onclick={handleClose}></div>
         </template>
-        <aside class="drawer" style={drawerStyle} aria-label="Templates" onclick={handleDrawerClick}>
+        <aside class="drawer" style={drawerStyle} aria-label="Templates" onclick={handleDrawerClick} onkeydown={handleDrawerKeydown}>
             <div class="head">
                 <span class="title">Templates</span>
                 <c-dxc-icon-button class="close" icon="utility:close" label="Close" tooltip="Close the template list" size="small" when-click={handleClose}></c-dxc-icon-button>
@@ -25,6 +25,7 @@
                 <c-dxc-icon-button class="new" icon="utility:add" label="New" mode="permanent" variant="brand" tooltip="Create a new template" when-click={handleNew}></c-dxc-icon-button>
                 <c-dxc-icon-button class="import" icon="utility:upload" label="Import" mode="permanent" variant="border" tooltip="Import templates from an exported file" disabled={busy} when-click={handleImportClick}></c-dxc-icon-button>
                 <c-dxc-icon-button class="export" icon="utility:download" label="Export" mode="permanent" variant="border" tooltip={exportTooltip} disabled={exportDisabled} when-click={handleExport}></c-dxc-icon-button>
+                <c-dxc-icon-button class="fonts" icon="utility:text" label="Fonts" mode="permanent" variant="border" tooltip="Manage the fonts available in your documents" when-click={handleFonts}></c-dxc-icon-button>
                 <input class="import-file" type="file" accept=".json,application/json" onchange={handleFileChange} />
             </div>
             <template lwc:if={error}>
@@ -46,12 +47,19 @@
                     <button key={f.value} type="button" class={f.css} aria-pressed={f.pressed} data-value={f.value} title={f.label} onclick={handleFilter}>{f.label}</button>
                 </template>
             </div>
+            <template lwc:if={exportMode}>
+                <div class="export-hint" role="status">{exportModeHint}</div>
+                <label class="select-all" title="Tick or untick every template in the list below">
+                    <input type="checkbox" class="select-all-input" checked={allShownSelected} onchange={handleSelectAll} />
+                    <span>{selectAllLabel}</span>
+                </label>
+            </template>
             <div class="list" role="list">
                 <template lwc:if={hasItems}>
                     <template for:each={items} for:item="item">
-                        <button key={item.id} type="button" role="listitem" class={item.rowClass} aria-current={item.ariaCurrent} title={item.title} data-id={item.id} onclick={handleRow}>
-                            <span class="line"><span class="name">{item.name}</span><span class={item.badgeClass}>{item.badge}</span></span>
-                            <span class="object">{item.relatedTo}</span>
+                        <button key={item.id} type="button" role={item.role} aria-checked={item.checked} class={item.rowClass} aria-current={item.ariaCurrent} title={item.title} data-id={item.id} onclick={handleRow}>
+                            <span class="line"><template lwc:if={exportMode}><input type="checkbox" class="row-check" tabindex="-1" aria-hidden="true" checked={item.isChecked} /></template><span class="name">{item.name}</span><span class={item.badgeClass}>{item.badge}</span></span>
+                            <span class="meta"><span class="object">{item.relatedTo}</span><span class="changed">{item.changedText}</span></span>
                         </button>
                     </template>
                 </template>
@@ -62,6 +70,12 @@
                     </p>
                 </template>
             </div>
+            <template lwc:if={exportMode}>
+                <div class="export-bar">
+                    <lightning-button class="export-run" variant="brand" label={exportRunLabel} title="Download the ticked templates as one file" disabled={exportRunDisabled} onclick={handleExportRun}></lightning-button>
+                    <lightning-button class="export-cancel" variant="neutral" label="Cancel" title="Leave export mode" onclick={handleExportCancel}></lightning-button>
+                </div>
+            </template>
             <div class="foot">
                 <span class="count">{countLabel}</span>
                 <button type="button" class="link full-list" title="Open the full list with filters and row actions" onclick={handleFull}>Full list &rsaquo;</button>

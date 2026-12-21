@@ -13,7 +13,6 @@ import saveSequences from '@salesforce/apex/SaveDocumentTemplatesection.saveDocu
 import DxcCanvasPreview from 'c/dxcCanvasPreview';
 import DxcTranslations from 'c/dxcTranslations';
 import DxcTemplateDetails from 'c/dxcTemplateDetails';
-import DxcTemplateProperties from 'c/dxcTemplateProperties';
 import DxcTemplateClone from 'c/dxcTemplateClone';
 import DxcTemplateNew from 'c/dxcTemplateNew';
 import DxcTemplateHome from 'c/dxcTemplateHome';
@@ -56,7 +55,6 @@ jest.mock('c/templateTableDetails', () => require('../../../../../../jest-mocks/
 jest.mock('c/dxcTableEditor', () => require('../testStubs/dxcTableEditorSectionsStub'));
 jest.mock('c/templateRelatedObjects', () => require('../../../../../../jest-mocks/designer/templateRelatedObjectsStub'));
 jest.mock('c/dxApexCache', () => ({ getPDFLinks: jest.fn(() => Promise.resolve([{ label: 'help' }])) }), { virtual: true });
-jest.mock('c/dxcTemplateProperties', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
 jest.mock('c/dxcTemplateClone', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
 jest.mock('c/dxcTemplateNew', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
 jest.mock('c/dxcTemplateHome', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
@@ -304,30 +302,32 @@ describe('c-dxc-canvas: no right panel and Template details dialog (U2)', () => 
         expect(opts.templateInfo).toEqual(template);
         expect(opts.versions).toHaveLength(2);
 
-        // Properties callback
-        opts.whenProperties();
-        expect(DxcTemplateProperties.open).toHaveBeenCalledTimes(1);
-        expect(DxcTemplateProperties.open.mock.calls[0][0].templateInfo).toEqual(template);
-        DxcTemplateProperties.open.mock.calls[0][0].whenChanged();
+        // The dialog holds the properties form itself, so it only needs to say when something was saved
+        expect(opts.whenProperties).toBeUndefined();
+        expect(opts.whenPageSettings).toBeUndefined();
+        expect(opts.whenClone).toBeUndefined();
+        expect(opts.whenActivate).toBeUndefined();
+        expect(opts.whenDelete).toBeUndefined();
+        opts.whenChanged();
         await flush();
         expect(getCanvas).toHaveBeenCalledTimes(2);
 
-        // Page settings callback
-        opts.whenPageSettings();
+        // Page settings: the link in the top bar
+        find(element, '.page-setup-label').click();
         expect(DxcPageSettings.open).toHaveBeenCalledTimes(1);
         DxcPageSettings.open.mock.calls[0][0].whenSaved('{}');
         await flush();
         expect(getCanvas).toHaveBeenCalledTimes(3);
 
-        // Watermark callback
-        opts.whenWatermark();
+        // Watermark toolbar button
+        clickIcon(element, 'c-dxc-icon-button.watermark');
         expect(DxcWatermark.open).toHaveBeenCalledTimes(1);
         DxcWatermark.open.mock.calls[0][0].whenSaved();
         await flush();
         expect(getCanvas).toHaveBeenCalledTimes(4);
 
-        // Clone callback
-        opts.whenClone();
+        // Save as: icon in the top bar
+        clickIcon(element, 'c-dxc-icon-button.save-as');
         await flush();
         expect(DxcTemplateClone.open).toHaveBeenCalledTimes(1);
         getCanvas.mockResolvedValue({ ...canvas(['Copy']), template: { ...template, id: 'T2', name: 'Grant v2' } });
@@ -341,14 +341,51 @@ describe('c-dxc-canvas: no right panel and Template details dialog (U2)', () => 
         await flush();
         expect(getCanvas).toHaveBeenLastCalledWith({ templateId: 'T0' });
 
-        // Activate callback
-        await opts.whenActivate();
+        // Activate: icon in the top bar
+        clickIcon(element, 'c-dxc-icon-button.activate');
+        await flush();
         expect(activateTemplate).toHaveBeenCalledWith({ templateId: 'T0', parentId: 'T1', isActive: true });
 
-        // Delete callback
-        await opts.whenDelete();
+        // Delete: icon in the top bar, only after the user confirms
+        LightningConfirm.open.mockResolvedValueOnce(false);
+        clickIcon(element, 'c-dxc-icon-button.delete');
+        await flush();
+        expect(deleteTemplate).not.toHaveBeenCalled();
+        LightningConfirm.open.mockResolvedValueOnce(true);
+        clickIcon(element, 'c-dxc-icon-button.delete');
+        await flush();
         expect(deleteTemplate).toHaveBeenCalledWith({ templateId: 'T0' });
         expect(find(element, '.designer')).toBeNull();
+    });
+
+    it('shows Save as, Activate and Delete as icons in the top bar, in that order, with a red Delete', async () => {
+        const element = await openTemplate();
+        const bar = [...element.shadowRoot.querySelectorAll('.bar c-dxc-icon-button')].map(b => b.className);
+        expect(bar.indexOf('save-as')).toBeGreaterThan(-1);
+        expect(bar.indexOf('save-as')).toBeLessThan(bar.indexOf('activate'));
+        expect(bar.indexOf('activate')).toBeLessThan(bar.indexOf('delete'));
+        expect(bar.indexOf('delete')).toBeLessThan(bar.indexOf('full-screen'));
+        // groups: template, content view, language (with translations and preview), template actions, full screen last
+        expect(bar.filter(c => ['template-details', 'translations', 'preview', 'save-as', 'activate', 'delete', 'full-screen'].includes(c))).toEqual(['template-details', 'translations', 'preview', 'save-as', 'activate', 'delete', 'full-screen']);
+        expect(find(element, 'c-dxc-icon-button.save-as').icon).toBe('utility:copy');
+        expect(find(element, 'c-dxc-icon-button.activate').label).toBe('Activate');
+        expect(find(element, 'c-dxc-icon-button.activate').icon).toBe('utility:check');
+        expect(find(element, 'c-dxc-icon-button.activate').tooltip).toBe('Activate this template');
+        expect(find(element, 'c-dxc-icon-button.watermark').icon).toBe('dxc:watermark');
+        const del = find(element, 'c-dxc-icon-button.delete');
+        expect(del.variant).toBe('destructive');
+        expect(del.disabled).toBe(false);
+        expect(del.shadowRoot.querySelector('button').classList.contains('variant-destructive')).toBe(true);
+    });
+
+    it('shows Deactivate and disables Delete in the top bar for an active template', async () => {
+        const data = canvas(['Intro']);
+        data.template = { ...data.template, active: true };
+        const element = await openTemplate(['Intro'], data);
+        expect(find(element, 'c-dxc-icon-button.activate').label).toBe('Deactivate');
+        expect(find(element, 'c-dxc-icon-button.activate').icon).toBe('utility:ban');
+        expect(find(element, 'c-dxc-icon-button.activate').tooltip).toBe('Deactivate this template');
+        expect(find(element, 'c-dxc-icon-button.delete').disabled).toBe(true);
     });
 });
 
@@ -1637,7 +1674,7 @@ describe('c-dxc-canvas: Content / List view switch and toolbar headroom', () => 
         expect(find(element, '.header-strip')).toBeNull();
         expect(find(element, '.footer-strip')).toBeNull();
         expect(find(element, '.header-mode-note')).toBeNull();
-        expect(find(element, 'c-dxc-icon-button[data-step="-0.1"]')).toBeNull();
+        expect(find(element, 'button.zoom-trigger')).toBeNull();
 
         const rows = findAll(element, 'table.list-table tbody tr.list-row');
         expect(rows).toHaveLength(5);
@@ -2238,24 +2275,20 @@ describe('c-dxc-canvas: U1 icons and hover texts', () => {
 
         const contentBtn = find(element, '.view-switch c-dxc-icon-button[data-view="content"]');
         const listBtn = find(element, '.view-switch c-dxc-icon-button[data-view="list"]');
-        const zoomOut = find(element, 'c-dxc-icon-button[data-step="-0.1"]');
-        const zoomIn = find(element, 'c-dxc-icon-button[data-step="0.1"]');
-        const fitWidth = find(element, 'c-dxc-icon-button.fit-width');
+        const zoomTrigger = find(element, 'button.zoom-trigger');
         const fullScreen = find(element, 'c-dxc-icon-button.full-screen');
         const preview = find(element, 'c-dxc-icon-button.preview');
 
         expect(contentBtn.tooltip).toBe('Content view: see the page');
         expect(listBtn.tooltip).toBe('List view: see the sections and their properties');
-        expect(zoomOut.tooltip).toBe('Zoom out');
-        expect(zoomIn.tooltip).toBe('Zoom in');
-        expect(fitWidth.tooltip).toBe('Fit the page to the width');
-        expect(fitWidth.icon).toBe('utility:full_width_view');
+        expect(zoomTrigger).not.toBeNull();
+        expect(zoomTrigger.querySelector('.zoom-percent').textContent).toBe('100%');
+        expect(zoomTrigger.title).toBe('Zoom: automatic fit (100%)');
         expect(fullScreen.tooltip).toBe('Full screen');
         expect(fullScreen.icon).toBe('utility:expand_alt');
-        expect(fitWidth.icon).not.toBe(fullScreen.icon);
         expect(preview.tooltip).toBe('Preview the PDF with a record');
         expect(preview.variant).toBe('brand');
-        expect(preview.mode).toBe('permanent');
+        expect(preview.mode).toBe('expand');
         expect(preview.label).toBe('Preview PDF');
 
         const outlineNames = findAll(element, '.left .item .item-name');
@@ -2530,7 +2563,7 @@ describe('c-dxc-canvas: no stray Save layout button after reload (U5)', () => {
         clickIcon(element, 'c-dxc-icon-button.template-details');
         await flush();
         const detailsArgs = DxcTemplateDetails.open.mock.calls[0][0];
-        detailsArgs.whenPageSettings();
+        find(element, '.page-setup-label').click();
         await flush();
         getCanvas.mockResolvedValue({
             ...canvas(['Intro', 'Prices']),
@@ -2542,18 +2575,16 @@ describe('c-dxc-canvas: no stray Save layout button after reload (U5)', () => {
         expect(find(element, '.save-layout')).toBeNull();
 
         // Template properties save
-        detailsArgs.whenProperties();
-        await flush();
         getCanvas.mockResolvedValue({
             ...canvas(['Intro', 'Prices']),
             template: { ...template, name: 'Renamed Grant' }
         });
-        await DxcTemplateProperties.open.mock.calls[0][0].whenChanged();
+        await detailsArgs.whenChanged();
         await flush();
         expect(find(element, '.save-layout')).toBeNull();
 
         // Watermark save
-        detailsArgs.whenWatermark();
+        clickIcon(element, 'c-dxc-icon-button.watermark');
         await flush();
         getCanvas.mockResolvedValue({
             ...canvas(['Intro', 'Prices']),
@@ -2564,7 +2595,7 @@ describe('c-dxc-canvas: no stray Save layout button after reload (U5)', () => {
         expect(find(element, '.save-layout')).toBeNull();
 
         // Clone
-        detailsArgs.whenClone();
+        clickIcon(element, 'c-dxc-icon-button.save-as');
         await flush();
         getCanvas.mockResolvedValue(canvas(['Intro', 'Prices']));
         await DxcTemplateClone.open.mock.calls[0][0].whenCreated({ id: 'T2' });
@@ -2598,7 +2629,7 @@ describe('c-dxc-canvas: no stray Save layout button after reload (U5)', () => {
 
         clickIcon(element, 'c-dxc-icon-button.template-details');
         await flush();
-        DxcTemplateDetails.open.mock.calls[0][0].whenPageSettings();
+        find(element, '.page-setup-label').click();
         await flush();
         getCanvas.mockResolvedValue({
             ...canvas(['Intro']),
@@ -2737,21 +2768,24 @@ describe('c-dxc-canvas: icon buttons (U6)', () => {
         jest.clearAllMocks();
     });
 
-    it('uses c-dxc-icon-button in top bar and left panel, with permanent label on Preview PDF', async () => {
+    it('uses c-dxc-icon-button in top bar and left panel, with expanding hover label on Preview PDF', async () => {
         const element = await openTemplate(['Intro', 'Prices']);
 
         const topBarIcons = findAll(element, '.bar c-dxc-icon-button');
         expect(topBarIcons.length).toBeGreaterThanOrEqual(7);
         const preview = find(element, '.bar c-dxc-icon-button.preview');
-        expect(preview.mode).toBe('permanent');
+        expect(preview.mode).toBe('expand');
         expect(preview.label).toBe('Preview PDF');
+        expect(preview.shadowRoot.querySelector('button').classList.contains('expand')).toBe(true);
+        expect(preview.shadowRoot.querySelector('button').classList.contains('permanent')).toBe(false);
+        expect(preview.shadowRoot.querySelector('button').getAttribute('aria-label')).toBe('Preview PDF');
 
         const leftIcons = findAll(element, '.left .add-row c-dxc-icon-button');
-        expect(leftIcons.map(b => b.className)).toEqual(['add-text', 'add-pin', 'add', 'add-space']);
+        expect(leftIcons.map(b => b.className)).toEqual(['add-text', 'add-pin', 'add', 'add-space', 'watermark']);
         leftIcons.forEach(btn => expect(btn.mode).toBe('expand'));
     });
 
-    it('opens translation editing for the selected template and lets the user choose a preview language', async () => {
+    it('opens translation editing for the selected template and lets the user choose a preview language without a globe icon', async () => {
         DxcTranslations.open.mockResolvedValue({ language: 'fr', saved: true });
         const element = await openTemplate(['Intro', 'Prices']);
         const button = find(element, '.bar c-dxc-icon-button.translations');
@@ -2765,11 +2799,79 @@ describe('c-dxc-canvas: icon buttons (U6)', () => {
             previewLanguage: 'en_US'
         }));
 
+        expect(find(element, '.preview-language-wrap lightning-icon[icon-name="utility:world"]')).toBeNull();
+        expect(find(element, '.preview-language-wrap').title).toBe('Preview language: French');
         const language = find(element, 'lightning-combobox.preview-language');
         expect(language.label).toBe('Preview language');
         language.dispatchEvent(new CustomEvent('change', { detail: { value: 'fr' } }));
         await flush();
         expect(language.value).toBe('fr');
+    });
+
+    it('renders compact zoom control with menu, fit width, zoom in/out, fixed levels, and closes on outside click and Esc', async () => {
+        const element = await openTemplate(['Intro', 'Prices']);
+        const trigger = find(element, 'button.zoom-trigger');
+        expect(trigger).not.toBeNull();
+        expect(trigger.querySelector('.zoom-percent').textContent).toBe('100%');
+        expect(trigger.title).toBe('Zoom: automatic fit (100%)');
+        expect(find(element, '.zoom-dropdown')).toBeNull();
+
+        // Open menu: Fit width shows a check mark in fit mode
+        trigger.click();
+        await flush();
+        expect(find(element, '.zoom-dropdown')).not.toBeNull();
+        expect(find(element, '.zoom-fit .zoom-check lightning-icon')).not.toBeNull();
+        expect(findAll(element, '.zoom-level').map(b => b.textContent.trim())).toEqual(['50%', '75%', '100%', '150%']);
+
+        // Choosing 100% sets zoom to 100% and closes the menu
+        find(element, '.zoom-level[data-zoom="1"]').click();
+        await flush();
+        expect(find(element, '.zoom-dropdown')).toBeNull();
+        expect(find(element, 'button.zoom-trigger .zoom-percent').textContent).toBe('100%');
+        expect(find(element, 'button.zoom-trigger').title).toBe('Zoom: 100%');
+
+        // Reopen: Fit width no longer has check mark; Zoom in steps to 110% and closes menu
+        find(element, 'button.zoom-trigger').click();
+        await flush();
+        expect(find(element, '.zoom-fit .zoom-check lightning-icon')).toBeNull();
+        find(element, '.zoom-in').click();
+        await flush();
+        expect(find(element, '.zoom-dropdown')).toBeNull();
+        expect(find(element, 'button.zoom-trigger .zoom-percent').textContent).toBe('110%');
+
+        // Zoom out steps back to 100% and closes menu
+        find(element, 'button.zoom-trigger').click();
+        await flush();
+        find(element, '.zoom-out').click();
+        await flush();
+        expect(find(element, '.zoom-dropdown')).toBeNull();
+        expect(find(element, 'button.zoom-trigger .zoom-percent').textContent).toBe('100%');
+
+        // Fit width returns to fit mode and shows check mark again when reopened
+        find(element, 'button.zoom-trigger').click();
+        await flush();
+        find(element, '.zoom-fit').click();
+        await flush();
+        expect(find(element, '.zoom-dropdown')).toBeNull();
+        expect(find(element, 'button.zoom-trigger').title).toBe('Zoom: automatic fit (100%)');
+
+        // Closes on Escape
+        find(element, 'button.zoom-trigger').click();
+        await flush();
+        expect(find(element, '.zoom-dropdown')).not.toBeNull();
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+        await flush();
+        expect(find(element, '.zoom-dropdown')).toBeNull();
+
+        // Closes on outside click (even when propagation is stopped)
+        find(element, 'button.zoom-trigger').click();
+        await flush();
+        expect(find(element, '.zoom-dropdown')).not.toBeNull();
+        const outside = find(element, '.heading');
+        outside.addEventListener('click', e => e.stopPropagation());
+        outside.click();
+        await settle();
+        expect(find(element, '.zoom-dropdown')).toBeNull();
     });
 
     it('uses chip mode (no widening) in dense section and pin toolbars', async () => {

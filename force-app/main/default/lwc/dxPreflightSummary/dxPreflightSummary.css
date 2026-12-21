@@ -1,0 +1,56 @@
+.dx-pf {
+	border: 1px solid #fcdcc0;
+	border-radius: 0.25rem;
+	padding: 0.5rem 0.75rem;
+	background: #fff7ef;
+	color: var(--lwc-colorTextDefault, #181818);
+}
+
+.dx-pf_ok {
+	border-color: #b6e0c2;
+	background: #f1faf3;
+}
+
+.dx-pf p {
+	margin: 0;
+}
+
+.dx-pf-title {
+	color: #a45a12;
+}
+
+.dx-pf-list {
+	margin: 0.25rem 0 0.25rem 1rem;
+	padding: 0;
+	list-style: disc;
+}
+
+.dx-pf-line_error {
+	color: #ea001e;
+}
+
+.dx-pf-foot {
+	font-size: 0.75rem;
+	color: var(--lwc-colorTextWeak, #5c5c5c);
+}
+
+.dx-pf-toggle {
+	display: block;
+	width: 100%;
+	min-height: 2.75rem;
+	text-align: left;
+	border: 0;
+	background: transparent;
+	padding: 0.25rem 0;
+	color: var(--lwc-brandAccessible, #0176d3);
+	cursor: pointer;
+}
+
+.dx-pf-headline {
+	display: block;
+	color: var(--lwc-colorTextDefault, #181818);
+}
+
+.dx-pf-hint {
+	font-size: 0.75rem;
+}

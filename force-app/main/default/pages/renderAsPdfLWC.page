@@ -72,6 +72,8 @@
                 }
             </apex:outputText>
 
+            <apex:outputText value="{!customFontCss}" escape="false" />
+
             <apex:outputText rendered="{!if(isLandscape== false,true,false)}">
 				{!sanitizedHeaderJSON['header_left']}
                 {!sanitizedHeaderJSON['header_center']}

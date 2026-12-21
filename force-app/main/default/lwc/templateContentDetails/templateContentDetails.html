@@ -1,19 +1,18 @@
 <template>
 	<template if:true={showdetails}>
-		<div class="slds-grid slds-wrap slds-m-bottom_small slds-p-around_small slds-border_bottom"
-			style="border:1px solid #e5e5e5; border-radius:5px; background: rgb(243 243 243);">
-			<div class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12 slds-large-size_3-of-12"  lwc:if={showclausescreen}>
-				<lightning-input type="text" disabled={isDisabled} variant="standard" name="name" label="Name"
+		<div class="dx-meta-bar slds-m-bottom_small">
+			<div class="dx-meta-item dx-meta-name"  lwc:if={showclausescreen}>
+				<lightning-input type="text" disabled={isDisabled} variant="label-inline" name="name" label="Name"
 					value={Recorddetailsnew.Name} onchange={handlename} placeholder="Type Section Name Here..."  required>
 				</lightning-input>
 			</div>
-			<div class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12 slds-large-size_4-of-12"  lwc:else>
-				<lightning-input type="text" disabled={isDisabled} variant="standard" name="name" label="Name"
+			<div class="dx-meta-item dx-meta-name"  lwc:else>
+				<lightning-input type="text" disabled={isDisabled} variant="label-inline" name="name" label="Name"
 					value={Recorddetailsnew.Name} onchange={handlename} placeholder="Type Section Name Here..."  required>
 				</lightning-input>
 			</div>
 			<template if:true={showclausescreen}>
-				<div class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12 slds-large-size_3-of-12 slds-p-left_small">
+				<div class="dx-meta-item dx-meta-combo">
 					<c-multi-lookup-component label-name="*Document Clause" object-api-name="DxCPQ__Document_Clause__c"
 						field-api-names="Id,Name,DxCPQ__Body__c" filter-field-api-name="Name"
 						icon-name="standard:account" onsinglepill={selectItemEventHandler}
@@ -22,25 +21,24 @@
 					</c-multi-lookup-component>
 				</div>
 			</template>
-			<div lwc:if={showActionButtons} class="slds-col slds-size_1-of-1 slds-medium-size_2-of-12 slds-large-size_2-of-12 slds-p-left_small">
-				<label class="slds-form-element__label">&nbsp;</label>
+			<div lwc:if={showActionButtons} class="dx-meta-item">
 				<lightning-button disabled={disableButton} variant="brand" label="Update" onclick={handlesectionsave}>
 				</lightning-button>
 			</div>
-			<div class="slds-col_bump-right slds-size_1-of-1 slds-medium-size_2-of-12 slds-large-size_2-of-12 slds-p-top_x-large slds-float_right">
+			<div class="dx-meta-item">
 				<lightning-input type="checkbox" data-id="newpage" label="New Page" name="New Page"
 					class="slds-list_horizontal" onchange={handlechange} value={newpage} disabled={isDisabled}
 					title="Displays this section in the next page of the PDF">
 				</lightning-input>
 			</div>
-			<div class="slds-col slds-size_1-of-1 slds-medium-size_2-of-12 slds-large-size_2-of-12 slds-text-align_right">
+			<div class="dx-meta-item dx-meta-end">
 				<div>
 					<lightning-button-group>
-						<lightning-button-icon class="slds-m-top_x-small slds-p-top_xx-small" icon-name="utility:insert_tag_field"  alternative-text="Custom CSS for Context Section" title="Custom Section CSS" label="Custom Section CSS"  size="large"  onclick={handleSectionCss}></lightning-button-icon>
-						<lightning-button-icon lwc:if={showVisibilityFilter} class="slds-m-top_x-small slds-p-top_xx-small" icon-name="utility:filter_criteria_rule"  alternative-text="Settings" title="Apply Filter(s)" label="Apply Filter(s)"  size="large"  onclick={handleFiltering}></lightning-button-icon>
+						<lightning-button-icon icon-name="utility:insert_tag_field"  alternative-text="Custom CSS for Context Section" title="Custom Section CSS" label="Custom Section CSS"  size="large"  onclick={handleSectionCss}></lightning-button-icon>
+						<lightning-button-icon lwc:if={showVisibilityFilter} icon-name="utility:filter_criteria_rule"  alternative-text="Settings" title="Apply Filter(s)" label="Apply Filter(s)"  size="large"  onclick={handleFiltering}></lightning-button-icon>
 						<lightning-button-icon icon-name="utility:help_doc_ext" onclick={handlehelp}
 							alternative-text="Need Help?" title="Need Help?" size="medium" 
-							class="slds-button_icon-help slds-m-top_x-small slds-p-top_xx-small">
+							class="slds-button_icon-help">
 						</lightning-button-icon>
 					</lightning-button-group>
 				</div>

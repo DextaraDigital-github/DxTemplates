@@ -60,6 +60,19 @@
     color: var(--lwc-brandAccessible, #0176d3);
 }
 
+.btn.variant-destructive {
+    background: #fff;
+    border-color: #c9c9c9;
+    color: #ba0517;
+    --slds-c-icon-color-foreground-default: #ba0517;
+    --sds-c-icon-color-foreground-default: #ba0517;
+    --lwc-colorTextIconDefault: #ba0517;
+}
+
+.btn.variant-destructive .label {
+    color: #ba0517;
+}
+
 .btn.variant-brand {
     background: var(--lwc-brandAccessible, #0176d3);
     border-color: var(--lwc-brandAccessible, #0176d3);

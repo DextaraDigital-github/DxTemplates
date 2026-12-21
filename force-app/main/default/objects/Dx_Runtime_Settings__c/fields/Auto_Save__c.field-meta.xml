@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Auto_Save__c</fullName>
+    <defaultValue>true</defaultValue>
+    <description>When checked the generated PDF is saved to the record at once. When cleared the user is asked to save it.</description>
+    <externalId>false</externalId>
+    <inlineHelpText>Checked: the PDF is saved to the record as soon as it is generated. Cleared: the user chooses to save.</inlineHelpText>
+    <label>Save automatically</label>
+    <trackTrending>false</trackTrending>
+    <type>Checkbox</type>
+</CustomField>

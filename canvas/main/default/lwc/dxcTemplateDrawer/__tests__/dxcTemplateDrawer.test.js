@@ -129,29 +129,83 @@ describe('c-dxc-template-drawer', () => {
         expect(events).toEqual([['select', { id: 'T4' }], ['close', null], ['close', null], ['new', null], ['full', null]]);
     });
 
-    it('has hover texts on the icon buttons and disables Export without a current template', async () => {
+    it('has hover texts on the icon buttons and has the Export hover text', async () => {
         const element = await openDrawer('');
         expect(find(element, 'c-dxc-icon-button.close').tooltip).toBeTruthy();
         expect(find(element, 'c-dxc-icon-button.sort').tooltip).toBe('Sort the list');
         expect(find(element, 'c-dxc-icon-button.new').tooltip).toBe('Create a new template');
         expect(find(element, 'c-dxc-icon-button.import').tooltip).toBeTruthy();
-        expect(find(element, 'c-dxc-icon-button.export').disabled).toBe(true);
-        expect(find(element, 'c-dxc-icon-button.export').tooltip).toBe('Open a template to export it');
+        expect(find(element, 'c-dxc-icon-button.export').disabled).toBe(false);
+        expect(find(element, 'c-dxc-icon-button.export').tooltip).toBe('Choose templates to export');
     });
 
-    it('exports the current template, and shows a failure', async () => {
-        const element = await openDrawer('T1');
-        const exportButton = find(element, 'c-dxc-icon-button.export');
-        expect(exportButton.disabled).toBe(false);
-        exportTemplates.mockResolvedValue(undefined);
-        exportButton.shadowRoot.querySelector('button').click();
+    const startExport = async element => {
+        find(element, 'c-dxc-icon-button.export').shadowRoot.querySelector('button').click();
         await flush();
-        expect(exportTemplates).toHaveBeenCalledWith(['T1']);
+    };
+    const rowFor = (element, id) => find(element, `.row[data-id="${id}"]`);
 
+    it('enters export mode with the current template ticked, and Cancel and Esc leave it', async () => {
+        const element = await openDrawer('T1');
+        await startExport(element);
+        expect(find(element, '.export-bar')).not.toBeNull();
+        expect(rowFor(element, 'T1').getAttribute('aria-checked')).toBe('true');
+        expect(rowFor(element, 'T3').getAttribute('aria-checked')).toBe('false');
+        expect(find(element, '.export-run').label).toBe('Export 1 selected');
+        find(element, '.export-cancel').click();
+        await flush();
+        expect(find(element, '.export-bar')).toBeNull();
+        await startExport(element);
+        find(element, '.drawer').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        await flush();
+        expect(find(element, '.export-bar')).toBeNull();
+    });
+
+    it('toggles a row instead of opening it in export mode and counts the selection', async () => {
+        const element = await openDrawer('T1');
+        const events = [];
+        element.addEventListener('select', e => events.push(e.detail.id));
+        await startExport(element);
+        rowFor(element, 'T3').click();
+        await flush();
+        expect(events).toEqual([]);
+        expect(find(element, '.export-run').label).toBe('Export 2 selected');
+        rowFor(element, 'T1').click();
+        rowFor(element, 'T3').click();
+        await flush();
+        expect(find(element, '.export-run').label).toBe('Export 0 selected');
+        expect(find(element, '.export-run').disabled).toBe(true);
+    });
+
+    it('selects all on the filtered list, keeps the selection across filters, and exports the chosen ids', async () => {
+        const element = await openDrawer('');
+        await startExport(element);
+        find(element, '.chip[data-value="active"]').click();
+        await flush();
+        expect(find(element, '.select-all span').textContent).toBe('Select all (2 shown)');
+        const all = find(element, '.select-all-input');
+        all.checked = true;
+        all.dispatchEvent(new CustomEvent('change'));
+        await flush();
+        expect(find(element, '.export-run').label).toBe('Export 2 selected');
+        find(element, '.chip[data-value="all"]').click();
+        await flush();
+        expect(find(element, '.export-run').label).toBe('Export 2 selected');
+        exportTemplates.mockResolvedValue(undefined);
+        find(element, '.export-run').click();
+        await flush();
+        expect(exportTemplates).toHaveBeenCalledWith(['T1', 'T3']);
+        expect(find(element, '.export-bar')).toBeNull();
+    });
+
+    it('shows an export failure and stays in export mode', async () => {
+        const element = await openDrawer('T1');
+        await startExport(element);
         exportTemplates.mockRejectedValue({ body: { message: 'No access' } });
-        exportButton.shadowRoot.querySelector('button').click();
+        find(element, '.export-run').click();
         await flush();
         expect(find(element, '.error').textContent).toBe('No access');
+        expect(find(element, '.export-bar')).not.toBeNull();
     });
 
     it('imports a chosen file, shows the summary, refreshes the list through an event and can open the imported template', async () => {

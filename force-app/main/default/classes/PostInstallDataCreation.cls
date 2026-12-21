@@ -23,6 +23,13 @@ global class PostInstallDataCreation implements InstallHandler {
                 /* Launch the scheduled Apex Class for clearing the 30 days back Attachments related to Document__c on the last day of the month*/
                 System.Schedule('Attachments Clearence', '0 0 23 L * ?', new AttachmentDeletionBatch());
 
+                /* New installs save generated PDFs as Files; an upgraded org with no row keeps the classic Attachment. */
+                try {
+                    insert new Dx_Runtime_Settings__c(SetupOwnerId = UserInfo.getOrganizationId(), Save_As__c = 'File', Auto_Save__c = true, Preflight_Enabled__c = true);
+                } catch (Exception settingError) {
+                    System.debug(LoggingLevel.WARN, 'Runtime settings row not created: ' + settingError.getMessage());
+                }
+
                 /* Create the Templates and Template Sections records from the Static Resource. */
                 Boolean templateAndSectionDataCreatedFromStaticResource = createSampleTemplateAndTemplateSection();
 

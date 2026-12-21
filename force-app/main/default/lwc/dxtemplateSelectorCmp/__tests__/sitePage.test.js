@@ -1,12 +1,14 @@
 import { createElement } from 'lwc';
 import DxtemplateSelectorCmp from 'c/dxtemplateSelectorCmp';
-import pdfObjectdetails from '@salesforce/apex/PdfDisplay.getObjectDetails';
+import getRuntimeInfo from '@salesforce/apex/DxRuntimeController.getRuntimeInfo';
+import checkPreflight from '@salesforce/apex/DxPreflight.check';
 
-jest.mock('@salesforce/apex/PdfDisplay.getObjectDetails', () => ({ default: jest.fn() }), { virtual: true });
-jest.mock('@salesforce/apex/DisplayPDFController.savePDFtoQuote', () => ({ default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/DxPreflight.check', () => ({ default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/DxRuntimeController.getRuntimeInfo', () => ({ default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/DxRuntimeController.saveDocument', () => ({ default: jest.fn() }), { virtual: true });
+jest.mock('c/dxShowSelectedTemplate', () => require('../../../../../../jest-mocks/stubs/showSelectedTemplate'), { virtual: true });
 
 const flush = () => new Promise(resolve => setTimeout(resolve, 0));
-const lookupOf = element => element.shadowRoot.querySelector('c-multi-lookup-component');
 
 function open(properties) {
     const element = createElement('c-dxtemplate-selector-cmp', { is: DxtemplateSelectorCmp });
@@ -15,27 +17,38 @@ function open(properties) {
     return element;
 }
 
+const info = overrides => ({
+    objectName: 'Account', objectLabel: 'Account', recordName: 'ZZ', saveAs: 'File', autoSave: true, isSite: false,
+    templates: [{ id: 'a01000000000001AAA', name: 'Proposal', version: 1 }], ...overrides
+});
+
 describe('c-dxtemplate-selector-cmp on a page that does not name the object', () => {
+    beforeEach(() => {
+        checkPreflight.mockResolvedValue({ enabled: false });
+    });
     afterEach(() => {
         while (document.body.firstChild) {
             document.body.removeChild(document.body.firstChild);
         }
+        window.localStorage.clear();
         jest.clearAllMocks();
     });
 
-    // Experience Cloud record pages pass the record id but leave the object name empty.
-    it('takes the object from the record before offering templates', async () => {
-        pdfObjectdetails.mockResolvedValue({ objectName: 'Account', recordName: 'ZZ' });
+    // Experience Cloud record pages pass the record id but leave the object name empty: the server reads it from the record.
+    it('asks for the templates with the record id only and files what it remembers under the object of the record', async () => {
+        getRuntimeInfo.mockResolvedValue(info());
         const element = open({ recordId: '001000000000001AAA' });
-        expect(lookupOf(element)).toBeNull();
         await flush();
-        expect(lookupOf(element).whereClauseTwo).toContain("Related_To_Type__c = 'Account'");
+        expect(getRuntimeInfo).toHaveBeenCalledWith({ recordId: '001000000000001AAA', objectApiName: undefined });
+        expect(element.shadowRoot.querySelector('lightning-combobox').options).toHaveLength(1);
+        // the one and only template is preselected, for the object that came from the server
+        expect(element.shadowRoot.querySelector('lightning-combobox').value).toBe('a01000000000001AAA');
     });
 
-    it('uses the object name of the page when there is one', async () => {
-        pdfObjectdetails.mockResolvedValue({ objectName: 'Account', recordName: 'ZZ' });
-        const element = open({ recordId: '001000000000001AAA', objectApiName: 'Account' });
-        expect(lookupOf(element).whereClauseTwo).toContain("Related_To_Type__c = 'Account'");
+    it('passes the object name of the page when there is one', async () => {
+        getRuntimeInfo.mockResolvedValue(info());
+        open({ recordId: '001000000000001AAA', objectApiName: 'Account' });
         await flush();
+        expect(getRuntimeInfo).toHaveBeenCalledWith({ recordId: '001000000000001AAA', objectApiName: 'Account' });
     });
 });

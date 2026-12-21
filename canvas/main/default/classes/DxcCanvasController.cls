@@ -20,6 +20,7 @@ public with sharing class DxcCanvasController {
         @AuraEnabled public String description;
         @AuraEnabled public Integer versionNumber;
         @AuraEnabled public Boolean active;
+        @AuraEnabled public String lastModifiedBy; // only filled by getTemplates: the name of the user who last changed it
         @AuraEnabled public Datetime lastModified; // only filled by getTemplates; reaches the page as an ISO text
         @AuraEnabled public String processType;
         @AuraEnabled public String processName;
@@ -187,9 +188,10 @@ public with sharing class DxcCanvasController {
     @AuraEnabled(cacheable=true)
     public static List<TemplateInfo> getTemplates() {
         List<TemplateInfo> result = new List<TemplateInfo>();
-        for (Document_Template__c t : [SELECT Id, Name, Related_To_Type__c, Version_Number__c, IsActive__c, LastModifiedDate FROM Document_Template__c WITH USER_MODE ORDER BY Name, Version_Number__c LIMIT 500]) {
+        for (Document_Template__c t : [SELECT Id, Name, Related_To_Type__c, Version_Number__c, IsActive__c, LastModifiedDate, LastModifiedBy.Name FROM Document_Template__c WITH USER_MODE ORDER BY Name, Version_Number__c LIMIT 500]) {
             TemplateInfo listed = info(t);
             listed.lastModified = t.LastModifiedDate;
+            listed.lastModifiedBy = t.LastModifiedBy == null ? null : t.LastModifiedBy.Name;
             result.add(listed);
         }
         return result;

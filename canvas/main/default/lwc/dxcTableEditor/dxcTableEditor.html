@@ -5,6 +5,7 @@
                 class="section-name"
                 type="text"
                 label="Name"
+                variant="label-inline"
                 value={sectionName}
                 placeholder="Type Section Name Here..."
                 required
@@ -19,7 +20,41 @@
                 disabled={isDisabled}
                 onchange={handleNewPageChange}>
             </lightning-input>
-            <c-dxc-icon-button class="section-css" data-action="section-css" mode="chip" icon="dxc:code" label="Custom CSS" tooltip="Custom CSS: style the whole table section" disabled={isDisabled} when-click={handleSectionCss}></c-dxc-icon-button>
+            <div class="meta-actions popover-anchor">
+                <lightning-button-group>
+                    <lightning-button-icon
+                        class="section-css"
+                        data-action="section-css"
+                        icon-name="utility:insert_tag_field"
+                        alternative-text="Custom Section CSS"
+                        title="Custom CSS: style the whole table section"
+                        size="large"
+                        disabled={isDisabled}
+                        onclick={handleSectionCss}>
+                    </lightning-button-icon>
+                    <lightning-button-icon
+                        data-action="help"
+                        icon-name="utility:help_doc_ext"
+                        alternative-text="Need Help?"
+                        title="Need Help?"
+                        size="large"
+                        disabled={isDisabled}
+                        onclick={handleToggleHelp}>
+                    </lightning-button-icon>
+                </lightning-button-group>
+                <template lwc:if={showHelpPopover}>
+                    <div class="popover-panel help-popover" role="dialog" aria-label="Table editor help">
+                        <ol>
+                            <li>Click a cell; drag or Shift-click to select multiple cells.</li>
+                            <li>Use Merge cells for a range, and Split cell to undo a merge.</li>
+                            <li>Hover between rows or columns to reveal the plus button.</li>
+                            <li>Use row and column grips to move, insert, delete, fill, or align.</li>
+                            <li>Table design changes the table; Undo and Redo reverse edits.</li>
+                            <li>Add merge fields or images; use <code>##Section name##</code> to embed a table.</li>
+                        </ol>
+                    </div>
+                </template>
+            </div>
         </div>
 
         <div class="formatting-bar" role="toolbar" aria-label="Table formatting">
@@ -358,21 +393,6 @@
                                     </template>
                                 </div>
                             </template>
-                        </div>
-                    </template>
-                </div>
-                <div class="popover-anchor">
-                    <c-dxc-icon-button data-action="help" mode="chip" icon="utility:help" label="Help" tooltip="How to use the table editor" disabled={isDisabled} when-click={handleToggleHelp}></c-dxc-icon-button>
-                    <template lwc:if={showHelpPopover}>
-                        <div class="popover-panel help-popover" role="dialog" aria-label="Table editor help">
-                            <ol>
-                                <li>Click a cell; drag or Shift-click to select multiple cells.</li>
-                                <li>Use Merge cells for a range, and Split cell to undo a merge.</li>
-                                <li>Hover between rows or columns to reveal the plus button.</li>
-                                <li>Use row and column grips to move, insert, delete, fill, or align.</li>
-                                <li>Table design changes the table; Undo and Redo reverse edits.</li>
-                                <li>Add merge fields or images; use <code>##Section name##</code> to embed a table.</li>
-                            </ol>
                         </div>
                     </template>
                 </div>

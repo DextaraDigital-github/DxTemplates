@@ -304,6 +304,7 @@ public with sharing class ROsectionAutomationController {
                 String fieldStringquery = String.join(new List<String>(fieldStringSet), ', ');             
                 String recordsQuery = 'select '+String.escapeSingleQuotes(fieldStringquery)+' from '+String.escapeSingleQuotes(relatedObjectAPIName)+' where '+String.escapeSingleQuotes(string.valueof(contentAndStylingMap.get('childLookupfieldAPIname')))+'='+'\''+String.escapeSingleQuotes(recordid)+'\''+' '+ whereClauseinQuery+' '+String.escapeSingleQuotes(securityEnforced)+' order by '+String.escapeSingleQuotes(relatedObjectFieldNameToGroupRecords)+' asc nulls last';
                 relatedObjectQueriedRecords = Database.query(recordsQuery);
+                if (relatedObjectQueriedRecords.isEmpty()) { DxMergeCollector.recordEmptyList(relatedObjectSection.Id, null); }   // pre-flight only
                 isMixedList = detectMixedCurrencies(relatedObjectQueriedRecords, fieldsList, fieldNameType);
                 singleIsoByField = resolveSingleListCurrencies(
                     relatedObjectQueriedRecords,

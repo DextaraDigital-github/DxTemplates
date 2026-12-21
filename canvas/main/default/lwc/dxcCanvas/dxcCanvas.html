@@ -1,40 +1,74 @@
 <template>
     <div class={shellClass} style={shellStyle}>
         <div class="bar">
-                        <div class="pick-wrap" data-inside="drawer" onclick={markInside}>
-                <button type="button" class="pick" title={pickTitle} aria-haspopup="dialog" aria-expanded={drawerExpanded} onclick={handleToggleDrawer}>
-                    <span class={pickLabelClass}>{pickLabel}</span>
-                    <lightning-icon class="pick-caret" icon-name="utility:chevrondown" size="xx-small" alternative-text="Templates" aria-hidden="true"></lightning-icon>
-                </button>
+            <div class="grp grp-template">
+                            <div class="pick-wrap" data-inside="drawer" onclick={markInside}>
+                    <button type="button" class="pick" title={pickTitle} aria-haspopup="dialog" aria-expanded={drawerExpanded} onclick={handleToggleDrawer}>
+                        <span class={pickLabelClass}>{pickLabel}</span>
+                        <lightning-icon class="pick-caret" icon-name="utility:chevrondown" size="xx-small" alternative-text="Templates" aria-hidden="true"></lightning-icon>
+                    </button>
+                </div>
+                <template lwc:if={model}>
+                    <c-dxc-icon-button class="template-details" icon="utility:settings" label="Settings" tooltip="Template details and settings" variant="border" when-click={handleTemplateDetails}></c-dxc-icon-button>
+                </template>
             </div>
             <template lwc:if={model}>
-                <c-dxc-icon-button class="template-details" icon="utility:settings" label="Settings" tooltip="Template details and settings" variant="border" when-click={handleTemplateDetails}></c-dxc-icon-button>
-                <c-dxc-icon-button class="translations" icon="dxc:translate" label="Translations" tooltip="View and edit translation words by language" variant="border" when-click={handleTranslations}></c-dxc-icon-button>
-                <div class="zoom">
+            <span class="divider" aria-hidden="true"></span>
+                <div class="grp grp-content">
                     <div class="view-switch">
                         <c-dxc-icon-button icon="utility:page" label="Page" mode="chip" tooltip="Content view: see the page" variant={contentViewVariant} data-view="content" when-click={handleViewContent}></c-dxc-icon-button>
                         <c-dxc-icon-button icon="utility:list" label="List" mode="chip" tooltip="List view: see the sections and their properties" variant={listViewVariant} data-view="list" when-click={handleViewList}></c-dxc-icon-button>
                     </div>
+                        <button type="button" class="page-setup-label" title="Page size and orientation: click to change page settings" aria-label="Page size and orientation: click to change page settings" onclick={handlePageSettingsClick}>{pageSetupLabel}</button>
                     <template lwc:if={showZoomControls}>
-                        <span class="zoom-steps">
-                            <c-dxc-icon-button icon="utility:dash" label="Zoom out" tooltip="Zoom out" data-step="-0.1" when-click={handleZoomOut}></c-dxc-icon-button>
-                            <span class="percent">{zoomLabel}</span>
-                            <c-dxc-icon-button icon="utility:add" label="Zoom in" tooltip="Zoom in" data-step="0.1" when-click={handleZoomIn}></c-dxc-icon-button>
-                        </span>
-                        <c-dxc-icon-button class="fit-width" icon="utility:full_width_view" label="Fit width" tooltip="Fit the page to the width" when-click={handleZoomFit}></c-dxc-icon-button>
+                        <div class="zoom-menu-wrap" data-inside="zoom" onclick={markInside}>
+                            <button type="button" class="zoom-trigger" title={zoomTitle} aria-label={zoomTitle} aria-haspopup="menu" aria-expanded={zoomMenuExpanded} onclick={handleToggleZoomMenu}>
+                                <span class="zoom-percent">{zoomLabel}</span>
+                                <lightning-icon class="zoom-caret" icon-name="utility:chevrondown" size="xx-small" alternative-text="" aria-hidden="true"></lightning-icon>
+                            </button>
+                            <template lwc:if={zoomMenuOpen}>
+                                <div class="slds-dropdown slds-dropdown_right add-dropdown zoom-dropdown" role="menu">
+                                    <ul class="slds-dropdown__list" role="presentation">
+                                        <li class="slds-dropdown__item" role="presentation">
+                                            <button type="button" class="add-item zoom-item zoom-fit" role="menuitemcheckbox" aria-checked={isZoomFit} onclick={handleZoomFitMenu}>
+                                                <span class="zoom-check" aria-hidden="true">
+                                                    <template lwc:if={isZoomFit}>
+                                                        <lightning-icon icon-name="utility:check" size="xx-small" alternative-text=""></lightning-icon>
+                                                    </template>
+                                                </span>
+                                                <span class="slds-truncate">Fit width</span>
+                                            </button>
+                                        </li>
+                                        <li class="slds-dropdown__item" role="presentation">
+                                            <button type="button" class="add-item zoom-item zoom-in" role="menuitem" onclick={handleZoomInMenu}>
+                                                <span class="zoom-check" aria-hidden="true"></span>
+                                                <span class="slds-truncate">Zoom in</span>
+                                            </button>
+                                        </li>
+                                        <li class="slds-dropdown__item" role="presentation">
+                                            <button type="button" class="add-item zoom-item zoom-out" role="menuitem" onclick={handleZoomOutMenu}>
+                                                <span class="zoom-check" aria-hidden="true"></span>
+                                                <span class="slds-truncate">Zoom out</span>
+                                            </button>
+                                        </li>
+                                        <li class="slds-has-divider_top-space add-divider" role="separator"></li>
+                                        <template for:each={zoomLevelOptions} for:item="opt">
+                                            <li key={opt.value} class="slds-dropdown__item" role="presentation">
+                                                <button type="button" class="add-item zoom-item zoom-level" role="menuitem" data-zoom={opt.value} onclick={handleZoomLevel}>
+                                                    <span class="zoom-check" aria-hidden="true">
+                                                        <template lwc:if={opt.selected}>
+                                                            <lightning-icon icon-name="utility:check" size="xx-small" alternative-text=""></lightning-icon>
+                                                        </template>
+                                                    </span>
+                                                    <span class="slds-truncate">{opt.label}</span>
+                                                </button>
+                                            </li>
+                                        </template>
+                                    </ul>
+                                </div>
+                            </template>
+                        </div>
                     </template>
-                    <button type="button" class="page-setup-label" title="Page size and orientation: click to change page settings" aria-label="Page size and orientation: click to change page settings" onclick={handlePageSettingsClick}>{pageSetupLabel}</button>
-                    <div class="preview-language-wrap" title={previewLanguageTitle}>
-                        <lightning-icon icon-name="utility:world" size="x-small" alternative-text="Preview language"></lightning-icon>
-                        <lightning-combobox
-                            class="preview-language"
-                            label="Preview language"
-                            variant="label-hidden"
-                            value={previewLanguage}
-                            options={languageOptions}
-                            onchange={handlePreviewLanguageChange}>
-                        </lightning-combobox>
-                    </div>
                     <div class="live-data-wrap" data-inside="live" onclick={markInside}>
                         <c-dxc-icon-button class="live-data" icon="utility:record_lookup" label="Live data" tooltip="Show real values from a record instead of merge fields" variant={liveDataVariant} when-click={handleToggleLivePopover}></c-dxc-icon-button>
                         <template lwc:if={liveBusy}>
@@ -54,8 +88,33 @@
                             </section>
                         </template>
                     </div>
-                    <c-dxc-icon-button class="preview" icon="utility:preview" label="Preview PDF" tooltip="Preview the PDF with a record" variant="brand" mode="permanent" when-click={handlePreview}></c-dxc-icon-button>
-                    <c-dxc-icon-button class="full-screen" icon={fullScreenIcon} label={fullScreenLabel} tooltip={fullScreenLabel} when-click={handleFullScreen}></c-dxc-icon-button>
+                </div>
+            <span class="divider" aria-hidden="true"></span>
+                <div class="grp grp-language">
+                    <div class="preview-language-wrap" title={previewLanguageTitle}>
+                        <lightning-combobox
+                            class="preview-language"
+                            label="Preview language"
+                            variant="label-hidden"
+                            value={previewLanguage}
+                            options={languageOptions}
+                            onchange={handlePreviewLanguageChange}>
+                        </lightning-combobox>
+                    </div>
+                    <c-dxc-icon-button class="translations" icon="dxc:translate" label="Translations" tooltip="View and edit translation words by language" variant="border" when-click={handleTranslations}></c-dxc-icon-button>
+                        <c-dxc-icon-button class="preview" icon="utility:preview" label="Preview PDF" tooltip="Preview the PDF with a record" variant="brand" when-click={handlePreview}></c-dxc-icon-button>
+                </div>
+                <div class="grp grp-actions">
+                    <div class="grp grp-actions-main">
+                            <c-dxc-icon-button class="save-as" icon="utility:copy" label="Save as" tooltip="Save as new version or template" variant="border" when-click={handleSaveAsClick}></c-dxc-icon-button>
+                            <c-dxc-icon-button class="activate" icon={activateIcon} label={activateLabel} tooltip={activateTooltip} variant="border" when-click={handleActivateClick}></c-dxc-icon-button>
+                    </div>
+                    <span class="divider" aria-hidden="true"></span>
+                    <div class="grp grp-actions-danger">
+                            <c-dxc-icon-button class="delete" icon="utility:delete" label="Delete" tooltip={deleteTooltip} variant="destructive" disabled={deleteDisabled} when-click={handleDeleteClick}></c-dxc-icon-button>
+                    </div>
+                    <span class="divider" aria-hidden="true"></span>
+                            <c-dxc-icon-button class="full-screen" icon={fullScreenIcon} label={fullScreenLabel} tooltip={fullScreenLabel} when-click={handleFullScreen}></c-dxc-icon-button>
                 </div>
             </template>
         </div>
@@ -106,14 +165,17 @@
         </template>
 
         <div data-inside="drawer" onclick={markInside}>
-            <c-dxc-template-drawer templates={templates} current-id={templateId} top={drawerTop} open={drawerOpen} docked={showStart} onclose={handleDrawerClose} onselect={handleDrawerSelect} onnew={handleDrawerNew} onfull={handleDrawerFull} onlisted={handleDrawerListed}></c-dxc-template-drawer>
+            <c-dxc-template-drawer templates={templates} current-id={templateId} top={drawerTop} open={drawerOpen} docked={showStart} onclose={handleDrawerClose} onselect={handleDrawerSelect} onnew={handleDrawerNew} onfonts={handleStartFonts} onfull={handleDrawerFull} onlisted={handleDrawerListed}></c-dxc-template-drawer>
         </div>
 
-        <template lwc:if={showStart}>
-            <c-dxc-start-screen templates={templates} recent-ids={recentIds} drawer-open={drawerOpen} onnew={handleStartNew} onimport={handleStartImport} onselect={handleDrawerSelect}></c-dxc-start-screen>
+        <template lwc:if={showFonts}>
+            <c-dxc-font-library closable onback={handleFontsBack}></c-dxc-font-library>
+        </template>
+        <template lwc:if={showStartScreen}>
+            <c-dxc-start-screen templates={templates} recent-ids={recentIds} drawer-open={drawerOpen} onnew={handleStartNew} onimport={handleStartImport} onfonts={handleStartFonts} onselect={handleDrawerSelect}></c-dxc-start-screen>
         </template>
 
-        <template lwc:if={model}>
+        <template lwc:if={showModelArea}>
             <template lwc:if={layoutLocked}>
                 <div class="locked-banner" role="status">
                     <span>{lockedBannerText}</span>
@@ -149,6 +211,7 @@
                             </template>
                         </div>
                         <c-dxc-icon-button class="add-space" icon="dxc:vertical_space" label="Add space" tooltip={addSpaceTooltip} disabled={layoutLocked} variant="border" size="small" when-click={handleAddSpace}></c-dxc-icon-button>
+                        <c-dxc-icon-button class="watermark" icon="dxc:watermark" label="Watermark" tooltip="Watermark: add or edit the page watermark" variant="border" size="small" when-click={handleWatermark}></c-dxc-icon-button>
                     </div>
                     <template lwc:if={layoutChanged}>
                         <lightning-button class="save-layout slds-m-bottom_x-small" label="Save layout" variant="brand" onclick={handleSaveLayout} disabled={layoutLocked}

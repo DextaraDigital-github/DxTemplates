@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DxTemplates: Fonts plan and mockup</title>
+<style>
+  :root { --brand:#1f6f64; --tint:#e9f2f0; --line:#d8dde6; --warn:#fff4e5; --warnb:#e8b86a; --bad:#b00020; --ok:#2e7d32; }
+  * { box-sizing:border-box; }
+  body { font-family: "Segoe UI", Arial, sans-serif; color:#1b1b1b; margin:0; background:#f3f3f3; line-height:1.45; }
+  header.top { background:var(--brand); color:#fff; padding:18px 32px; }
+  header.top h1 { margin:0; font-size:22px; }
+  header.top p { margin:4px 0 0; opacity:.9; font-size:14px; }
+  main { max-width:1080px; margin:0 auto; padding:24px 32px 60px; }
+  h2 { margin:34px 0 10px; font-size:19px; border-bottom:2px solid var(--brand); padding-bottom:4px; }
+  h3 { margin:18px 0 6px; font-size:15px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:6px; padding:16px 20px; margin:12px 0; }
+  table { border-collapse:collapse; width:100%; font-size:14px; }
+  th, td { border:1px solid var(--line); padding:7px 10px; text-align:left; vertical-align:top; }
+  th { background:var(--tint); }
+  .pill { display:inline-block; font-size:11px; padding:1px 8px; border-radius:10px; background:var(--tint); border:1px solid #b9d3cd; margin-left:6px; }
+  .pill.warn { background:var(--warn); border-color:var(--warnb); }
+  .pill.ok { background:#e6f4ea; border-color:#a5d6a7; color:var(--ok); }
+  .note { background:var(--warn); border:1px solid var(--warnb); border-radius:4px; padding:8px 12px; font-size:13px; margin:8px 0; }
+  .ask li { margin:6px 0; }
+  /* mockups */
+  .mock { background:#fff; border:1px solid #aab; border-radius:6px; box-shadow:0 2px 8px rgba(0,0,0,.12); margin:12px 0; overflow:hidden; }
+  .mock .bar { background:var(--tint); border-bottom:1px solid var(--line); padding:8px 12px; display:flex; gap:10px; align-items:center; font-size:13px; }
+  .mock .body { padding:14px; }
+  .btn { border:1px solid var(--brand); color:var(--brand); background:#fff; border-radius:4px; padding:4px 12px; font-size:13px; display:inline-block; }
+  .btn.brand { background:var(--brand); color:#fff; }
+  .picker { width:330px; border:1px solid #999; border-radius:4px; background:#fff; font-size:14px; }
+  .picker .cur { padding:6px 10px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; }
+  .picker .grp { background:#f3f3f3; font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; padding:4px 10px; color:#555; }
+  .picker .opt { padding:6px 10px; display:flex; justify-content:space-between; align-items:center; }
+  .picker .opt.sel { background:var(--tint); }
+  .picker .opt small { color:#666; font-size:11px; }
+  .picker .foot { padding:6px 10px; border-top:1px solid var(--line); font-size:13px; color:var(--brand); }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+  .sample { border:1px solid var(--line); padding:8px 12px; margin:4px 0; border-radius:4px; font-size:16px; }
+  .dim { color:#666; font-size:12px; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Fonts for DxTemplates: plan and mockup</h1>
+  <p>Draft for approval, 2026-12-16. Nothing is built yet. Everything stays inside Salesforce (no external renderer).</p>
+</header>
+<main>
+
+<h2>1. The problem in one paragraph</h2>
+<div class="card">
+  Today the font picker offers only Arial, Times New Roman and Courier. The reason is the PDF engine we use (Salesforce's built-in <b>Blob.toPdf</b>): without help it can only draw the 14 standard PDF fonts, which are three families (Helvetica/Arial, Times, Courier) plus two symbol fonts. Choosing any other font, such as Calibri, silently falls back to Helvetica.
+  Our spike on 2026-12-01 proved that real fonts <b>can</b> be embedded when four conditions are met (TrueType file; address ends in <code>?font.ttf</code>; CSS uses the font's own family name; embed properties in the CSS). So the limit can be lifted without leaving Salesforce.
+</div>
+
+<h2>2. What the customer will see</h2>
+
+<h3>2a. The font picker in the designer (grouped, honest, with a preview)</h3>
+<div class="mock"><div class="bar"><b>Text style</b> &nbsp;·&nbsp; Font</div>
+ <div class="body two">
+  <div>
+   <div class="picker">
+     <div class="cur"><span style="font-family:Georgia,serif">Merriweather</span><span>▾</span></div>
+     <div class="grp">Always available</div>
+     <div class="opt"><span style="font-family:Arial">Arial</span><small>built in</small></div>
+     <div class="opt"><span style="font-family:'Times New Roman'">Times New Roman</span><small>built in</small></div>
+     <div class="opt"><span style="font-family:'Courier New'">Courier</span><small>built in</small></div>
+     <div class="opt"><span>Arial Unicode MS</span><small>all languages (Chinese, Japanese, Cyrillic…)</small></div>
+     <div class="grp">Included with DxTemplates</div>
+     <div class="opt"><span style="font-family:Verdana">Roboto</span><small>regular, bold, italic</small></div>
+     <div class="opt"><span style="font-family:Verdana">Open Sans</span><small>regular, bold, italic</small></div>
+     <div class="opt sel"><span style="font-family:Georgia,serif">Merriweather</span><small>regular, bold, italic ✓</small></div>
+     <div class="opt"><span style="font-family:Georgia,serif">Playfair Display</span><small>regular, bold</small></div>
+     <div class="grp">Your fonts</div>
+     <div class="opt"><span style="font-family:Verdana">Acme Sans</span><small>regular, bold <span class="pill ok">ready</span></small></div>
+     <div class="opt"><span style="font-family:Verdana;color:#b00020">Acme Serif</span><small><span class="pill warn">no italic</span></small></div>
+     <div class="foot">Manage fonts…</div>
+   </div>
+  </div>
+  <div>
+   <div class="sample" style="font-family:Georgia,serif">The quick brown fox jumps over the lazy dog 0123456789</div>
+   <div class="sample" style="font-family:Georgia,serif;font-weight:700">Bold: Quotation Q-1042 · Total $1,250.00</div>
+   <div class="sample" style="font-family:Georgia,serif;font-style:italic">Italic: Payment due within 30 days.</div>
+   <p class="dim">Every entry is shown in its own typeface so the choice is visible before generating. Entries that cannot render (a missing face, a deleted font) are marked instead of silently falling back.</p>
+  </div>
+ </div>
+</div>
+
+<h3>2b. The Fonts library (admin screen, reached from "Manage fonts…" and from Settings)</h3>
+<div class="mock"><div class="bar"><b>Fonts</b><span style="flex:1"></span><span class="btn brand">Upload font</span></div>
+ <div class="body">
+  <table>
+   <tr><th>Font family</th><th>Faces</th><th>Source</th><th>Size</th><th>Used by</th><th>Status</th><th></th></tr>
+   <tr><td>Roboto</td><td>Regular, Bold, Italic, Bold italic</td><td>Included</td><td>0.7 MB</td><td>3 templates</td><td><span class="pill ok">ready</span></td><td class="dim">cannot be removed</td></tr>
+   <tr><td>Merriweather</td><td>Regular, Bold, Italic</td><td>Included</td><td>0.9 MB</td><td>1 template</td><td><span class="pill ok">ready</span></td><td class="dim">cannot be removed</td></tr>
+   <tr><td>Acme Sans</td><td>Regular, Bold</td><td>Uploaded by A. Admin, 12 Dec</td><td>0.3 MB</td><td>2 templates</td><td><span class="pill ok">ready</span></td><td><span class="btn">Remove</span></td></tr>
+   <tr><td>Acme Serif</td><td>Regular</td><td>Uploaded by A. Admin, 14 Dec</td><td>0.2 MB</td><td>0 templates</td><td><span class="pill warn">no bold or italic</span></td><td><span class="btn">Remove</span></td></tr>
+  </table>
+  <p class="dim">Remove is blocked while a template uses the font and shows which templates they are.</p>
+ </div>
+</div>
+
+<h3>2c. Upload dialog</h3>
+<div class="mock" style="max-width:560px"><div class="bar"><b>Upload a font</b></div>
+ <div class="body">
+  <p>1. Choose a TrueType file (.ttf). <span class="btn">Choose file…</span> &nbsp;<span class="dim">AcmeSans-Bold.ttf, 0.15 MB</span></p>
+  <p>2. We read the font: <b>Family: Acme Sans · Face: Bold</b> <span class="pill ok">TrueType ✓</span></p>
+  <p>3. <label><input type="checkbox" checked> I have the right to embed this font in PDF documents (its licence allows it).</label></p>
+  <div class="note">Not accepted: OpenType (.otf) fonts with CFF outlines, web-only formats (.woff), and files larger than 2.5 MB. Large fonts make every PDF larger and slower.</div>
+  <p style="text-align:right"><span class="btn">Cancel</span> <span class="btn brand">Add font</span></p>
+ </div>
+</div>
+
+<h3>2d. Warnings the user gets (pre-flight and designer)</h3>
+<div class="card">
+ <ul>
+  <li>Designer, text uses a font that was removed: banner "Font <b>Acme Serif</b> is not available. The PDF will use Arial. Choose another font."</li>
+  <li>Runtime pre-flight (already exists): amber "Check before you generate" lists "1 font not available: Acme Serif (Arial used instead)".</li>
+  <li>Template list/drawer: no change.</li>
+ </ul>
+</div>
+
+<h2>3. How it works (short, technical)</h2>
+<div class="card">
+ <ul>
+  <li><b>Where fonts live.</b> Included fonts ship as static resources in the package. Uploaded fonts are stored as Salesforce Files and described by a new object <code>Dx_Font__c</code> (family name, face, source, file reference, licence acknowledged, status).</li>
+  <li><b>Reading the file.</b> The browser reads the font's internal name table at upload (family and bold/italic flags), so the user never types a family name (a wrong name embeds nothing).</li>
+  <li><b>At generation.</b> The engine adds one <code>@font-face</code> block per <i>used</i> face only (keeps PDFs small), with <code>?font.ttf</code> and the embed settings. Templates that use only the three built-in families produce <b>exactly the same PDF as today</b> (parity rule).</li>
+  <li><b>Everywhere the font list appears.</b> One shared list feeds the canvas text editor, the table editor and the classic editor, so the picker is the same in all places.</li>
+  <li><b>Sites and portal users.</b> Included fonts (static resources) work for everyone. Uploaded fonts need to be readable by the generating user; we test this with a portal user before release.</li>
+ </ul>
+</div>
+
+<h2>4. Build order (each step tested before the next)</h2>
+<table>
+ <tr><th>#</th><th>Step</th><th>Done when</th></tr>
+ <tr><td>0</td><td><b>Spike (1 to 2 days).</b> Test italic and bold-italic; a font stored as a File in a subscriber org rendered by packaged code; a portal user; PDF size and time with 1, 3 and 6 fonts; a large font (limit).</td><td>Written results; the 4 MB limit and the supported faces confirmed or changed.</td></tr>
+ <tr><td>1</td><td>Data model <code>Dx_Font__c</code>, upload with name reading and validation, Fonts library screen.</td><td>Upload, list, remove (blocked when in use) all work in the browser.</td></tr>
+ <tr><td>2</td><td>Engine: add <code>@font-face</code> for used fonts in every generation path (preview, runtime panel, classic).</td><td>PDF contains the embedded font (checked in the PDF file); old templates byte-for-byte unchanged.</td></tr>
+ <tr><td>3</td><td>Grouped picker with previews in the canvas editors and the classic editor.</td><td>Same list in all editors; fonts show in their own typeface.</td></tr>
+ <tr><td>4</td><td>Ship 8 included fonts.</td><td>Package size and install checked.</td></tr>
+ <tr><td>5</td><td>Warnings (designer banner, pre-flight), tests, Word record and help text.</td><td>Full test round incl. portal user.</td></tr>
+</table>
+
+<h2>5. Risks, honestly</h2>
+<table>
+ <tr><th>Risk</th><th>What we do</th></tr>
+ <tr><td><b>Licences.</b> We cannot bundle Calibri, Arial, Helvetica Neue etc.</td><td>Bundle only open-licence fonts (SIL OFL / Apache). Customers upload their own brand fonts after confirming their right to embed.</td></tr>
+ <tr><td><b>PDF size and speed.</b> Each embedded face adds roughly 100 to 500 KB to the PDF; Chinese/Japanese fonts are many MB.</td><td>Embed only used faces; 4 MB upload limit; keep "Arial Unicode MS" for all-language text.</td></tr>
+ <tr><td><b>Untested pieces:</b> italic, packaged code with a customer-stored font, portal users.</td><td>Step 0 spike before any build. If one fails we change the plan, not the promise.</td></tr>
+ <tr><td><b>Only TrueType works</b> (OpenType/CFF is rejected by the engine).</td><td>Check at upload, clear message.</td></tr>
+ <tr><td><b>Engine change by Salesforce</b> (the new tagged-PDF engine, Spring '27, is already an open item).</td><td>Re-run the font spike in the release-update test.</td></tr>
+</table>
+
+<h2>6. Decisions needed from you</h2>
+<div class="card">
+ <ol class="ask">
+  <li><b>Included font list.</b> Proposal (8 families): Roboto, Open Sans, Lato, Montserrat, Merriweather, Playfair Display, Source Serif, Roboto Mono. Add or swap any?</li>
+  <li><b>Who may upload fonts.</b> Proposal: admins only (permission set), with the licence tick-box.</li>
+  <li><b>Upload size limit.</b> Changed to 2.5 MB per file (platform request limit; bigger fonts need chunked upload, later).</li>
+  <li><b>Go-ahead for step 0 (the spike)</b> in the canvas scratch org, no changes to existing features.</li>
+ </ol>
+</div>
+
+</main>
+</body>
+</html>

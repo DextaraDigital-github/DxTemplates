@@ -17,6 +17,8 @@ import { createRuleConditionHierarcy } from 'c/conditionUtil';
 import resetRulesForTemplate from '@salesforce/apex/RelatedObjectsClass.handleTemplateRuleResetCondition';
 import { NavigationMixin } from 'lightning/navigation';
 import DxSectionCss from 'c/dxSectionCss';
+import { fontStack } from 'c/dxPdfFonts';
+import { loadCustomFamilies } from 'c/dxFontList';
 
 export default class TemplateTableDetails extends NavigationMixin(LightningElement) {
     imagesJSON = [];
@@ -119,8 +121,20 @@ export default class TemplateTableDetails extends NavigationMixin(LightningEleme
     // The PDF engine only knows generic family names, and lowercase "courier" or "Verdana" alone fall back to Times,
     // so each option carries a generic fallback.
     fontfamily = "Verdana, sans-serif";
+    @track customFamilies = [];
 
-    fontfamilyoptions = [
+    get fontfamilyoptions() {
+        const options = [
+            ...this.builtinFontOptions,
+            ...this.customFamilies.map(family => ({ label: family, value: fontStack(family) }))
+        ];
+        if (this.fontfamily && !options.some(option => option.value === this.fontfamily)) {
+            options.push({ label: this.fontfamily.replace(/["']/g, '').split(',')[0].trim() || this.fontfamily, value: this.fontfamily });
+        }
+        return options;
+    }
+
+    builtinFontOptions = [
         { value: 'sans-serif', label: 'Arial' },
         { value: 'Verdana, sans-serif', label: 'Verdana' },
         { value: 'serif', label: 'Times New Roman' },
@@ -239,6 +253,7 @@ export default class TemplateTableDetails extends NavigationMixin(LightningEleme
 
     connectedCallback() {
         this.getContentVersionData();
+        loadCustomFamilies().then(list => { this.customFamilies = list; });
         this.handleRuleWrapperMaking();
     }
     /*filter*/

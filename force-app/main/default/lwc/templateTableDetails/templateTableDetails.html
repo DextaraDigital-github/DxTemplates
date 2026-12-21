@@ -2,39 +2,37 @@
 	<div>
 		<template if:true={showtabledetails}>
 
-			<div class="slds-grid slds-wrap slds-p-around_small slds-border_bottom"
-				style="border:1px solid #e5e5e5; border-radius:5px; background: rgb(243 243 243);">
+			<div class="dx-meta-bar">
 
-				<div class="slds-col slds-size_1-of-1 slds-medium-size_5-of-12 slds-large-size_5-of-12">
-					<lightning-input type="text" variant="standard" name="name" label="Name"
+				<div class="dx-meta-item dx-meta-name">
+					<lightning-input type="text" variant="label-inline" name="name" label="Name"
 						value={Recorddetailsnew.Name} onchange={handlename} placeholder="Type Section Name Here..."
 						required disabled={isDisabled}>
 					</lightning-input>
 				</div>
 
 				<div lwc:if={showActionButtons}
-					class="slds-col slds-size_1-of-1 slds-medium-size_2-of-12 slds-large-size_2-of-12 slds-p-left_small">
-					<label class="slds-form-element__label">&nbsp;</label>
+					class="dx-meta-item">
 					<lightning-button disabled={disableButton} variant="brand" label="Update" title="Update"
 						onclick={handlesectionsave}>
 					</lightning-button>
 				</div>
 
 				<div
-					class="slds-col slds-size_1-of-1 slds-medium-size_2-of-12 slds-large-size_2-of-12 slds-p-left_small slds-text-align_right">
+					class="dx-meta-item dx-meta-end">
 					<div>
 						<lightning-button-group>
-							<lightning-button-icon class="section-css slds-m-top_x-small slds-p-top_xx-small"
+							<lightning-button-icon class="section-css"
 								icon-name="utility:insert_tag_field" alternative-text="Custom CSS for the table section"
 								title="Custom Section CSS" size="large" onclick={handleSectionCss}>
 							</lightning-button-icon>
-							<lightning-button-icon lwc:if={showVisibilityFilter} class="slds-m-top_x-small slds-p-top_xx-small"
+							<lightning-button-icon lwc:if={showVisibilityFilter}
 								icon-name="utility:filter_criteria_rule" alternative-text="Settings"
 								title="Apply Filter(s)" label="Apply Filter(s)" size="large" onclick={handleFiltering}>
 							</lightning-button-icon>
 							<lightning-button-icon icon-name="utility:help_doc_ext" onclick={handlehelp}
 								alternative-text="Need Help?" title="Need Help?" size="medium"
-								class="slds-button_icon-help slds-m-top_x-small slds-p-top_xx-small">
+								class="slds-button_icon-help">
 							</lightning-button-icon>
 						</lightning-button-group>
 					</div>

@@ -1,0 +1,154 @@
+<template>
+    <div class="library-card">
+        <header class="library-header">
+            <c-dxc-icon-button lwc:if={closable} class="back-btn" icon="utility:back" label="Back" mode="expand" variant="border" tooltip="Back to the start screen" when-click={handleBack}></c-dxc-icon-button>
+            <h1 class="library-title">Fonts</h1>
+            <c-dxc-icon-button
+                class="upload-btn"
+                icon="utility:upload"
+                label="Upload font"
+                mode="permanent"
+                variant="brand"
+                tooltip="Upload a TrueType (.ttf) font"
+                when-click={handleOpenUpload}>
+            </c-dxc-icon-button>
+        </header>
+
+        <div class="library-body">
+            <template lwc:if={error}>
+                <div class="error-banner" role="alert">{error}</div>
+            </template>
+
+            <template lwc:if={loading}>
+                <div class="loading-box">
+                    <lightning-spinner alternative-text="Loading fonts" size="small"></lightning-spinner>
+                </div>
+            </template>
+
+            <template lwc:elseif={hasRows}>
+                <div class="table-wrap">
+                    <table class="slds-table slds-table_bordered slds-table_cell-buffer font-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Font family</th>
+                                <th scope="col">Faces</th>
+                                <th scope="col">Source</th>
+                                <th scope="col">Size</th>
+                                <th scope="col">Used by</th>
+                                <th scope="col">Status</th>
+                                <th scope="col" class="action-col"><span class="slds-assistive-text">Actions</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <template for:each={rows} for:item="row">
+                                <tr key={row.familyName} class="font-row">
+                                    <td class="family-cell">{row.familyName}</td>
+                                    <td>{row.facesLabel}</td>
+                                    <td>{row.sourceLabel}</td>
+                                    <td>{row.sizeLabel}</td>
+                                    <td>{row.usedByLabel}</td>
+                                    <td>
+                                        <span class={row.statusClass}>{row.statusLabel}</span>
+                                    </td>
+                                    <td class="action-col">
+                                        <template lwc:if={row.canRemove}>
+                                            <lightning-button
+                                                class="remove-btn"
+                                                label="Remove"
+                                                variant="neutral"
+                                                data-family={row.familyName}
+                                                disabled={busy}
+                                                onclick={handleRemove}>
+                                            </lightning-button>
+                                        </template>
+                                    </td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="table-note">Remove is blocked while a template uses the font.</p>
+            </template>
+
+            <template lwc:else>
+                <p class="empty-state">No fonts yet. Upload a TrueType (.ttf) font to use it in your documents.</p>
+            </template>
+        </div>
+    </div>
+
+    <template lwc:if={uploadOpen}>
+        <section
+            role="dialog"
+            tabindex="-1"
+            aria-modal="true"
+            aria-labelledby="upload-font-heading"
+            class="slds-modal slds-fade-in-open"
+            onkeydown={handleDialogKeydown}>
+            <div class="slds-modal__container">
+                <header class="slds-modal__header">
+                    <h2 id="upload-font-heading" class="slds-modal__title slds-hyphenate">Upload a font</h2>
+                </header>
+                <div class="slds-modal__content slds-p-around_medium slds-is-relative">
+                    <template lwc:if={saving}>
+                        <lightning-spinner alternative-text="Uploading font" size="small"></lightning-spinner>
+                    </template>
+
+                    <div class="upload-step">
+                        <p class="step-label">1. Choose a TrueType file (.ttf).</p>
+                        <lightning-input
+                            class="file-input"
+                            type="file"
+                            label="Choose a TrueType file (.ttf)"
+                            variant="label-hidden"
+                            accept=".ttf,.otf,.ttc,.woff,.woff2"
+                            onchange={handleFileChange}>
+                        </lightning-input>
+                        <template lwc:if={selectedFileName}>
+                            <span class="file-meta">{selectedFileName}, {selectedFileSizeLabel}</span>
+                        </template>
+                    </div>
+
+                    <template lwc:if={readError}>
+                        <div class="dialog-error" role="alert">{readError}</div>
+                    </template>
+
+                    <template lwc:if={fontInfo}>
+                        <div class="upload-step">
+                            <span>2. We read the font: <strong>Family: {fontInfo.cssFamily} &middot; Face: {fontInfo.face}</strong></span>
+                            <span class="pill pill-ok">TrueType &#10003;</span>
+                        </div>
+                        <template lwc:if={embeddingRestricted}>
+                            <div class="dialog-note" role="status">
+                                This font's metadata marks embedding as restricted. Confirm you hold a licence that permits PDF embedding.
+                            </div>
+                        </template>
+                    </template>
+
+                    <div class="upload-step">
+                        <lightning-input
+                            class="licence-checkbox"
+                            type="checkbox"
+                            label="I have the right to embed this font in PDF documents (its licence allows it)"
+                            checked={licenceConfirmed}
+                            required
+                            onchange={handleLicenceChange}>
+                        </lightning-input>
+                    </div>
+
+                    <div class="dialog-note">
+                        Not accepted: OpenType (.otf) fonts with CFF outlines, web-only formats (.woff), and files larger than 2.5 MB. Large fonts make every PDF larger and slower.
+                    </div>
+
+                    <template lwc:if={saveError}>
+                        <div class="dialog-error" role="alert">{saveError}</div>
+                    </template>
+                </div>
+                <footer class="slds-modal__footer">
+                    <lightning-button class="cancel-btn" label="Cancel" onclick={handleCloseUpload} disabled={saving}></lightning-button>
+                    <lightning-button class="add-btn slds-m-left_x-small" label="Add font" variant="brand" onclick={handleAddFont} disabled={addDisabled}></lightning-button>
+                </footer>
+            </div>
+        </section>
+        <div class="slds-backdrop slds-backdrop_open" role="presentation"></div>
+    </template>
+</template>

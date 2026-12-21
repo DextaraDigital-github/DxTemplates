@@ -1,15 +1,3 @@
-.actions-grid {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-}
-.delete-confirm {
-    flex: 1 1 100%;
-}
-.delete-confirm-buttons {
-    display: flex;
-    gap: 6px;
-}
 .compact-gap {
     margin-top: 10px;
     padding-top: 8px;
@@ -17,12 +5,9 @@
 }
 .summary-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 4px 12px;
     margin: 0;
-}
-.summary-span-2 {
-    grid-column: span 2;
 }
 .summary-item dt {
     font-size: 10px;

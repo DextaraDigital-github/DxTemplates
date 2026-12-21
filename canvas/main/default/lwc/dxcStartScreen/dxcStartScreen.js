@@ -40,7 +40,7 @@ export default class DxcStartScreen extends LightningElement {
                 relatedTo: template.relatedTo,
                 badge: `v${template.versionNumber || 1} ${template.active ? 'Active' : 'Draft'}`,
                 badgeClass: template.active ? 'badge badge-active' : 'badge badge-draft',
-                changedText: valid ? `Last changed ${changed.toLocaleDateString()}` : '',
+                changedText: valid ? `Last changed ${changed.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}${template.lastModifiedBy ? ' by ' + template.lastModifiedBy : ''}` : '',
                 title: `Open ${template.name} (v${template.versionNumber || 1}, ${template.active ? 'Active' : 'Draft'})`
             };
         });
@@ -48,6 +48,7 @@ export default class DxcStartScreen extends LightningElement {
 
     handleNew = () => this.dispatchEvent(new CustomEvent('new'));
     handleImport = () => this.dispatchEvent(new CustomEvent('import'));
+    handleFonts = () => this.dispatchEvent(new CustomEvent('fonts'));
     handleCard(event) {
         this.dispatchEvent(new CustomEvent('select', { detail: { id: event.currentTarget.dataset.id } }));
     }

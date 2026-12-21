@@ -3,7 +3,8 @@ import { logError } from 'c/dxError';
 import { NavigationMixin } from 'lightning/navigation';
 import { loadStyle } from 'lightning/platformResourceLoader';
 import { createRuleConditionHierarcy } from 'c/conditionUtil';
-import { DEFAULT_FONT_FAMILY, COURIER_FONT_FAMILY, upgradeLegacyFontFamily } from 'c/dxPdfFonts';
+import { DEFAULT_FONT_FAMILY, COURIER_FONT_FAMILY, fontStack, upgradeLegacyFontFamily } from 'c/dxPdfFonts';
+import { loadCustomFamilies } from 'c/dxFontList';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import rte_tbl from '@salesforce/resourceUrl/rte_tbl';
 import getFields from '@salesforce/apex/MergeFieldsClass.getFields';
@@ -378,6 +379,7 @@ export default class TemplateRelatedObjects extends NavigationMixin(LightningEle
   ];
 
   fontfamily = DEFAULT_FONT_FAMILY;
+  @track customFamilies = [];
   fontfamilyoptions = [{
           value: 'Arial',
           label: 'Arial'
@@ -451,6 +453,7 @@ export default class TemplateRelatedObjects extends NavigationMixin(LightningEle
 
   connectedCallback() {
       this.tableheaders = [];
+      loadCustomFamilies().then(list => { this.customFamilies = list; });
       this.tabsection = [];
       this.renderedData = false;
   }
@@ -689,6 +692,7 @@ export default class TemplateRelatedObjects extends NavigationMixin(LightningEle
       this.showtablecontent = false;
       this.displaySaveTableButton = false;
       this.tableheaders = [];
+      loadCustomFamilies().then(list => { this.customFamilies = list; });
       this.tabsection = [];
       this.noGrouping = false;
       this.allnumValues = [];
@@ -787,6 +791,7 @@ export default class TemplateRelatedObjects extends NavigationMixin(LightningEle
       this.Recorddetailsnew.Id = recordID;
 
       this.tableheaders = [];
+      loadCustomFamilies().then(list => { this.customFamilies = list; });
       this.tabsection = [];
       this.getGroupingValues = [];
       this.newPage = false;
@@ -1022,6 +1027,7 @@ export default class TemplateRelatedObjects extends NavigationMixin(LightningEle
           this.showtablecontent = false;
           this.values = [];
           this.tableheaders = [];
+      loadCustomFamilies().then(list => { this.customFamilies = list; });
           this.tablerows = [];
       } else {
           this.selChildObjName = selObjName;
@@ -1800,6 +1806,7 @@ export default class TemplateRelatedObjects extends NavigationMixin(LightningEle
 
       let headerLabelsBeforeChange = this.tableheaders;
       this.tableheaders = [];
+      loadCustomFamilies().then(list => { this.customFamilies = list; });
       setTimeout(() => {
           this.tableheaders = headerLabelsBeforeChange;
       }, 100);
@@ -2383,7 +2390,11 @@ let ruleIdtoReset = this.ruleCondition == true ? this.ruleIdCreated: this.visibi
             { label: 'Serif', value: 'serif' },
             { label: 'Verdana', value: DEFAULT_FONT_FAMILY },
             { label: 'Courier', value: COURIER_FONT_FAMILY },
+            ...this.customFamilies.map(family => ({ label: family, value: fontStack(family) }))
         ];
+        if (this.fontfamily && !families.some(family => family.value === this.fontfamily)) {
+            families.push({ label: this.fontfamily.replace(/["']/g, '').split(',')[0].trim() || this.fontfamily, value: this.fontfamily });
+        }
         // Times New Roman and Serif share a value: only the first match is shown as selected (U-R9).
         const current = families.findIndex(family => family.value === this.fontfamily);
         return families.map((family, index) => ({ ...family, selected: index === current }));

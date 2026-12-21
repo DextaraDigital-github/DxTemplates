@@ -10,7 +10,8 @@ import getSObjectListFiltering from '@salesforce/apex/RelatedObjectsClass.getSOb
 import createRuleCondition from '@salesforce/apex/RelatedObjectsClass.createRuleCondition';
 import getConditions from '@salesforce/apex/RelatedObjectsClass.getExistingConditions';
 import { getDomainUrl } from 'c/dxApexCache';
-import { upgradeEditorFonts, EDITOR_FONT_OPTIONS, EDITOR_SIZE_OPTIONS, applyEditorFormat, currentSelection, captureSelection, hasTextSelection, formatLinkUrl, formatSelection, insertAtCursor, insertPlainText } from 'c/dxPdfFonts';
+import { upgradeEditorFonts, fontOptionsWith, EDITOR_SIZE_OPTIONS, applyEditorFormat, currentSelection, captureSelection, hasTextSelection, formatLinkUrl, formatSelection, insertAtCursor, insertPlainText } from 'c/dxPdfFonts';
+import { loadCustomFamilies } from 'c/dxFontList';
 import LightningPrompt from 'lightning/prompt';
 import deleteContentVersions from '@salesforce/apex/ScreenshotController.deleteContentVersions';
 import getOriginalImageIds from '@salesforce/apex/ScreenshotController.getOriginalImageIds';
@@ -86,6 +87,7 @@ export default class TemplateContentDetails extends NavigationMixin(LightningEle
   @api hideVisibilityFilter = false;
   @api hideActionButtons = false;
   _dirty = false;
+  @track customFamilies = [];
 
   @api
   get dirty() {
@@ -188,6 +190,7 @@ export default class TemplateContentDetails extends NavigationMixin(LightningEle
     // console.log('richtexteditor ---> ', richTextEditor);
     if(richTextEditor && this.reloadVar == false){
       this.reload = true;
+
       // console.log('call refresh');
     }
   }
@@ -207,7 +210,9 @@ export default class TemplateContentDetails extends NavigationMixin(LightningEle
   /*filter*/
 
   connectedCallback() {
+    loadCustomFamilies().then(list => { this.customFamilies = list; });
     this.reload = true;
+
       getDomainUrl()
       .then(result => {
         if (result != null) {
@@ -916,7 +921,7 @@ export default class TemplateContentDetails extends NavigationMixin(LightningEle
   
   //code added by Bhavya for adding Custom Font-family list - compatible with VF PDF generation
   get fontFamilies() {
-        return EDITOR_FONT_OPTIONS;
+        return fontOptionsWith(this.customFamilies);
     }
 
     get fontSizes() {

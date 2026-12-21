@@ -1,24 +1,22 @@
 <template>
 	<template if:true={showfooterdetails}>
 
-		<div class="slds-grid slds-wrap slds-p-around_small slds-border_bottom"
-			style="border:1px solid #e5e5e5; border-radius:5px; background: rgb(243 243 243);">
-			<div class="slds-col slds-size_1-of-1 slds-medium-size_5-of-12 slds-large-size_5-of-12">
-				<lightning-input type="text" variant="standard" name="name" label="Name" value="Footer"
+		<div class="dx-meta-bar">
+			<div class="dx-meta-item dx-meta-name">
+				<lightning-input type="text" variant="label-inline" name="name" label="Name" value="Footer"
 					onchange={handlename} disabled=true>
 				</lightning-input>
 			</div>
-			<div class="slds-col slds-text-align_right slds-p-top_x-small">
-				<label class="slds-form-element__label">&nbsp;</label>
+			<div class="dx-meta-item">
 				<lightning-checkbox-group label="Section Properties" class="green-checkbox checkboxlabel dx-chk-h"
 					checked={showBool} options={sectionItemsToselect} value={value} onchange={handlecheckboxChange}
 					disabled={isDisabled} variant="label-hidden" title="Display Page Number Sequence">
 				</lightning-checkbox-group>
 			</div>
-			<div class="slds-col slds-size_1-of-1 slds-medium-size_2-of-12 slds-large-size_2-of-12 slds-p-left_small slds-text-align_right">
+			<div class="dx-meta-item dx-meta-end">
 					<lightning-button-icon icon-name="utility:help_doc_ext" onclick={handlehelp}
 						alternative-text="Need Help?" title="Need Help?" size="medium" 
-						class="slds-button_icon-help slds-m-top_x-small slds-p-top_xx-small">
+						class="slds-button_icon-help">
 					</lightning-button-icon>
 			</div>
 		</div>

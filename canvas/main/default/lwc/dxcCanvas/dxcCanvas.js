@@ -10,7 +10,6 @@ import getAllUserLanguages from '@salesforce/apex/LanguageTranslatorClass.getAll
 import DxcCanvasPreview from 'c/dxcCanvasPreview';
 import DxcTranslations from 'c/dxcTranslations';
 import DxcTemplateDetails from 'c/dxcTemplateDetails';
-import DxcTemplateProperties from 'c/dxcTemplateProperties';
 import DxcTemplateClone from 'c/dxcTemplateClone';
 import DxcTemplateNew from 'c/dxcTemplateNew';
 import DxcTemplateHome from 'c/dxcTemplateHome';
@@ -29,14 +28,16 @@ import duplicateSection from '@salesforce/apex/DxcCopySectionController.duplicat
 import undoCopy from '@salesforce/apex/DxcCopySectionController.undo';
 import {
     PAPER, MM_PX, SIZE, sheetPinBounds, pageBodyBounds, buildModel, refreshSections, layoutSignature, savePlan, orderedSectionIds, moveBlock, SPACE, spaceBlock, addSpaceBlock, addTextBlock, removeBlock, updateBlock, addPinned, updatePinned, movePinOnSheet, findTargetBlock, syncPinsToSheet, resolvePinsForSave, setPinImage, sizeAfterChange, resetPinSize, removePinned, previewPayload,
-    startsNewPage, zoomFor, stepZoom, pinStyle, draggedTo, watermarkView, mergedBandCellMap, printablePageWidthPx, fitTablesToPageWidth
+    startsNewPage, ZOOM, zoomFor, stepZoom, pinStyle, draggedTo, watermarkView, mergedBandCellMap, printablePageWidthPx, fitTablesToPageWidth
 } from './canvasModel';
+
+const ZOOM_LEVELS = [0.5, 0.75, 1, 1.5].filter(level => level >= ZOOM.min && level <= ZOOM.max);
 
 const ATTACH_LABELS = { auto: 'Section (automatic)', first: 'First page', every: 'Every page' };
 const PIN_LABELS = { ...ATTACH_LABELS, section: 'Section (automatic)', header: 'Header', footer: 'Footer' };
 const HEADER_MODE_NOTES = { all: 'Header: all pages', first: 'Header: first page only', notFirst: 'Header: all pages except the first' };
 const IMAGE_FORMATS = ['.png', '.jpg', '.jpeg', '.gif'];
-const BELOW_SCREEN_PX = 52; // room kept under the screen for the Lightning utility bar
+const BELOW_SCREEN_PX = 40; // room kept under the screen for the Lightning utility bar (the page's own 12px padding is taken back by the host's negative margin)
 const VIEW_STORAGE_KEY = 'dxcCanvas.view';
 const RECENT_STORAGE_KEY = 'dxc.recentTemplates'; // ids of the templates this user opened last, newest first, in this browser
 const RECENT_MAX = 6;
@@ -186,6 +187,7 @@ export default class DxcCanvas extends LightningElement {
     }
 
     addMenuOpen = false;
+    zoomMenuOpen = false;
     drawerOpen = false;
     drawerTop = '0px';
     landed = false; // the first list of templates has arrived and it is known whether to open one or show the start screen
@@ -205,6 +207,9 @@ export default class DxcCanvas extends LightningElement {
                 if (this.addMenuOpen) {
                     this.addMenuOpen = false;
                 }
+                if (this.zoomMenuOpen) {
+                    this.zoomMenuOpen = false;
+                }
                 if (this.livePopoverOpen) {
                     this.livePopoverOpen = false;
                 }
@@ -213,8 +218,8 @@ export default class DxcCanvas extends LightningElement {
         // A click outside an open menu or popover closes it. The click path (event.composedPath) cannot be read here: Salesforce's security layer throws on it, so nothing ever closed.
         // Instead: note what was open before the click, let the click inside our own elements mark itself (markInside), and close what was left unmarked once the click has finished.
         this.onWindowClick = () => {
-            const wasOpen = { pin: !!this.activePinPopover, menu: this.addMenuOpen, live: this.livePopoverOpen, drawer: this.drawerOpen && !this.showStart };
-            if (!wasOpen.pin && !wasOpen.menu && !wasOpen.live && !wasOpen.drawer) {
+            const wasOpen = { pin: !!this.activePinPopover, menu: this.addMenuOpen, zoom: this.zoomMenuOpen, live: this.livePopoverOpen, drawer: this.drawerOpen && !this.showStart };
+            if (!wasOpen.pin && !wasOpen.menu && !wasOpen.zoom && !wasOpen.live && !wasOpen.drawer) {
                 return;
             }
             this._insideClicks = new Set();
@@ -225,6 +230,9 @@ export default class DxcCanvas extends LightningElement {
                 }
                 if (wasOpen.menu && !inside.has('menu')) {
                     this.addMenuOpen = false;
+                }
+                if (wasOpen.zoom && !inside.has('zoom')) {
+                    this.zoomMenuOpen = false;
                 }
                 if (wasOpen.live && !inside.has('live')) {
                     this.livePopoverOpen = false;
@@ -289,6 +297,7 @@ export default class DxcCanvas extends LightningElement {
             this.drawerTop = bar ? `${bar.offsetTop + bar.offsetHeight}px` : '0px';
             this.activePinPopover = undefined;
             this.addMenuOpen = false;
+            this.zoomMenuOpen = false;
             this.livePopoverOpen = false;
         }
         this.drawerOpen = !this.drawerOpen;
@@ -349,6 +358,24 @@ export default class DxcCanvas extends LightningElement {
             this.drawerTop = bar ? `${bar.offsetTop + bar.offsetHeight}px` : '0px';
         });
     }
+    // the Fonts library opens in place of the start screen
+    fontsOpen = false;
+    get showFonts() {
+        return this.fontsOpen;
+    }
+    get showModelArea() {
+        return !!this.model && !this.fontsOpen;
+    }
+    get showStartScreen() {
+        return this.showStart && !this.fontsOpen;
+    }
+    handleStartFonts() {
+        this.fontsOpen = true;
+        this.drawerOpen = false;
+    }
+    handleFontsBack() {
+        this.fontsOpen = false;
+    }
     handleStartNew() {
         return this.handleNewTemplate();
     }
@@ -399,6 +426,7 @@ export default class DxcCanvas extends LightningElement {
     };
 
     async loadTemplate(templateId, { selectSectionId, highlightSectionIds } = {}) {
+        this.fontsOpen = false;
         const switchingTemplate = this.templateId && this.templateId !== templateId;
         this.templateId = templateId;
         this.busy = true;
@@ -871,6 +899,24 @@ export default class DxcCanvas extends LightningElement {
     get zoomLabel() {
         return `${Math.round(this.zoom * 100)}%`;
     }
+    get zoomTitle() {
+        return this.zoomMode === 'fit'
+            ? `Zoom: automatic fit (${this.zoomLabel})`
+            : `Zoom: ${this.zoomLabel}`;
+    }
+    get isZoomFit() {
+        return this.zoomMode === 'fit';
+    }
+    get zoomMenuExpanded() {
+        return this.zoomMenuOpen ? 'true' : 'false';
+    }
+    get zoomLevelOptions() {
+        return ZOOM_LEVELS.map(value => ({
+            value,
+            label: `${Math.round(value * 100)}%`,
+            selected: this.zoomMode === value
+        }));
+    }
     get pageSetupLabel() {
         const size = (this.model && this.model.page && this.model.page.pageSize) || 'A4';
         const orient = (this.model && this.model.page && this.model.page.pageOrientation) || 'Portrait';
@@ -897,6 +943,35 @@ export default class DxcCanvas extends LightningElement {
     handleZoomFit = () => {
         this.zoomMode = 'fit';
         this.measure();
+    };
+    handleToggleZoomMenu = event => {
+        this.noteInside('zoom');
+        if (event && event.stopPropagation) {
+            event.stopPropagation();
+        }
+        this.addMenuOpen = false;
+        this.livePopoverOpen = false;
+        this.activePinPopover = undefined;
+        this.zoomMenuOpen = !this.zoomMenuOpen;
+    };
+    handleZoomFitMenu = () => {
+        this.handleZoomFit();
+        this.zoomMenuOpen = false;
+    };
+    handleZoomInMenu = () => {
+        this.handleZoomIn();
+        this.zoomMenuOpen = false;
+    };
+    handleZoomOutMenu = () => {
+        this.handleZoomOut();
+        this.zoomMenuOpen = false;
+    };
+    handleZoomLevel = event => {
+        const level = Number(event.currentTarget.dataset.zoom);
+        if (Number.isFinite(level)) {
+            this.zoomMode = level;
+        }
+        this.zoomMenuOpen = false;
     };
     handleFullScreen = () => {
         this.fullScreen = !this.fullScreen;
@@ -942,6 +1017,7 @@ export default class DxcCanvas extends LightningElement {
         }
         this.viewMode = next;
         this.activePinPopover = undefined;
+        this.zoomMenuOpen = false;
         try {
             window.localStorage.setItem(VIEW_STORAGE_KEY, next);
         } catch (e) {
@@ -2233,20 +2309,12 @@ export default class DxcCanvas extends LightningElement {
             size: 'medium',
             templateInfo: this.data.template,
             versions: this.versions,
-            whenProperties: () => this.handleProperties(),
-            whenPageSettings: () => this.handlePageSettings(),
-            whenWatermark: () => this.handleWatermark(),
-            whenClone: () => this.handleClone(),
-            whenActivate: () => this.handleActivate(),
-            whenDelete: () => this.handleConfirmDelete(),
+            whenChanged: () => this.reload(),
             whenSelectVersion: async id => ((await this.confirmLeaveTemplate()) ? this.loadTemplate(id) : undefined)
         });
     };
 
-    // ----- the template: properties, activate, clone (Save As), delete; they work with the designer's own Apex and components -----
-    handleProperties() {
-        return DxcTemplateProperties.open({ size: 'medium', templateInfo: this.data.template, whenChanged: () => this.reload() });
-    }
+    // ----- the template: activate, clone (Save As), delete; they work with the designer's own Apex and components -----
     // A popup cannot show a toast itself, so it is given this function.
     toast = (title, message, variant) => this.dispatchEvent(new ShowToastEvent({ title, message, variant }));
     handlePageSettingsClick = () => (this.data ? this.handlePageSettings() : undefined);
@@ -2259,9 +2327,9 @@ export default class DxcCanvas extends LightningElement {
             notify: this.toast
         });
     }
-    handleWatermark() {
+    handleWatermark = () => {
         return DxcWatermark.open({ size: 'large', templateInfo: this.data.template, whenSaved: () => this.reload(), notify: this.toast });
-    }
+    };
     // New template: an empty draft for the chosen object, then the canvas opens it (leaving an unsaved editor is confirmed first).
     handleNewTemplate = async () => {
         if (!(await this.confirmLeaveTemplate())) {
@@ -2309,6 +2377,34 @@ export default class DxcCanvas extends LightningElement {
             this.busy = false;
         }
     }
+    get activateIcon() {
+        return this.data && this.data.template && this.data.template.active ? 'utility:ban' : 'utility:check';
+    }
+    get activateLabel() {
+        return this.data && this.data.template && this.data.template.active ? 'Deactivate' : 'Activate';
+    }
+    get activateTooltip() {
+        return this.data && this.data.template && this.data.template.active ? 'Deactivate this template' : 'Activate this template';
+    }
+    get deleteDisabled() {
+        return !!(this.data && this.data.template && this.data.template.active);
+    }
+    get deleteTooltip() {
+        return this.deleteDisabled ? 'An active template cannot be deleted: deactivate it first' : 'Delete this template';
+    }
+    handleSaveAsClick = () => (this.data ? this.handleClone() : undefined);
+    handleActivateClick = () => (this.data ? this.handleActivate() : undefined);
+    handleDeleteClick = async () => {
+        if (!this.data || this.deleteDisabled) {
+            return undefined;
+        }
+        const confirmed = await LightningConfirm.open({
+            message: 'Delete this template and its sections for good?',
+            label: 'Delete template',
+            theme: 'error'
+        });
+        return confirmed ? this.handleConfirmDelete() : undefined;
+    };
     async handleConfirmDelete() {
         this.busy = true;
         this.error = undefined;
@@ -2380,6 +2476,7 @@ export default class DxcCanvas extends LightningElement {
             event.stopPropagation();
         }
         this.addMenuOpen = false;
+        this.zoomMenuOpen = false;
         this.activePinPopover = undefined;
         if (!this.livePopoverOpen && !this.livePendingRecordId) {
             this.livePendingRecordId = (this.liveValues && this.liveValues.recordId) || this.readSavedLiveRecord(this.templateId);

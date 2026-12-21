@@ -3,7 +3,8 @@ import getContentVersions from '@salesforce/apex/FooterClass.getContentVersions'
 import getSearchedContentVersions from '@salesforce/apex/FooterClass.getSearchedContentVersions';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import { copyText } from 'c/dxClipboard';
-import { upgradeEditorFonts, EDITOR_FONT_OPTIONS, EDITOR_SIZE_OPTIONS, applyEditorFormat, currentSelection, captureSelection, hasTextSelection, formatLinkUrl, formatSelection, insertAtCursor, insertPlainText } from 'c/dxPdfFonts';
+import { upgradeEditorFonts, fontOptionsWith, EDITOR_SIZE_OPTIONS, applyEditorFormat, currentSelection, captureSelection, hasTextSelection, formatLinkUrl, formatSelection, insertAtCursor, insertPlainText } from 'c/dxPdfFonts';
+import { loadCustomFamilies } from 'c/dxFontList';
 import LightningPrompt from 'lightning/prompt';
 
 export default class TemplateFooterType extends LightningElement {
@@ -29,6 +30,7 @@ export default class TemplateFooterType extends LightningElement {
     @api objectName;
     @track mergefieldname;
     @track selectedMergefields = [];
+    @track customFamilies = [];
 
     //selectedObjectName;
     
@@ -56,6 +58,7 @@ export default class TemplateFooterType extends LightningElement {
 
     connectedCallback() {
         this.richtextVal = this.editorcontent;
+        loadCustomFamilies().then(list => { this.customFamilies = list; });
     }
 
     @api
@@ -212,7 +215,7 @@ export default class TemplateFooterType extends LightningElement {
 
     //code added by Bhavya for Custom Font Family in Rich Text Area
     get fontFamilies() {
-        return EDITOR_FONT_OPTIONS;
+        return fontOptionsWith(this.customFamilies);
     }
 
     get fontSizes() {

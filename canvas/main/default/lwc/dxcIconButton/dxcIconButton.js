@@ -100,6 +100,8 @@ export default class DxcIconButton extends LightningElement {
         }
         if (this.variant === 'border') {
             classes.push('variant-border');
+        } else if (this.variant === 'destructive') {
+            classes.push('variant-destructive');
         } else if (this.isInverse) {
             classes.push('variant-brand');
         }

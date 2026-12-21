@@ -1,61 +1,79 @@
 <template>
     <lightning-modal-header label={modalTitle}></lightning-modal-header>
     <lightning-modal-body>
-        <div class="details-section" data-section="actions">
-            <div class="actions-grid">
-                <lightning-button class="properties" label="Properties" icon-name="utility:edit" onclick={handleProperties}></lightning-button>
-                <lightning-button class="page-settings" label="Page settings" icon-name="utility:page" onclick={handlePageSettings}></lightning-button>
-                <lightning-button class="watermark" label="Watermark" icon-name="utility:image" onclick={handleWatermark}></lightning-button>
-                <lightning-button class="clone" label="Save as" title="Save as new version or template" icon-name="utility:copy" onclick={handleClone}></lightning-button>
-                <lightning-button class="activate" label={activateLabel} icon-name="utility:check" onclick={handleActivate}></lightning-button>
-                <template lwc:if={confirmingDelete}>
-                    <div class="delete-confirm">
-                        <div class="slds-notify slds-notify_alert slds-alert_warning" role="alert">Delete this template and its sections for good?</div>
-                        <div class="delete-confirm-buttons slds-m-top_xx-small">
-                            <lightning-button class="confirm-delete" label="Delete for good" variant="destructive" onclick={handleConfirmDelete}></lightning-button>
-                            <lightning-button class="cancel-delete" label="Cancel" onclick={handleCancelDelete}></lightning-button>
-                        </div>
-                    </div>
+        <template lwc:if={locked}>
+            <div class="slds-notify slds-notify_alert slds-alert_warning" role="alert">{lockedMessage}</div>
+        </template>
+        <template lwc:if={error}>
+            <div class="slds-notify slds-notify_alert slds-alert_error" role="alert">{error}</div>
+        </template>
+        <lightning-record-edit-form record-id={templateInfo.id} object-api-name="DxCPQ__Document_Template__c" onsubmit={handleSubmit} onsuccess={handleSuccess} onerror={handleError}>
+            <lightning-input class="name" label="Template Name" required value={name} max-length="80" disabled={locked} onchange={handleName}></lightning-input>
+            <div class="name-count slds-text-body_small slds-text-color_weak slds-text-align_right">{nameLength} / 80</div>
+            <lightning-input-field field-name="DxCPQ__Related_To_Type__c" disabled></lightning-input-field>
+            <lightning-input-field field-name="DxCPQ__Description__c" disabled={locked}></lightning-input-field>
+
+            <div class="currency-block slds-m-top_small slds-p-top_small slds-border_top">
+                <div class="slds-text-heading_small slds-m-bottom_x-small">Currency</div>
+                <template lwc:if={multiCurrency}>
+                    <p class="currency-multi-note slds-text-body_small slds-text-color_weak slds-m-bottom_x-small">Each record's own currency is used</p>
                 </template>
                 <template lwc:else>
-                    <lightning-button class="delete" label="Delete" title="Delete template" icon-name="utility:delete" variant="destructive-text" disabled={deleteDisabled} onclick={handleDelete}></lightning-button>
+                    <lightning-combobox
+                        class="currency-field"
+                        label="Take it from this field"
+                        options={currencyFieldOptions}
+                        value={currencyField}
+                        field-level-help="Field on the record or a parent holding a 3-letter currency ISO code (for example, Account.Currency__c)."
+                        disabled={currencyDisabled}
+                        onchange={handleCurrencyField}>
+                    </lightning-combobox>
+                    <lightning-combobox
+                        class="currency-fallback slds-m-top_x-small"
+                        label="If the field is empty"
+                        options={currencyFallbackOptions}
+                        value={currencyFallback}
+                        field-level-help="Currency used when the field is empty or not a valid 3-letter ISO code."
+                        disabled={currencyDisabled}
+                        onchange={handleCurrencyFallback}>
+                    </lightning-combobox>
                 </template>
+                <lightning-radio-group
+                    class="currency-style slds-m-top_x-small"
+                    name="currencyStyle"
+                    label="Show currency as"
+                    options={currencyStyleOptions}
+                    value={currencyStyle}
+                    type="button"
+                    disabled={currencyDisabled}
+                    onchange={handleCurrencyStyle}>
+                </lightning-radio-group>
+                <div class="currency-example slds-text-body_small slds-text-color_weak slds-m-top_x-small">{currencyExample}</div>
             </div>
-        </div>
+
+            <lightning-radio-group class="process slds-m-top_small" name="process" label="Values for the document come from" options={processOptions} value={processType}
+                type="button" disabled={locked} onchange={handleProcessType}></lightning-radio-group>
+            <template lwc:if={isClass}>
+                <lightning-combobox class="class" label="Apex class (implements DXHandlerInterface)" options={classOptions} value={classId} disabled={locked}
+                    onchange={handleClass}></lightning-combobox>
+            </template>
+            <template lwc:if={isFlow}>
+                <lightning-combobox class="flow" label="Autolaunched Flow" options={flowOptions} value={flowId} disabled={locked} onchange={handleFlow}></lightning-combobox>
+            </template>
+            <template lwc:if={editable}>
+                <lightning-button class="save slds-m-top_medium" type="submit" variant="brand" label="Save" disabled={saveDisabled}></lightning-button>
+            </template>
+        </lightning-record-edit-form>
 
         <div class="details-section compact-gap" data-section="details">
             <dl class="summary-grid">
-                <div class="summary-item">
-                    <dt>Name</dt>
-                    <dd title={templateName}>{templateName}</dd>
-                </div>
-                <div class="summary-item">
-                    <dt>Related to</dt>
-                    <dd>{relatedTo}</dd>
-                </div>
                 <div class="summary-item">
                     <dt>Version · Status</dt>
                     <dd>{versionText} · {statusText}</dd>
                 </div>
                 <div class="summary-item">
-                    <dt>Process type</dt>
-                    <dd>{processTypeText}</dd>
-                </div>
-                <div class="summary-item">
-                    <dt>Apex class</dt>
-                    <dd>{apexClassText}</dd>
-                </div>
-                <div class="summary-item">
-                    <dt>Flow</dt>
-                    <dd>{flowText}</dd>
-                </div>
-                <div class="summary-item">
                     <dt>Watermark</dt>
                     <dd>{watermarkText}</dd>
-                </div>
-                <div class="summary-item summary-span-2">
-                    <dt>Description</dt>
-                    <dd>{descriptionText}</dd>
                 </div>
             </dl>
         </div>
@@ -72,7 +90,6 @@
                 </ul>
             </div>
         </template>
-
     </lightning-modal-body>
     <lightning-modal-footer>
         <lightning-button class="close" label="Close" onclick={handleClose}></lightning-button>

@@ -2,6 +2,9 @@ import LightningPrompt from 'lightning/prompt';
 import { createElement } from 'lwc';
 import TemplateHeaderType from 'c/templateHeaderType';
 import getContentVersions from '@salesforce/apex/FooterClass.getContentVersions';
+import { loadCustomFamilies } from 'c/dxFontList';
+
+jest.mock('c/dxFontList', () => ({ loadCustomFamilies: jest.fn(() => Promise.resolve([])) }));
 
 jest.mock('c/dxClipboard', () => ({ copyText: jest.fn() }));
 jest.mock('lightning/platformShowToastEvent', () => ({
@@ -92,6 +95,14 @@ describe('c-template-header-type', () => {
         await flush();
 
         expect(fontOptions(element).find(o => o.label === 'Courier').value).toBe('courier');
+    });
+
+    it('includes custom font families from dxFontList in the font dropdown', async () => {
+        loadCustomFamilies.mockResolvedValueOnce(['Roboto']);
+        const element = mount();
+        await flush();
+
+        expect(fontOptions(element)).toContainEqual({ label: 'Roboto', value: 'custom:Roboto' });
     });
 
     // ... and the PDF engine prints a lone `courier` in Times (same defect as Table D11, Context C-D1, Related Objects

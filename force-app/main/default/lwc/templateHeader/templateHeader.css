@@ -9,3 +9,36 @@ c-template-header-type .ql-image {display: none;}
 .column-pad {
     padding: 0 0.75rem;
 }
+
+/* Section banner: one row, common centre line */
+.dx-meta-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 1rem;
+    row-gap: 0.25rem;
+    padding: 0.25rem 0.75rem;
+    border: 1px solid #e5e5e5;
+    border-radius: 5px;
+    background: rgb(243 243 243);
+}
+.dx-meta-item {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+}
+.dx-meta-name {
+    flex: 1 1 14rem;
+}
+.dx-meta-name > * {
+    width: 100%;
+}
+.dx-meta-combo {
+    flex: 0 1 26rem;
+}
+.dx-meta-combo > * {
+    width: 100%;
+}
+.dx-meta-end {
+    margin-left: auto;
+}

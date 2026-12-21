@@ -5,6 +5,7 @@
         <div class="big-actions">
             <c-dxc-icon-button class="new" icon="utility:add" label="New template" mode="permanent" variant="brand" tooltip="Create a new template" when-click={handleNew}></c-dxc-icon-button>
             <c-dxc-icon-button class="import" icon="utility:upload" label="Import" mode="permanent" variant="border" tooltip="Import templates from an exported file" when-click={handleImport}></c-dxc-icon-button>
+            <c-dxc-icon-button class="fonts" icon="utility:text" label="Fonts" mode="permanent" variant="border" tooltip="Manage the fonts available in your documents" when-click={handleFonts}></c-dxc-icon-button>
         </div>
         <template lwc:if={hasCards}>
             <h3 class="recent-heading">{heading}</h3>

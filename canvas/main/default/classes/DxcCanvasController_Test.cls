@@ -35,6 +35,7 @@ private class DxcCanvasController_Test {
         System.assert(DxcCanvasController.getTemplates().size() >= 1);
         for (DxcCanvasController.TemplateInfo listed : DxcCanvasController.getTemplates()) {
             System.assertNotEquals(null, listed.lastModified, 'the list carries the last changed time');
+            System.assertEquals(UserInfo.getName(), listed.lastModifiedBy, 'and the name of the user who changed it');
         }
         System.assertEquals(DxcCanvasController.getTemplates().size(), DxcCanvasController.getCurrentTemplates().size());
     }

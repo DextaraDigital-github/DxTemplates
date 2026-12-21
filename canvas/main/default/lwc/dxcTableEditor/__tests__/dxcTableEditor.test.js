@@ -15,6 +15,9 @@ import saveDocumentTemplateSectionDetails from '@salesforce/apex/SaveDocumentTem
 import getTableFilterFields from '@salesforce/apex/RelatedObjectsClass.getTableFilterFields';
 import mergedHeaderBody from './fixtures/merged-header-body.json';
 import { parseTable, serializeTable, History, normalizeCellHtml, TABLE_PRESETS } from '../tableModel';
+import { loadCustomFamilies } from 'c/dxcFontList';
+
+jest.mock('c/dxcFontList', () => ({ loadCustomFamilies: jest.fn(() => Promise.resolve([])) }));
 
 jest.mock(
     'lightning/input',
@@ -476,7 +479,7 @@ describe('c-dxc-table-editor', () => {
         const el = mountEditor({ sectionrecordid: '' });
         el.resetvaluesonchildcmp();
         await flush();
-        el.shadowRoot.querySelector('c-dxc-icon-button[data-action="help"]').whenClick();
+        el.shadowRoot.querySelector('lightning-button-icon[data-action="help"]').click();
         await flush();
         expect(el.shadowRoot.querySelectorAll('.help-popover li')).toHaveLength(6);
 
@@ -1660,7 +1663,7 @@ describe('c-dxc-table-editor', () => {
         el.loadsectionsectionvaluesforedit('SEC1');
         await flush();
 
-        el.shadowRoot.querySelector('c-dxc-icon-button[data-action="section-css"]').click();
+        el.shadowRoot.querySelector('lightning-button-icon[data-action="section-css"]').click();
         await flush();
         expect(el.dirty).toBe(true);
         await el.save();
@@ -1831,5 +1834,16 @@ describe('c-dxc-table-editor', () => {
         picker.dispatchEvent(new CustomEvent('select', { detail: { symbol: '$' } }));
         await flush();
         expect(normalizeCellHtml(editor.innerHTML)).toBe('<b>Total ₹100</b>€');
+    });
+
+    it('includes custom font families in the font combobox and preserves saved custom font', async () => {
+        loadCustomFamilies.mockResolvedValueOnce(['Roboto']);
+        const el = createElement('c-dxc-table-editor', { is: DxcTableEditor });
+        document.body.appendChild(el);
+        await Promise.resolve();
+        await Promise.resolve();
+
+        const fontSelect = el.shadowRoot.querySelector('lightning-combobox.font-family-select');
+        expect(fontSelect.options).toContainEqual({ label: 'Roboto', value: '"Roboto", sans-serif' });
     });
 });

@@ -1,0 +1,24 @@
+<template>
+	<div lwc:if={visible} class={boxClass} role="status" aria-live="polite">
+		<p lwc:if={loading} class="dx-pf-loading">Checking the document…</p>
+		<p lwc:elseif={isClean} class="dx-pf-clean"><strong>Ready to generate.</strong> No empty values or skipped sections found.</p>
+		<template lwc:elseif={hasFindings}>
+			<p class="dx-pf-title"><strong>Check before you generate</strong></p>
+			<template lwc:if={compact}>
+				<button type="button" class="dx-pf-toggle" aria-expanded={expanded} onclick={handleToggle}>
+					<span class="dx-pf-headline">{headline}</span>
+					<span class="dx-pf-hint">{toggleLabel}</span>
+				</button>
+			</template>
+			<ul lwc:if={showDetails} class="dx-pf-list">
+				<template for:each={lines} for:item="item">
+					<li key={item.key} class={item.className}>{item.text}</li>
+				</template>
+			</ul>
+			<p lwc:if={showDetails} class="dx-pf-foot">
+				<template lwc:if={hasErrors}>You can still generate the document.</template>
+				<template lwc:else>You can still generate the document. Empty values print as blank.</template>
+			</p>
+		</template>
+	</div>
+</template>

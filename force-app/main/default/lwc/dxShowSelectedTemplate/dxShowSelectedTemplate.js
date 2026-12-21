@@ -18,6 +18,10 @@ export default class DxShowSelectedTemplate extends LightningElement {
     @api objectRecordId;
     @api objectName;
     @api pageProperties;
+    // the runtime panel shows its own status, so it asks for no success toast
+    @api suppressSuccessToast = false;
+    // Name of the template, shown as the title of the preview window.
+    @api templateName;
     pdfheaderfooter;
     
     templatesectionid;
@@ -275,6 +279,10 @@ export default class DxShowSelectedTemplate extends LightningElement {
 
     progressMessage = '';
 
+    get previewTitle() {
+        return this.templateName || 'Document preview';
+    }
+
     @api
     handlePDF(){
         this.isLoaded2=true;
@@ -335,11 +343,13 @@ export default class DxShowSelectedTemplate extends LightningElement {
                 var firecustomevent = new CustomEvent('pdfgeneration', { detail:docdetailsobj});
                 this.dispatchEvent(firecustomevent);
 
-                this.dispatchEvent(new ShowToastEvent({
-                    title: 'Success',
-                    message: this.popUpMessage.DXSHOWSELECTEDTEMPLATE_PDF,
-                    variant: 'success',
-                }));
+                if (!this.suppressSuccessToast) {
+                    this.dispatchEvent(new ShowToastEvent({
+                        title: 'Success',
+                        message: this.popUpMessage.DXSHOWSELECTEDTEMPLATE_PDF,
+                        variant: 'success',
+                    }));
+                }
                 this.isLoaded2=false;
             }
         }).catch((err) => {

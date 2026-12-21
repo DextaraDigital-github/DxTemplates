@@ -116,11 +116,14 @@ public with sharing class MergeFieldsClass {
                 SObject qrec = Database.query(mainSOQL);
                 Map<String, Object> mainMap = (Map<String, Object>) JSON.deserializeUntyped(JSON.serialize(qrec));
                 for (Document_Template_Section__c sec : selectedTemplateContents) {
+                    DxMergeCollector.setSection(sec.Id, sec.Name);   // pre-flight only; does nothing otherwise
                     sec.Section_Content__c = replaceMergeTokens(sec.Section_Content__c, qrec, mainMap, mainObject, tokenToFieldPath, nameTransValueMap, false, resolvedDocIso, currencyStyle);
                 }
+                DxMergeCollector.setSection(null, null);
             }
             
         } catch(Exception ex) {
+            DxMergeCollector.recordError(ex.getMessage());   // pre-flight only
             LogHandler.createLog((Id) null,'MergeFieldsClass Error',ex.getLineNumber()+ex.getStackTraceString()+ex.getCause(),ex.getMessage(),'Exception');
         }        
         return selectedTemplateContents;
@@ -679,6 +682,7 @@ public with sharing class MergeFieldsClass {
                     }
                 }
             }
+            if (String.isEmpty(replacement)) { DxMergeCollector.recordBlank(token); }   // pre-flight only
             String bracketToken = '&lt;&lt;' + token + '&gt;&gt;';
             if (content.contains(bracketToken)) {
                 content = content.replace(bracketToken, replacement);
@@ -994,6 +998,7 @@ public with sharing class MergeFieldsClass {
             Object rowRuleValue = rowRulesValue instanceof Map<String, Object>
                 ? ((Map<String, Object>) rowRulesValue).get(rowId)
                 : null;
+            DxMergeCollector.setSection(section.Id, section.Name);   // pre-flight only
             section.Section_Content__c = expandDynamicTable(
                 section.Section_Content__c,
                 repeat,
@@ -1267,6 +1272,7 @@ public with sharing class MergeFieldsClass {
             // As with no records: the headings stay, the repeating row goes, and no merge code is ever printed to this reader.
             List<String> rows = topLevelTableRows(content);
             Integer rowNumber = Integer.valueOf(templateRowId.substring(3));
+            DxMergeCollector.recordEmptyList(null, null);   // pre-flight only
             String shown = rowNumber <= rows.size() ? content.replace(rows[rowNumber - 1], '') : content;
             return shown.replaceAll('(?i)\\{![^{}]*\\b' + childDescribe.getName() + '\\.[^{}]*\\}', '');
         }
@@ -1390,6 +1396,8 @@ public with sharing class MergeFieldsClass {
             childRows.add(child);
         }
 
+        if (childRows.isEmpty()) { DxMergeCollector.recordEmptyList(null, null); }   // pre-flight only
+        DxMergeCollector.setSection(null, null);   // the tokens of the repeated rows are not reported one by one
         String currencyStyle = currencySettings == null ? null : currencySettings.style;
         Boolean useResolvedDocIso = currencySettings != null && !DxCurrencyFormat.isMultiCurrency() && String.isNotBlank(resolvedDocIso);
         List<String> rowIsoCodes = new List<String>();

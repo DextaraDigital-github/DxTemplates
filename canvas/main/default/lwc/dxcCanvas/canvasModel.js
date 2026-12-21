@@ -49,7 +49,7 @@ const sheetFromPage = page => (page && page.widthMm && page.heightMm
     : { widthMm: PAPER.widthMm, heightMm: PAPER.heightMm, widthPx: PAGE_PX.width, heightPx: PAGE_PX.height });
 // renderAsPdfLWC starts its text below and right of the page area: the body's default margin (8px) plus the content box padding (20px, 30px).
 export const INSET_PX = { top: 28, side: 38 };
-const ZOOM = { min: 0.3, max: 1.5, room: 24 };
+export const ZOOM = { min: 0.3, max: 1.5, room: 24 };
 export const SIZE = { min: 5, max: 400 };
 export const PIN_LIMIT = { minX: -8, maxX: 250, minY: 0, maxPageY: 292, maxSectionY: 400 };
 const CELL_NAMES = ['left', 'center', 'right']; // the product's names for the header and footer cells; with two cells the second is "center"

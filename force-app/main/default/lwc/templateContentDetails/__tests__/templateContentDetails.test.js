@@ -10,6 +10,9 @@ import getOriginalImageIds from '@salesforce/apex/ScreenshotController.getOrigin
 import getImageBase64 from '@salesforce/apex/ScreenshotController.getImageBase64';
 import getSObjectListFiltering from '@salesforce/apex/RelatedObjectsClass.getSObjectListFiltering';
 import DxSectionCss from 'c/dxSectionCss';
+import { loadCustomFamilies } from 'c/dxFontList';
+
+jest.mock('c/dxFontList', () => ({ loadCustomFamilies: jest.fn(() => Promise.resolve([])) }));
 
 jest.mock('c/dxSectionCss', () => ({ __esModule: true, default: { open: jest.fn() } }));
 jest.mock('c/dxApexCache', () => ({ getDomainUrl: jest.fn() }));
@@ -988,5 +991,15 @@ describe('c-template-content-details', () => {
         picker.dispatchEvent(new CustomEvent('select', { detail: { symbol: '$' } }));
         await flush();
         expect(editor.value).toBe('<p><b>Total ₹100</b></p>€');
+    });
+
+    it('includes custom font families from dxFontList in the font dropdown', async () => {
+        loadCustomFamilies.mockResolvedValueOnce(['Roboto']);
+        const element = mount();
+        await flush();
+
+        const options = [...element.shadowRoot.querySelectorAll('select[name="font"] option')]
+            .map(o => ({ label: o.textContent.trim(), value: o.value }));
+        expect(options).toContainEqual({ label: 'Roboto', value: 'custom:Roboto' });
     });
 });

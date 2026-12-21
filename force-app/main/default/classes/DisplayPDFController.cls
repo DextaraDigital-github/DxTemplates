@@ -45,6 +45,27 @@ global with sharing class DisplayPDFController
      *                 Visualforce PDF engine has for those scripts. Without it such text is missing from the PDF.
      */
     private Set<String> usedCurrencyFonts = new Set<String>();
+    private String customFontCssCache;
+
+    public String getCustomFontCss() {
+        if (customFontCssCache == null) {
+            try {
+                String allHtml = String.join(new List<String>{
+                    displayText, leftheadertext, centerheadertext, rightheadertext,
+                    leftfirstheadertext, centerfirstheadertext, rightfirstheadertext,
+                    leftfootertext, centerfootertext, rightfootertext
+                }, ' ');
+                customFontCssCache = DxFontFaces.buildCss(allHtml);
+                if (customFontCssCache == null) {
+                    customFontCssCache = '';
+                }
+            } catch (Exception ex) {
+                LogHandler.error('DisplayPDFController.getCustomFontCss', null, ex, null);
+                customFontCssCache = '';
+            }
+        }
+        return customFontCssCache;
+    }
 
     public Boolean getUseUnicodeFont() {
         return needsUnicodeFont(String.join(new List<String>{ displayText, leftheadertext, centerheadertext, rightheadertext,

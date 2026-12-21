@@ -5,6 +5,9 @@ import saveDocumentTemplateSectionDetails from '@salesforce/apex/SaveDocumentTem
 import deletetemplate from '@salesforce/apex/SaveDocumentTemplatesection.deletetemplate';
 import gettemplatesectiondata from '@salesforce/apex/SaveDocumentTemplatesection.gettemplatesectiondata';
 import getSObjectListFiltering from '@salesforce/apex/RelatedObjectsClass.getSObjectListFiltering';
+import { loadCustomFamilies } from 'c/dxFontList';
+
+jest.mock('c/dxFontList', () => ({ loadCustomFamilies: jest.fn(() => Promise.resolve([])) }));
 
 // The runner's own ShowToastEvent stub drops the title and message; this one keeps them in `detail`.
 jest.mock('lightning/platformShowToastEvent', () => ({
@@ -930,5 +933,18 @@ describe('c-template-table-details', () => {
 
         expect(saveDocumentTemplateSectionDetails.mock.calls[0][0].Recorddetails.DxCPQ__Section_Content__c)
             .toMatch(/^<div style="[^"]*padding: 10px;">/);
+    });
+
+    it('includes custom font families in the font combobox', async () => {
+        loadCustomFamilies.mockResolvedValueOnce(['Roboto']);
+        const element = mount();
+        await flush();
+
+        button(element, 'Create Table').click();
+        await flush();
+
+        const fontCombo = [...element.shadowRoot.querySelectorAll('lightning-combobox')]
+            .find(c => c.label === 'Font-Family');
+        expect(fontCombo.options).toContainEqual({ label: 'Roboto', value: '"Roboto", sans-serif' });
     });
 });

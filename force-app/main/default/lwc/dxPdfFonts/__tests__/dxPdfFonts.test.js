@@ -157,3 +157,92 @@ describe('watermark fitting', () => {
         expect(fitted.textWidth).toBeLessThanOrEqual(fitted.maxWidth);
     });
 });
+
+describe('custom font helpers', () => {
+    const {
+        CUSTOM_PREFIX,
+        EDITOR_FONT_OPTIONS,
+        fontOptionsWith,
+        fontStack,
+        applyCustomFontToHtml,
+        applyEditorFormat,
+        usedFamilies
+    } = require('c/dxPdfFonts');
+
+    afterEach(() => {
+        jest.useRealTimers();
+        jest.restoreAllMocks();
+    });
+
+    it('appends custom families with custom: prefix and returns EDITOR_FONT_OPTIONS when empty', () => {
+        expect(fontOptionsWith([])).toBe(EDITOR_FONT_OPTIONS);
+        expect(fontOptionsWith(null)).toBe(EDITOR_FONT_OPTIONS);
+        const combined = fontOptionsWith(['Roboto', 'Merriweather']);
+        expect(combined).toHaveLength(EDITOR_FONT_OPTIONS.length + 2);
+        expect(combined.slice(-2)).toEqual([
+            { label: 'Roboto', value: `${CUSTOM_PREFIX}Roboto` },
+            { label: 'Merriweather', value: `${CUSTOM_PREFIX}Merriweather` }
+        ]);
+    });
+
+    it('builds font stacks with appropriate generic fallbacks and escapes double quotes', () => {
+        expect(fontStack('Roboto')).toBe('"Roboto", sans-serif');
+        expect(fontStack('Merriweather')).toBe('"Merriweather", serif');
+        expect(fontStack('Playfair Display')).toBe('"Playfair Display", serif');
+        expect(fontStack('EB Garamond')).toBe('"EB Garamond", serif');
+        expect(fontStack('Acme Serif')).toBe('"Acme Serif", serif');
+        expect(fontStack('Roboto Mono')).toBe('"Roboto Mono", monospace');
+        expect(fontStack('Fira Code')).toBe('"Fira Code", monospace');
+        expect(fontStack('Weird "Font"')).toBe('"Weird \\"Font\\"", sans-serif');
+    });
+
+    it('replaces garamond carrier variants in HTML and leaves HTML without carrier unchanged', () => {
+        expect(applyCustomFontToHtml('<p><span style="font-family: garamond;">Hi</span></p>', 'Roboto'))
+            .toBe('<p><span style="font-family: &quot;Roboto&quot;, sans-serif;">Hi</span></p>');
+        expect(applyCustomFontToHtml('<span style="font-family:&quot;Garamond&quot;">Hi</span>', 'Roboto'))
+            .toBe('<span style="font-family:&quot;Roboto&quot;, sans-serif">Hi</span>');
+        expect(applyCustomFontToHtml("<span style=\"font-family: 'garamond'; color: red;\">Hi</span>", 'Fira Code'))
+            .toBe('<span style="font-family: &quot;Fira Code&quot;, monospace; color: red;">Hi</span>');
+        const untouched = '<p><span style="font-family: sans-serif;">Hi</span></p>';
+        expect(applyCustomFontToHtml(untouched, 'Roboto')).toBe(untouched);
+    });
+
+    it('applies custom font via garamond carrier and dispatches change event', async () => {
+        jest.useFakeTimers();
+        const dispatchEvent = jest.fn();
+        const editor = {
+            value: '<p>Hello</p>',
+            focus: jest.fn(),
+            setFormat: jest.fn(() => {
+                editor.value = '<p><span style="font-family: garamond;">Hello</span></p>';
+            }),
+            dispatchEvent
+        };
+
+        await applyEditorFormat(editor, 'font', `${CUSTOM_PREFIX}Roboto`, null);
+
+        expect(editor.setFormat).toHaveBeenCalledWith({ font: 'garamond' });
+        expect(editor.value).toBe('<p><span style="font-family: &quot;Roboto&quot;, sans-serif;">Hello</span></p>');
+        expect(dispatchEvent).toHaveBeenCalledTimes(1);
+        expect(dispatchEvent.mock.calls[0][0].type).toBe('change');
+        expect(dispatchEvent.mock.calls[0][0].detail).toEqual({ value: editor.value });
+    });
+
+    it('extracts unique custom family names while skipping generic and system fonts', () => {
+        const html = [
+            '<p style="font-family: &quot;Roboto&quot;, sans-serif;">1</p>',
+            '<span style="font-family: \'Merriweather\', serif;">2</span>',
+            '<span style="font-family: &quot;Roboto&quot;, sans-serif;">3</span>',
+            '<span style="font-family: courier, monospace;">4</span>',
+            '<span style="font-family: Verdana, sans-serif;">5</span>',
+            '<span style="font-family: \'Times New Roman\', serif;">6</span>',
+            '<span style="font-family: \'Noto Sans Devanagari\', sans-serif;">7</span>',
+            '<span style="font-family: garamond;">8</span>',
+            '<span style="font-family: tahoma;">9</span>'
+        ].join('');
+
+        expect(usedFamilies(html)).toEqual(['Roboto', 'Merriweather']);
+        expect(usedFamilies('')).toEqual([]);
+        expect(usedFamilies(null)).toEqual([]);
+    });
+});

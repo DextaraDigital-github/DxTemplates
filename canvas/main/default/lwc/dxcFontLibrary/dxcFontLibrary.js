@@ -1,0 +1,274 @@
+import { api, LightningElement } from 'lwc';
+import { ShowToastEvent } from 'lightning/platformShowToastEvent';
+import LightningConfirm from 'lightning/confirm';
+import listFonts from '@salesforce/apex/DxFontController.listFonts';
+import saveFont from '@salesforce/apex/DxFontController.saveFont';
+import deleteFont from '@salesforce/apex/DxFontController.deleteFont';
+import { readFontInfo } from './fontReader';
+
+const MAX_FONT_BYTES = 2621440;
+const BYTES_PER_MB = 1048576;
+const CHUNK_SIZE = 0x8000;
+
+const reason = (error, fallback) => (error && error.body && error.body.message) || (error && error.message) || fallback;
+
+function formatMb(bytes) {
+    return `${(Number(bytes || 0) / BYTES_PER_MB).toFixed(1)} MB`;
+}
+
+function formatShortDate(value) {
+    if (!value) {
+        return '';
+    }
+    const parsed = new Date(value);
+    if (Number.isNaN(parsed.getTime())) {
+        return '';
+    }
+    return parsed.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+}
+
+function arrayBufferToBase64(buffer) {
+    const bytes = new Uint8Array(buffer);
+    let binary = '';
+    for (let i = 0; i < bytes.length; i += CHUNK_SIZE) {
+        const slice = bytes.subarray(i, i + CHUNK_SIZE);
+        binary += String.fromCharCode.apply(null, slice);
+    }
+    return btoa(binary);
+}
+
+function readAsArrayBuffer(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('The selected file could not be read.'));
+        reader.readAsArrayBuffer(file);
+    });
+}
+
+export default class DxcFontLibrary extends LightningElement {
+    // when set, a Back button is shown and the host listens for the back event
+    @api closable = false;
+    handleBack = () => this.dispatchEvent(new CustomEvent('back'));
+    families = [];
+    loading = true;
+    busy = false;
+    error;
+
+    uploadOpen = false;
+    saving = false;
+    selectedFileName = '';
+    selectedFileSize = 0;
+    selectedBuffer;
+    fontInfo;
+    readError;
+    saveError;
+    licenceConfirmed = false;
+    _focusPending = false;
+
+    connectedCallback() {
+        this.loadFonts();
+    }
+
+    renderedCallback() {
+        if (this._focusPending && this.uploadOpen) {
+            this._focusPending = false;
+            const input = this.template.querySelector('.file-input');
+            if (input && typeof input.focus === 'function') {
+                input.focus();
+            }
+        }
+    }
+
+    async loadFonts() {
+        this.loading = true;
+        this.error = undefined;
+        try {
+            const data = await listFonts();
+            this.families = Array.isArray(data) ? data : [];
+        } catch (err) {
+            this.error = reason(err, 'Fonts could not be loaded.');
+            this.families = [];
+        } finally {
+            this.loading = false;
+        }
+    }
+
+    get hasRows() {
+        return this.rows.length > 0;
+    }
+
+    get rows() {
+        return this.families.map(family => {
+            const faces = Array.isArray(family.faces) ? family.faces : [];
+            const firstFace = faces[0] || {};
+            const uploadedDate = formatShortDate(firstFace.uploadedOn);
+            const sourceLabel = family.source === 'Included'
+                ? 'Included'
+                : `Uploaded by ${firstFace.uploadedBy || 'Admin'}${uploadedDate ? `, ${uploadedDate}` : ''}`;
+            const count = Number(family.usedBy || 0);
+            const isWarn = family.status === 'noBoldItalic';
+            return {
+                ...family,
+                facesLabel: faces.map(f => f.face).join(', '),
+                sourceLabel,
+                sizeLabel: formatMb(family.totalSize),
+                usedByLabel: `${count} template${count === 1 ? '' : 's'}`,
+                statusLabel: isWarn ? 'no bold or italic' : 'ready',
+                statusClass: isWarn ? 'pill pill-warn' : 'pill pill-ok'
+            };
+        });
+    }
+
+    get selectedFileSizeLabel() {
+        return formatMb(this.selectedFileSize);
+    }
+
+    get embeddingRestricted() {
+        return Boolean(this.fontInfo && this.fontInfo.embeddingAllowed === false);
+    }
+
+    get addDisabled() {
+        return this.saving || !this.fontInfo || !this.licenceConfirmed || Boolean(this.readError);
+    }
+
+    handleOpenUpload = () => {
+        this.resetUploadState();
+        this.uploadOpen = true;
+        this._focusPending = true;
+    };
+
+    handleCloseUpload = () => {
+        if (this.saving) {
+            return;
+        }
+        this.uploadOpen = false;
+        this.resetUploadState();
+    };
+
+    handleDialogKeydown(event) {
+        if (event.key === 'Escape') {
+            this.handleCloseUpload();
+        }
+    }
+
+    resetUploadState() {
+        this.selectedFileName = '';
+        this.selectedFileSize = 0;
+        this.selectedBuffer = undefined;
+        this.fontInfo = undefined;
+        this.readError = undefined;
+        this.saveError = undefined;
+        this.licenceConfirmed = false;
+    }
+
+    async handleFileChange(event) {
+        const files = event.detail && event.detail.files ? event.detail.files : event.target.files;
+        const file = files && files[0];
+        this.fontInfo = undefined;
+        this.readError = undefined;
+        this.saveError = undefined;
+        this.selectedBuffer = undefined;
+
+        if (!file) {
+            this.selectedFileName = '';
+            this.selectedFileSize = 0;
+            return;
+        }
+
+        this.selectedFileName = file.name;
+        this.selectedFileSize = file.size;
+
+        if (file.size > MAX_FONT_BYTES) {
+            this.readError = 'This file is larger than 2.5 MB.';
+            return;
+        }
+
+        try {
+            const buffer = await readAsArrayBuffer(file);
+            const parsed = readFontInfo(buffer);
+            if (!parsed.ok) {
+                this.readError = parsed.message;
+                return;
+            }
+            this.selectedBuffer = buffer;
+            this.fontInfo = parsed;
+        } catch (err) {
+            this.readError = reason(err, 'The selected file could not be read.');
+        }
+    }
+
+    handleLicenceChange(event) {
+        this.licenceConfirmed = Boolean(event.detail ? event.detail.checked : event.target.checked);
+    }
+
+    async handleAddFont() {
+        if (this.addDisabled || !this.selectedBuffer || !this.fontInfo) {
+            return;
+        }
+        this.saving = true;
+        this.saveError = undefined;
+        try {
+            const base64Data = arrayBufferToBase64(this.selectedBuffer);
+            const metadataJson = JSON.stringify({
+                family: this.fontInfo.cssFamily,
+                typographicFamily: this.fontInfo.typographicFamily,
+                subfamily: this.fontInfo.subfamily,
+                face: this.fontInfo.face,
+                weight: this.fontInfo.weight,
+                isBold: this.fontInfo.isBold,
+                isItalic: this.fontInfo.isItalic,
+                embeddingAllowed: this.fontInfo.embeddingAllowed,
+                licenceConfirmed: this.licenceConfirmed
+            });
+            await saveFont({
+                fileName: this.selectedFileName,
+                base64Data,
+                metadataJson
+            });
+            this.uploadOpen = false;
+            this.resetUploadState();
+            this.dispatchEvent(new ShowToastEvent({
+                title: 'Font added',
+                variant: 'success'
+            }));
+            await this.loadFonts();
+        } catch (err) {
+            this.saveError = reason(err, 'The font could not be saved.');
+        } finally {
+            this.saving = false;
+        }
+    }
+
+    // Remove operates per family row and deletes all uploaded faces in that family sequentially.
+    async handleRemove(event) {
+        const familyName = event.currentTarget.dataset.family;
+        const family = this.families.find(item => item.familyName === familyName);
+        if (!family || !family.canRemove) {
+            return;
+        }
+        const faces = Array.isArray(family.faces) ? family.faces : [];
+        const label = faces.length === 1 ? `${family.familyName} - ${faces[0].face}` : family.familyName;
+        const confirmed = await LightningConfirm.open({
+            message: `Remove the font ${label}? Templates that use it will print with Arial.`,
+            label: 'Remove font',
+            theme: 'warning'
+        });
+        if (!confirmed) {
+            return;
+        }
+
+        this.busy = true;
+        this.error = undefined;
+        try {
+            for (const face of faces) {
+                await deleteFont({ fontId: face.id });
+            }
+            await this.loadFonts();
+        } catch (err) {
+            this.error = reason(err, 'The font could not be removed.');
+        } finally {
+            this.busy = false;
+        }
+    }
+}

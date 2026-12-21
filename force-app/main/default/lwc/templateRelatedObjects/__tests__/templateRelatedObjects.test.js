@@ -9,6 +9,9 @@ import getExistingConditions from '@salesforce/apex/RelatedObjectsClass.getExist
 import gettemplatesectiondata from '@salesforce/apex/SaveDocumentTemplatesection.gettemplatesectiondata';
 import deletetemplate from '@salesforce/apex/SaveDocumentTemplatesection.deletetemplate';
 import saveDocumentTemplateSectionDetails from '@salesforce/apex/SaveDocumentTemplatesection.saveDocumentTemplateSectionDetails';
+import { loadCustomFamilies } from 'c/dxFontList';
+
+jest.mock('c/dxFontList', () => ({ loadCustomFamilies: jest.fn(() => Promise.resolve([])) }));
 
 // The runner's own ShowToastEvent stub drops the title and message; this one keeps them in `detail`.
 jest.mock('lightning/platformShowToastEvent', () => ({
@@ -584,5 +587,32 @@ describe('c-template-related-objects', () => {
         await flush();
         expect(saveDocumentTemplateSectionDetails).not.toHaveBeenCalled();
         expect(seen.some(e => e.detail.variant === 'error' && /chart/i.test(e.detail.message))).toBe(true);
+    });
+
+    it('includes custom font families in the font dropdown', async () => {
+        loadCustomFamilies.mockResolvedValueOnce(['Roboto']);
+        getRelatedObjects.mockResolvedValue({ Contact: 'AccountId' });
+        getRelatedObjectLabels.mockResolvedValue({ Contact: 'Contact' });
+        getFields.mockResolvedValue([{ name: 'Name', apiName: 'Name', dataType: 'STRING' }]);
+        getGroupingValues.mockResolvedValue({});
+        getSObjectListFiltering.mockResolvedValue([]);
+
+        const element = mount({ selectedObjectName: 'Account' });
+        element.resetvaluesonchildcmp();
+        await flush();
+
+        element.shadowRoot.querySelector('[data-id="childObject"]')
+            .dispatchEvent(new CustomEvent('selectedcategoryvalues', { detail: { values: ['Contact'] } }));
+        await flush();
+        const availSelect = element.shadowRoot.querySelector('select[name="car"]');
+        availSelect.value = 'Name';
+        availSelect.options[0].selected = true;
+        availSelect.dispatchEvent(new CustomEvent('change'));
+        element.shadowRoot.querySelector('lightning-button-icon[title="Add"]').click();
+        await flush();
+
+        const options = [...element.shadowRoot.querySelectorAll('select[name="font-family"] option')]
+            .map(o => ({ label: o.textContent.trim(), value: o.value }));
+        expect(options).toContainEqual({ label: 'Roboto', value: '"Roboto", sans-serif' });
     });
 });

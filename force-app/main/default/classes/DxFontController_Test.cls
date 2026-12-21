@@ -1,0 +1,229 @@
+@IsTest
+private class DxFontController_Test {
+    private static String ttfBase64() {
+        return EncodingUtil.base64Encode(EncodingUtil.convertFromHex('0001000000010000'));
+    }
+
+    private static String trueHeaderBase64() {
+        return EncodingUtil.base64Encode(EncodingUtil.convertFromHex('7472756500010000'));
+    }
+
+    private static String metadataJson(String family, String face, Boolean licenceConfirmed) {
+        return JSON.serialize(new Map<String, Object>{
+            'family' => family,
+            'typographicFamily' => family,
+            'subfamily' => face,
+            'face' => face,
+            'weight' => face == 'Bold' ? 700 : 400,
+            'isBold' => face == 'Bold' || face == 'Bold Italic',
+            'isItalic' => face == 'Italic' || face == 'Bold Italic',
+            'embeddingAllowed' => true,
+            'licenceConfirmed' => licenceConfirmed
+        });
+    }
+
+    private static void expectFailure(String fileName, String base64Data, String metaJson, String expectedMessage) {
+        try {
+            DxFontController.saveFont(fileName, base64Data, metaJson);
+            System.assert(false, 'Expected failure: ' + expectedMessage);
+        } catch (AuraHandledException ex) {
+            System.assertEquals(expectedMessage, ex.getMessage());
+        }
+    }
+
+    @IsTest
+    static void savesGroupsAndListsFonts() {
+        Id regId = DxFontController.saveFont(
+            'AcmeSans-Regular.ttf',
+            ttfBase64(),
+            metadataJson('Acme Sans', 'Regular', true)
+        );
+        Id boldId = DxFontController.saveFont(
+            'AcmeSans-Bold.ttf',
+            trueHeaderBase64(),
+            metadataJson('Acme Sans', 'Bold', true)
+        );
+        Id soloId = DxFontController.saveFont(
+            'AcmeSerif-Regular.ttf',
+            ttfBase64(),
+            metadataJson('Acme Serif', 'Regular', true)
+        );
+
+        System.assertNotEquals(null, regId);
+        System.assertNotEquals(null, boldId);
+        System.assertNotEquals(null, soloId);
+
+        Dx_Font__c savedReg = [
+            SELECT Name, Family__c, Face__c, Source__c, Content_Version_Id__c, File_Size__c, File_Name__c, Licence_Confirmed__c, Embedding_Allowed__c
+            FROM Dx_Font__c
+            WHERE Id = :regId
+        ];
+        System.assertEquals('Acme Sans - Regular', savedReg.Name);
+        System.assertEquals('Uploaded', savedReg.Source__c);
+        System.assertNotEquals(null, savedReg.Content_Version_Id__c);
+        System.assertEquals(8, savedReg.File_Size__c);
+        System.assertEquals(true, savedReg.Licence_Confirmed__c);
+
+        List<ContentVersion> versions = [
+            SELECT Title, PathOnClient, ContentDocumentId
+            FROM ContentVersion
+            WHERE Id = :savedReg.Content_Version_Id__c
+        ];
+        System.assertEquals(1, versions.size());
+        System.assertEquals('AcmeSans-Regular', versions[0].Title);
+        System.assertEquals('AcmeSans-Regular.ttf', versions[0].PathOnClient);
+
+        List<ContentDocumentLink> orgLinks = [
+            SELECT ShareType, Visibility
+            FROM ContentDocumentLink
+            WHERE ContentDocumentId = :versions[0].ContentDocumentId
+            AND LinkedEntityId = :UserInfo.getOrganizationId()
+        ];
+        System.assertEquals(1, orgLinks.size());
+        System.assertEquals('V', orgLinks[0].ShareType);
+        System.assertEquals('AllUsers', orgLinks[0].Visibility);
+
+        List<DxFontController.FontFamilyInfo> families = DxFontController.listFonts();
+        System.assertEquals(2, families.size());
+
+        System.assertEquals('Acme Sans', families[0].familyName);
+        System.assertEquals(2, families[0].faces.size());
+        System.assertEquals(16, families[0].totalSize);
+        System.assertEquals('Uploaded', families[0].source);
+        System.assertEquals('ready', families[0].status);
+        System.assertEquals(0, families[0].usedBy);
+        System.assertEquals(true, families[0].canRemove);
+
+        System.assertEquals('Acme Serif', families[1].familyName);
+        System.assertEquals(1, families[1].faces.size());
+        System.assertEquals('noBoldItalic', families[1].status);
+    }
+
+    @IsTest
+    static void rejectsInvalidUploads() {
+        String validMeta = metadataJson('Acme Sans', 'Regular', true);
+
+        expectFailure(
+            'Acme.ttf',
+            ttfBase64(),
+            metadataJson('Acme Sans', 'Regular', false),
+            'Confirm that the font licence allows PDF embedding.'
+        );
+        expectFailure(
+            'Acme.otf',
+            ttfBase64(),
+            validMeta,
+            'Only TrueType (.ttf) files are supported.'
+        );
+        expectFailure(
+            'Acme.ttf',
+            ttfBase64(),
+            metadataJson('', 'Regular', true),
+            'Font family name is missing or too long.'
+        );
+        expectFailure(
+            'Acme.ttf',
+            ttfBase64(),
+            metadataJson('Acme Sans', 'Thin', true),
+            'Font face must be Regular, Bold, Italic, or Bold Italic.'
+        );
+        expectFailure(
+            'Acme.ttf',
+            '',
+            validMeta,
+            'This file is not a TrueType font.'
+        );
+        expectFailure(
+            'Acme.ttf',
+            EncodingUtil.base64Encode(EncodingUtil.convertFromHex('4f54544f00000000')),
+            validMeta,
+            'This is an OpenType (CFF) font. Only TrueType (.ttf) fonts can be used in PDF documents.'
+        );
+        expectFailure(
+            'Acme.ttf',
+            EncodingUtil.base64Encode(EncodingUtil.convertFromHex('7474636600000000')),
+            validMeta,
+            'Font collections (.ttc) are not supported. Upload a single .ttf file.'
+        );
+        expectFailure(
+            'Acme.ttf',
+            EncodingUtil.base64Encode(EncodingUtil.convertFromHex('774f464600000000')),
+            validMeta,
+            'Web fonts (.woff) are not supported. Upload the .ttf file.'
+        );
+        expectFailure(
+            'Acme.ttf',
+            EncodingUtil.base64Encode(EncodingUtil.convertFromHex('774f463200000000')),
+            validMeta,
+            'Web fonts (.woff) are not supported. Upload the .ttf file.'
+        );
+        expectFailure(
+            'Acme.ttf',
+            EncodingUtil.base64Encode(EncodingUtil.convertFromHex('1234567800000000')),
+            validMeta,
+            'This file is not a TrueType font.'
+        );
+
+        // 2,621,441-byte payload (0x00010000 header + padding) exceeds MAX_FONT_BYTES without exceeding Apex heap
+        String tooBigBase64 = 'AAEAAAAA' + 'AAAA'.repeat(1398099) + 'AAA=';
+        expectFailure(
+            'Huge.ttf',
+            tooBigBase64,
+            validMeta,
+            'This file is larger than 2.5 MB.'
+        );
+
+        DxFontController.saveFont('Acme.ttf', ttfBase64(), validMeta);
+        expectFailure(
+            'Acme-Copy.ttf',
+            ttfBase64(),
+            validMeta,
+            'This font already has a Regular face.'
+        );
+    }
+
+    @IsTest
+    static void deletesUploadedFontsAndBlocksIncludedFonts() {
+        Id uploadedId = DxFontController.saveFont(
+            'Acme.ttf',
+            ttfBase64(),
+            metadataJson('Acme Sans', 'Regular', true)
+        );
+        Dx_Font__c uploaded = [SELECT Content_Version_Id__c FROM Dx_Font__c WHERE Id = :uploadedId];
+        Id docId = [SELECT ContentDocumentId FROM ContentVersion WHERE Id = :uploaded.Content_Version_Id__c].ContentDocumentId;
+
+        DxFontController.deleteFont(uploadedId);
+
+        System.assertEquals(0, [SELECT COUNT() FROM Dx_Font__c WHERE Id = :uploadedId]);
+        System.assertEquals(0, [SELECT COUNT() FROM ContentDocument WHERE Id = :docId]);
+
+        Dx_Font__c included = new Dx_Font__c(
+            Name = 'Roboto - Regular',
+            Family__c = 'Roboto',
+            Face__c = 'Regular',
+            Source__c = 'Included',
+            Static_Resource_Name__c = 'DxFontRoboto',
+            File_Size__c = 12345
+        );
+        insert included;
+
+        List<DxFontController.FontFamilyInfo> families = DxFontController.listFonts();
+        System.assertEquals(1, families.size());
+        System.assertEquals('Included', families[0].source);
+        System.assertEquals(false, families[0].canRemove);
+
+        try {
+            DxFontController.deleteFont(included.Id);
+            System.assert(false, 'Included font deletion must be blocked');
+        } catch (AuraHandledException ex) {
+            System.assertEquals('Included fonts cannot be removed.', ex.getMessage());
+        }
+
+        try {
+            DxFontController.deleteFont(null);
+            System.assert(false, 'Null font id must be rejected');
+        } catch (AuraHandledException ex) {
+            System.assertEquals('Font id is required.', ex.getMessage());
+        }
+    }
+}

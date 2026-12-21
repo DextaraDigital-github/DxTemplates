@@ -18,6 +18,15 @@ const FILTERS = [
 
 // The slide-in list of templates: find one (type to filter), sort, filter by status, create, import and export.
 // It only reports what was chosen (events); the canvas does the loading, so its unsaved-changes question stays in one place.
+// "15 Dec 2026 · Priya S." for the second line; the title carries the full date, time and name
+function changedParts(template) {
+    const d = template.lastModified ? new Date(template.lastModified) : undefined;
+    if (!d || isNaN(d.getTime())) return { short: '', full: '' };
+    const short = d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+    const who = template.lastModifiedBy || '';
+    return { short: who ? short + ' · ' + who : short, full: 'Last changed ' + d.toLocaleString() + (who ? ' by ' + who : '') };
+}
+
 export default class DxcTemplateDrawer extends LightningElement {
     @api templates = [];
     @api currentId;
@@ -34,6 +43,8 @@ export default class DxcTemplateDrawer extends LightningElement {
     importSummaryLines = [];
     importWarnings = [];
     importedTemplate;
+    exportMode = false;
+    selectedIds = []; // kept across search, sort and filter changes while choosing what to export
 
     @api
     get open() {
@@ -48,6 +59,10 @@ export default class DxcTemplateDrawer extends LightningElement {
             this.importSummaryLines = [];
             this.importWarnings = [];
             this.importedTemplate = undefined;
+        }
+        if (!next) {
+            this.exportMode = false;
+            this.selectedIds = [];
         }
         this._open = next;
     }
@@ -86,8 +101,12 @@ export default class DxcTemplateDrawer extends LightningElement {
                 relatedTo: template.relatedTo,
                 badge: `v${template.versionNumber || 1} ${template.active ? 'Active' : 'Draft'}`,
                 badgeClass: template.active ? 'badge badge-active' : 'badge badge-draft',
-                rowClass: current ? 'row current' : 'row',
-                title: `${template.name} (v${template.versionNumber || 1}, ${template.active ? 'Active' : 'Draft'}) · ${template.relatedTo || ''}`,
+                changedText: changedParts(template).short,
+                rowClass: (current ? 'row current' : 'row') + (this.exportMode ? ' export-row' : ''),
+                role: this.exportMode ? 'checkbox' : 'listitem',
+                checked: this.selectedIds.includes(template.id) ? 'true' : 'false',
+                isChecked: this.selectedIds.includes(template.id),
+                title: `${template.name} (v${template.versionNumber || 1}, ${template.active ? 'Active' : 'Draft'}) · ${template.relatedTo || ''}${changedParts(template).full ? ' · ' + changedParts(template).full : ''}`,
                 ariaCurrent: current ? 'true' : 'false'
             };
         });
@@ -120,10 +139,28 @@ export default class DxcTemplateDrawer extends LightningElement {
         return `top:${this.top};`;
     }
     get exportDisabled() {
-        return this.busy || !this.currentId;
+        return this.busy || !this.hasTemplates || this.exportMode;
     }
     get exportTooltip() {
-        return this.currentId ? 'Export the template shown now as a file' : 'Open a template to export it';
+        return 'Choose templates to export';
+    }
+    get selectedCount() {
+        return this.selectedIds.length;
+    }
+    get exportRunDisabled() {
+        return this.busy || this.selectedIds.length === 0;
+    }
+    get exportRunLabel() {
+        return `Export ${this.selectedIds.length} selected`;
+    }
+    get selectAllLabel() {
+        return `Select all (${this.rows.length} shown)`;
+    }
+    get allShownSelected() {
+        return this.rows.length > 0 && this.rows.every(template => this.selectedIds.includes(template.id));
+    }
+    get exportModeHint() {
+        return 'Export mode: tick the templates to export. Clicking a row does not open it.';
     }
     get hasImportSummary() {
         return this.importSummaryLines.length > 0;
@@ -163,8 +200,13 @@ export default class DxcTemplateDrawer extends LightningElement {
     }
     handleClose = () => this.dispatchEvent(new CustomEvent('close'));
     handleNew = () => this.dispatchEvent(new CustomEvent('new'));
+    handleFonts = () => this.dispatchEvent(new CustomEvent('fonts'));
     handleFull = () => this.dispatchEvent(new CustomEvent('full'));
     handleRow(event) {
+        if (this.exportMode) {
+            this.toggleSelected(event.currentTarget.dataset.id);
+            return;
+        }
         this.dispatchEvent(new CustomEvent('select', { detail: { id: event.currentTarget.dataset.id } }));
     }
     handleOpenImported = () => {
@@ -173,14 +215,45 @@ export default class DxcTemplateDrawer extends LightningElement {
         }
     };
 
-    handleExport = async () => {
-        if (!this.currentId) {
+    toggleSelected(id) {
+        this.selectedIds = this.selectedIds.includes(id) ? this.selectedIds.filter(x => x !== id) : [...this.selectedIds, id];
+    }
+    handleExport = () => {
+        if (!this.hasTemplates) {
+            return;
+        }
+        this.error = undefined;
+        this.exportMode = true;
+        this.sortMenuOpen = false;
+        this.selectedIds = this.currentId && (this.templates || []).some(t => t.id === this.currentId) ? [this.currentId] : [];
+    };
+    handleExportCancel = () => {
+        this.exportMode = false;
+        this.selectedIds = [];
+    };
+    handleSelectAll(event) {
+        const shown = this.rows.map(template => template.id);
+        this.selectedIds = event.target.checked
+            ? [...this.selectedIds, ...shown.filter(id => !this.selectedIds.includes(id))]
+            : this.selectedIds.filter(id => !shown.includes(id));
+    }
+    // Esc leaves export mode first; the canvas then does not close the drawer on the same key press
+    handleDrawerKeydown(event) {
+        if (event.key === 'Escape' && this.exportMode) {
+            event.stopPropagation();
+            this.handleExportCancel();
+        }
+    }
+    handleExportRun = async () => {
+        if (this.selectedIds.length === 0) {
             return;
         }
         this.error = undefined;
         this.busy = true;
         try {
-            await exportTemplates([this.currentId]);
+            await exportTemplates([...this.selectedIds]);
+            this.exportMode = false;
+            this.selectedIds = [];
         } catch (e) {
             this.error = reason(e, 'The export failed.');
         } finally {

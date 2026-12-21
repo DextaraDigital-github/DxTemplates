@@ -21,6 +21,8 @@ const EDITOR_FONT_NAMES = { courier: COURIER_FONT_FAMILY, verdana: DEFAULT_FONT_
  * The one font list of the text editors: only fonts that look different in the PDF (Arial prints as Helvetica,
  * Times New Roman as Times, Courier as Courier). The values are the names the rich text editor accepts.
  */
+export const CUSTOM_PREFIX = 'custom:';
+
 export const EDITOR_FONT_OPTIONS = [
     { label: 'Arial', value: 'sans-serif' },
     { label: 'Times New Roman', value: 'serif' },
@@ -28,6 +30,42 @@ export const EDITOR_FONT_OPTIONS = [
 ];
 
 export const EDITOR_SIZE_OPTIONS = [8, 9, 10, 11, 12, 14, 16, 18, 20, 22, 24, 26, 28, 36, 48, 72].map(size => ({ label: String(size), value: String(size) }));
+
+/** Returns built-in editor font options followed by custom families prefixed with CUSTOM_PREFIX. */
+export function fontOptionsWith(customFamilies) {
+    if (!Array.isArray(customFamilies) || customFamilies.length === 0) {
+        return EDITOR_FONT_OPTIONS;
+    }
+    return [
+        ...EDITOR_FONT_OPTIONS,
+        ...customFamilies.map(family => ({ label: family, value: CUSTOM_PREFIX + family }))
+    ];
+}
+
+/** Builds a CSS font-family stack for a custom family with an appropriate generic fallback. */
+export function fontStack(family) {
+    const raw = String(family || '');
+    const safe = raw.replace(/"/g, '\\"');
+    let fallback = 'sans-serif';
+    if (/mono|code/i.test(raw)) {
+        fallback = 'monospace';
+    } else if (!/sans[\s-]?serif/i.test(raw) && /serif|merriweather|playfair|garamond/i.test(raw)) {
+        fallback = 'serif';
+    }
+    return `"${safe}", ${fallback}`;
+}
+
+/** Replaces every garamond carrier in editor HTML with the custom font stack. */
+export function applyCustomFontToHtml(html, family) {
+    if (typeof html !== 'string' || !family) {
+        return html;
+    }
+    const attrStack = fontStack(family).replace(/"/g, '&quot;');
+    return html.replace(
+        /font-family:\s*(?:&quot;|["'])?\s*garamond\s*(?:&quot;|["'])?\s*(?=[;"']|$)/gi,
+        match => 'font-family:' + (/font-family:\s/i.test(match) ? ' ' : '') + attrStack
+    );
+}
 
 /**
  * The browser's current selection as a range, or null. The editor forgets its selection when the focus moves to a
@@ -91,12 +129,33 @@ export async function formatSelection(editor, range, formats) {
 
 /** Applies the choice of a toolbar dropdown to the remembered selection. */
 export async function applyEditorFormat(editor, name, value, range) {
-    if (editor && value) {
-        await formatSelection(editor, range, { [name]: name === 'size' ? Number(value) : value });
+    if (!editor || !value) {
+        return;
+    }
+    if (name === 'font' && String(value).startsWith(CUSTOM_PREFIX)) {
+        const family = String(value).slice(CUSTOM_PREFIX.length);
+        // lightning-input-rich-text only accepts built-in font names, so apply garamond as a carrier and swap it in HTML.
+        await formatSelection(editor, range, { font: 'garamond' });
+        const current = String(editor.value || '');
+        const newHtml = applyCustomFontToHtml(current, family);
+        if (newHtml !== current) {
+            editor.value = newHtml;
+            if (typeof editor.dispatchEvent === 'function') {
+                editor.dispatchEvent(new CustomEvent('change', { detail: { value: newHtml }, bubbles: true }));
+            }
+        }
+        return;
+    }
+    await formatSelection(editor, range, { [name]: name === 'size' ? Number(value) : value });
+}
+
+/*
+
     }
 }
 
 
+*/
 /** Turns `font-family: courier` and `font-family: verdana` written by the rich text editor into stacks the PDF can print. */
 export function upgradeEditorFonts(html) {
     if (typeof html !== 'string') {
@@ -111,6 +170,42 @@ export function upgradeLegacyFontFamily(value) {
         return value;
     }
     return LEGACY_FONT_FAMILIES[value.trim()] || value;
+}
+
+const SKIP_FONT_FAMILIES = new Set([
+    'serif',
+    'sans-serif',
+    'monospace',
+    'courier',
+    'verdana',
+    'arial',
+    'helvetica',
+    'times',
+    'times new roman',
+    'arial unicode ms',
+    'garamond',
+    'tahoma'
+]);
+
+/** Returns unique custom-looking font family names found in `font-family:` declarations in HTML. */
+export function usedFamilies(html) {
+    if (typeof html !== 'string' || !html) {
+        return [];
+    }
+    const found = new Set();
+    const regex = /font-family\s*:\s*((?:&[a-z0-9#]+;|[^;"'<}])+)/gi;
+    let match;
+    while ((match = regex.exec(html)) !== null) {
+        const decoded = match[1].replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'");
+        for (const part of decoded.split(',')) {
+            const cleaned = part.trim().replace(/^["']|["']$/g, '').replace(/\\"/g, '"').trim();
+            const lower = cleaned.toLowerCase();
+            if (cleaned && !SKIP_FONT_FAMILIES.has(lower) && !lower.startsWith('noto sans')) {
+                found.add(cleaned);
+            }
+        }
+    }
+    return Array.from(found);
 }
 
 const INSERT_MARK = '[[dx-insert]]';

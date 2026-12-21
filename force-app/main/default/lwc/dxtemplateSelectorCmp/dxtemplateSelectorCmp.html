@@ -1,34 +1,103 @@
 <template>
-	<div class="slds-grid slds-grid_vertical slds-p-around_small" style="background-color:#f3f3f3; border:1px solid #c9c9c9; border-radius:5px;">
-		<div class="slds-col slds-grid">
-			<lightning-icon class="slds-col slds-size_1-of-8" icon-name="doctype:pdf" alternative-text="PDF Generator" title="PDF Generator"></lightning-icon>
-			<div class="slds-col slds-size_7-of-8 slds-text-heading_small"> <strong> DXTemplates PDF Generator </strong></div>
+	<article class={cardClass} aria-busy={isBusy}>
+		<header class="dx-head">
+			<lightning-icon icon-name="doctype:pdf" size="small" alternative-text="" aria-hidden="true"></lightning-icon>
+			<h2 class="dx-title slds-truncate" title={headerTitle}>{headerTitle}</h2>
+			<span lwc:if={hasResult} class="slds-badge dx-badge">Ready</span>
+		</header>
+
+		<!-- opening the panel -->
+		<div lwc:if={loading} class="dx-loading slds-is-relative">
+			<lightning-spinner alternative-text="Opening the document panel" size="small"></lightning-spinner>
 		</div>
-		<div class="slds-col slds-grid slds-grid_vertical">
-			<c-multi-lookup-component class='slds-col' lwc:if={showTemplateSearch} label-name="Search Template" object-api-name="Document_Template__c" field-api-names="Id,Name" 
-				filter-field-api-name="Name" icon-name="standard:account" onsinglepill={selectItemEventHandler} onremovepill={updateItemEventHandler} 
-				has-multi-select="false" where-clause={templateWhereClause} where-clause-two={templateWhereClause2} default-template-name = {defaultTemplateName}>
-			</c-multi-lookup-component>
-			<div lwc:if={isLoaded} class="slds-col slds-m-horizontal_large slds-is-relative">
-				<lightning-spinner alternative-text="Loading..." variant="brand"> </lightning-spinner>
+
+		<!-- the panel could not open -->
+		<div lwc:elseif={loadError} class="dx-note dx-note_error" role="alert">
+			<strong>The document panel could not open.</strong>
+			<span>{loadError}</span>
+			<lightning-button class="dx-action" label="Try again" onclick={reload}></lightning-button>
+		</div>
+
+		<!-- the result of a generation -->
+		<div lwc:elseif={hasResult} class="dx-body">
+			<div class={saveNoteClass} role="status" aria-live="polite">
+				<lightning-spinner lwc:if={isSaving} alternative-text="Saving" size="x-small"></lightning-spinner>
+				<span>{saveMessage}</span>
 			</div>
-			<div lwc:if={showGenerateButton} class="slds-col slds-grid slds-gutters">
-				<lightning-combobox class="slds-col slds-size_2-of-4" name="Page Size" label="Page Size" value={pageSize} options={pageSizeOptions} onchange={handlePdfModeSelection}> </lightning-combobox>
-				<lightning-combobox class="slds-col slds-size_2-of-4" name="Page Orientation" label="Page Orientation" value={pageOrientation} options={pageOrientationOptions} onchange={handlePdfModeSelection}> </lightning-combobox>
+
+			<!-- the buttons sit above the preview so they are seen without scrolling -->
+			<div class="dx-actions">
+				<lightning-button lwc:if={showViewDocument} class="dx-action" variant="brand" label="View document" title="Open the saved document" onclick={handleViewDocument}></lightning-button>
+				<a lwc:if={showDownload} class={downloadClass} href={downloadUrl} target="_blank" rel="noopener" download={downloadName}>Download</a>
+				<lightning-button lwc:if={showSaveButton} class="dx-action" label={saveButtonLabel} title="Save the document to this record" onclick={handleSave}></lightning-button>
+				<lightning-button class="dx-action" label="Generate again" title="Make the document again" onclick={handleGenerateAgain}></lightning-button>
+				<span lwc:if={showInlinePreview} class="dx-view-tools">
+					<lightning-button-icon icon-name="utility:new_window" variant="border-filled" alternative-text="Open in a new window" title="Open in a new window" onclick={handleOpenNewWindow}></lightning-button-icon>
+					<lightning-button-icon icon-name="utility:expand_alt" variant="border-filled" alternative-text="View full page" title="View full page" onclick={handleOpenFullPage}></lightning-button-icon>
+				</span>
 			</div>
-			<div class="slds-col slds-grid slds-align_absolute-center">
-				<lightning-button lwc:if={showGenerateButton} class="slds-col slds-p-around_small" label="Generate PDF" onclick={handlePDF} icon-name="utility:page" icon-position="left"> </lightning-button>
-				<lightning-button lwc:if={showPreviewButton} class="slds-col slds-p-around_small" label="Preview PDF" onclick={previewPDF} icon-name="utility:preview" icon-position="left"> </lightning-button>
-			</div>
-			<div lwc:if={showSaveAttachmentButton} class="slds-col slds-align_absolute-center slds-grid slds-wrap slds-gutters_x-small">
-				<lightning-input class="slds-col slds-size_1-of-2" name="Rename Document" label="Document Name" value={modifiedPDFName} onchange={handlePDFRename}> </lightning-input>
-				<lightning-button class="slds-col slds-size_1-of-2 slds-p-top_large" label={saveRecordToAttachmentLabel} onclick={saveRecordToAttachment} icon-name="utility:save" icon-position="left"> </lightning-button>
+			<!-- EXTENSION POINT result-actions: the email action is added here (listen to the documentsaved event of this component) -->
+			<div data-extension="result-actions"></div>
+
+			<div lwc:if={showInlinePreview} class="dx-preview">
+				<iframe src={previewUrl} title={previewTitle} class="dx-preview-frame"></iframe>
 			</div>
 		</div>
-		<div hidden class="slds-col">
-			<div lwc:if={showTemplate} hidden class="page subpage">
-				<c-dx-show-selected-template template-id={selectedTemplateId} object-record-id={recordId} object-name={targetObject} onpdfgeneration={handlepdfgeneration} onpdfgenerationfailed={handlepdfgenerationfailed}> </c-dx-show-selected-template>
+
+		<!-- choosing and generating -->
+		<div lwc:else class="dx-body">
+			<div lwc:if={noTemplates} class="dx-note" role="status">
+				<span>There is no active template for {panelObjectLabel}. Ask your administrator to activate one.</span>
+			</div>
+			<template lwc:else>
+				<lightning-input lwc:if={showSearch} class="dx-search" type="search" label="Search templates" variant="label-hidden" placeholder="Search templates" value={search} onchange={handleSearch}></lightning-input>
+				<lightning-combobox class="dx-template" name="template" label="Template" placeholder="Choose a template" options={templateOptions} value={selectedTemplateId} onchange={handleTemplateChange}></lightning-combobox>
+
+				<div lwc:if={hasRecent} class="dx-chips" role="group" aria-label="Recently used templates">
+					<span class="dx-chips-label">Recent</span>
+					<template for:each={recentChips} for:item="chip">
+						<button key={chip.id} type="button" class="dx-chip" data-id={chip.id} title={chip.title} onclick={handleChip}>{chip.name}</button>
+					</template>
+				</div>
+
+				<lightning-input class="dx-name" name="documentName" label="Document name" value={documentName} onchange={handleNameChange} maxlength="200"></lightning-input>
+
+				<div lwc:if={showPagePickers} class="dx-page-pickers">
+					<lightning-combobox lwc:if={showPageSize} class="dx-page-pick" name="pageSize" label="Page size" options={pageSizeOptions} value={pageSizeValue} onchange={handlePageSizeChange}></lightning-combobox>
+					<lightning-combobox lwc:if={showPageOrientation} class="dx-page-pick" name="pageOrientation" label="Page orientation" options={pageOrientationOptions} value={pageOrientationValue} onchange={handlePageOrientationChange}></lightning-combobox>
+				</div>
+
+				<!-- EXTENSION POINT preflight: the pre-flight check (empty values, skipped sections) is shown here, before Generate -->
+				<div data-extension="preflight">
+					<c-dx-preflight-summary result={preflightResult} loading={preflightLoading} compact={isMobile}></c-dx-preflight-summary>
+				</div>
+
+				<div class="dx-actions">
+					<lightning-button class="dx-action dx-generate" variant="brand" label={generateLabel} title="Make the document" onclick={handleGenerate} disabled={generateDisabled}></lightning-button>
+				</div>
+
+				<div lwc:if={isGenerating} class="dx-progress slds-is-relative" role="status" aria-live="polite">
+					<lightning-spinner alternative-text={progressMessage} size="small"></lightning-spinner>
+					<p class="dx-progress-text">{progressMessage}</p>
+				</div>
+				<!-- EXTENSION POINT history: the list of documents made for this record is shown here -->
+				<div data-extension="history"></div>
+			</template>
+		</div>
+
+		<!-- the document shown over the whole page -->
+		<div lwc:if={fullPageOpen} class="dx-fullpage" role="dialog" aria-modal="true" aria-label={previewTitle}>
+			<div class="dx-fullpage-bar">
+				<span class="dx-fullpage-title slds-truncate">{previewTitle}</span>
+				<lightning-button-icon icon-name="utility:close" variant="bare-inverse" size="large" alternative-text="Close full page view" title="Close" onclick={handleCloseFullPage}></lightning-button-icon>
+			</div>
+			<iframe src={previewUrl} title={previewTitle} class="dx-fullpage-frame"></iframe>
+		</div>
+
+		<div hidden>
+			<div lwc:if={showTemplate}>
+				<c-dx-show-selected-template template-id={selectedTemplateId} template-name={selectedTemplateName} object-record-id={recordId} object-name={targetObject} suppress-success-toast onpdfgeneration={handlepdfgeneration} onpdfgenerationfailed={handlepdfgenerationfailed}></c-dx-show-selected-template>
 			</div>
 		</div>
-	</div>
+	</article>
 </template>

@@ -12,6 +12,7 @@ import getTableFilterFields from '@salesforce/apex/RelatedObjectsClass.getTableF
 import getFields from '@salesforce/apex/MergeFieldsClass.getFields';
 import getTableChildRelationships from '@salesforce/apex/DxcCanvasController.getTableChildRelationships';
 import { createRuleConditionHierarcy } from 'c/conditionUtil';
+import { loadCustomFamilies } from 'c/dxcFontList';
 import {
     History,
     parseTable,
@@ -165,9 +166,25 @@ const FONT_FAMILY_OPTIONS = [
     { label: 'Courier', value: 'courier, monospace' }
 ];
 
+function fontStack(family) {
+    const raw = String(family || '');
+    const safe = raw.replace(/"/g, '\\"');
+    let fallback = 'sans-serif';
+    if (/mono|code/i.test(raw)) {
+        fallback = 'monospace';
+    } else if (!/sans[\s-]?serif/i.test(raw) && /serif|merriweather|playfair|garamond/i.test(raw)) {
+        fallback = 'serif';
+    }
+    return `"${safe}", ${fallback}`;
+}
+
 // tables saved earlier name other fonts (Verdana, Georgia): the box shows what the PDF prints for them
 function printedFont(family) {
-    const name = String(family || '').toLowerCase();
+    const raw = String(family || '').trim();
+    if (FONT_FAMILY_OPTIONS.some(option => option.value === raw) || /^"[^"]+"/.test(raw)) {
+        return raw;
+    }
+    const name = raw.toLowerCase();
     if (/courier|monospace/.test(name)) {
         return 'courier, monospace';
     }
@@ -405,12 +422,25 @@ export default class DxcTableEditor extends LightningElement {
     _commitWindowCount = 0;
     _commitLoopHalted = false;
 
-    fontFamilyOptions = FONT_FAMILY_OPTIONS;
+    customFamilies = [];
+
+    get fontFamilyOptions() {
+        const options = [
+            ...FONT_FAMILY_OPTIONS,
+            ...this.customFamilies.map(family => ({ label: family, value: fontStack(family) }))
+        ];
+        const current = this.currentFontFamily;
+        if (current && !options.some(option => option.value === current)) {
+            options.push({ label: current.replace(/["']/g, '').split(',')[0].trim() || current, value: current });
+        }
+        return options;
+    }
     fontSizeOptions = FONT_SIZE_OPTIONS;
     colWidthUnitOptions = COL_WIDTH_UNIT_OPTIONS;
 
     connectedCallback() {
         this.loadChildRelationshipOptions();
+        loadCustomFamilies().then(list => { this.customFamilies = list; });
         this._onWindowMouseMove = event => {
             if (this._resizingCol) {
                 const delta = (event.clientX || 0) - this._resizingCol.startX;
@@ -443,7 +473,7 @@ export default class DxcTableEditor extends LightningElement {
         };
         this._onWindowKeyDown = event => {
             if (event.key === 'Escape' && (
-                this.showTableDesignPopover || this.showSectionsPopover
+                this.showTableDesignPopover || this.showSectionsPopover || this.showHelpPopover
             )) {
                 this.closeAllMenus();
             }
