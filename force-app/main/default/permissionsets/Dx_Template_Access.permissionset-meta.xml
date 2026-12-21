@@ -575,6 +575,7 @@
         <field>Translator__c.Translated_Value__c</field>
         <readable>true</readable>
     </fieldPermissions>
+    <description>Template administrators only: create and manage templates, sections, rules and custom fonts, and generate documents. Full record access, including delete.</description>
     <hasActivationRequired>false</hasActivationRequired>
     <label>Dx_Template_Access</label>
     <objectPermissions>

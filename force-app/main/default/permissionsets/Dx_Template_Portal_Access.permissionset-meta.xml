@@ -395,7 +395,7 @@
         <readable>true</readable>
     </fieldPermissions>
     <hasActivationRequired>false</hasActivationRequired>
-    <description>Experience Cloud (community) users: generate PDFs from templates that are shared with them.</description>
+    <description>Experience Cloud (community) users: generate PDFs from templates that are shared with them. Cannot change templates or upload or remove fonts.</description>
     <label>Dx Template Portal Access</label>
     <objectPermissions>
         <allowCreate>false</allowCreate>

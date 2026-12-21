@@ -507,6 +507,7 @@
         <field>Translator__c.Translated_Value__c</field>
         <readable>true</readable>
     </fieldPermissions>
+    <description>Internal users who generate documents: read templates and rules, and create documents. Cannot change templates or upload or remove fonts.</description>
     <hasActivationRequired>false</hasActivationRequired>
     <label>Dx_Template_User_Access</label>
     <objectPermissions>
