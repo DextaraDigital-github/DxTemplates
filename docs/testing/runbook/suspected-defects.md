@@ -140,3 +140,7 @@
 ## Review of this list on 2026-12-23 (against the current code)
 About 40 of the items were already fixed or are by design. Fixed in 0.25.0.1: A13 (rule values with . - @ were not saved), B5.4 (repeat row after inserting a row), A17 (failed delete said deleted; quote in lookup search), A8 (failed activate), A10 (translate Cancel, .csv), A15 (chart controls, share objects), A9, A5, A2, A3, B5.1 to B5.3. Left in the backlog (low impact): A4 slider names, A12 first-page header alignment after removing columns, A14 toast on a failed table save, A16 font family case, B7 rule cloning in a loop (many rule sections), B2.3 pin view with hidden sections, B3.3 and B3.4 (unsure, no repro).
 New finding F12: the PDF preview popup used a blob address that Lightning Web Security refuses; fixed in 0.25.0.1.
+
+
+## 2026-12-23: fixed in 0.26.0.1 (owner's order)
+A4, A12, A14, A16 fixed. B7 fixed (rules copied together; measured first: 84 of 100 queries for 20 sections, failed past about 24; now 5 queries for 60). B2.3 fixed (live preview drops pins of a hidden section). B3.4 fixed (all texts merged in one call; a preview of 10 blocks plus 10 pins used to hit the limit of 100 queries, now flat 16). B3.3 checked: no bug, test added. Quick Action for the selector: closed by owner, not part of the product. Only the label S on an unsaved related section (old builder) stays open by choice.

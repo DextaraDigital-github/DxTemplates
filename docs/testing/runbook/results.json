@@ -1342,5 +1342,137 @@
    "High",
    "Installed"
   ]
+ },
+ {
+  "id": "D-061",
+  "status": "Passed",
+  "date": "2026-12-22",
+  "org": "upgrade scratch org (Edge)",
+  "build": "0.26.0.1",
+  "notes": "Passed. Measured before the fix (anonymous Apex, raw code): 20 such sections used 84 of 100 queries and 85 of 150 DML, so a copy failed past about 24 sections. After the fix: 60 sections use 5 queries and 6 DML. On the installed package the copy of 30 sections kept 30 of 30 sections with both rules.",
+  "case": [
+   "D-061",
+   "Combinations and stress",
+   "Save as",
+   "Save as a new version of a template with 30 rule sections",
+   "Rules of all sections are copied together (B7)",
+   "Negative",
+   "UI",
+   "Upgrade scratch org (0.26.0.1); template with 30 sections, each with a data rule and a visibility rule (3 conditions each)",
+   "Open the template in the new builder; click Save as; New Version; Save",
+   "The new version has all 30 sections, each with its own copy of both rules; no error",
+   "High",
+   "Installed"
+  ]
+ },
+ {
+  "id": "D-062",
+  "status": "Passed",
+  "date": "2026-12-22",
+  "org": "upgrade scratch org (Edge)",
+  "build": "0.26.0.1",
+  "notes": "Passed. Before the fix a preview with about 10 blocks plus 10 pins stopped at the limit of 100 queries (2 texts used 18); now the cost is flat at 16 queries from 2 to 60 texts. The generated document held Line 14 and Pin 14 merged and no {!Account} text. The embedded frame stays grey in Edge (known).",
+  "case": [
+   "D-062",
+   "Combinations and stress",
+   "PDF preview",
+   "Preview with 15 typed texts and 15 pinned items with merge fields",
+   "All texts are merged in one call (B3.4)",
+   "Negative",
+   "UI",
+   "Upgrade scratch org (0.26.0.1); template with 15 text blocks and 15 first-page pins containing {!Account.Name}",
+   "Open the template; click the eye icon (PDF preview); choose an Account",
+   "The preview is made; every text and pin shows the account name; no merge field is left",
+   "High",
+   "Installed"
+  ]
+ },
+ {
+  "id": "D-063",
+  "status": "Passed",
+  "date": "2026-12-22",
+  "org": "Jest (dxcCanvas)",
+  "build": "0.26.0.1",
+  "notes": "Passed. The test fails without the fix. Not clicked on screen: needs a visibility rule and a record that hides the section",
+  "case": [
+   "D-063",
+   "Combinations and stress",
+   "Live preview",
+   "Pinned item of a section the record hides",
+   "Live data preview drops pins of hidden sections (B2.3)",
+   "Negative",
+   "Jest",
+   "Raw code",
+   "Pin a text to a section; choose a record whose rule hides that section; click Stop",
+   "While the record is shown, the pin is not drawn (as the PDF leaves it out); after Stop it is back",
+   "Medium",
+   "Raw code"
+  ]
+ },
+ {
+  "id": "D-064",
+  "status": "Passed",
+  "date": "2026-12-22",
+  "org": "canvas scratch org (Apex test)",
+  "build": "0.26.0.1",
+  "notes": "Passed. No bug: the language preview reads the same section fields as the normal path. Test added",
+  "case": [
+   "D-064",
+   "Combinations and stress",
+   "Language preview",
+   "Clause section in a language preview",
+   "Clause text is kept and translated (B3.3)",
+   "Happy",
+   "Apex",
+   "Raw code (canvas org)",
+   "Preview a template with a Clause section in French",
+   "The clause section is shown with its text, translated; it is not listed as hidden",
+   "Medium",
+   "Raw code"
+  ]
+ },
+ {
+  "id": "D-065",
+  "status": "Passed",
+  "date": "2026-12-22",
+  "org": "Jest and canvas scratch org (Apex test)",
+  "build": "0.26.0.1",
+  "notes": "Passed. A4 (slider binding) was checked by reading the code only; the watermark dialog is too deep for a unit test",
+  "case": [
+   "D-065",
+   "Combinations and stress",
+   "Old builder / fonts",
+   "Four small fixes: rotation slider, first-page header, failed table save, font family case",
+   "A4, A12, A14, A16",
+   "Negative",
+   "Jest and Apex",
+   "Raw code",
+   "Run the tests of each fix",
+   "Each fix passes its test, and the tests for A12 and the pin fix fail without the fix",
+   "Medium",
+   "Raw code"
+  ]
+ },
+ {
+  "id": "D-066",
+  "status": "Passed",
+  "date": "2026-12-22",
+  "org": "upgrade org, second org, fresh scratch org",
+  "build": "0.26.0.1",
+  "notes": "Passed",
+  "case": [
+   "D-066",
+   "Combinations and stress",
+   "Install",
+   "Install 0.26.0.1 as an upgrade and as a fresh install",
+   "Package 0.26.0.1 (code coverage 86%)",
+   "Happy",
+   "Install",
+   "Two orgs with 0.25.0.1; one new scratch org",
+   "Install 04tQm000003EAtpIAG in the two orgs; install it in the new org",
+   "Install succeeds; the fresh org has 8 sample templates, 60 sample sections and the default settings",
+   "High",
+   "Installed"
+  ]
  }
 ]
