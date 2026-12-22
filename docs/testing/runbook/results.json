@@ -843,7 +843,7 @@
   "date": "2026-12-22",
   "org": "canvas scratch org (Edge)",
   "build": "HEAD",
-  "notes": "Japanese and Thai correct. Hindi: wrong vowel placement (T5). Arabic: wrong word order in sentences (T4). Both are limits of the PDF engine.",
+  "notes": "Japanese and Thai correct. Hindi: wrong vowel placement (T5). Arabic: wrong word order in sentences (T4) before the workaround; see D-043. Hindi is a limit of the PDF engine.",
   "case": [
    "D-038",
    "Combinations and stress",
@@ -944,6 +944,28 @@
    "Open Translate; choose Japanese",
    "Rows load quickly; Japanese text shown",
    "Medium",
+   "Raw"
+  ]
+ },
+ {
+  "id": "D-043",
+  "status": "Passed",
+  "date": "2026-12-22",
+  "org": "canvas scratch org (Edge)",
+  "build": "HEAD",
+  "notes": "Short lines (up to 120 characters) now read correctly. Long wrapped paragraphs are not reordered (engine limit). Full Apex suite 515/515",
+  "case": [
+   "D-043",
+   "Combinations and stress",
+   "Translations",
+   "Arabic and Hebrew order",
+   "Arabic and Hebrew sentence lines in the PDF (RTL workaround)",
+   "Combination",
+   "UI",
+   "ZZ Global Contract, accounts 1006 (ar) and 1007 (iw); DxRtlText deployed",
+   "Generate the PDF; open it in the file preview",
+   "Each short line reads right to left: first word at the right, Latin names and numbers stay in order",
+   "High",
    "Raw"
   ]
  }
