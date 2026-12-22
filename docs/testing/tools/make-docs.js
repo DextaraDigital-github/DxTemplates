@@ -114,7 +114,7 @@ const notes = [
     ['Hindi', 'The vowel sign i lands on the wrong letter in some words.', 'Open: limit of the PDF engine'],
     ['Japanese, Chinese, Korean, Thai, Russian, Greek, Turkish, French, German, Spanish, Portuguese', 'Correct.', 'Passed'],
   ], [2400, 4960, 2000]),
-  h('3b. Changes made after 0.23.0.8 (version 0.24.0.1 is released; 0.25.0.1 is built and waits for approval)', 2),
+  h('3b. Changes made after 0.23.0.8 (versions 0.24.0.1 and 0.25.0.1 are released)', 2),
   bullet('The Delete button in the header and footer editors now works.'),
   bullet('A fresh installation deletes temporary PDF copies after 30 days, like an upgrade.'),
   bullet('Translation fixes of section 3a.'),
