@@ -659,6 +659,9 @@ global with sharing class DisplayPDFController
                                   FROM Document__c 
                                   WHERE Id = :inputparam WITH SECURITY_ENFORCED];
             }
+            // the PDF engine lays words out left to right: right-to-left text (Arabic, Hebrew) is put in visual order first
+            docrec.Document_Body__c = DxRtlText.reorder(docrec.Document_Body__c);
+            docrec.Document_Content__c = DxRtlText.reorder(docrec.Document_Content__c);
             //System.debug('docrec -->'+ docrec);
             // a template without saved Page Properties (never opened in the designer) uses the designer's defaults
             String savedProperties = docrec.Document_Template__r.PDF_Page_Properties__c;
