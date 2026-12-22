@@ -405,7 +405,12 @@ public with sharing class DxcCanvasController {
         return createPreviewWithLanguage(templateId, recordId, payloadJson, previewLanguage);
     }
 
+    // The typed texts and pin texts of the preview being built, merged together in one call: key is the text as html.
+    // Merging each text on its own cost about 8 queries every time and stopped a preview at roughly ten of them.
+    private static Map<String, String> mergedTexts;
+
     private static Id createPreviewWithLanguage(Id templateId, Id recordId, String payloadJson, String previewLanguage) {
+        mergedTexts = null;
         Document_Template__c t = [SELECT Id, Related_To_Type__c, PDF_Page_Properties__c FROM Document_Template__c WHERE Id = :templateId WITH USER_MODE];
         validateRecordForTemplate(t, recordId);
         Map<String, Object> payload = (Map<String, Object>) JSON.deserializeUntyped(payloadJson);
@@ -428,6 +433,7 @@ public with sharing class DxcCanvasController {
         Id anchor = anchorRows.isEmpty() ? null : anchorRows[0].Id;
         List<Object> pinned = (List<Object>) payload.get('pinned');
         Set<Id> validImages = validatePinImages(pinned);
+        mergedTexts = mergeAllTexts((List<Object>) payload.get('blocks'), pinned, anchor, templateId, recordId, processValues, previewTranslations);
         // First page pins are measured from the start of the text area (as drawn on the canvas), so they get a box of no height there as their origin.
         String firstPage = pinnedHtml(pinned, 'first', null, anchor, templateId, recordId, processValues, validImages, bounds, previewTranslations);
         String body = (String.isBlank(firstPage) ? '' : '<div style="position:relative; height:0;">' + firstPage + '</div>')
@@ -794,7 +800,33 @@ public with sharing class DxcCanvasController {
         return String.valueOf(text == null ? '' : text).escapeHtml4().replace('\r', '').replace('\n', '<br/>');
     }
 
+    // Merges every typed text and pin text of a preview with a single call of the product's merge function.
+    private static Map<String, String> mergeAllTexts(List<Object> blocks, List<Object> pinned, Id anchor, Id templateId, Id recordId, Map<String, Object> processValues, Map<String, String> translations) {
+        List<String> raw = new List<String>();
+        Set<String> seen = new Set<String>();
+        List<Object> items = new List<Object>();
+        if (blocks != null) {
+            for (Object item : blocks) {
+                Map<String, Object> block = (Map<String, Object>) item;
+                if (block.get('sectionId') == null && block.get('spaceMm') == null) { items.add(block.get('text')); }
+            }
+        }
+        if (pinned != null) {
+            for (Object item : pinned) { items.add(((Map<String, Object>) item).get('text')); }
+        }
+        for (Object text : items) {
+            String html = toHtml((String) text);
+            if (String.isNotBlank(html) && seen.add(html)) { raw.add((String) text); }
+        }
+        Map<String, String> result = new Map<String, String>();
+        List<String> done = mergeTextsBatch(raw, anchor, templateId, recordId, processValues, translations);
+        for (Integer i = 0; i < raw.size(); i++) { result.put(toHtml(raw[i]), done[i]); }
+        return result;
+    }
+
     private static String mergeFields(String html, Id anchor, Id templateId, Id recordId, Map<String, Object> processValues, Map<String, String> translations) {
+        if (String.isBlank(html)) { return html; }
+        if (mergedTexts != null && mergedTexts.containsKey(html)) { return mergedTexts.get(html); }
         Document_Template_Section__c first = new Document_Template_Section__c(
             Document_Template__c = templateId,
             Type__c = 'Context',

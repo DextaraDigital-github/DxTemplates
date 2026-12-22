@@ -142,6 +142,64 @@ private class DxcCanvasController_Test {
         System.assert(!runtimeBody.contains('Bonjour'), runtimeBody);
     }
 
+    // Heavy data: every typed text and pin text used to be merged with its own call (about 8 queries each), so a preview
+    // of ten blocks and ten pins stopped at the limit of 100 queries. All texts are now merged together.
+    @IsTest
+    static void aPreviewWithManyTextsAndPinsMergesThemTogetherWithinTheQueryLimit() {
+        Document_Template__c t = template();
+        Document_Template_Section__c first = [SELECT Id FROM Document_Template_Section__c WHERE Document_Template__c = :t.Id AND Name = 'Second' LIMIT 1];
+        Account account = new Account(Name = 'Acme Bulk');
+        insert account;
+        List<Object> blocks = new List<Object>{ new Map<String, Object>{ 'key' => 'b0', 'sectionId' => first.Id, 'text' => null, 'newPage' => false } };
+        List<Object> pins = new List<Object>();
+        for (Integer i = 0; i < 40; i++) {
+            blocks.add(new Map<String, Object>{ 'key' => 't' + i, 'sectionId' => null, 'text' => 'Text ' + i + ' for {!Account.Name}', 'newPage' => false });
+            pins.add(new Map<String, Object>{ 'key' => 'p' + i, 'attach' => 'first', 'xMm' => 10, 'yMm' => 10 + i, 'widthMm' => 40, 'text' => 'Pin ' + i + ' of {!Account.Name}' });
+        }
+        // the same words twice, and a text without merge fields, must also come out right
+        blocks.add(new Map<String, Object>{ 'key' => 'tx', 'sectionId' => null, 'text' => 'Text 0 for {!Account.Name}', 'newPage' => false });
+        blocks.add(new Map<String, Object>{ 'key' => 'ty', 'sectionId' => null, 'text' => 'Plain & simple', 'newPage' => false });
+
+        Test.startTest();
+        Integer before = Limits.getQueries();
+        Id previewId = DxcCanvasController.createPreview(t.Id, account.Id, JSON.serialize(new Map<String, Object>{ 'blocks' => blocks, 'pinned' => pins }));
+        Integer used = Limits.getQueries() - before;
+        Test.stopTest();
+
+        System.assert(used < 40, 'merging must not cost queries per text, used ' + used);
+        String body = [SELECT Document_Body__c FROM Document__c WHERE Id = :previewId].Document_Body__c;
+        System.assert(body.contains('Text 0 for Acme Bulk'), body.left(400));
+        System.assert(body.contains('Text 39 for Acme Bulk'));
+        System.assert(body.contains('Pin 39 of Acme Bulk'));
+        System.assert(body.contains('Plain &amp; simple'));
+        System.assert(!body.contains('{!Account.Name}'), 'no merge field is left unmerged');
+        System.assertEquals(2, body.countMatches('Text 0 for Acme Bulk'), 'a repeated text is merged for each place it is used');
+    }
+
+    // A Clause section keeps its text in Section_Content__c and points at its clause; the language preview must show that
+    // text, translated, and must not drop the section.
+    @IsTest
+    static void aClauseSectionKeepsItsTextInALanguagePreview() {
+        Document_Template__c t = template();
+        Document_Clause__c clause = new Document_Clause__c(Name = 'Payment terms', Body__c = '<p>&lt;&lt;Greeting&gt;&gt; Payment within 30 days</p>');
+        insert clause;
+        Document_Template_Section__c clauseSection = new Document_Template_Section__c(Name = 'Clause', Document_Template__c = t.Id, Type__c = 'Clause', Sequence__c = 5,
+            Document_Clause__c = clause.Id, Section_Content__c = '<p>&lt;&lt;Greeting&gt;&gt; Payment within 30 days</p>');
+        insert clauseSection;
+        insert new Translator__c(Name = 'Greeting FR', DocumentTemplate__c = t.Id, DxCPQ__FieldValue__c = 'Greeting', Language__c = 'fr', Translated_Value__c = 'Bonjour');
+        Account account = new Account(Name = 'Clause Test');
+        insert account;
+
+        DxcCanvasController.LivePreview french = DxcCanvasController.getLivePreviewForLanguage(t.Id, account.Id, new List<String>(), 'fr');
+        DxcCanvasController.LivePreview plain = DxcCanvasController.getLivePreviewForLanguage(t.Id, account.Id, new List<String>(), null);
+
+        System.assert(french.sections.containsKey(clauseSection.Id), 'the clause section is still shown');
+        System.assert(french.sections.get(clauseSection.Id).contains('Bonjour Payment within 30 days'), french.sections.get(clauseSection.Id));
+        System.assert(plain.sections.get(clauseSection.Id).contains('Payment within 30 days'), plain.sections.get(clauseSection.Id));
+        System.assertEquals(plain.sections.keySet(), french.sections.keySet(), 'a language changes the words, not which sections are shown');
+        System.assert(!french.hiddenSectionIds.contains(clauseSection.Id));
+    }
+
     @IsTest
     static void theCanvasGetsThePageSetupAndTheHeadingsOfARelatedList() {
         Document_Template__c t = template();
