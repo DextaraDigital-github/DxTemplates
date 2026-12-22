@@ -727,5 +727,71 @@
    "High",
    "Install, Upgrade"
   ]
+ },
+ {
+  "id": "D-033",
+  "status": "Passed",
+  "date": "2026-12-22",
+  "org": "dxt-upgrade-30d (Edge)",
+  "build": "0.23.0.8",
+  "notes": "The draft made by Save as got version 1 because the seeded legacy template had no parent template (seed artifact: a template made by the classic designer always has one); not a product defect.",
+  "case": [
+   "D-033",
+   "Combinations and stress",
+   "Upgrade",
+   "New builder switch on screen",
+   "In the upgraded org: classic builder shows the banner; Preview of the legacy template; Switch to the new builder (warning says permanent); legacy template opens with all sections; Save as new version; Admin settings",
+   "Regression",
+   "UI",
+   "dxt-upgrade-30d with ZZ Legacy data",
+   "Follow the steps in the browser",
+   "Preview shows the invoice; warning dialog; builder opens read-only for the active template; Save as makes an editable draft; Admin settings show Attachment, e-mail off, 30 days",
+   "High",
+   "Upgrade"
+  ]
+ },
+ {
+  "id": "D-034",
+  "status": "Passed",
+  "date": "2026-12-22",
+  "org": "dxt-fresh-30d (Edge)",
+  "build": "0.23.0.8",
+  "notes": "Real PDF 8 KB in 5.5 s.",
+  "case": [
+   "D-034",
+   "Combinations and stress",
+   "Install",
+   "Fresh install on screen",
+   "Fresh org: new builder is the default; open Invoice Template; PDF preview with the real PDF",
+   "Happy",
+   "UI",
+   "dxt-fresh-30d",
+   "Open DXTemplates; open a sample; PDF preview; choose the account; Show the real PDF",
+   "Opens in the new builder; preview made",
+   "High",
+   "Install"
+  ]
+ },
+ {
+  "id": "D-035",
+  "status": "Passed",
+  "date": "2026-12-22",
+  "org": "canvas scratch org (Edge)",
+  "build": "0.23.0.8",
+  "notes": "",
+  "case": [
+   "D-035",
+   "Combinations and stress",
+   "Watermark",
+   "Locked template",
+   "Open the watermark dialog of an active (locked) template",
+   "Negative",
+   "UI",
+   "Active template in the new builder",
+   "Click Watermark in the header strip",
+   "Dialog opens read-only with only Cancel",
+   "Medium",
+   "Raw"
+  ]
  }
 ]
