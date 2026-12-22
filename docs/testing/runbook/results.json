@@ -1305,7 +1305,7 @@
   "date": "2026-12-22",
   "org": "upgrade scratch org (Edge)",
   "build": "0.25.0.1",
-  "notes": "Passed. A template that was active once stays locked (by design). Not clicked on screen: rule values with quotes in the multi-lookup, chart control, filter Reset, CSV upload in Translate, activation failure revert, delete error message. Found: Edit properties reopens with an unsaved Flow/Apex switch state after the dialog is closed with Escape (minor)",
+  "notes": "Passed. A template that was active once stays locked (by design). Remaining checks are in D-060",
   "case": [
    "D-059",
    "Combinations and stress",
@@ -1317,6 +1317,28 @@
    "Upgrade scratch org (0.25.0.1), old builder shown by turning off my own user setting",
    "Open a draft; Activate then Deactivate; Clone as New template; Edit properties, rename, Save; open the Flow/Apex switch; Delete the copy; open Translate and Cancel",
    "Each action works; list refreshes with the new name and keeps the selection; the deleted copy leaves the list; Cancel discards typed text",
+   "High",
+   "Installed"
+  ]
+ },
+ {
+  "id": "D-060",
+  "status": "Passed",
+  "date": "2026-12-22",
+  "org": "upgrade scratch org (Edge)",
+  "build": "0.25.0.1",
+  "notes": "Passed. Notes: the failed Delete message is technical (Attempt to de-reference a null object); the deleted template stays in the left list until the page is reloaded; the new related section shows the label S after its unsaved changes were discarded. All checks needed Edge only: Chrome froze the Salesforce pages",
+  "case": [
+   "D-060",
+   "Combinations and stress",
+   "Old builder",
+   "Old builder fixes, second round on screen",
+   "Activation failure revert, delete failure message, search text with quote and backslash, Translate CSV upload checks, chart note, visibility filter Reset",
+   "Negative",
+   "UI",
+   "Upgrade scratch org (0.25.0.1), old builder shown by turning off my own user setting",
+   "Clone a throwaway template; delete its record behind the screen; click Activate and Delete; in Preview type O'Br\\ien; upload a .txt, a wrong CSV and a right CSV in Translate import; set grouping, subtotal and chart field in a related section; create a visibility rule and click Reset",
+   "Activate shows a red toast and the button and editors stay as they were; Delete shows an error toast; the quote search shows No Records Found with no error; .txt gives Please upload a valid CSV file, wrong CSV names the empty column, right CSV shows a preview; the chart note appears only with grouping, subtotal and chart field; Reset closes the dialog",
    "High",
    "Installed"
   ]
