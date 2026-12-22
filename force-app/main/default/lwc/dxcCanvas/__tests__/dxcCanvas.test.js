@@ -2953,6 +2953,29 @@ describe('c-dxc-canvas: L1 live data preview', () => {
         texts: ['Merged text for Acme Corp', 'Merged pin for Acme Corp']
     });
 
+    it('leaves out the pinned items of a section the record hides, as the PDF does, and brings them back on Stop', async () => {
+        getLivePreviewForLanguage.mockResolvedValue({ ...liveResponse(), texts: ['Only with Prices'] });
+        const data = canvas(['Intro', 'Prices']);
+        // a pin belongs to the section that follows it: this one is fixed to Prices (S2), which the record hides
+        data.sections.splice(2, 0, {
+            id: 'P1', name: 'Canvas Pin', type: 'Context', sequence: 0.5, newPage: false, content: '<div></div>',
+            layoutDetails: JSON.stringify({ kind: 'pinned', attach: 'section', xMm: 5, yMm: 120, widthMm: 40, text: 'Only with Prices' })
+        });
+        const element = await openTemplate(['Intro', 'Prices'], data);
+        expect(findAll(element, '.pin').some(el => el.textContent.includes('Only with Prices'))).toBe(true);
+
+        clickIcon(element, 'c-dxc-icon-button.live-data');
+        await flush();
+        find(element, '.live-popover lightning-record-picker.live-record-picker').dispatchEvent(new CustomEvent('change', { detail: { recordId: '001000000000001AAA' } }));
+        await flush();
+
+        await settle();
+        expect(findAll(element, '.pin').some(el => el.textContent.includes('Only with Prices'))).toBe(false);
+        clickIcon(element, '.live-banner c-dxc-icon-button.live-stop');
+        await flush();
+        expect(findAll(element, '.pin').some(el => el.textContent.includes('Only with Prices'))).toBe(true);
+    });
+
     it('opens the live data popover with record picker bound to template object and shows hover texts', async () => {
         const element = await openTemplate(['Intro', 'Prices']);
         const liveBtn = find(element, 'c-dxc-icon-button.live-data');

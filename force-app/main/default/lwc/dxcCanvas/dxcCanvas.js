@@ -678,7 +678,8 @@ export default class DxcCanvas extends LightningElement {
         return this.model.pinned.filter(p => this.pinBand(p) === 'footer').map(p => this.pinView(p, 'footer'));
     }
     get bodyPins() {
-        return this.model.pinned.filter(p => !this.pinBand(p)).map(p => this.pinView(p));
+        // A pin fixed to a section goes with it: when the live record hides that section, the PDF leaves its pins out too.
+        return this.model.pinned.filter(p => !this.pinBand(p) && !this.pinOfLiveHiddenSection(p)).map(p => this.pinView(p));
     }
     // Rows for the List view table: flowing blocks (1-based) followed by pinned items.
     get listRows() {
@@ -739,6 +740,12 @@ export default class DxcCanvas extends LightningElement {
             };
         });
         return [...blockRows, ...pinRows];
+    }
+    pinOfLiveHiddenSection(p) {
+        const live = this.liveValues;
+        if (!live || p.attach !== 'section' || !p.blockKey) { return false; }
+        const block = this.model.blocks.find(b => b.key === p.blockKey);
+        return !!(block && block.sectionId && live.hiddenIds.has(block.sectionId));
     }
     pinView(p, band = null) {
         const heightStyle = p.heightMm != null ? `${p.heightMm}mm` : 'auto';
