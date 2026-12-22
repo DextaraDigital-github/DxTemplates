@@ -117,6 +117,23 @@ private class DxFontController_Test {
     }
 
     @IsTest
+    static void familiesThatDifferOnlyInCaseAreListedOnce() {
+        DxFontController.saveFont('ZetaSans-Regular.ttf', ttfBase64(), metadataJson('Zeta Sans', 'Regular', true));
+        DxFontController.saveFont('ZetaSans-Bold.ttf', trueHeaderBase64(), metadataJson('zeta sans', 'Bold', true));
+
+        Integer count = 0;
+        Integer faces = 0;
+        for (DxFontController.FontFamilyInfo family : DxFontController.listFonts()) {
+            if (family.familyName != null && family.familyName.toLowerCase() == 'zeta sans') {
+                count++;
+                faces = family.faces.size();
+            }
+        }
+        System.assertEquals(1, count, 'one family');
+        System.assertEquals(2, faces, 'both faces under it');
+    }
+
+    @IsTest
     static void rejectsInvalidUploads() {
         String validMeta = metadataJson('Acme Sans', 'Regular', true);
 

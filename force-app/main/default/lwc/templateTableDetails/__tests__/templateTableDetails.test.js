@@ -224,6 +224,25 @@ describe('c-template-table-details', () => {
         expect(seen.find(e => e.name === 'lightning__showtoast').detail).toMatchObject({ title: 'Success', message: 'Section "Prices" was Saved' });
     });
 
+    it('shows an error and keeps the section unsaved when the save fails', async () => {
+        saveDocumentTemplateSectionDetails.mockRejectedValue({ body: { message: 'Template is locked' } });
+        const element = mount({ rowcount: 2 });
+        const seen = listen(element, ['savesectiondata', 'lightning__showtoast']);
+        await flush();
+        setNative(element, 'input.rows', 3);
+        setNative(element, 'input.cols', 2);
+        button(element, 'Create Table').click();
+        await flush();
+        setName(element, 'Prices');
+
+        button(element, 'Update').click();
+        await flush();
+
+        expect(seen.some(e => e.name === 'savesectiondata')).toBe(false);
+        const toast = seen.find(e => e.name === 'lightning__showtoast');
+        expect(toast.detail.message).toBe('The section was not saved. Template is locked');
+    });
+
     // Suspected defect: handletablecreate does `this.rowcount = this.rownumber`, and rowcount is the @api value the
     // designer passes for the section's position, which the save then stores as DxCPQ__Sequence__c. If that is
     // right, a section in position 2 with a 3-row table is saved with sequence 3 (its row count).

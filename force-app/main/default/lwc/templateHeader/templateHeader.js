@@ -284,7 +284,7 @@ export default class TemplateHeader extends NavigationMixin(LightningElement) {
     });
     this.headerFirstSectionsMap.forEach(item => {
         item.columnFirstCount = this.columnfirstvalue;
-        item.headerVal = refData[this.columnfirstvalue - 1][item.indexvar];
+        item.headerVal = refData[this.columnfirstvalue - 1][item.indexvar - 3]; // first-page cells are numbered 3 to 5
     });
   }
   /* Header Changes End by Rahul */

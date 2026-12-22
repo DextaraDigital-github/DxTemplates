@@ -1129,6 +1129,7 @@ export default class TemplateTableDetails extends NavigationMixin(LightningEleme
                     })
                     .catch(error => {
                         console.log('error', error);
+                        this.showErrorToast('The section was not saved. ' + ((error && error.body && error.body.message) || (error && error.message) || 'Please try again.'));
                     })
             }
             else {

@@ -102,6 +102,22 @@ describe('c-template-header', () => {
         expect(button(element, 'Delete')).toBeDefined();
     });
 
+    // Reducing the columns of the header re-read the first-page cells at the wrong position and lost their alignment.
+    it('keeps the alignment of the first-page header cells when the header columns are reduced', async () => {
+        const element = mount();
+        await flush();
+        const unique = element.shadowRoot.querySelector('lightning-input[data-id="uniqueheader"]');
+        unique.dispatchEvent(new CustomEvent('change', { detail: { checked: true } }));
+        await flush();
+        await choose(element, '(First page Header) Select column count', '3');
+        await choose(element, 'Select column count', '3');
+
+        await choose(element, 'Select column count', '2');
+
+        const firstPage = [...element.shadowRoot.querySelectorAll('c-template-header-type')].slice(0, 3);
+        expect(firstPage.map(e => e.headerAlign)).toEqual(['Left', 'Center', 'Right']);
+    });
+
     it('opens one editor per chosen column, labelled Left, Center and Right', async () => {
         const element = mount();
         await flush();

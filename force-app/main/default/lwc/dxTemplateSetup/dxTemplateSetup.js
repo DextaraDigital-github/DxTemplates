@@ -1061,7 +1061,7 @@ try{
         this.fontSizeValue = '22';
         this.opacityImageValue = '1.0';
         this.opacityValue = '1.0';
-        this.color ='#000000';
+        this.colorValue ='#000000';
         this.rotationValue = '0';
         this.rotationImagevalue = '0';
         this.imageScalingValue = '100';

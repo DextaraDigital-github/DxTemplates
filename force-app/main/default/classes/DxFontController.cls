@@ -80,16 +80,19 @@ public with sharing class DxFontController {
             if (DxIncludedFonts.isIncluded(fam)) {
                 continue;
             }
-            if (!byFamily.containsKey(fam)) {
-                byFamily.put(fam, new List<Dx_Font__c>());
-                familyOrder.add(fam);
+            // "Roboto" and "roboto" are one family: group on the lower-case name, show the first spelling
+            String key = fam == null ? '' : fam.toLowerCase();
+            if (!byFamily.containsKey(key)) {
+                byFamily.put(key, new List<Dx_Font__c>());
+                familyOrder.add(key);
             }
-            byFamily.get(fam).add(row);
+            byFamily.get(key).add(row);
         }
 
         List<FontFamilyInfo> result = new List<FontFamilyInfo>();
-        for (String fam : familyOrder) {
-            List<Dx_Font__c> familyRows = byFamily.get(fam);
+        for (String key : familyOrder) {
+            List<Dx_Font__c> familyRows = byFamily.get(key);
+            String fam = familyRows[0].Family__c;
             FontFamilyInfo info = new FontFamilyInfo();
             info.familyName = fam;
             info.faces = new List<FaceInfo>();
