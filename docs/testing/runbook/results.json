@@ -708,11 +708,11 @@
  },
  {
   "id": "D-032",
-  "status": "Not run",
+  "status": "Passed (server side)",
   "date": "2026-12-22",
   "org": "dxt-fresh-30d and dxt-upgrade-30d",
   "build": "0.23.0.8",
-  "notes": "Blocked: creating a Customer Community Plus user needs the org setting \"Allow using standard external profiles for self-registration, user creation, and login\" (Setup, Digital Experiences, Settings). It is an org security setting, so it was not changed without the owner's approval. The same check passed in the community org on the raw code (D-019).",
+  "notes": "Setting enabled with the owner approval. Portal user (Customer Community Plus, Dx_Template_Portal_Access) made PDFs for 3 of 3 (fresh) and 4 of 4 (upgrade) templates. The portal user sees 0 templates in a list until they are shared (object is Private for external users; documented in the Administrator Guide). Browser test of the portal page still open.",
   "case": [
    "D-032",
    "Combinations and stress",
