@@ -1,11 +1,11 @@
 {
- "version": "0.24.0.1",
- "packageId": "04tQm000003EAiXIAW",
- "coverage": "validated with the code coverage check, RELEASED (promoted) on 2026-12-22 with the owner's approval. Version 0.23.0.8 (04tQm000003EAdhIAG, 86 percent) was released earlier the same day",
- "date": "2026-12-22",
- "caseCount": 344,
+ "version": "0.25.0.1",
+ "packageId": "04tQm000003EAk9IAG",
+ "coverage": "validated with the code coverage check; NOT yet promoted (waiting for the owner). Version 0.24.0.1 (04tQm000003EAiXIAW) was released on 2026-12-22 and 0.23.0.8 (04tQm000003EAdhIAG) before it",
+ "date": "2026-12-23",
+ "caseCount": 348,
  "upgradeSentence": "Tested: an org with 0.15.0.1 holding 9 templates, 67 sections, a translation and an active template was upgraded to 0.23.0.8. Everything was kept, the settings defaults were set as in the table above, and the old template now makes a PDF.",
- "summary": "Version 0.24.0.1 is the latest released version. It contains everything of 0.23.0.8 plus the header and footer Delete button, the 30-day default on fresh installs, the translation fixes and the Arabic/Hebrew line workaround. Version 0.23.0.8 installed into an empty org and upgrades an org that has the customer's version 0.15.0.1; both were tested with PDF generation. Testing with large and combined templates found eleven problems; ten are fixed and one (many records with related lists in one transaction) is limited with a clear message. The package was released (promoted) on 2026-12-22 with the owner's approval. The screen tests passed in the upgraded org, the fresh org, the community (portal user generated and saved a PDF) and the canvas org; the open decisions are in section 4.",
+ "summary": "Version 0.25.0.1 is built and tested but not promoted. It contains everything of 0.24.0.1 plus: the PDF preview popup shown from a relative address (0.24.0.1 left the popup spinning in orgs with Lightning Web Security), the Warning output for combined PDFs with Apex or Flow values, no failed query for the language field, and fixes from a review of the old suspected defects. Version 0.23.0.8 installed into an empty org and upgrades an org that has the customer's version 0.15.0.1; both were tested with PDF generation. Testing with large and combined templates found eleven problems; ten are fixed and one (many records with related lists in one transaction) is limited with a clear message. The package was released (promoted) on 2026-12-22 with the owner's approval. The screen tests passed in the upgraded org, the fresh org, the community (portal user generated and saved a PDF) and the canvas org; the open decisions are in section 4.",
  "rows": [
   [
    "Raw code, canvas scratch org (namespaced)",
@@ -43,9 +43,9 @@
    "Passed"
   ],
   [
-   "Version 0.24.0.1 (released)",
-   "Package built with validation; installed over the fresh org and upgraded in the 0.15.0.1 org (both from 0.23.0.8); a PDF was generated without error in both. The 515 Apex tests passed in the raw-code org",
-   "Passed. Not repeated on the installed copy: Delete button, translation fallback, a first-time install showing the 30-day default, portal user PDF"
+   "Version 0.25.0.1 (built, not promoted)",
+   "Installed over the fresh org and the upgraded org, and in a brand-new org; preview popup, PDF generation, combined-PDF warning, portal user, 30-day default; 517 Apex and 997 Jest tests",
+   "Passed. Phone testing blocked in this setup (D-058)"
   ]
  ]
 }

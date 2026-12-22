@@ -1125,11 +1125,11 @@
  },
  {
   "id": "D-051",
-  "status": "Fixed",
+  "status": "Passed",
   "date": "2026-12-22",
-  "org": "fresh org 0.24.0.1 (Edge), then raw code org",
-  "build": "0.24.0.1",
-  "notes": "FAILED in 0.24.0.1: the PDF was made (5 KB) but the popup kept its spinner; console: Lightning Web Security refuses a blob: address in an iframe. Fixed after 0.24.0.1: the PDF is kept on the preview Document and shown from /servlet/servlet.FileDownload. Raw code org shows \"9 KB, made in 2.7 s\" and a frame; Edge draws the embedded PDF grey in this test setup. Re-check on the next installed version",
+  "org": "fresh org 0.24.0.1 (failed), then 0.25.0.1 (passed)",
+  "build": "0.25.0.1",
+  "notes": "FAILED in 0.24.0.1: the PDF was made (5 KB) but the popup kept its spinner; console: Lightning Web Security refuses a blob: address in an iframe. Fixed after 0.24.0.1: the PDF is kept on the preview Document and shown from /servlet/servlet.FileDownload. Raw code org shows \"9 KB, made in 2.7 s\" and a frame; Edge draws the embedded PDF grey in this test setup. Re-checked on installed 0.25.0.1 in the fresh org: no spinner, \"5 KB, made in 2.4 s\", the frame is drawn (grey in Edge in this setup), no console errors",
   "case": [
    "D-051",
    "Combinations and stress",
@@ -1209,6 +1209,94 @@
    "isSuccess true and a Warning text; no warning for separate PDFs, one record or a plain template",
    "Medium",
    "Raw"
+  ]
+ },
+ {
+  "id": "D-055",
+  "status": "Passed",
+  "date": "2026-12-22",
+  "org": "fresh, upgrade and new orgs 0.25.0.1",
+  "build": "0.25.0.1",
+  "notes": "All three installed. The brand-new org needed a second try a minute later (the package was not yet visible to it)",
+  "case": [
+   "D-055",
+   "Combinations and stress",
+   "Install",
+   "Version 0.25.0.1 install and upgrade",
+   "0.25.0.1 over the fresh, upgraded and a brand-new org",
+   "Combination",
+   "Technical",
+   "Orgs of D-044 to D-053",
+   "Install 0.25.0.1; open the designer; generate PDFs; check defaults",
+   "Installs without errors; legacy template opens in the new builder; new org has 30-day cleanup and 8 templates",
+   "High",
+   "Installed"
+  ]
+ },
+ {
+  "id": "D-056",
+  "status": "Passed",
+  "date": "2026-12-22",
+  "org": "fresh, upgrade and new orgs 0.25.0.1",
+  "build": "0.25.0.1",
+  "notes": "Passed in all",
+  "case": [
+   "D-056",
+   "Combinations and stress",
+   "Flows",
+   "Combined PDF warning on the installed copy",
+   "Warning output and portal user on 0.25.0.1",
+   "Negative",
+   "Technical",
+   "Template with a %%name%% value; two accounts",
+   "Run Generate PDF Document (returns the result) for two records; run as portal user",
+   "isSuccess true with Warning text; portal user makes PDFs for 4 templates",
+   "Medium",
+   "Installed"
+  ]
+ },
+ {
+  "id": "D-057",
+  "status": "Passed",
+  "date": "2026-12-22",
+  "org": "Jest + canvas scratch org",
+  "build": "HEAD",
+  "notes": "Not clicked through on screen: the old builder items (rule values, activate, translate dialog). Two Jest suites fail only under load and pass alone",
+  "case": [
+   "D-057",
+   "Combinations and stress",
+   "Template designer",
+   "Fixes from the code review",
+   "Rule values with . - @, repeat row after inserting a row, failed delete, failed activate, translate Cancel and .csv, lookup search with a quote, chart controls, share objects, import JSON",
+   "Negative",
+   "Technical",
+   "Jest and Apex tests",
+   "Run the 997 Jest tests and the 517 Apex tests",
+   "All pass; the fixes have tests where the screen allows",
+   "High",
+   "Raw"
+  ]
+ },
+ {
+  "id": "D-058",
+  "status": "Blocked",
+  "date": "2026-12-22",
+  "org": "Edge in this setup",
+  "build": "0.25.0.1",
+  "notes": "Could not be run: the test browser cannot be sized or set to a phone and the site cannot be framed. The server side is the same for every device (checked with the portal user) and the mobile Jest tests pass. Needs a try on a real phone",
+  "case": [
+   "D-058",
+   "Combinations and stress",
+   "Runtime",
+   "Phone and tablet",
+   "Create a document on a phone",
+   "Happy",
+   "UI",
+   "A phone or a phone browser",
+   "Open the record or site page; Create a document; Generate",
+   "PDF is made and offered to open",
+   "High",
+   "Installed"
   ]
  }
 ]

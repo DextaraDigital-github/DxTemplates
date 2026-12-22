@@ -120,18 +120,23 @@
 | F4 | 12:xx printed as AM and midnight as 00 AM (Apex and widget preview) | Fixed, test added for Apex |
 | F5 | Install/upgrade could fail when the org cannot send email | Fixed, test added |
 | F6 | Page number printed over the right footer column text | Fixed (moved to the footer bottom only when that column has text); verified on screen |
-| L1 | Multi-record combined PDF leaves every Apex/Flow placeholder empty, without warning (by design in MergeFieldsClass) | Open: owner decision |
+| L1 | Multi-record combined PDF leaves every Apex/Flow placeholder empty, without warning (by design in MergeFieldsClass) | Fixed in 0.25.0.1: the Flow action returns a Warning (the PDF is still made). Running the class or flow for every record stays an enhancement |
 
 | F7 | Template list vanished (no New button, no filter) when there were no templates; creating the first one crashed | Fixed, Jest test added |
 | F8 | Watermark "Only First Page" on the Image tab stored as Text; first-page header border color picker ignored | Fixed |
 | F9 | Canvas preview refused documents over 131072 characters | Fixed (chunked like generation), test added |
 | F10 | Header/footer height in mm/cm/in broke saving pins; translation names over 80 characters failed | Fixed, tests added |
 | F11 | Combined/separate PDFs of several records with related-list sections hit the 100 query limit, uncatchable, no explanation | Guarded: refused up front with the number that fits (5 queries per related-list section and record). Redesign (spread over several jobs) open: owner decision |
-| O1 | Header and footer editors have a Delete button with no code behind it | Open: owner decision (remove or build) |
+| O1 | Header and footer editors have a Delete button with no code behind it | Fixed in 0.24.0.1 and checked on the installed copy |
 | T1 | A record with a language (fr) printed `<<word>>` for every word missing in that language, although the Users Guide promises English fills the gaps; a regional language (fr_CA) did not use fr | Fixed: English fills the gaps; fr_CA is filled from fr, then English. Tests added |
 | T2 | A word with no translation anywhere printed as `<<Invoice>>` in the PDF | Fixed: it prints as the plain word `Invoice`; the pre-flight check still lists it as missing (new collector). Tests added |
 | T3 | Translation replacement time grew with words times text size (3,000 words on a 300 KB document = 3 s of the 10 s limit) | Fixed: one pass over the text |
 | T4 | Arabic and Hebrew: letters join and run right to left inside a word, but the words of a sentence run left to right (first word on the left); dir=rtl and CSS direction only move the text to the right edge | Workaround built in 0.23.0.9 (DxRtlText): lines up to 120 characters are put in visual order before printing (D-043). Long wrapped paragraphs stay in the engine's order (limit of Blob.toPdf) |
 | T5 | Hindi: the vowel sign "i" is placed on the wrong consonant in some words (for example "विवरण" prints as "वविरण") | Open: limit of the PDF engine (no Indic shaping). Thai, Japanese, Chinese, Korean, Russian, Greek and Turkish print correctly |
-| T6 | Account has no language field unless the admin chooses one in Admin Settings; the built-in fallback names a field that does not exist (DxCPQ__Document_Language__c) so every generation logs a failed query | Open (low): harmless noise, one wasted query per document |
+| T6 | Account has no language field unless the admin chooses one in Admin Settings; the built-in fallback names a field that does not exist (DxCPQ__Document_Language__c) so every generation logs a failed query | Fixed in 0.25.0.1: the fallback field is used only when the object has it |
 | T7 | The cleanup that decides which pictures can be deleted reads up to 50,000 translations and all sections per template in one transaction | Open (low): fine at normal size, will hit limits in a very large org |
+
+
+## Review of this list on 2026-12-23 (against the current code)
+About 40 of the items were already fixed or are by design. Fixed in 0.25.0.1: A13 (rule values with . - @ were not saved), B5.4 (repeat row after inserting a row), A17 (failed delete said deleted; quote in lookup search), A8 (failed activate), A10 (translate Cancel, .csv), A15 (chart controls, share objects), A9, A5, A2, A3, B5.1 to B5.3. Left in the backlog (low impact): A4 slider names, A12 first-page header alignment after removing columns, A14 toast on a failed table save, A16 font family case, B7 rule cloning in a loop (many rule sections), B2.3 pin view with hidden sections, B3.3 and B3.4 (unsure, no repro).
+New finding F12: the PDF preview popup used a blob address that Lightning Web Security refuses; fixed in 0.25.0.1.
