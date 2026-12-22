@@ -25,7 +25,7 @@
       "path": "force-app",
       "package": "Dx_Templates",
       "versionName": "",
-      "versionNumber": "0.23.0.NEXT",
+      "versionNumber": "0.24.0.NEXT",
       "default": false,
       "versionDescription": "",
       "postInstallScript": "PostInstallDataCreation",
@@ -163,6 +163,7 @@
     "Dx_Templates@0.23.0-5": "04tQm000003DxIHIA0",
     "Dx_Templates@0.23.0-6": "04tQm000003EANZIA4",
     "Dx_Templates@0.23.0-7": "04tQm000003EAPBIA4",
-    "Dx_Templates@0.23.0-8": "04tQm000003EAdhIAG"
+    "Dx_Templates@0.23.0-8": "04tQm000003EAdhIAG",
+    "Dx_Templates@0.24.0-1": "04tQm000003EAiXIAW"
   }
 }
