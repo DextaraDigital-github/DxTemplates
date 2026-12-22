@@ -436,12 +436,11 @@
  },
  {
   "id": "D-020",
-  "status": "Not run",
+  "status": "Passed",
   "date": "2026-12-22",
-  "org": "",
-  "build": "",
-  "notes": "Blocked in the automated browser: it was not signed in to the community org.",
-  "finding": "",
+  "org": "dream-ruby community org (Edge, Log in to Experience as User)",
+  "build": "0.23.0.8 raw code",
+  "notes": "Portal user opened the account page on the site; Create a document listed 3 shared templates; the pre-flight check showed an empty value; Generate anyway saved a 16.9 KB PDF to the record Files. The embedded PDF preview frame stayed grey in Edge (not investigated; Download is offered).",
   "case": [
    "D-020",
    "Combinations and stress",
