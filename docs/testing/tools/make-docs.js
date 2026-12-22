@@ -25,7 +25,7 @@ const admin = [
     ['Setting', 'Fresh installation', 'Upgrade from 0.15.0.1'],
     ['Save the PDF as', 'File', 'Attachment (as before)'],
     ['E-mail from the record', 'On', 'Off'],
-    ['Delete temporary PDFs after (days)', 'Empty: nothing is deleted until you enter a number', '30'],
+    ['Delete temporary PDFs after (days)', '30 (from 0.23.0.9; 0.23.0.8 left it empty)', '30'],
     ['Checks before generating', 'On', 'On'],
     ['Autosave in the builder', 'On', 'On'],
     ['New builder for the whole org', 'On', 'Off (you decide)'],
@@ -111,7 +111,7 @@ const notes = [
   bullet('**Font upload size.** The approved limit was 4 MB; the code allows 2.5 MB. Decide which is right.'),
   h('5. Notes on behavior that is by design', 2),
   bullet('A fresh installation saves PDFs as Files, has e-mail from the record on and the new builder on for the whole org. An upgrade keeps Attachments, e-mail off and the old builder until someone switches.'),
-  bullet('A fresh installation deletes no temporary PDFs until the administrator enters a number of days; an upgrade sets 30.'),
+  bullet('Temporary PDF copies (the working copies kept on DXTemplates Document records, not the PDFs saved on your records) are deleted after 30 days on installs and upgrades; the administrator can change the number or clear it to keep them.'),
   bullet('Two cleanup jobs are scheduled: the monthly “Attachments Clearence” and a scheduled flow “DxTemplates Old Record Delete”. Both existed before.'),
 ];
 

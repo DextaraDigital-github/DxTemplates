@@ -2,6 +2,7 @@ import { createElement } from 'lwc';
 import TemplateHeader from 'c/templateHeader';
 import getAllConstants from '@salesforce/apex/PopUpMessageSelector.getAllConstants';
 import saveDocumentTemplateSectionDetails from '@salesforce/apex/SaveDocumentTemplatesection.saveDocumentTemplateSectionDetails';
+import deletetemplate from '@salesforce/apex/SaveDocumentTemplatesection.deletetemplate';
 import gettemplatesectiondata from '@salesforce/apex/SaveDocumentTemplatesection.gettemplatesectiondata';
 
 // The runner's own ShowToastEvent stub drops the title and message; this one keeps them in `detail`.
@@ -18,6 +19,7 @@ jest.mock('@salesforce/apex/PopUpMessageSelector.getAllConstants', () => {
     return { __esModule: true, default: createApexTestWireAdapter(jest.fn()) };
 }, { virtual: true });
 jest.mock('@salesforce/apex/SaveDocumentTemplatesection.saveDocumentTemplateSectionDetails', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/SaveDocumentTemplatesection.deletetemplate', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/SaveDocumentTemplatesection.gettemplatesectiondata', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/FooterClass.getContentVersions', () => {
     const { createApexTestWireAdapter } = require('@salesforce/sfdx-lwc-jest');
@@ -388,5 +390,64 @@ describe('c-template-header', () => {
         await choose(element, 'Show header on', 'notFirst');
 
         expect(element.shadowRoot.textContent).toContain('All pages except the first');
+    });
+
+    describe('Delete button', () => {
+        const deleteButton = element => [...element.shadowRoot.querySelectorAll('lightning-button')].find(b => b.label === 'Delete');
+        const watch = element => {
+            const deletes = [];
+            const toasts = [];
+            element.addEventListener('deletesectiondata', e => deletes.push(e.detail));
+            element.addEventListener('lightning__showtoast', e => toasts.push(e.detail));
+            return { deletes, toasts };
+        };
+
+        it('removes an unsaved header without calling Apex', async () => {
+            const element = mount({ sectionrecordid: 'HeaderNotSaved' });
+            const { deletes } = watch(element);
+
+            deleteButton(element).click();
+            await flush();
+
+            expect(deletetemplate).not.toHaveBeenCalled();
+            expect(deletes).toEqual(['HeaderNotSaved']);
+        });
+
+        it('deletes a saved header through Apex, then tells the designer', async () => {
+            deletetemplate.mockResolvedValue('success');
+            const element = mount({ sectionrecordid: 'a02HEADER' });
+            const { deletes, toasts } = watch(element);
+
+            deleteButton(element).click();
+            await flush();
+
+            expect(deletetemplate).toHaveBeenCalledWith({ secidtobedeleted: 'a02HEADER', doctemplateid: 'a00TEMPLATE' });
+            expect(deletes).toEqual(['a02HEADER']);
+            expect(toasts.some(t => t.variant === 'success' && t.message === 'The header was deleted.')).toBe(true);
+        });
+
+        it('shows an error and keeps the header when Apex fails', async () => {
+            deletetemplate.mockRejectedValue({ body: { message: 'boom' } });
+            const element = mount({ sectionrecordid: 'a02HEADER' });
+            const { deletes, toasts } = watch(element);
+
+            deleteButton(element).click();
+            await flush();
+
+            expect(deletes).toEqual([]);
+            expect(toasts.some(t => t.variant === 'error' && t.message.startsWith('The header was not deleted.'))).toBe(true);
+        });
+
+        it('shows an error and keeps the header when Apex returns nothing', async () => {
+            deletetemplate.mockResolvedValue(null);
+            const element = mount({ sectionrecordid: 'a02HEADER' });
+            const { deletes, toasts } = watch(element);
+
+            deleteButton(element).click();
+            await flush();
+
+            expect(deletes).toEqual([]);
+            expect(toasts.some(t => t.variant === 'error')).toBe(true);
+        });
     });
 });

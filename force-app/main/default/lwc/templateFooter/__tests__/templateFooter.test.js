@@ -1,6 +1,7 @@
 import { createElement } from 'lwc';
 import TemplateFooter from 'c/templateFooter';
 import saveDocumentTemplateSectionDetails from '@salesforce/apex/SaveDocumentTemplatesection.saveDocumentTemplateSectionDetails';
+import deletetemplate from '@salesforce/apex/SaveDocumentTemplatesection.deletetemplate';
 import gettemplatesectiondata from '@salesforce/apex/SaveDocumentTemplatesection.gettemplatesectiondata';
 
 // The runner's own ShowToastEvent stub drops the title and message; this one keeps them in `detail`.
@@ -13,6 +14,7 @@ jest.mock('lightning/platformShowToastEvent', () => ({
 }), { virtual: true });
 
 jest.mock('@salesforce/apex/SaveDocumentTemplatesection.saveDocumentTemplateSectionDetails', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/SaveDocumentTemplatesection.deletetemplate', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/SaveDocumentTemplatesection.gettemplatesectiondata', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/FooterClass.getContentVersions', () => {
     const { createApexTestWireAdapter } = require('@salesforce/sfdx-lwc-jest');
@@ -306,5 +308,64 @@ describe('c-template-footer', () => {
         await flush();
 
         expect(element.dirty).toBe(false);
+    });
+
+    describe('Delete button', () => {
+        const deleteButton = element => [...element.shadowRoot.querySelectorAll('lightning-button')].find(b => b.label === 'Delete');
+        const watch = element => {
+            const deletes = [];
+            const toasts = [];
+            element.addEventListener('deletesectiondata', e => deletes.push(e.detail));
+            element.addEventListener('lightning__showtoast', e => toasts.push(e.detail));
+            return { deletes, toasts };
+        };
+
+        it('removes an unsaved footer without calling Apex', async () => {
+            const element = mount({ sectionrecordid: 'FooterNotSaved' });
+            const { deletes } = watch(element);
+
+            deleteButton(element).click();
+            await flush();
+
+            expect(deletetemplate).not.toHaveBeenCalled();
+            expect(deletes).toEqual(['FooterNotSaved']);
+        });
+
+        it('deletes a saved footer through Apex, then tells the designer', async () => {
+            deletetemplate.mockResolvedValue('success');
+            const element = mount({ sectionrecordid: 'a02FOOTER' });
+            const { deletes, toasts } = watch(element);
+
+            deleteButton(element).click();
+            await flush();
+
+            expect(deletetemplate).toHaveBeenCalledWith({ secidtobedeleted: 'a02FOOTER', doctemplateid: 'a00TEMPLATE' });
+            expect(deletes).toEqual(['a02FOOTER']);
+            expect(toasts.some(t => t.variant === 'success' && t.message === 'The footer was deleted.')).toBe(true);
+        });
+
+        it('shows an error and keeps the footer when Apex fails', async () => {
+            deletetemplate.mockRejectedValue({ body: { message: 'boom' } });
+            const element = mount({ sectionrecordid: 'a02FOOTER' });
+            const { deletes, toasts } = watch(element);
+
+            deleteButton(element).click();
+            await flush();
+
+            expect(deletes).toEqual([]);
+            expect(toasts.some(t => t.variant === 'error' && t.message.startsWith('The footer was not deleted.'))).toBe(true);
+        });
+
+        it('shows an error and keeps the footer when Apex returns nothing', async () => {
+            deletetemplate.mockResolvedValue(null);
+            const element = mount({ sectionrecordid: 'a02FOOTER' });
+            const { deletes, toasts } = watch(element);
+
+            deleteButton(element).click();
+            await flush();
+
+            expect(deletes).toEqual([]);
+            expect(toasts.some(t => t.variant === 'error')).toBe(true);
+        });
     });
 });

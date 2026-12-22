@@ -2,6 +2,7 @@ import { LightningElement, wire, api, track } from 'lwc';
 import { logError } from 'c/dxError';
 import getContentVersions from '@salesforce/apex/FooterClass.getContentVersions';
 import saveDocumentTemplateSectionDetails from '@salesforce/apex/SaveDocumentTemplatesection.saveDocumentTemplateSectionDetails';
+import deletetemplate from '@salesforce/apex/SaveDocumentTemplatesection.deletetemplate';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import gettemplatesectiondata from '@salesforce/apex/SaveDocumentTemplatesection.gettemplatesectiondata';
 import { NavigationMixin } from 'lightning/navigation';
@@ -350,6 +351,28 @@ export default class TemplateFooter extends NavigationMixin(LightningElement) {
           }
     };
     this[NavigationMixin.Navigate](config);
+  }
+
+  async handlesectionDelete() {
+    if (this.sectionrecordid.indexOf('NotSaved') !== -1) {
+      this.dispatchEvent(new CustomEvent('deletesectiondata', { detail: this.sectionrecordid }));
+      return;
+    }
+    if (this.checkBeforeSave && !(await this.checkBeforeSave())) {
+      return;
+    }
+    try {
+      const result = await deletetemplate({ secidtobedeleted: this.sectionrecordid, doctemplateid: this.documenttemplaterecord.Id });
+      if (result == null) {
+        this.showToast('Error', 'The footer was not deleted. An administrator can find the reason in the Transaction Logs.', 'error');
+        return;
+      }
+      this.showToast('Success', 'The footer was deleted.', 'success');
+      this.dispatchEvent(new CustomEvent('deletesectiondata', { detail: this.sectionrecordid }));
+    } catch (error) {
+      const reasonText = logError('templateFooter', 'delete', error, { sectionId: this.sectionrecordid });
+      this.showToast('Error', `The footer was not deleted. ${reasonText}`, 'error');
+    }
   }
 
   showToast(title, message, variant) {

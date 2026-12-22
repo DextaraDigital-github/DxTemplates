@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
     <fullName>Cleanup_After_Days__c</fullName>
-    <description>The monthly job deletes the temporary PDF copies (Attachments on DXTemplates Document records) older than this many days. Empty (the default) means never delete. PDFs saved to business records are not touched.</description>
+    <description>The monthly job deletes the temporary PDF copies (Attachments on DXTemplates Document records) older than this many days. Empty means never delete; installs and upgrades set 30. PDFs saved to business records are not touched.</description>
     <externalId>false</externalId>
     <label>Delete temporary PDFs after (days)</label>
     <precision>5</precision>

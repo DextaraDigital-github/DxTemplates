@@ -102,3 +102,11 @@ Points to revisit, all open (owner, 2026-12-08):
 - Open: remaining table editor browser checks (see canvas-ui-test-log), speed with heavy templates, accessibility review.
 - Waiting for owner approval: undo and redo plus keyboard shortcuts on the page canvas.
 - Decided by the owner (2026-12-08): leave `generateDocument(templateId, recordIds, name[, email])` as they are, existing customers may call them. They save no PDF today (their job constructors are empty).
+
+## Enhancement (owner decision 2026-12-22): Apex and Flow placeholders in combined PDFs
+A combined PDF (several records in one file) leaves values that come from an Apex class or Flow blank, because they belong to one record. Decision: keep this behaviour and warn the user (generate screen and builder note). Future enhancement: run the class or flow for every record in a combined PDF (costs database queries per record, so fewer records fit in one transaction; combine with spreading the work over background jobs).
+
+## Decisions (owner, 2026-12-22)
+- Header and footer Delete button in the classic builder must work (being built).
+- Font upload limit stays at 2.5 MB (technical limit of one server request).
+- Fresh installs delete temporary PDF copies after 30 days, like upgrades.

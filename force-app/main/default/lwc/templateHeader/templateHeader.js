@@ -1,6 +1,7 @@
 import { LightningElement, wire, api } from 'lwc';
 import { logError } from 'c/dxError';
 import saveDocumentTemplateSectionDetails from '@salesforce/apex/SaveDocumentTemplatesection.saveDocumentTemplateSectionDetails';
+import deletetemplate from '@salesforce/apex/SaveDocumentTemplatesection.deletetemplate';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import gettemplatesectiondata from '@salesforce/apex/SaveDocumentTemplatesection.gettemplatesectiondata';
 import getAllPopupMessages from '@salesforce/apex/PopUpMessageSelector.getAllConstants';
@@ -506,6 +507,28 @@ export default class TemplateHeader extends NavigationMixin(LightningElement) {
   }
 
     
+  async handlesectionDelete() {
+    if (this.sectionrecordid.indexOf('NotSaved') !== -1) {
+      this.dispatchEvent(new CustomEvent('deletesectiondata', { detail: this.sectionrecordid }));
+      return;
+    }
+    if (this.checkBeforeSave && !(await this.checkBeforeSave())) {
+      return;
+    }
+    try {
+      const result = await deletetemplate({ secidtobedeleted: this.sectionrecordid, doctemplateid: this.documenttemplaterecord.Id });
+      if (result == null) {
+        this.showToast('Error', 'The header was not deleted. An administrator can find the reason in the Transaction Logs.', 'error');
+        return;
+      }
+      this.showToast('Success', 'The header was deleted.', 'success');
+      this.dispatchEvent(new CustomEvent('deletesectiondata', { detail: this.sectionrecordid }));
+    } catch (error) {
+      const reasonText = logError('templateHeader', 'delete', error, { sectionId: this.sectionrecordid });
+      this.showToast('Error', `The header was not deleted. ${reasonText}`, 'error');
+    }
+  }
+
   showToast(title, message, variant) {
     const toastEvent = new ShowToastEvent({
         title: title,

@@ -21,6 +21,7 @@ private class PostInstallDataCreation_Test {
             Dx_Runtime_Settings__c orgSettings = Dx_Runtime_Settings__c.getOrgDefaults();
             System.assertEquals(true, orgSettings.Email_Enabled__c, 'new installs may email');
             System.assertEquals(true, orgSettings.New_Builder_Enabled__c, 'new installs get the new builder enabled');
+            System.assertEquals(30, orgSettings.Cleanup_After_Days__c, 'new installs delete temporary PDF copies after 30 days, like upgrades');
         Test.stopTest();
     }
 
