@@ -2,10 +2,10 @@
 import { createElement } from 'lwc';
 import DxcCanvasPreview from 'c/dxcCanvasPreview';
 import createPreviewForLanguage from '@salesforce/apex/DxcCanvasController.createPreviewForLanguage';
-import renderPreview from '@salesforce/apex/DxcCanvasController.renderPreview';
+import renderPreviewFile from '@salesforce/apex/DxcCanvasController.renderPreviewFile';
 
 jest.mock('@salesforce/apex/DxcCanvasController.createPreviewForLanguage', () => ({ default: jest.fn() }), { virtual: true });
-jest.mock('@salesforce/apex/DxcCanvasController.renderPreview', () => ({ default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/DxcCanvasController.renderPreviewFile', () => ({ default: jest.fn() }), { virtual: true });
 
 // lets the pending server answers and the following re-render happen
 // eslint-disable-next-line @lwc/lwc/no-async-operation
@@ -23,9 +23,8 @@ const pick = (element, recordId) => find(element, 'lightning-record-picker').dis
 describe('c-dxc-canvas-preview', () => {
     beforeEach(() => {
         createPreviewForLanguage.mockResolvedValue('DOC1');
-        renderPreview.mockResolvedValue(btoa('%PDF-1.4 test'));
+        renderPreviewFile.mockResolvedValue({ attachmentId: 'ATT1', size: 13 });
         URL.createObjectURL = jest.fn(() => 'blob:preview');
-        URL.revokeObjectURL = jest.fn();
     });
     afterEach(() => {
         while (document.body.firstChild) {
@@ -44,9 +43,11 @@ describe('c-dxc-canvas-preview', () => {
             payloadJson: '{"blocks":[],"pinned":[]}',
             previewLanguage: undefined
         });
-        expect(renderPreview).toHaveBeenCalledWith({ documentId: 'DOC1' });
-        expect(find(element, 'iframe').src).toBe('blob:preview');
-        expect(find(element, 'a').getAttribute('href')).toBe('blob:preview');
+        expect(renderPreviewFile).toHaveBeenCalledWith({ documentId: 'DOC1' });
+        // a relative address: Lightning Web Security refuses a blob: address in an iframe
+        expect(find(element, 'iframe').getAttribute('src')).toBe('/servlet/servlet.FileDownload?file=ATT1');
+        expect(find(element, 'a').getAttribute('href')).toBe('/servlet/servlet.FileDownload?file=ATT1');
+        expect(URL.createObjectURL).not.toHaveBeenCalled();
     });
 
     // an event sent from the popup is refused in the browser ("parameter 1 is not of type Event"), so the canvas passes a function
@@ -75,10 +76,9 @@ describe('c-dxc-canvas-preview', () => {
         await flush();
         expect(element.shadowRoot.textContent).toContain('Choose a Account record');
         expect(find(element, 'iframe')).toBeNull();
-        expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:preview');
     });
 
-    it('closes from its button and frees the PDF when it goes away', async () => {
+    it('closes from its button', async () => {
         const element = open({ recordId: 'A1' });
         const closed = jest.fn();
         element.addEventListener('modalclose', closed);
@@ -87,7 +87,6 @@ describe('c-dxc-canvas-preview', () => {
         find(element, 'lightning-button.close').click();
         expect(closed).toHaveBeenCalled();
         document.body.removeChild(element);
-        expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:preview');
     });
 
     it('displays previewLanguageLabel instead of the raw language code when provided', async () => {

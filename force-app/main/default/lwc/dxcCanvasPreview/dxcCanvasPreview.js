@@ -1,10 +1,10 @@
 // PROOF OF CONCEPT: the popup of the canvas designer that shows the REAL PDF of the canvas layout for a chosen record. The PDF is made on the
-// server (createPreview saves a Document, renderPreview prints it with the product's engine) and shown from memory.
+// server (createPreview saves a Document, renderPreview prints it with the product's engine) and shown from a copy kept on the preview Document.
 // Learned in the browser: a popup cannot send an event to its opener ("parameter 1 is not of type Event"), so it calls a function it is given.
 import { api } from 'lwc';
 import LightningModal from 'lightning/modal';
 import createPreviewForLanguage from '@salesforce/apex/DxcCanvasController.createPreviewForLanguage';
-import renderPreview from '@salesforce/apex/DxcCanvasController.renderPreview';
+import renderPreviewFile from '@salesforce/apex/DxcCanvasController.renderPreviewFile';
 import drawCharts from '@salesforce/apex/PdfChartService.drawCharts';
 
 const reason = error => (error && error.body && error.body.message) || (error && error.message) || String(error);
@@ -87,14 +87,14 @@ export default class DxcCanvasPreview extends LightningModal {
                 previewLanguage: this.previewLanguage
             });
             await this.drawImageCharts(documentId);
-            const base64 = await renderPreview({ documentId });
+            const saved = await renderPreviewFile({ documentId });
             if (request !== this.latest) {
                 return;
             }
-            const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
             this.release();
-            this.url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
-            this.note = `${Math.round(bytes.length / 1024)} KB, made in ${((Date.now() - started) / 1000).toFixed(1)} s`;
+            // a relative address: Lightning Web Security refuses a blob: address in an iframe
+            this.url = `/servlet/servlet.FileDownload?file=${saved.attachmentId}`;
+            this.note = `${Math.max(1, Math.round(saved.size / 1024))} KB, made in ${((Date.now() - started) / 1000).toFixed(1)} s`;
         } catch (e) {
             if (request === this.latest) {
                 this.release();
@@ -108,10 +108,7 @@ export default class DxcCanvasPreview extends LightningModal {
     }
 
     release() {
-        if (this.url) {
-            URL.revokeObjectURL(this.url);
-            this.url = undefined;
-        }
+        this.url = undefined;
     }
 
     handleClose() {

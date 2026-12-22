@@ -679,6 +679,22 @@ public with sharing class DxcCanvasController {
         return EncodingUtil.base64Encode(pdf);
     }
 
+    // The same PDF kept on the preview Document so that the popup can show it from a relative address. Lightning Web Security refuses an iframe
+    // whose address is a blob: URL, so the popup cannot show the PDF from memory in orgs that use it. The copy goes when the preview Document goes.
+    @AuraEnabled
+    public static Map<String, Object> renderPreviewFile(String documentId) {
+        Blob pdf = EncodingUtil.base64Decode(renderPreview(documentId));
+        List<Attachment> old = [SELECT Id FROM Attachment WHERE ParentId = :documentId AND Name = :PREVIEW_FILE_NAME WITH USER_MODE LIMIT 50];
+        if (!old.isEmpty()) {
+            Database.delete(old, AccessLevel.USER_MODE);
+        }
+        Attachment copy = new Attachment(Name = PREVIEW_FILE_NAME, ParentId = documentId, Body = pdf, ContentType = 'application/pdf');
+        Database.insert(copy, AccessLevel.USER_MODE);
+        return new Map<String, Object>{ 'attachmentId' => copy.Id, 'size' => pdf.size() };
+    }
+
+    private static final String PREVIEW_FILE_NAME = 'DxPreview.pdf';
+
     // The page properties generation uses (the saved ones, else the designer's defaults), reduced to what page 1 of the canvas needs. The header
     // and footer rules go through the product's own clean-up, so the canvas shows the spacing the PDF gets.
     private static String pageSetupFromProperties(Map<String, Object> properties, Map<String, String> resolvedSetup) {

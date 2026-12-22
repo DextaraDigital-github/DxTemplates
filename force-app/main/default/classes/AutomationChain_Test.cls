@@ -244,4 +244,29 @@ private class AutomationChain_Test {
         String separate = documentAutomationController.tooManyRecords(1, 20, true, 100);
         Assert.isTrue(separate.contains('at most 6 record(s)') && separate.contains('separate PDFs'), separate);
     }
+    @IsTest
+    static void aCombinedPdfWarnsWhenTheTemplateHasApexOrFlowValues() {
+        List<Account> accounts = twoAccounts();
+        Id withValues = makeTemplate('With Flow values');
+        insert new Document_Template_Section__c(Name = 'Flow value', Document_Template__c = withValues, Type__c = 'Context', Sequence__c = 1, Section_Content__c = '<p>Score %%Result.Score%%</p>');
+        documentAutomationController.recordParameters parameters = new documentAutomationController.recordParameters();
+        parameters.recordId = String.join(idsOf(accounts), ',');
+        parameters.templateId = withValues;
+        parameters.multiplePdf = false;
+
+        DxGeneratePdfAction.Result result = DxGeneratePdfAction.generate(new List<documentAutomationController.recordParameters>{ parameters })[0];
+        System.assertEquals(true, result.isSuccess, 'the PDF is still made: ' + result.message);
+        System.assert(result.warning != null && result.warning.contains('combined PDF'), result.warning);
+
+        // no warning for separate PDFs, one record, or a template without such values
+        parameters.multiplePdf = true;
+        System.assertEquals(null, DxGeneratePdfAction.combinedWarning(parameters));
+        parameters.multiplePdf = false;
+        parameters.recordId = accounts[0].Id;
+        System.assertEquals(null, DxGeneratePdfAction.combinedWarning(parameters));
+        parameters.recordId = String.join(idsOf(accounts), ',');
+        parameters.templateId = makeTemplate('Plain');
+        System.assertEquals(null, DxGeneratePdfAction.combinedWarning(parameters));
+        System.assertEquals(null, DxGeneratePdfAction.combinedWarning(null));
+    }
 }

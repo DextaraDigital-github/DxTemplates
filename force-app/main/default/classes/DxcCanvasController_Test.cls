@@ -841,6 +841,20 @@ private class DxcCanvasController_Test {
     }
 
     @IsTest
+    static void renderPreviewFileKeepsOneCopyOnThePreviewDocument() {
+        Document__c doc = new Document__c(Document_Body__c = '<p>Preview</p>', Document_Content__c = '{}');
+        insert doc;
+        Map<String, Object> first = DxcCanvasController.renderPreviewFile(doc.Id);
+        Map<String, Object> second = DxcCanvasController.renderPreviewFile(doc.Id);
+        System.assertNotEquals(null, first.get('attachmentId'));
+        System.assert((Integer) second.get('size') > 0);
+        List<Attachment> copies = [SELECT Id, ContentType FROM Attachment WHERE ParentId = :doc.Id];
+        System.assertEquals(1, copies.size(), 'the earlier copy is replaced');
+        System.assertEquals(second.get('attachmentId'), copies[0].Id);
+        System.assertEquals('application/pdf', copies[0].ContentType);
+    }
+
+    @IsTest
     static void getLivePreviewRejectsRecordOfWrongObject() {
         Document_Template__c t = template();
         Contact c = new Contact(LastName = 'Wrong');
