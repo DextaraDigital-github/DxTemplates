@@ -1298,5 +1298,27 @@
    "High",
    "Raw"
   ]
+ },
+ {
+  "id": "D-059",
+  "status": "Passed",
+  "date": "2026-12-22",
+  "org": "upgrade scratch org (Edge)",
+  "build": "0.25.0.1",
+  "notes": "Passed. A template that was active once stays locked (by design). Not clicked on screen: rule values with quotes in the multi-lookup, chart control, filter Reset, CSV upload in Translate, activation failure revert, delete error message. Found: Edit properties reopens with an unsaved Flow/Apex switch state after the dialog is closed with Escape (minor)",
+  "case": [
+   "D-059",
+   "Combinations and stress",
+   "Old builder",
+   "Old builder fixes clicked on screen",
+   "Activate/Deactivate, Clone as new template, Edit properties and list refresh, Flow/Apex class switch, Delete, Translate Cancel",
+   "Happy",
+   "UI",
+   "Upgrade scratch org (0.25.0.1), old builder shown by turning off my own user setting",
+   "Open a draft; Activate then Deactivate; Clone as New template; Edit properties, rename, Save; open the Flow/Apex switch; Delete the copy; open Translate and Cancel",
+   "Each action works; list refreshes with the new name and keeps the selection; the deleted copy leaves the list; Cancel discards typed text",
+   "High",
+   "Installed"
+  ]
  }
 ]
