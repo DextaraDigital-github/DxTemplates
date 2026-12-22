@@ -123,7 +123,7 @@ const notes = [
   bullet('Package version 0.24.0.1 (04tQm000003EAiXIAW) was built after 0.23.0.8, installed in a fresh and an upgraded test org, and released. The number 0.23.0.9 was not used because 0.23.0.x was already released.'),
   h('4. Open decisions and known limits', 2),
   bullet('**Combined PDFs blank Apex and Flow placeholders** (by design). From 0.25.0.1 the Flow action returns a Warning. Running the class or flow for every record is a future enhancement (costs database queries per record).'),
-  bullet('**Phones and tablets:** the screens could not be tested on a phone in the test setup (the browser could not be set to a phone). The PDF is made on the server in the same way on every device and the mobile unit tests pass; please try Create a document on a real phone.'),
+  bullet('**Phones and tablets:** the phone layout of Create a document was tested with the phone mode forced in code on the community site (PDF made and saved, Download button, no embedded preview). It was not run on a real phone or in the Salesforce mobile app (the test browsers cannot be set to a phone); please try it once on a real phone.'),
   bullet('**Many records with related lists** are limited by Salesforce to about 100 queries per transaction. The product now says how many records fit. Spreading the work over several background jobs would remove the limit but is a larger change; decision needed.'),
   bullet('**Community screens:** the portal user generated and saved a PDF on the site. The embedded PDF preview frame stayed grey in Edge; the Download button is offered. Needs a look in another browser.'),
   bullet('**Font upload size** stays at 2.5 MB (decided).'),

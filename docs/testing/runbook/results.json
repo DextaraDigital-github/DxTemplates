@@ -1279,24 +1279,24 @@
  },
  {
   "id": "D-058",
-  "status": "Blocked",
+  "status": "Passed",
   "date": "2026-12-22",
-  "org": "Edge in this setup",
-  "build": "0.25.0.1",
-  "notes": "Could not be run: the test browser cannot be sized or set to a phone and the site cannot be framed. The server side is the same for every device (checked with the portal user) and the mobile Jest tests pass. Needs a try on a real phone",
+  "org": "community scratch org (Edge)",
+  "build": "HEAD",
+  "notes": "Passed with the phone mode forced in code, because neither Edge nor Chrome here can be set to a phone (window cannot be narrowed, the site cannot be framed). Not run on a real phone: the mobile app file viewer (View document) and touch behaviour are untested",
   "case": [
    "D-058",
    "Combinations and stress",
    "Runtime",
-   "Phone and tablet",
-   "Create a document on a phone",
+   "Phone mode of Create a document",
+   "Create a document with the phone layout (form factor Small)",
    "Happy",
    "UI",
-   "A phone or a phone browser",
-   "Open the record or site page; Create a document; Generate",
-   "PDF is made and offered to open",
+   "Community raw code org; the selector temporarily forced to the phone mode (file restored afterwards)",
+   "Log in as the portal user; open the account page; Generate anyway",
+   "Phone wording (Tap to see details), a full-width Download button, no embedded preview; the PDF is saved to the record Files",
    "High",
-   "Installed"
+   "Raw"
   ]
  }
 ]

@@ -45,7 +45,7 @@
   [
    "Version 0.25.0.1 (released)",
    "Installed over the fresh org and the upgraded org, and in a brand-new org; preview popup, PDF generation, combined-PDF warning, portal user, 30-day default; 517 Apex and 997 Jest tests",
-   "Passed. Phone testing blocked in this setup (D-058)"
+   "Passed. Phone layout tested with the phone mode forced in code (D-058); not run on a real phone"
   ]
  ]
 }
