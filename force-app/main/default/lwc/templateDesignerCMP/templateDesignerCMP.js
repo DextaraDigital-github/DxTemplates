@@ -1203,6 +1203,7 @@ export default class TemplateDesignerCMP extends NavigationMixin(LightningElemen
    */
   handleEditTemplate() {
     this.editTemp = {}; // a choice made in an earlier visit must not be sent again
+    this.isBundled = false; // the Flow / Apex class switch starts from the saved template, not from an earlier unsaved choice
     var attribute = [];
     var attribute1 = [];
     this.showAddNewTemplate = false;
@@ -1473,6 +1474,11 @@ export default class TemplateDesignerCMP extends NavigationMixin(LightningElemen
       console.log('error handleDeleteTemplateHandler', JSON.stringify(error));
       const reasonText = logError('templateDesignerCMP', 'permanantDeleteHandler', error);
       this.dispatchEvent(new ShowToastEvent({ title: 'Error', message: `The template was not deleted. ${reasonText}`, variant: 'error' }));
+      if (/no longer exists/i.test(String(reasonText))) {
+        // the template is already gone: take it off the list too
+        this.dispatchEvent(new CustomEvent('deletetemplate', { detail: { id: this.documenttemplaterecordid }, bubbles: true }));
+        this.template.querySelector('c-modal').hide();
+      }
     })
   }
 

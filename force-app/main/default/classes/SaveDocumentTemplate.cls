@@ -343,6 +343,12 @@ public with sharing class SaveDocumentTemplate {
             for (Document_Template__c member : family) {
                 if (member.Id == templateId) { delDocTemp = member; } else { remaining.add(member); }
             }
+            if (delDocTemp == null) {
+                // deleted by someone else, or no access: say so instead of failing on an empty record
+                AuraHandledException gone = new AuraHandledException('This template no longer exists or you do not have access to it. Refresh the list.');
+                gone.setMessage('This template no longer exists or you do not have access to it. Refresh the list.');
+                throw gone;
+            }
 
             // the rules of the template's sections (Related Objects filter and visibility) go with it, their conditions follow
             Set<Id> ruleIds = new Set<Id>();
@@ -398,7 +404,9 @@ public with sharing class SaveDocumentTemplate {
         catch (Exception ex) {
             LogHandler.createLog((Id) null,'SaveDocumentTemplate.deleteTemplate()','Template Id- '+templateId+' '+ex.getLineNumber()+ex.getStackTraceString()+ex.getCause(),ex.getMessage(),'Exception');
             // the screens show this message: they must not say "deleted" when nothing was
-            throw new AuraHandledException(ex.getMessage());
+            AuraHandledException shown = new AuraHandledException(ex.getMessage());
+            shown.setMessage(ex.getMessage());
+            throw shown;
                     }
     }
     

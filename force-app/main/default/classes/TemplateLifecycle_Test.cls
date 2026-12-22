@@ -125,4 +125,18 @@ private class TemplateLifecycle_Test {
         System.assertEquals(root.Id, reload(v3.Id).Parent_Template__c);
         System.assertEquals(2, [SELECT COUNT() FROM Document_Template__c]);
     }
+
+    @IsTest
+    static void deletingATemplateThatIsAlreadyGoneSaysSo() {
+        Document_Template__c root = makeRoot('Quote');
+        Id gone = root.Id;
+        delete root;
+
+        try {
+            SaveDocumentTemplate.deleteTemplate(gone);
+            System.assert(false, 'the delete must fail');
+        } catch (AuraHandledException ex) {
+            System.assert(ex.getMessage().contains('no longer exists'), ex.getMessage());
+        }
+    }
 }

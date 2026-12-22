@@ -9,6 +9,7 @@ import DxPictureSharingModal from 'c/dxPictureSharingModal';
 jest.mock('@salesforce/apex/DxPictureSharingController.getPictures', () => ({ __esModule: true, default: jest.fn() }), { virtual: true });
 import updateTemplateDetails from '@salesforce/apex/SaveDocumentTemplate.updateTemplateDetails';
 import gettemplatedata from '@salesforce/apex/SaveDocumentTemplate.gettemplatedata';
+import deleteTemplate from '@salesforce/apex/SaveDocumentTemplate.deleteTemplate';
 import getAllPopupMessages from '@salesforce/apex/PopUpMessageSelector.getAllConstants';
 import getState from '@salesforce/apex/DxBuilderController.getState';
 
@@ -290,6 +291,63 @@ describe('c-template-designer-c-m-p', () => {
 
         expect(updateTemplateDetails).toHaveBeenCalledTimes(1);
         expect(updateTemplateDetails.mock.calls[0][0].templateData).toEqual({});
+    });
+
+    // Edit Properties: the Flow / Apex class switch kept an earlier unsaved choice for a template that has neither.
+    it('starts the Flow / Apex class switch from the saved template each time the dialog opens', async () => {
+        gettemplatedata.mockResolvedValue([{}]);
+        const element = await mountLoaded();
+        element.isSaved = true;
+        const open = async () => {
+            element.shadowRoot.querySelector('[title="Edit Properties"]').click();
+            await flush();
+            jest.advanceTimersByTime(1000);
+            await flush();
+        };
+
+        await open();
+        const toggle = () => element.shadowRoot.querySelector('input[name="checkbox-toggle-16"]');
+        toggle().checked = true;
+        toggle().dispatchEvent(new CustomEvent('change'));
+        await flush();
+        expect(toggle().checked).toBe(true);
+        await open();
+
+        expect(toggle().checked).toBe(false);
+    });
+
+    // Delete: a template someone else already deleted must leave the list and say why, not stay in it with a technical error.
+    it('takes a template that no longer exists off the list', async () => {
+        const gone = { body: { message: 'This template no longer exists or you do not have access to it. Refresh the list.' } };
+        deleteTemplate.mockRejectedValue(gone);
+        const element = await mountLoaded();
+        element.isSaved = true;
+        const removed = jest.fn();
+        element.addEventListener('deletetemplate', removed);
+
+        button(element, 'Delete').click();
+        await flush();
+        [...element.shadowRoot.querySelectorAll('lightning-button')].filter(b => b.label === 'Delete').pop().click();
+        await flush();
+
+        expect(deleteTemplate).toHaveBeenCalledTimes(1);
+        expect(removed).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps a template on the list when its delete fails for another reason', async () => {
+        deleteTemplate.mockRejectedValue({ body: { message: 'Insufficient access' } });
+        const element = await mountLoaded();
+        element.isSaved = true;
+        const removed = jest.fn();
+        element.addEventListener('deletetemplate', removed);
+
+        button(element, 'Delete').click();
+        await flush();
+        [...element.shadowRoot.querySelectorAll('lightning-button')].filter(b => b.label === 'Delete').pop().click();
+        await flush();
+
+        expect(deleteTemplate).toHaveBeenCalledTimes(1);
+        expect(removed).not.toHaveBeenCalled();
     });
 
     it('clamps negative classic page margins to 0 in Page properties', async () => {
