@@ -315,6 +315,7 @@ function reindexModel(model) {
         return m ? m[1] : String(idx + 1);
     });
     let bodyIndex = 0;
+    const oldRowIds = model.rows.map(row => row.id);
     model.rows.forEach(row => {
         if (row.header) {
             row.id = 'Header';
@@ -335,6 +336,13 @@ function reindexModel(model) {
             });
         }
     });
+    // the repeated row follows its row when rows are inserted or moved above it
+    if (model.repeatRows && model.repeatRows.templateRowId) {
+        const at = oldRowIds.indexOf(model.repeatRows.templateRowId);
+        if (at >= 0 && !model.rows[at].header) {
+            model.repeatRows.templateRowId = model.rows[at].id;
+        }
+    }
     return model;
 }
 

@@ -1100,20 +1100,25 @@ export default class TemplateDesignerCMP extends NavigationMixin(LightningElemen
           return outcome.template;
         })
       : activateTemplate({ templateId: this.documenttemplaterecordid, parentId, isActive: isActive });
+    // Apex returns nothing when the change failed (it rolled back): the button and the editors go back to how they were
+    const undoChange = () => {
+      this.activateTemplateLabel = isActive ? 'Activate' : 'Deactivate';
+      if (this.disableEditing == false) {
+        this.applyActivationToSectionEditors(!isActive);
+      }
+    };
     activation.then(result => {
       if (result != null) {
         this.disableEditing = result.DxCPQ__Previously_Active__c;
         this.readonlyVal = this.disableEditing ? true : false;
+      } else {
+        undoChange();
+        this.showSharingToast('The template was not ' + (isActive ? 'activated' : 'deactivated'), 'Nothing was changed. See the log for the reason.', 'error');
       }
     }).catch(error => {
       console.log('error activation', error);
-      if (review.review) {
-        this.showSharingToast('The template was not activated', error?.body?.message || error?.message, 'error');
-        this.activateTemplateLabel = 'Activate';
-        if (this.disableEditing == false) {
-          this.applyActivationToSectionEditors(false);
-        }
-      }
+      undoChange();
+      this.showSharingToast('The template was not ' + (isActive ? 'activated' : 'deactivated'), error?.body?.message || error?.message, 'error');
     })
   }
 
@@ -1236,7 +1241,11 @@ export default class TemplateDesignerCMP extends NavigationMixin(LightningElemen
             if (flowName.value == result[0].DxCPQ__FlowId__c) {
                this.isBundled = false;
               attribute1.push({ label: flowName.label, value: flowName.value, selected: true });
-               this.template.querySelector('[data-id="object"]').setupOptions(attribute1);
+               // the Flow picker is in the page only after the screen drew again (as for the class picker above)
+               setTimeout(() => {
+                 const picker = this.template.querySelector('[data-id="object"]');
+                 if (picker) { picker.setupOptions(attribute1); }
+               }, 500);
             }
           })
         }
@@ -2317,7 +2326,7 @@ this.resetImageWatermarkFields();
   }
 
   handleClickCancel(){
-    this.template.querySelector('c-modal').hide();
+    this.template.querySelector('c-modal[data-id="translation"]').hide();
   }
 
   async handleSave() {
@@ -2457,7 +2466,7 @@ this.resetImageWatermarkFields();
 
   handleFileUpload(event) {
     let file = event.target.files[0];
-    if (file && file.type === 'text/csv') {
+    if (file && (file.type === 'text/csv' || /\.csv$/i.test(file.name || ''))) { // Windows reports .csv as application/vnd.ms-excel when Excel is installed
         let reader = new FileReader();
         
         reader.onload = (e) => {

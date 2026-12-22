@@ -12,7 +12,8 @@ public without sharing class DxLanguageFields {
             }
         }
         List<Document_Translation__mdt> fallback = [SELECT Field_API_Name__c FROM Document_Translation__mdt WHERE Object_API_Name__c = :objectName];
-        return fallback.isEmpty() ? null : fallback[0].Field_API_Name__c;
+        // the earlier way names a field that may not exist on the object (Account has none): then there is no language, and no failed query
+        return !fallback.isEmpty() && exists(objectName, fallback[0].Field_API_Name__c) ? fallback[0].Field_API_Name__c : null;
     }
 
     // A chosen field that was deleted later must not break the language of a document.

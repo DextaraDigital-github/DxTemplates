@@ -250,6 +250,14 @@ describe('newTable & parseTable', () => {
 });
 
 describe('row and column operations', () => {
+    it('keeps the repeated row when a row is inserted above it', () => {
+        const base = newTable(3, 2); // header, row1, row2, row3
+        base.repeatRows = { ...base.repeatRows, enabled: true, templateRowId: 'row2' };
+        const added = insertRow(base, 1, 'before'); // a new row1 above the old row1
+        expect(added.repeatRows.templateRowId).toBe('row3');
+        expect(added.rows.find(r => r.id === 'row3').cells[0].html).toBe(base.rows.find(r => r.id === 'row2').cells[0].html);
+    });
+
     it('inserts and deletes rows while preserving invariants', () => {
         const base = newTable(2, 3);
         const added = insertRow(base, 1, 'after');

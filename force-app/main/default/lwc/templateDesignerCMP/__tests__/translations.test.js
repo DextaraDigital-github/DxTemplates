@@ -277,9 +277,9 @@ describe('import of translations from a CSV file', () => {
         return element;
     }
 
-    async function upload(element, text, type = 'text/csv') {
+    async function upload(element, text, type = 'text/csv', name = 'translations.csv') {
         const input = [...element.shadowRoot.querySelectorAll('lightning-input')].find(i => i.type === 'file');
-        const file = new File([text], 'translations.csv', { type });
+        const file = new File([text], name, { type });
         Object.defineProperty(input, 'files', { value: [file], configurable: true });
         input.dispatchEvent(new CustomEvent('change'));
         await wait();
@@ -342,7 +342,7 @@ describe('import of translations from a CSV file', () => {
 
     it('does not accept a file that is not a CSV', async () => {
         const element = await openImport();
-        await upload(element, 'not a csv', 'application/pdf');
+        await upload(element, 'not a csv', 'application/pdf', 'translations.pdf');
 
         expect(toasts.map(t => t.message)).toContain('Please upload a valid CSV file.');
         expect(insertTranslatedRecords).not.toHaveBeenCalled();

@@ -1893,7 +1893,7 @@ export default class TemplateRelatedObjects extends NavigationMixin(LightningEle
 
   handleDisplayChart(event) {
       this.displayChart = event.detail.checked;
-      this.chartControl = !this.noGrouping && this.displayChart && this.nosubTotal;
+      this.chartControl = this.noGrouping && this.displayChart && this.nosubTotal;
       this.unsavedChanges();
 
       if (this.displayChart) {

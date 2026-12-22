@@ -397,6 +397,8 @@ public with sharing class SaveDocumentTemplate {
         }
         catch (Exception ex) {
             LogHandler.createLog((Id) null,'SaveDocumentTemplate.deleteTemplate()','Template Id- '+templateId+' '+ex.getLineNumber()+ex.getStackTraceString()+ex.getCause(),ex.getMessage(),'Exception');
+            // the screens show this message: they must not say "deleted" when nothing was
+            throw new AuraHandledException(ex.getMessage());
                     }
     }
     

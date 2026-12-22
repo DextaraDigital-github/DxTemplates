@@ -968,5 +968,247 @@
    "High",
    "Raw"
   ]
+ },
+ {
+  "id": "D-044",
+  "status": "Passed",
+  "date": "2026-12-22",
+  "org": "fresh org 0.24.0.1 (Edge)",
+  "build": "0.24.0.1",
+  "notes": "All three cases passed. Fixed in this version (the button did nothing before)",
+  "case": [
+   "D-044",
+   "Combinations and stress",
+   "Template designer",
+   "Header and footer Delete",
+   "Delete button of a saved header, an unsaved footer and a saved footer",
+   "Happy",
+   "UI",
+   "Version 0.24.0.1 installed in the fresh org; throwaway template ZZ Delete Test",
+   "Open the header; click Delete. Add a footer, click Delete at once. Add a footer, save it, open it, click Delete",
+   "Toast \"The header was deleted\", the add button returns; same for both footers; nothing changes in the sample template",
+   "High",
+   "Installed"
+  ]
+ },
+ {
+  "id": "D-045",
+  "status": "Passed",
+  "date": "2026-12-22",
+  "org": "new scratch org (dxt-first-30d)",
+  "build": "0.24.0.1",
+  "notes": "cleanup days 30, templates 8",
+  "case": [
+   "D-045",
+   "Combinations and stress",
+   "Install",
+   "First-time install defaults",
+   "Brand-new org gets the 30-day cleanup default and 8 sample templates",
+   "Happy",
+   "Technical",
+   "New scratch org without any earlier version",
+   "Install 0.24.0.1; read the custom setting and count templates",
+   "Delete temporary copies after 30 days; 8 templates",
+   "High",
+   "Installed"
+  ]
+ },
+ {
+  "id": "D-046",
+  "status": "Passed",
+  "date": "2026-12-22",
+  "org": "fresh org 0.24.0.1 (Edge)",
+  "build": "0.24.0.1",
+  "notes": "Table with Ann, Bob, Cy printed under the notes",
+  "case": [
+   "D-046",
+   "Combinations and stress",
+   "Template designer",
+   "Related list section",
+   "Add a Contacts related list, generate the PDF",
+   "Happy",
+   "UI",
+   "ZZ Delete Test on Account; account with 3 contacts",
+   "Add section > Related list; name it; choose Contact; pick First Name and Last Name; Save; generate the PDF; open it",
+   "Table with the 3 contacts in the PDF",
+   "High",
+   "Installed"
+  ]
+ },
+ {
+  "id": "D-047",
+  "status": "Passed",
+  "date": "2026-12-22",
+  "org": "fresh org 0.24.0.1 (Edge)",
+  "build": "0.24.0.1",
+  "notes": "All kept after reload",
+  "case": [
+   "D-047",
+   "Combinations and stress",
+   "Template designer",
+   "Table editor",
+   "Serial numbers, insert row, bold, merge cells, save",
+   "Combination",
+   "UI",
+   "A table section of ZZ Delete Test",
+   "Open the table; tick Serial numbers; insert a row below; type text and make it bold; select two cells and merge; Save; reload",
+   "All changes kept, tool tips shown on the icons",
+   "Medium",
+   "Installed"
+  ]
+ },
+ {
+  "id": "D-048",
+  "status": "Passed",
+  "date": "2026-12-22",
+  "org": "fresh org 0.24.0.1 (Edge)",
+  "build": "0.24.0.1",
+  "notes": "Passed",
+  "case": [
+   "D-048",
+   "Combinations and stress",
+   "Template designer",
+   "Section tools",
+   "Copy, hide, show and delete a section",
+   "Combination",
+   "UI",
+   "A table section",
+   "Click Copy; click Hide then Show on the copy; Delete the copy and confirm",
+   "Copy named (Copy); hidden section greyed with tool tip Show; delete asks to confirm and removes only the copy",
+   "Medium",
+   "Installed"
+  ]
+ },
+ {
+  "id": "D-049",
+  "status": "Passed",
+  "date": "2026-12-22",
+  "org": "fresh org 0.24.0.1 (Edge)",
+  "build": "0.24.0.1",
+  "notes": "Passed",
+  "case": [
+   "D-049",
+   "Combinations and stress",
+   "Translations",
+   "Translations dialog",
+   "Empty source is refused; a word is added and saved",
+   "Negative",
+   "UI",
+   "A template without translations",
+   "Open Translate; Add word; Save with an empty source; then fill word, source and translation; Save",
+   "Message \"Source value is required for every row\"; saved after filling",
+   "Medium",
+   "Installed"
+  ]
+ },
+ {
+  "id": "D-050",
+  "status": "Passed",
+  "date": "2026-12-22",
+  "org": "fresh org 0.24.0.1 (Edge)",
+  "build": "0.24.0.1",
+  "notes": "Fonts listed as Included and ready. This org began as 0.23.0.8 so it shows Never for the cleanup days (D-045 covers a first install)",
+  "case": [
+   "D-050",
+   "Combinations and stress",
+   "Admin settings",
+   "Settings and fonts",
+   "Admin settings dialog and Fonts library in the installed org",
+   "Happy",
+   "UI",
+   "Fresh org",
+   "Open the gear in the designer; scroll all panels; open Fonts library",
+   "Features, Generated PDFs, Document language, New builder and Fonts panels; 8 included fonts ready",
+   "Medium",
+   "Installed"
+  ]
+ },
+ {
+  "id": "D-051",
+  "status": "Fixed",
+  "date": "2026-12-22",
+  "org": "fresh org 0.24.0.1 (Edge), then raw code org",
+  "build": "0.24.0.1",
+  "notes": "FAILED in 0.24.0.1: the PDF was made (5 KB) but the popup kept its spinner; console: Lightning Web Security refuses a blob: address in an iframe. Fixed after 0.24.0.1: the PDF is kept on the preview Document and shown from /servlet/servlet.FileDownload. Raw code org shows \"9 KB, made in 2.7 s\" and a frame; Edge draws the embedded PDF grey in this test setup. Re-check on the next installed version",
+  "case": [
+   "D-051",
+   "Combinations and stress",
+   "Template designer",
+   "PDF preview popup",
+   "The real PDF preview shows in the popup in an org with Lightning Web Security",
+   "Happy",
+   "UI",
+   "Fresh org 0.24.0.1; record ZZ RL Co",
+   "Eye icon; choose the record",
+   "The PDF appears in the popup",
+   "High",
+   "Installed"
+  ]
+ },
+ {
+  "id": "D-052",
+  "status": "Passed",
+  "date": "2026-12-22",
+  "org": "canvas scratch org (Edge)",
+  "build": "HEAD",
+  "notes": "No limit error while cloning 41 sections",
+  "case": [
+   "D-052",
+   "Combinations and stress",
+   "Template designer",
+   "Save as on a heavy template",
+   "Save as a new version of the 41-section template, then delete the copy",
+   "Combination",
+   "UI",
+   "ZZ Global Contract (41 sections, 2,400 translations)",
+   "Save as > New Version; Save; delete the new version",
+   "v2 opens editable with all sections; deleting v2 leaves v1 active",
+   "High",
+   "Raw"
+  ]
+ },
+ {
+  "id": "D-053",
+  "status": "Passed",
+  "date": "2026-12-22",
+  "org": "fresh and upgrade orgs 0.24.0.1",
+  "build": "0.24.0.1",
+  "notes": "PDFs made for 4 templates in each org; the user sees 0 templates (private by design)",
+  "case": [
+   "D-053",
+   "Combinations and stress",
+   "Community",
+   "Portal user on installed versions",
+   "The Customer Community Plus user generates PDFs in the installed and the upgraded org",
+   "Combination",
+   "Technical",
+   "Dx_Template_Portal_Access permission set; standard external profiles setting on",
+   "Run as the portal user: generate for 3 or 4 templates",
+   "Every PDF is made; templates are visible only when shared",
+   "High",
+   "Installed"
+  ]
+ },
+ {
+  "id": "D-054",
+  "status": "Passed",
+  "date": "2026-12-22",
+  "org": "canvas scratch org",
+  "build": "HEAD",
+  "notes": "New output Warning on the Flow action",
+  "case": [
+   "D-054",
+   "Combinations and stress",
+   "Flows",
+   "Combined PDF warning",
+   "Warning when a combined PDF has Apex or Flow values",
+   "Negative",
+   "Technical",
+   "Template with a %%Result.Score%% value; two records",
+   "Call Generate PDF Document (returns the result) with two record ids and multiplePdf false",
+   "isSuccess true and a Warning text; no warning for separate PDFs, one record or a plain template",
+   "Medium",
+   "Raw"
+  ]
  }
 ]

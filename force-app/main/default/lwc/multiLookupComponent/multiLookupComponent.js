@@ -109,7 +109,9 @@ export default class DxMultiLookupComponent extends LightningElement {
         this.searchInput = value;
 
         if (this.isSectionClone) {
-            this.whereClauseTwo = 'Name Like \'%' + this.searchInput + '%\' OR ' + 'DxCPQ__Document_Template__r.Name Like \'%' + this.searchInput + '%\'';
+            // a quote or a backslash in the text would end the quoted value of the query early
+            const text = this.searchInput.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+            this.whereClauseTwo = 'Name Like \'%' + text + '%\' OR ' + 'DxCPQ__Document_Template__r.Name Like \'%' + text + '%\'';
             this.filterFieldApiName = "";
         }
 

@@ -328,6 +328,9 @@ export default class DxTemplateSetup extends LightningElement {
                 templateRecord = temp;
             }
         })
+        if (templateRecord && templateRecord.DxCPQ__Related_To_Type__c) {
+            this.relatedtoTypeObj = templateRecord.DxCPQ__Related_To_Type__c; // the merge-field object of the chosen template, not of the first one
+        }
         this.showUpdatedTemplate = true;
         this.template.querySelector('c-template-designer-c-m-p').resetallvaluesonAllcmp();
         this.template.querySelector('c-template-designer-c-m-p').handleConnectedCallback(templateRecord);
@@ -410,8 +413,11 @@ export default class DxTemplateSetup extends LightningElement {
         let editTempId = event.detail.id;
         let editTempName = event.detail.name;
         this.allDocumentTemplates.forEach(temp => {
-            if (temp.Id == event.detail.Id) {
-                temp = event.detail.templateObj;
+            if (temp.Id == editTempId) {
+                temp.Name = editTempName;
+                if (event.detail.version !== undefined) {
+                    temp.DxCPQ__Version_Number__c = event.detail.version;
+                }
             }
         })
         for (let i = 0; i < this.docGridData.length; i++) {
@@ -887,7 +893,7 @@ try{
     checkJsonInput(){
         try {
             let checkJSON = JSON.parse(this.jsonData);
-            if (checkJSON && typeof checkJSON === "object" && checkJSON.Templates){ 
+            if (checkJSON && typeof checkJSON === "object" && Array.isArray(checkJSON.Templates)){ 
                 return checkJSON;
             }
             else{

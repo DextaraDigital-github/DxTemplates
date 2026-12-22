@@ -72,8 +72,8 @@ private class DxAdminController_Test {
         System.assertEquals('fr', LanguageTranslatorClass.getLanguages(new List<Id>{ account.Id }).get(account.Id));
 
         System.assertEquals(0, DxAdminController.removeLanguageField('Account').size());
-        // the custom metadata record is the fallback again
-        System.assertEquals('DxCPQ__Document_Language__c', DxLanguageFields.forObject('Account'));
+        // the custom metadata record is the fallback again, but it names a field Account does not have: no language, and no failed query
+        System.assertEquals(null, DxLanguageFields.forObject('Account'));
     }
 
     @isTest

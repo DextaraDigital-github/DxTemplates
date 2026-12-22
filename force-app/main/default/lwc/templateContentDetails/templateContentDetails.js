@@ -281,8 +281,6 @@ export default class TemplateContentDetails extends NavigationMixin(LightningEle
       this.template.querySelector('[data-id="filter"]').hide();
   }
    createRuleConditionObjects(arrayList) {
-      this.hasSpecialCharacter = false;
-      let regExpr = /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]+/;
       arrayList.forEach(condition => {
           let tempObj = {};
           tempObj.Id = condition.Id;
@@ -296,9 +294,6 @@ export default class TemplateContentDetails extends NavigationMixin(LightningEle
           tempObj.selectedObject = condition.selectedObject;
           tempObj.selectedField = condition.selectedField;
           tempObj.value = condition.value;
-          if (regExpr.test(tempObj.value)) {
-              this.hasSpecialCharacter = true;
-          }
           tempObj.conditionIndex = condition._index;
           this.ruleConditions.push(tempObj);
           if (condition.children && condition.children.length > 0) {
@@ -320,7 +315,8 @@ export default class TemplateContentDetails extends NavigationMixin(LightningEle
       let listOfConditions = JSON.stringify(this.ruleConditions);
       let expression = JSON.stringify(conditionChild.expression);
       let deleteIds = this.removeDeletedConditions(this.ruleConditions, this.conditionsArr);
-      if (!this.hasSpecialCharacter) {
+      // The value is compared in Apex memory (SectionVisibility), never put into a query, so any character is fine: 5.5, Acme-Corp, an e-mail.
+      {
           createRuleCondition({
                   ruleConditions: listOfConditions,
                   ruleExpression: expression,
@@ -414,7 +410,7 @@ export default class TemplateContentDetails extends NavigationMixin(LightningEle
               console.log('reset Rules error occurred' + JSON.stringify(error));
           });
       this.ruleCondition = false;
-      this.template.querySelector('c-modal').hide();
+      this.template.querySelector('[data-id="filter"]').hide();
   }
 
   /*filter*/

@@ -736,7 +736,7 @@ export default class DxcTableEditor extends LightningElement {
         const currentName = String(this.sectionName || '').trim();
         const currentHtml = this.model.rows
             .flatMap(row => row.cells || [])
-            .map(cell => String(cell.innerHtml || ''))
+            .map(cell => String(cell.html || ''))
             .join(' ');
         if (currentName) {
             const current = allTables.find(section => section.name === currentName);
@@ -1609,6 +1609,9 @@ export default class DxcTableEditor extends LightningElement {
         if (key === 'limit') {
             const parsedLimit = parseInt(value, 10);
             value = Number.isFinite(parsedLimit) ? Math.min(200, Math.max(1, parsedLimit)) : 100;
+            if (target && String(target.value) !== String(value)) {
+                target.value = value; // show the limit that is kept
+            }
         }
         const defaults = {
             enabled: false,
@@ -2687,6 +2690,10 @@ export default class DxcTableEditor extends LightningElement {
             return;
         }
         this.colWidthUnit = value;
+        // widths in the other unit would read as wrong numbers (250 px as 250 %): the columns share the width again
+        if (!this.isDisabled && this.model.cols.some(col => col.width)) {
+            this.commitTransform(m => m.cols.reduce((model, col, index) => (col.width ? resizeColumn(model, index, '') : model), m));
+        }
     }
 
     applyColWidthFromStepper(colIndex, rawValue, source) {

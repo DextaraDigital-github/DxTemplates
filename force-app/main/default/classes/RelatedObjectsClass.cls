@@ -17,7 +17,7 @@ global with sharing class RelatedObjectsClass {
                 !relatedObject.getChildSObject().getDescribe().isCustomSetting())
                 {
                     String objectName=relatedObject.getChildSObject().getDescribe().getName();
-                    if(!objectName.endsWithIgnoreCase('__Share') || !objectName.endsWithIgnoreCase('ChangeEvent') )
+                    if(!objectName.endsWithIgnoreCase('__Share') && !objectName.endsWithIgnoreCase('ChangeEvent') )
                     {
                         relatedObjectsMap.put(objectName,String.Valueof(relatedObject.getField()));
                     }
