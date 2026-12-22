@@ -25,6 +25,72 @@ private class SaveDocumentTemplateClone_Test {
         return rule;
     }
 
+    // Heavy data: 40 sections with both rules used 164 queries before the rules were copied together, and a copy
+    // stopped at about 24 such sections. The whole copy now needs the same few statements however many sections.
+    @isTest
+    static void cloneTemplateWithFortySectionsAndTwoRulesEachStaysWithinLimits() {
+        Document_Template__c original = DexUtilTestDataFactory.createDocumentTemplate(1, true, null)[0];
+        Integer count = 40;
+        List<Rule__c> rules = new List<Rule__c>();
+        for (Integer i = 0; i < count * 2; i++) {
+            rules.add(new Rule__c(Rule_Expression__c = '1 AND 2', Rule_Description__c = 'Test rule'));
+        }
+        insert rules;
+        List<Rule_Condition__c> conditions = new List<Rule_Condition__c>();
+        for (Integer i = 0; i < rules.size(); i++) {
+            for (Integer j = 1; j <= 2; j++) {
+                conditions.add(new Rule_Condition__c(Rule__c = rules[i].Id, Name = 'Condition' + j, Operator__c = '==', Evaluation_Object__c = 'Account',
+                    Condition_Field__c = 'name', DataType__c = 'STRING', Value__c = 'v' + i + '-' + j, ConditionIndex__c = String.valueOf(j)));
+            }
+        }
+        insert conditions;
+        List<Document_Template_Section__c> sections = new List<Document_Template_Section__c>();
+        for (Integer i = 0; i < count; i++) {
+            sections.add(new Document_Template_Section__c(Name = 'S' + i, Document_Template__c = original.Id, Type__c = 'Related Objects',
+                Sequence__c = i + 1, RuleId__c = rules[i].Id, Section_Visibility_Rule__c = rules[count + i].Id));
+        }
+        insert sections;
+
+        Test.startTest();
+        Integer queriesBefore = Limits.getQueries();
+        Document_Template__c cloned = SaveDocumentTemplate.cloneDocumentTemplate(
+            new Document_Template__c(Name = 'Heavy clone', Related_To_Type__c = original.Related_To_Type__c, Parent_Template__c = original.Id, Version_Number__c = 1), original.Id);
+        Integer queriesUsed = Limits.getQueries() - queriesBefore;
+        Test.stopTest();
+
+        System.assertNotEquals(null, cloned, 'the template should have been cloned');
+        System.assert(queriesUsed < 15, 'the copy should not query once per rule, used ' + queriesUsed);
+        List<Document_Template_Section__c> copies = [SELECT Sequence__c, RuleId__c, Section_Visibility_Rule__c FROM Document_Template_Section__c WHERE Document_Template__c = :cloned.Id ORDER BY Sequence__c];
+        System.assertEquals(count, copies.size());
+        Set<Id> copiedRuleIds = new Set<Id>();
+        for (Document_Template_Section__c copy : copies) {
+            copiedRuleIds.add(copy.RuleId__c);
+            copiedRuleIds.add(copy.Section_Visibility_Rule__c);
+        }
+        System.assertEquals(count * 2, copiedRuleIds.size(), 'every copied rule is its own record');
+        System.assert(!copiedRuleIds.contains(null));
+        // the first section keeps its own conditions: its filter rule had v0-1 and v0-2, its visibility rule v40-1 and v40-2
+        List<Rule_Condition__c> firstFilter = [SELECT Value__c FROM Rule_Condition__c WHERE Rule__c = :copies[0].RuleId__c ORDER BY ConditionIndex__c];
+        System.assertEquals(2, firstFilter.size());
+        System.assertEquals('v0-1', firstFilter[0].Value__c);
+        List<Rule_Condition__c> firstVisibility = [SELECT Value__c FROM Rule_Condition__c WHERE Rule__c = :copies[0].Section_Visibility_Rule__c ORDER BY ConditionIndex__c];
+        System.assertEquals('v40-2', firstVisibility[1].Value__c);
+        System.assertEquals(count * 4 * 2, [SELECT COUNT() FROM Rule_Condition__c], 'originals and copies');
+    }
+
+    // A source rule used by two sections is copied twice, so that editing one copy does not change the other.
+    @isTest
+    static void cloneRulesGivesEveryEntryItsOwnCopyAndKeepsNullsInPlace() {
+        Rule__c source = insertRuleWithCondition('1', 'shared');
+        List<Id> copies = RelatedObjectsClass.cloneRules(new List<Id>{ source.Id, null, source.Id });
+        System.assertEquals(3, copies.size());
+        System.assertEquals(null, copies[1]);
+        System.assertNotEquals(copies[0], copies[2]);
+        System.assertNotEquals(source.Id, copies[0]);
+        System.assertEquals(1, [SELECT COUNT() FROM Rule_Condition__c WHERE Rule__c = :copies[2] AND Value__c = 'shared']);
+        System.assertEquals(new List<Id>{ null }, RelatedObjectsClass.cloneRules(new List<Id>{ null }));
+    }
+
     // Cloning a template must copy both rules of a section: the data filter (RuleId__c) and the section visibility rule.
     // Each copy is its own Rule record with its own conditions, so editing the clone does not change the original.
     @isTest

@@ -238,6 +238,60 @@ global with sharing class RelatedObjectsClass {
         }  
     }
     
+    // Copies many rules in three statements (one query, one insert of the rules, one insert of their conditions),
+    // however many there are. The answer has one new rule Id per entry of sourceRuleIds, in the same order; an entry
+    // that is null stays null. The same source rule listed twice gets two separate copies, so editing one never
+    // changes the other. Save as / New version uses this for all sections of a template at once.
+    public static List<Id> cloneRules(List<Id> sourceRuleIds){
+        List<Id> clonedIds = new List<Id>();
+        Set<Id> wanted = new Set<Id>();
+        for (Id sourceId : sourceRuleIds) {
+            if (sourceId != null) { wanted.add(sourceId); }
+        }
+        if (wanted.isEmpty()) {
+            for (Id sourceId : sourceRuleIds) { clonedIds.add(null); }
+            return clonedIds;
+        }
+        Map<Id, Rule__c> sources = new Map<Id, Rule__c>([Select Id, Rule_Expression__c, (Select Condition_Field__c,ConditionIndex__c,DataType__c,Evaluation_Object__c,Value__c,Name,Operator__c from Rule_Conditions__r) from Rule__c where Id IN :wanted WITH SECURITY_ENFORCED]);
+        List<Rule__c> newRules = new List<Rule__c>();
+        List<Id> sourceOfNewRule = new List<Id>();
+        for (Id sourceId : sourceRuleIds) {
+            if (sourceId == null || !sources.containsKey(sourceId)) { continue; }
+            String expression = sources.get(sourceId).Rule_Expression__c;
+            newRules.add(new Rule__c(Rule_Expression__c = expression == null ? null : expression.replaceAll('"',''), Rule_Description__c = 'Template Filtering Rule'));
+            sourceOfNewRule.add(sourceId);
+        }
+        if (!newRules.isEmpty()) {
+            Database.SaveResult[] ruleResults = safe.doInsert(newRules);
+            List<String> ruleErrors = Safely.safeClassExceptionHandlerInsert(ruleResults);
+            if (ruleErrors.size() > 0) { throw new SafeClassException(String.join(ruleErrors, ', ')); }
+            List<Rule_Condition__c> newConditions = new List<Rule_Condition__c>();
+            for (Integer i = 0; i < newRules.size(); i++) {
+                for (Rule_Condition__c item : sources.get(sourceOfNewRule[i]).Rule_Conditions__r) {
+                    newConditions.add(new Rule_Condition__c(
+                        Rule__c = newRules[i].Id, Name = item.Name, Operator__c = item.Operator__c,
+                        Evaluation_Object__c = item.Evaluation_Object__c, DataType__c = item.DataType__c,
+                        Condition_Field__c = item.Condition_Field__c, Value__c = item.Value__c, ConditionIndex__c = item.ConditionIndex__c));
+                }
+            }
+            if (!newConditions.isEmpty()) {
+                Database.SaveResult[] conditionResults = safe.doInsert(newConditions);
+                List<String> conditionErrors = Safely.safeClassExceptionHandlerInsert(conditionResults);
+                if (conditionErrors.size() > 0) { throw new SafeClassException(String.join(conditionErrors, ', ')); }
+            }
+        }
+        Integer next = 0;
+        for (Id sourceId : sourceRuleIds) {
+            if (sourceId == null || !sources.containsKey(sourceId)) {
+                clonedIds.add(null);
+            } else {
+                clonedIds.add(newRules[next].Id);
+                next++;
+            }
+        }
+        return clonedIds;
+    }
+
     @AuraEnabled
     public static String createRuleCondition(String ruleConditions, String ruleExpression, List<Id> deleteIds , String sectionrecordid,String ruleType){
         try{

@@ -118,6 +118,23 @@ public with sharing class SaveDocumentTemplate {
 
             List<Document_Template_Section__c> docTempSecCloneList = new List<Document_Template_Section__c>();
 
+            // All rules of all sections are copied together: one query and two inserts, not a few per section.
+            // The limit of 100 queries used to stop a copy at about 24 sections that have both kinds of rule.
+            List<Id> ruleSources = new List<Id>();
+            for(Document_Template_Section__c dts : docTempSec){
+                ruleSources.add(dts.ruleId__c);
+                ruleSources.add(dts.Section_Visibility_Rule__c);
+            }
+            if (sp1 == null) sp1 = Database.setSavepoint();
+            List<Id> ruleCopies;
+            try {
+                ruleCopies = RelatedObjectsClass.cloneRules(ruleSources);
+            } catch (Exception ruleEx) {
+                Database.rollback(sp1);
+                throw ruleEx;
+            }
+
+            Integer sectionIndex = 0;
             for(Document_Template_Section__c dts : docTempSec){
                 Document_Template_Section__c docSec = new Document_Template_Section__c();
                 docSec.Name = dts.Name;
@@ -131,13 +148,9 @@ public with sharing class SaveDocumentTemplate {
                 docSec.Header_content__c = dts.Header_content__c;
                 docSec.Layout_Details__c = dts.Layout_Details__c;
                 docSec.Document_Template__c = docTemp.Id;
-                if(dts.ruleId__c != null) {
-                    Id clonedRuleId = RelatedObjectsClass.cloneRulesFromParentTemplate(dts.Id);
-                    docSec.ruleId__c = clonedRuleId;
-                }
-                if(dts.Section_Visibility_Rule__c != null) {
-                    docSec.Section_Visibility_Rule__c = RelatedObjectsClass.cloneRulesFromParentTemplate(dts.Id, 'Section Visibility Rule');
-                }
+                docSec.ruleId__c = ruleCopies[sectionIndex * 2];
+                docSec.Section_Visibility_Rule__c = ruleCopies[sectionIndex * 2 + 1];
+                sectionIndex++;
                 docTempSecCloneList.add(docSec);
             }
             
