@@ -22,17 +22,35 @@ public with sharing class MergeFieldsClass {
     }
     /**
      * @description    The language keys of the translations to apply, as stored in Translator__c.Language__c (a user
-     *                 language key such as en_US or fr), weakest first. The language of the record wins. Without one the
-     *                 language of the user generating the document applies, and en_US fills what is not translated.
+     *                 language key such as en_US or fr), weakest first. The language of the record wins (a regional language is
+     *                 filled from its base language). Without one the language of the user generating the document applies.
+     *                 In both cases en_US fills what is not translated.
      * @param          documentLanguage  value of the language field of the record, or null
      * @param          userLanguage      language of the running user
      * @return         List<String> language keys, a later one overrides an earlier one
      */
     public static List<String> translationLocales(String documentLanguage, String userLanguage) {
-        if (String.isNotBlank(documentLanguage)) { return new List<String>{ documentLanguage.trim() }; }
         List<String> locales = new List<String>{ 'en_US' };
+        if (String.isNotBlank(documentLanguage)) {
+            String language = documentLanguage.trim();
+            // a regional language (fr_CA) is filled from its base language (fr), and both from en_US
+            if (language.contains('_') && language != 'en_US' && !locales.contains(language.substringBefore('_'))) { locales.add(language.substringBefore('_')); }
+            if (!locales.contains(language)) { locales.add(language); }
+            return locales;
+        }
         if (String.isNotBlank(userLanguage) && userLanguage != 'en_US') { locales.add(userLanguage); }
         return locales;
+    }
+
+    // The rows in the order of the locales, weakest first, so that the later (stronger) language wins in translationMap.
+    public static List<Translator__c> inLocaleOrder(List<Translator__c> rows, List<String> locales) {
+        List<Translator__c> ordered = new List<Translator__c>();
+        for (String locale : locales) {
+            for (Translator__c row : rows) {
+                if (row.Language__c == locale) { ordered.add(row); }
+            }
+        }
+        return ordered;
     }
 
     /**
@@ -77,12 +95,7 @@ public with sharing class MergeFieldsClass {
             List<String> locales = translationLocales(LanguageTranslatorClass.getLanguageSelected(recordId), UserInfo.getLanguage());
             
             List<Translator__c> translatorList = [select id, DocumentTemplate__c, Name, DxCPQ__FieldValue__c, Translated_Value__c, Language__c  from Translator__c where Language__c IN :locales and DocumentTemplate__c=:docTemplate WITH SECURITY_ENFORCED];
-            List<Translator__c> ordered = new List<Translator__c>();
-            for (String locale : locales) {
-                for (Translator__c transRec : translatorList) {
-                    if (transRec.Language__c == locale) { ordered.add(transRec); }
-                }
-            }
+            List<Translator__c> ordered = inLocaleOrder(translatorList, locales);
             nameTransValueMap = MultiRecordSections.translationMap(ordered);
             for (Document_Template_Section__c sec : selectedTemplateContents) {
                 sec.Section_Content__c = MultiRecordSections.translate(sec.Section_Content__c, nameTransValueMap);

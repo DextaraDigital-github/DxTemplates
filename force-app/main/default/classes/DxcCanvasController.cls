@@ -573,22 +573,20 @@ public with sharing class DxcCanvasController {
         if (String.isBlank(language)) {
             return new Map<String, String>();
         }
-        return MultiRecordSections.translationMap([
-            SELECT Name, DxCPQ__FieldValue__c, Translated_Value__c
+        List<String> locales = MergeFieldsClass.translationLocales(language, null);
+        return MultiRecordSections.translationMap(MergeFieldsClass.inLocaleOrder([
+            SELECT Name, DxCPQ__FieldValue__c, Translated_Value__c, Language__c
             FROM Translator__c
-            WHERE DocumentTemplate__c = :templateId AND Language__c = :language
+            WHERE DocumentTemplate__c = :templateId AND Language__c IN :locales
             WITH USER_MODE
-        ]);
+        ], locales));
     }
 
     private static String applyPreviewTranslations(String content, Map<String, String> translations) {
         if (content == null || translations == null || translations.isEmpty()) {
             return content;
         }
-        for (String key : translations.keySet()) {
-            content = content.replace('&lt;&lt;' + key + '&gt;&gt;', translations.get(key));
-        }
-        return content;
+        return MultiRecordSections.translate(content, translations, true);
     }
 
     private static void validateRecordForTemplate(Document_Template__c t, Id recordId) {

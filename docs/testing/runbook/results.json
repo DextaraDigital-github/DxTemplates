@@ -792,5 +792,159 @@
    "Medium",
    "Raw"
   ]
+ },
+ {
+  "id": "D-036",
+  "status": "Passed",
+  "date": "2026-12-22",
+  "org": "canvas scratch org",
+  "build": "HEAD + T1 to T3",
+  "notes": "8 queries and under 170 ms CPU per merge for each language.",
+  "case": [
+   "D-036",
+   "Combinations and stress",
+   "Translations",
+   "Fourteen languages",
+   "Template with 41 sections and 160 words, 14 languages in 10 scripts, each merged for an account of that language",
+   "Combination",
+   "Functional",
+   "ZZ Global Contract (fixture 09) in the canvas org",
+   "Merge the template for accounts with ZZ language fr, de, es, ja, zh_CN, ko, ar, iw, ru, el, th, hi, tr, pt_BR",
+   "Every word translated; no <<marker>> left",
+   "High",
+   "Raw"
+  ]
+ },
+ {
+  "id": "D-037",
+  "status": "Passed",
+  "date": "2026-12-22",
+  "org": "canvas scratch org",
+  "build": "HEAD",
+  "notes": "9 queries and about 100 ms CPU per document; 48 of 48 saved. A transaction holds at most 8 documents (100 query limit).",
+  "case": [
+   "D-037",
+   "Combinations and stress",
+   "Translations",
+   "Throughput",
+   "48 PDFs for 48 accounts in 14 languages, 8 per transaction",
+   "Performance",
+   "Technical QA",
+   "120 ZZ Global Co accounts",
+   "Generate with the Flow action in six transactions of eight",
+   "All saved",
+   "High",
+   "Raw"
+  ]
+ },
+ {
+  "id": "D-038",
+  "status": "Failed",
+  "date": "2026-12-22",
+  "org": "canvas scratch org (Edge)",
+  "build": "HEAD",
+  "notes": "Japanese and Thai correct. Hindi: wrong vowel placement (T5). Arabic: wrong word order in sentences (T4). Both are limits of the PDF engine.",
+  "case": [
+   "D-038",
+   "Combinations and stress",
+   "Translations",
+   "Scripts on screen",
+   "Look at the PDFs: Japanese, Hindi, Thai, Arabic",
+   "Combination",
+   "UI",
+   "PDFs from D-037",
+   "Open each in the file preview",
+   "Correct letters and order",
+   "High",
+   "Raw"
+  ]
+ },
+ {
+  "id": "D-039",
+  "status": "Fixed and passed",
+  "date": "2026-12-22",
+  "org": "canvas scratch org",
+  "build": "HEAD + T1 T2",
+  "notes": "Failed first (printed <<word>> markers, no English fallback).",
+  "case": [
+   "D-039",
+   "Combinations and stress",
+   "Translations",
+   "Missing words and fallback",
+   "Word missing in fr, regional fr_CA, blank language, language with no translations",
+   "Boundary",
+   "Functional",
+   "ZZ Global Contract",
+   "Merge for fr, fr_CA, blank, ja after deleting one fr word and adding the English word",
+   "English fills the gap; fr_CA uses fr; blank prints plain words",
+   "High",
+   "Raw"
+  ]
+ },
+ {
+  "id": "D-040",
+  "status": "Passed",
+  "date": "2026-12-22",
+  "org": "canvas scratch org (Edge)",
+  "build": "HEAD",
+  "notes": "Tags are removed from translations, quotes and & print, {!Account.Name} in a translation is filled in, line breaks become spaces. The emoji is dropped.",
+  "case": [
+   "D-040",
+   "Combinations and stress",
+   "Translations",
+   "Special characters",
+   "Translations with & < > quotes, a merge field, a flow token, a script tag, a line break, an emoji",
+   "Negative",
+   "Technical QA",
+   "xx_TEST rows of fixture 09",
+   "Generate for an account with language xx_TEST; view the PDF",
+   "Text safe; merge fields in translations resolve; no markup injected",
+   "Medium",
+   "Raw"
+  ]
+ },
+ {
+  "id": "D-041",
+  "status": "Fixed and passed",
+  "date": "2026-12-22",
+  "org": "canvas scratch org",
+  "build": "HEAD + T3",
+  "notes": "Before: 3 s for 3000 words on 300 KB. After the one-pass rewrite: 13 ms (50 KB) and 75 ms (300 KB) for 200, 1000 and 3000 words alike.",
+  "case": [
+   "D-041",
+   "Combinations and stress",
+   "Translations",
+   "Translation cost",
+   "translate() with 200, 1000 and 3000 words on 50 KB and 300 KB of text",
+   "Performance",
+   "Technical QA",
+   "",
+   "Run MultiRecordSections.translate with generated data",
+   "Time grows with the text only",
+   "Medium",
+   "Raw"
+  ]
+ },
+ {
+  "id": "D-042",
+  "status": "Passed",
+  "date": "2026-12-22",
+  "org": "canvas scratch org (Edge)",
+  "build": "HEAD",
+  "notes": "160 rows load in under 4 s. Switching templates right after loading showed an Unsaved changes warning although nothing was edited (to check)",
+  "case": [
+   "D-042",
+   "Combinations and stress",
+   "Translations",
+   "Dialog",
+   "Translations dialog on the 160-word template: English, Japanese",
+   "Happy",
+   "UI",
+   "ZZ Global Contract in the builder",
+   "Open Translate; choose Japanese",
+   "Rows load quickly; Japanese text shown",
+   "Medium",
+   "Raw"
+  ]
  }
 ]

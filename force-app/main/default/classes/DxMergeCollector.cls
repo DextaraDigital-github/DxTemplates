@@ -16,6 +16,7 @@ public with sharing class DxMergeCollector {
     private static List<Item> emptyLists = new List<Item>();
     private static List<String> errors = new List<String>();
     private static Set<String> seen = new Set<String>();
+    private static Set<String> missingWords = new Set<String>();
 
     public static Boolean isActive() { return active; }
 
@@ -36,6 +37,7 @@ public with sharing class DxMergeCollector {
         emptyLists = new List<Item>();
         errors = new List<String>();
         seen = new Set<String>();
+        missingWords = new Set<String>();
     }
 
     /** The section the merge is working on (only set around the record merge of a section). Pass null to clear. */
@@ -62,6 +64,12 @@ public with sharing class DxMergeCollector {
         emptyLists.add(found);
     }
 
+    /** A <<word>> of the template that no translation covers (it then prints as the plain word). */
+    public static void recordMissingWord(String word) {
+        if (!active || String.isBlank(word)) { return; }
+        missingWords.add(word.trim());
+    }
+
     public static void recordError(String message) {
         if (!active || String.isBlank(message)) { return; }
         errors.add(message);
@@ -78,4 +86,5 @@ public with sharing class DxMergeCollector {
     public static List<Item> getBlanks() { return blanks.clone(); }
     public static List<Item> getEmptyLists() { return emptyLists.clone(); }
     public static List<String> getErrors() { return errors.clone(); }
+    public static Set<String> getMissingWords() { return missingWords.clone(); }
 }

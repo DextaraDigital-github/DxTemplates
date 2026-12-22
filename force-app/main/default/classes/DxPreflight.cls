@@ -137,6 +137,7 @@ public with sharing class DxPreflight {
             Matcher imageMatcher = IMAGE_ID.matcher(template.Watermark_Data__c.replace('"contentVersionID":"', '"contentVersionID":"/'));
             while (imageMatcher.find()) { addImage(imagesBySection, allImages, null, imageMatcher.group(1)); }
         }
+        words.addAll(DxMergeCollector.getMissingWords());
         result.missingTranslations.addAll(words);
         result.missingTranslations.sort();
 
@@ -176,10 +177,11 @@ public with sharing class DxPreflight {
     // The same two steps as the canvas preview for a chosen language: its words are put in, then the visible sections are merged again.
     private static List<Document_Template_Section__c> mergeForLanguage(Id templateId, Id recordId, List<Document_Template_Section__c> visible, String language) {
         if (visible.isEmpty()) { return visible; }
-        Map<String, String> translations = MultiRecordSections.translationMap([
-            SELECT Name, FieldValue__c, Translated_Value__c FROM Translator__c
-            WHERE DocumentTemplate__c = :templateId AND Language__c = :language WITH USER_MODE
-        ]);
+        List<String> locales = MergeFieldsClass.translationLocales(language, null);
+        Map<String, String> translations = MultiRecordSections.translationMap(MergeFieldsClass.inLocaleOrder([
+            SELECT Name, FieldValue__c, Translated_Value__c, Language__c FROM Translator__c
+            WHERE DocumentTemplate__c = :templateId AND Language__c IN :locales WITH USER_MODE
+        ], locales));
         if (translations.isEmpty()) { return visible; }
         Set<Id> visibleIds = new Map<Id, Document_Template_Section__c>(visible).keySet();
         List<Document_Template_Section__c> sources = [
@@ -189,7 +191,7 @@ public with sharing class DxPreflight {
             WITH USER_MODE ORDER BY Sequence__c ASC
         ];
         for (Document_Template_Section__c section : sources) {
-            section.Section_Content__c = MultiRecordSections.translate(section.Section_Content__c, translations);
+            section.Section_Content__c = MultiRecordSections.translate(section.Section_Content__c, translations, true);
         }
         DxMergeCollector.start();   // only the final merge counts
         return MergeFieldsClass.mergefieldsMethod(sources, recordId, DisplayPDFController.runTemplateProcess(templateId, recordId));

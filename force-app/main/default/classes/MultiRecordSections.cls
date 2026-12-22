@@ -102,13 +102,44 @@ public with sharing class MultiRecordSections {
         return translations;
     }
 
-    // Replaces <<key>> (as the editors store it) in the text.
+    // Replaces <<key>> (as the editors store it) in the text, in one pass over the text (the time grows with the text, not with
+    // text times words). A word without a translation prints as the plain word, not as <<word>>. Text that only looks like a marker
+    // (a key with a tag in it, or longer than 200 characters) is left as it is.
     public static String translate(String content, Map<String, String> translations) {
+        return translate(content, translations, false);
+    }
+
+    // keepUnresolved: a first step that puts in the words of one language and leaves the other markers for a later step
+    public static String translate(String content, Map<String, String> translations, Boolean keepUnresolved) {
         if (content == null) { return content; }
-        String result = content;
-        for (String key : translations.keySet()) {
-            result = result.replace('&lt;&lt;' + key + '&gt;&gt;', translations.get(key));
+        String open = '&lt;&lt;';
+        String close = '&gt;&gt;';
+        Integer start = content.indexOf(open);
+        if (start < 0) { return content; }
+        List<String> parts = new List<String>();
+        Integer copiedUpTo = 0;
+        while (start >= 0) {
+            Integer closeAt = content.indexOf(close, start + open.length());
+            if (closeAt < 0) { break; }
+            String key = content.substring(start + open.length(), closeAt);
+            if (key.length() <= 200 && !key.contains('<') && !key.contains('&lt;')) {
+                parts.add(content.substring(copiedUpTo, start));
+                Boolean known = translations != null && translations.containsKey(key);
+                if (known) {
+                    parts.add(translations.get(key));
+                } else if (keepUnresolved == true) {
+                    parts.add(open + key + close);
+                } else {
+                    DxMergeCollector.recordMissingWord(key);
+                    parts.add(key);
+                }
+                copiedUpTo = closeAt + close.length();
+                start = content.indexOf(open, copiedUpTo);
+            } else {
+                start = content.indexOf(open, start + open.length());
+            }
         }
-        return result;
+        parts.add(content.substring(copiedUpTo));
+        return String.join(parts, '');
     }
 }

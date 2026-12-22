@@ -3,9 +3,15 @@
 private class MergeFieldsLanguage_Test {
 
     @IsTest
-    static void usesTheLanguageOfTheRecordAsItIs() {
-        System.assertEquals(new List<String>{ 'fr' }, MergeFieldsClass.translationLocales('fr', 'de'));
-        System.assertEquals(new List<String>{ 'zh_CN' }, MergeFieldsClass.translationLocales(' zh_CN ', 'en_US'));
+    static void usesTheLanguageOfTheRecordAndEnglishFillsTheGaps() {
+        System.assertEquals(new List<String>{ 'en_US', 'fr' }, MergeFieldsClass.translationLocales('fr', 'de'));
+        System.assertEquals(new List<String>{ 'en_US', 'zh', 'zh_CN' }, MergeFieldsClass.translationLocales(' zh_CN ', 'en_US'));
+        System.assertEquals(new List<String>{ 'en_US' }, MergeFieldsClass.translationLocales('en_US', 'fr'));
+    }
+
+    @IsTest
+    static void aRegionalLanguageIsFilledFromItsBaseLanguage() {
+        System.assertEquals(new List<String>{ 'en_US', 'fr', 'fr_CA' }, MergeFieldsClass.translationLocales('fr_CA', null));
     }
 
     @IsTest

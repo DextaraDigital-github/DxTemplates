@@ -97,5 +97,17 @@ private class MultiRecordSections_Test {
         System.assertEquals('Bonjour', mapped.get('ZZHELLO'));
         System.assertEquals('Bonjour', mapped.get('Hello'));
         System.assertEquals('<p>Bonjour and Bonjour</p>', MultiRecordSections.translate('<p>&lt;&lt;ZZHELLO&gt;&gt; and &lt;&lt;Hello&gt;&gt;</p>', mapped));
+        System.assertEquals('<p>Total and Bonjour</p>', MultiRecordSections.translate('<p>&lt;&lt;Total&gt;&gt; and &lt;&lt;Hello&gt;&gt;</p>', mapped), 'a word without a translation prints as the plain word');
+        System.assertEquals('<p>a &lt;&lt;b</p>', MultiRecordSections.translate('<p>a &lt;&lt;b</p>', mapped), 'an unclosed marker is left alone');
+        System.assertEquals('x &lt;&lt;<b>Hello</b>&gt;&gt; y', MultiRecordSections.translate('x &lt;&lt;<b>Hello</b>&gt;&gt; y', mapped), 'a marker with a tag inside is left alone');
+        System.assertEquals('<p>&lt;&lt;Total&gt;&gt; and Bonjour</p>', MultiRecordSections.translate('<p>&lt;&lt;Total&gt;&gt; and &lt;&lt;Hello&gt;&gt;</p>', mapped, true), 'a first step keeps the markers it cannot fill');
+        DxMergeCollector.start();
+        MultiRecordSections.translate('<p>&lt;&lt;Total&gt;&gt;</p>', mapped);
+        System.assertEquals(new Set<String>{ 'Total' }, DxMergeCollector.getMissingWords());
+        DxMergeCollector.stop();
+        System.assertEquals('', MultiRecordSections.translate('', mapped));
+        List<Translator__c> rows = new List<Translator__c>{ new Translator__c(Name = 'a', Language__c = 'fr'), new Translator__c(Name = 'b', Language__c = 'en_US') };
+        System.assertEquals('b', MergeFieldsClass.inLocaleOrder(rows, new List<String>{ 'en_US', 'fr' })[0].Name, 'English first, the stronger language last');
+        System.assertEquals(null, MultiRecordSections.translate(null, mapped));
     }
 }

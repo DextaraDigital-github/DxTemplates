@@ -3,7 +3,7 @@
  "packageId": "04tQm000003EAdhIAG",
  "coverage": "86 percent, coverage check passed, RELEASED (promoted) on 2026-12-22",
  "date": "2026-12-22",
- "caseCount": 336,
+ "caseCount": 343,
  "upgradeSentence": "Tested: an org with 0.15.0.1 holding 9 templates, 67 sections, a translation and an active template was upgraded to 0.23.0.8. Everything was kept, the settings defaults were set as in the table above, and the old template now makes a PDF.",
  "summary": "Version 0.23.0.8 installs into an empty org and upgrades an org that has the customer's version 0.15.0.1; both were tested with PDF generation. Testing with large and combined templates found eleven problems; ten are fixed and one (many records with related lists in one transaction) is limited with a clear message. The package was released (promoted) on 2026-12-22 with the owner's approval. The screen tests passed in the upgraded org, the fresh org, the community (portal user generated and saved a PDF) and the canvas org; the open decisions are in section 4.",
  "rows": [
