@@ -1474,5 +1474,49 @@
    "High",
    "Installed"
   ]
+ },
+ {
+  "id": "D-067",
+  "status": "Passed",
+  "date": "2026-12-22",
+  "org": "fresh scratch org (Edge)",
+  "build": "0.26.0.1",
+  "notes": "Passed. Frame is grey in Edge (known)",
+  "case": [
+   "D-067",
+   "Combinations and stress",
+   "Released package",
+   "Fresh install of released 0.26.0.1: open a sample template and PDF preview",
+   "Packaged app, new builder",
+   "Happy",
+   "Screen",
+   "Clean org with 0.26.0.1",
+   "Open DxTemplates; open Invoice Template; Preview PDF for Sample Account for Entitlements",
+   "Designer opens with the 6 sections; PDF is made (8 KB, 3.5 s)",
+   "High",
+   "Installed"
+  ]
+ },
+ {
+  "id": "D-068",
+  "status": "Passed",
+  "date": "2026-12-22",
+  "org": "fresh scratch org (Edge)",
+  "build": "0.26.0.1",
+  "notes": "Passed",
+  "case": [
+   "D-068",
+   "Combinations and stress",
+   "Released package",
+   "Fresh install: Save as new version, Activate (picture check), Deactivate, Delete the copy",
+   "Packaged app",
+   "Happy",
+   "Screen",
+   "Same org",
+   "Save as New Version; Activate without sharing; Deactivate; Delete v2",
+   "v2 created; activation shows the picture-access dialog; active template read-only and Delete disabled; after deactivation Delete works; v1 stays",
+   "High",
+   "Installed"
+  ]
  }
 ]
