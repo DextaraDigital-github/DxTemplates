@@ -110,3 +110,7 @@ A combined PDF (several records in one file) leaves values that come from an Ape
 - Header and footer Delete button in the classic builder must work (being built).
 - Font upload limit stays at 2.5 MB (technical limit of one server request).
 - Fresh installs delete temporary PDF copies after 30 days, like upgrades.
+
+## Open items (owner, 2026-12-23)
+1. Documentation: the Flow picker (template Properties) lists only autolaunched flows without a namespace prefix. Flows that come from an installed managed package are not offered, and a saved flow with a prefix shows as blank in the picker (saving does not clear it; checked in the code, not on screen). Say this in the user guide.
+2. Help links: the "Need Help?" icons open eight Google Drive PDFs named "DxTemplates - ... Section 1.pdf" (Clause, Context, Footer, Header, Related Objects, Table, Watermark Settings, and the User Guide). The addresses live in the custom metadata type DxTemplates_PDFLink (field Section_PDF_URL__c). All eight open today; their content has not been compared with the 0.26.0.1 product. Check and update the documents, or move the links to new documents. There is no help link for fonts, translations, charts, copy section, import/export or the new builder pages.
