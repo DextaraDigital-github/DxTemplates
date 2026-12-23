@@ -1518,5 +1518,71 @@
    "High",
    "Installed"
   ]
+ },
+ {
+  "id": "D-069",
+  "status": "Passed",
+  "date": "2026-12-22",
+  "org": "fresh scratch org (Edge)",
+  "build": "0.26.0.1",
+  "notes": "Passed. PDF text checked from the saved file. The test sentence stays in the sample Invoice Template of this test org",
+  "case": [
+   "D-069",
+   "Combinations and stress",
+   "Released package",
+   "Edit a text section with a merge field, save, and check the generated PDF",
+   "Packaged app, new builder, text section",
+   "Happy",
+   "Screen",
+   "Clean org with 0.26.0.1",
+   "Open Invoice Note; Edit; add a sentence with {!Account.Name}; Save; Preview PDF; read the PDF file",
+   "Success message; the PDF text ends with the sentence and the account name merged",
+   "High",
+   "Installed"
+  ]
+ },
+ {
+  "id": "D-070",
+  "status": "Passed",
+  "date": "2026-12-22",
+  "org": "fresh scratch org (Edge)",
+  "build": "0.26.0.1",
+  "notes": "Passed. Translation entry, font upload and watermark not repeated here (passed in the upgrade org)",
+  "case": [
+   "D-070",
+   "Combinations and stress",
+   "Released package",
+   "Open Translations, Properties (currency), Admin settings and the Fonts library on a fresh install",
+   "Packaged app",
+   "Happy",
+   "Screen",
+   "Clean org with 0.26.0.1",
+   "Open each dialog and read its content",
+   "Each opens with default values; Fonts shows the bundled fonts as ready",
+   "Medium",
+   "Installed"
+  ]
+ },
+ {
+  "id": "D-071",
+  "status": "Not run",
+  "date": "2026-12-22",
+  "org": "fresh scratch org (Edge)",
+  "build": "0.26.0.1",
+  "notes": "Not run: the component is not on the Account page of a fresh install; an admin must place it in Lightning App Builder. Planned next",
+  "case": [
+   "D-071",
+   "Combinations and stress",
+   "Released package",
+   "Runtime generation from a record page on a fresh install",
+   "Selector component",
+   "Happy",
+   "Screen",
+   "Clean org with 0.26.0.1",
+   "Open the Sample Account record page",
+   "Component is available to place",
+   "High",
+   "Installed"
+  ]
  }
 ]
