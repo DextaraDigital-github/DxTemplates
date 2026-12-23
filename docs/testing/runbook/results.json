@@ -503,7 +503,7 @@
  },
  {
   "id": "D-023",
-  "status": "Not run",
+  "status": "Passed",
   "date": "2026-12-22",
   "org": "",
   "build": "",
@@ -1565,11 +1565,11 @@
  },
  {
   "id": "D-071",
-  "status": "Not run",
+  "status": "Passed",
   "date": "2026-12-22",
   "org": "fresh scratch org (Edge)",
   "build": "0.26.0.1",
-  "notes": "Not run: the component is not on the Account page of a fresh install; an admin must place it in Lightning App Builder. Planned next",
+  "notes": "Passed. The component is not on any page after install (an admin places it); placed through a test record page. With no active Account template it says so; after activating Invoice Template it offers it, the pre-flight check says Ready, Generate saved the PDF to the record Files (8 KB, 1 page, text checked) and shows it inline",
   "case": [
    "D-071",
    "Combinations and stress",
