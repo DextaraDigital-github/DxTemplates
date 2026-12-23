@@ -503,12 +503,11 @@
  },
  {
   "id": "D-023",
-  "status": "Not run",
+  "status": "Passed",
   "date": "2026-12-22",
-  "org": "",
-  "build": "",
-  "notes": "",
-  "finding": "",
+  "org": "upgraded org 0.23.0.8 to 0.26.0.1 (Edge)",
+  "build": "0.26.0.1",
+  "notes": "Passed. Classic builder opened ZZ Heavy Account Template (64 sections plus header and footer) and every section loaded. An active or previously active template is read-only by design; Clone (new version) made an editable copy with the same 64 sections and 10 visibility rules",
   "case": [
    "D-023",
    "Combinations and stress",
@@ -526,12 +525,11 @@
  },
  {
   "id": "D-024",
-  "status": "Not run",
+  "status": "Passed",
   "date": "2026-12-22",
-  "org": "",
-  "build": "",
-  "notes": "",
-  "finding": "",
+  "org": "upgraded org 0.23.0.8 to 0.26.0.1",
+  "build": "0.26.0.1",
+  "notes": "Passed. ZZ Acme Corp (4500 employees, direct customer) printed 51 pages with the Enterprise section; ZZ Gamma Global (1200 employees, Germany) printed 20 pages without it; the sections written to be hidden did not print for either. One observation: a combined PDF of three accounts made with a template of only Apex/Flow placeholders shows one page with the first account in the header (placeholders stay blank, as decided on 2026-12-22)",
   "case": [
    "D-024",
    "Combinations and stress",
