@@ -1648,5 +1648,71 @@
    "Medium",
    "Installed"
   ]
+ },
+ {
+  "id": "D-075",
+  "status": "Passed",
+  "date": "2026-12-22",
+  "org": "community scratch org (Edge)",
+  "build": "0.26.0.1",
+  "notes": "Passed. Stored flow checked in the database after each save",
+  "case": [
+   "D-075",
+   "Combinations and stress",
+   "Properties",
+   "Flow picker: list, choose, save, reopen on real autolaunched flows",
+   "Template properties, Autolaunched Flow",
+   "Happy",
+   "Screen",
+   "Org without a namespace with two active autolaunched flows (ZZ Placeholder Flow, ZZ Generate PDF Flow); draft copy of ZZ Flow Account Template",
+   "Open Properties; open the picker; choose the other flow; Save; reopen",
+   "Both flows are listed, the saved one is ticked, the choice is stored on the draft only and shows after reopening; the active version is unchanged",
+   "High",
+   "Installed"
+  ]
+ },
+ {
+  "id": "D-076",
+  "status": "Passed",
+  "date": "2026-12-22",
+  "org": "community scratch org (Edge)",
+  "build": "0.26.0.1",
+  "notes": "Passed. The active version kept its flow throughout",
+  "case": [
+   "D-076",
+   "Combinations and stress",
+   "Properties",
+   "Flow picker: switch the data source to None and back to Flow",
+   "Template properties",
+   "Negative",
+   "Screen",
+   "Same draft",
+   "Choose None; Save; check; choose Flow, pick ZZ Placeholder Flow; Save",
+   "None clears the flow on the draft; choosing Flow starts empty and lists both flows; the choice is saved",
+   "Medium",
+   "Installed"
+  ]
+ },
+ {
+  "id": "D-077",
+  "status": "Passed",
+  "date": "2026-12-22",
+  "org": "community scratch org (Edge)",
+  "build": "0.26.0.1",
+  "notes": "Passed. Printed: greeting, Flow Total $8,420.00, special characters kept as text (Flow & Templates <ok> $100), four item rows. Note: the picker lists only flows without a namespace prefix, so flows from installed packages are not offered; in a namespaced test org (the upgraded org) the picker shows blank for a flow whose name carries a prefix; saving does not clear it (checked by reading the code, not on screen)",
+  "case": [
+   "D-077",
+   "Combinations and stress",
+   "Properties",
+   "Preview with a flow: values from the flow reach the PDF",
+   "Flow data source, PDF preview",
+   "Happy",
+   "Screen",
+   "Draft with ZZ Placeholder Flow",
+   "Preview PDF for an account; read the PDF text",
+   "Flow text, total, special characters and the four table rows print",
+   "High",
+   "Installed"
+  ]
  }
 ]
