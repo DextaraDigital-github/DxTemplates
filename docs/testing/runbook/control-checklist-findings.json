@@ -1,0 +1,341 @@
+{
+ "canvas": {
+  "missingHover": [
+   {
+    "component": "dxcCanvas",
+    "control": "Preview language combobox (lightning-combobox, label hidden): no title on the combobox itself; the title is on the wrapper div",
+    "file:line": "dxcCanvas.html:98"
+   },
+   {
+    "component": "dxcCanvas",
+    "control": "Text block inline textarea (label hidden, no title)",
+    "file:line": "dxcCanvas.html:343"
+   },
+   {
+    "component": "dxcCanvasPreview",
+    "control": "Open in a new tab link (text link, no title)",
+    "file:line": "dxcCanvasPreview.html:11"
+   },
+   {
+    "component": "dxcNumberStepper",
+    "control": "Number input (aria-label = label, no title; with empty label no accessible name)",
+    "file:line": "dxcNumberStepper.html:7"
+   }
+  ],
+  "jsHandlersWithoutHtml": [
+   {
+    "component": "dxcCanvas",
+    "handler": "handleZoomFit / handleZoomIn / handleZoomOut (called only from the zoom menu handlers, no direct template binding)",
+    "file:line": "dxcCanvas.js:1015-1024"
+   },
+   {
+    "component": "dxcCanvas",
+    "handler": "handleAddSection (called from handleAddSectionItem), handleAddFromTemplate (from handleAddExistingSection), handleActivate/handleClone/handleConfirmDelete/handlePageSettings/handleNewTemplate/handleTemplateHome (called from other handlers or drawer events, not bound directly)",
+    "file:line": "dxcCanvas.js:2163,1990,2480,2474,2533,2416,2440,2452"
+   },
+   {
+    "component": "dxcCanvas",
+    "handler": "Window listeners without HTML: onKeyDown (Escape), onWindowClick (outside click), onResize",
+    "file:line": "dxcCanvas.js:244-293"
+   }
+  ],
+  "htmlHandlersWithoutJs": [],
+  "undetermined": [
+   "dxcCanvas: whether blocks of an active/previously active template can still be dragged and dropped (handleDragStart/handleDrop have no layoutLocked check); needs a UI test",
+   "dxcCanvas: whether pins can be removed (toolbar Delete, list Remove pinned item) or have an image uploaded/removed or be reset on a locked template (no layoutLocked check in handleRemovePin, handlePinImageUpload, handleRemovePinImage, handleResetPinSize)",
+   "dxcCanvas: Watermark button is enabled on locked templates; behaviour of the Watermark dialog on an active template (read-only or saves?) is in dxcWatermark, not determinable here",
+   "dxcCanvas: Hide/Show state is not in layoutSignature and not saved: expected to be lost on reload; confirm and confirm it is intentional",
+   "dxcCanvas: handleListEdit for a pin sets viewMode directly (localStorage not updated, open editor not closed); confirm UI result",
+   "dxcCanvas: handleDragStart stores draggedKey and it is never cleared on dragend outside a block, so a later foreign drop (for example dragging a file) onto a block could move the stale block; confirm",
+   "dxcCanvas: contents and exact behaviour of dialogs it launches (Template details, Page settings, Watermark, Admin settings, Translations, Copy section, Section filter, Template New/Clone/Home), the template drawer, start screen, font library and section editor view live in other components and are covered by other parts",
+   "dxcCanvas: exact visuals of hover text for lightning-button-icon in List view (title attribute vs alternative-text) need a browser check; native tooltip appears only when title is set",
+   "dxcCanvas: Salesforce app context (Lightning page, utility bar) determines available height; shell height formula uses window.innerHeight - 40 and cannot be validated from code",
+   "dxcCanvasPreview: iframe PDF display depends on the browser PDF viewer; the \"Open in a new tab\" download vs inline behaviour of /servlet/servlet.FileDownload cannot be determined from code",
+   "dxcIconButton: purpose of variant \"active\" (treated as inverse like brand) - no template in the canvas uses it; confirm in other components",
+   "dxcNumberStepper: id=\"stepper-input\" is a fixed id used for the label: in Lightning synthetic shadow it is made unique per instance, but label-for association should be verified with the accessibility tree"
+  ]
+ },
+ "table": {
+  "missingHover": [
+   {
+    "component": "dxcTableEditor",
+    "control": "Cell editor contenteditable div (every cell) has no aria-label/role/title",
+    "file:line": "dxcTableEditor.html:668 (header) and :769 (body)"
+   },
+   {
+    "component": "dxcTableEditor",
+    "control": "Font and Size comboboxes (label-hidden, no title)",
+    "file:line": "dxcTableEditor.html:68-83"
+   },
+   {
+    "component": "dxcTableEditor",
+    "control": "Column widths Unit combobox (label-hidden, no title)",
+    "file:line": "dxcTableEditor.html:167"
+   },
+   {
+    "component": "dxcTableFilterModal",
+    "control": "Modal close (X) - not defined in template, comes from the modal framework",
+    "file:line": "dxcTableFilterModal.html:2"
+   },
+   {
+    "component": "dxcTableImage",
+    "control": "Modal close (X) - not defined in template",
+    "file:line": "dxcTableImage.html:2"
+   },
+   {
+    "component": "dxcTableMergeField",
+    "control": "Modal close (X) - not defined in template",
+    "file:line": "dxcTableMergeField.html:2"
+   },
+   {
+    "component": "dxcTableEditor",
+    "control": "Cancel button in dxcTableFilterModal has no title (text-labelled, minor)",
+    "file:line": "dxcTableFilterModal.html:38"
+   }
+  ],
+  "jsHandlersWithoutHtml": [
+   {
+    "component": "dxcTableEditor",
+    "handler": "handleActivateTemplate (@api, called by dxcSectionEditorView)",
+    "file:line": "dxcTableEditor.js:575"
+   },
+   {
+    "component": "dxcTableEditor",
+    "handler": "handleMergeFieldInsert (callback passed to DxcTableMergeField.whenInsert and used for currency/section/child tokens)",
+    "file:line": "dxcTableEditor.js:1971"
+   },
+   {
+    "component": "dxcTableEditor",
+    "handler": "handleImageInsert (callback passed to DxcTableImage.whenInsert)",
+    "file:line": "dxcTableEditor.js:1975"
+   },
+   {
+    "component": "dxcTableEditor",
+    "handler": "unused @api properties hideVisibilityFilter and hideActionButtons (passed by parent, never read)",
+    "file:line": "dxcTableEditor.js:357-358"
+   },
+   {
+    "component": "dxcTableEditor",
+    "handler": "borderStyleChoices.previewClass (built, never bound) and selectedTotalRowId field (written by handleTotalTokenRowChange, only repeatRowsTotalRowId getter is read)",
+    "file:line": "dxcTableEditor.js:910, 408/1654"
+   }
+  ],
+  "htmlHandlersWithoutJs": [],
+  "undetermined": [
+   "Whether Escape on the Column widths popover, Table actions menu or context menu is meant to close them when focus is outside a cell (window handler only lists Table design, section picker and help).",
+   "Text color input only runs execCommand foreColor; with no text selected nothing visible may happen (cannot tell from code if that is intended).",
+   "Whether dxcIconButton chip mode shows the \"label\" text visibly or only on hover (span.chip is aria-hidden); tooltip is the native title. Hover text rows list tooltip and label.",
+   "The lightning/modal framework may or may not render a close X for these modals (no disableClose set); verify in the browser.",
+   "handleActivateTemplate(true) is the only call from the parent and resetvaluesonchildcmp does not reset isDisabled; if the same editor instance is reused after an active template, controls may stay disabled. Verify by switching from an active to a draft template.",
+   "Whether hideVisibilityFilter/hideActionButtons are intentionally ignored.",
+   "Exact rendering of PDF output for merged cells, serial numbers, filters and charts needs a PDF run (server side Apex, not visible here).",
+   "Column/row guard \"Column limit\"/\"Row limit\" toast text for the plus handles and Tab: confirmed by code, needs 20/10 element tables to observe.",
+   "Behaviour of dxSectionCss, DxcChartModal, c-dx-currency-picker, c-conditioncmp, c-dxc-number-stepper internals is out of scope of this part.",
+   "Mouse-down on c-dxc-icon-button (onmousedown={handleToolbarMouseDown}) relies on the custom element forwarding native mousedown events; verify that the caret is really preserved for Merge field, Currency, Image and Section link."
+  ]
+ },
+ "modals": {
+  "missingHover": [
+   {
+    "component": "dxcChartModal",
+    "control": "Values dual listbox internal move buttons (platform text)",
+    "file:line": "dxcChartModal.html:48"
+   },
+   {
+    "component": "dxcChartModal",
+    "control": "Modal X close (platform)",
+    "file:line": "dxcChartModal.html:2"
+   },
+   {
+    "component": "dxcCopySectionModal",
+    "control": "Modal X close (platform)",
+    "file:line": "dxcCopySectionModal.html:2"
+   },
+   {
+    "component": "dxcSectionEditor",
+    "control": "Modal X close (platform)",
+    "file:line": "dxcSectionEditor.html:2"
+   },
+   {
+    "component": "dxcSectionFilter",
+    "control": "Modal X close (platform)",
+    "file:line": "dxcSectionFilter.html:2"
+   }
+  ],
+  "jsHandlersWithoutHtml": [
+   {
+    "component": "dxcSectionEditor",
+    "handler": "whole component is unused: no opener in the app, only its unit test; isExposed false",
+    "file:line": "dxcSectionEditor.js:13"
+   }
+  ],
+  "htmlHandlersWithoutJs": [],
+  "undetermined": [
+   "Hover/aria text of the lightning modal X close button and of the lightning-dual-listbox arrow buttons (platform-provided).",
+   "dxcSectionEditorView hosts c-dxc-table-editor without ondeletesectiondata; whether a table can be deleted inside the view (probably only via canvas delete).",
+   "With hide-action-buttons the hosted editors may never fire deletesectiondata, so sectiondeleted may be unreachable.",
+   "dxcSectionFilter: result of Save with an empty condition list depends on DxcCanvasLayoutController.saveSectionVisibilityRule (Apex not read).",
+   "dxcChartModal: the single Value combobox has no blank option, so a value can only be cleared by switching to a multi-value chart type.",
+   "dxcCopySectionModal: addFrom with no eligible source templates shows no explanatory message (only copyTo has one).",
+   "dxcCopySectionModal: X/Esc are not blocked while busy (Cancel is); outcome of closing mid-copy cannot be determined from code.",
+   "dxcSectionEditor: X/Esc bypass the unsaved-changes prompt (only the footer Close uses it); component is not reachable anyway.",
+   "Copy result banner (Open template, Undo) belongs to dxcCanvas, not covered here."
+  ]
+ },
+ "page": {
+  "missingHover": [
+   {
+    "component": "dxcWatermark",
+    "control": "Image tab: Choose file native input (no label/title/aria-label)",
+    "file:line": "dxcWatermark/dxcWatermark.html:78"
+   }
+  ],
+  "jsHandlersWithoutHtml": [
+   {
+    "component": "dxcWatermark",
+    "handler": "handleClose (unused; modal X is platform-provided)",
+    "file:line": "dxcWatermark/dxcWatermark.js:538"
+   },
+   {
+    "component": "dxcWatermark",
+    "handler": "handleWatermarkChange fieldMap entries alignment, direction, autofit have no matching control",
+    "file:line": "dxcWatermark/dxcWatermark.js:103-107"
+   },
+   {
+    "component": "dxcWatermark",
+    "handler": "showwatermarkbtn state (set, never read by template)",
+    "file:line": "dxcWatermark/dxcWatermark.js:32"
+   },
+   {
+    "component": "dxcPageSettings",
+    "handler": "showPageProperties flag (set by helper, not used in html)",
+    "file:line": "dxcPageSettings/dxcPageSettings.js:16"
+   }
+  ],
+  "htmlHandlersWithoutJs": [],
+  "undetermined": [
+   "Whether the canvas reloads when Save is clicked with unchanged settings (jsonStr setter only fires whenSaved if the JSON differs from the loaded string).",
+   "PDF effect of unit \"%\" for margins/header height cannot be derived from code; needs a PDF test.",
+   "Whether the landscape / first-page header_right CSS draws the border line like left/center (pageSettingsUtils builds separate CSS per variant; compare in PDF).",
+   "Watermark Image tab: behaviour when the file picker is cancelled (handleUploadFinished has no files guard).",
+   "How a user removes a saved watermark: Save with empty text and no image does nothing; confirm intended behaviour.",
+   "Server enforcement of saveFont/deleteFont for non-admins (Apex not read) and exact getFeatures().isAdmin values.",
+   "Font preview failure labels need a corrupt font to reproduce; empty-library state is unreachable while the 8 included fonts exist.",
+   "Watermark loads result.DxCPQ__Watermark_Data__c (namespace prefix hard coded); behaviour in an org without that namespace cannot be determined from code."
+  ],
+  "notesFromCrossCheck": "Every html on* handler exists in JS for all 4 components. The only JS handle* method without html is dxcWatermark.handleClose. dxcFontPreview has no event handlers; @api familyName and faces are used by dxcFontLibrary.html lines 75 and 139. dxcFontLibrary @api closable, inline, backLabel, backTooltip are used by dxcCanvas.html:184 and dxcAdminSettings.html:5-12; it fires events back and fontschange. dxcPageSettings @api templateInfo, hasFirstHeader, whenSaved, notify are passed by dxcCanvas.js:2417; dxcWatermark @api templateInfo, notify, whenSaved by dxcCanvas.js:2429."
+ },
+ "home": {
+  "missingHover": [
+   {
+    "component": "dxcTemplateHome",
+    "control": "Row checkbox \"Select template\" (label-hidden, no title)",
+    "file:line": "dxcTemplateHome.html:34"
+   },
+   {
+    "component": "dxcTranslations",
+    "control": "Per-row Word name input (label-hidden, no title)",
+    "file:line": "dxcTranslations.html:66"
+   },
+   {
+    "component": "dxcTranslations",
+    "control": "Per-row Source value input (label-hidden, no title)",
+    "file:line": "dxcTranslations.html:76"
+   },
+   {
+    "component": "dxcTranslations",
+    "control": "Per-row Translated value textarea (label-hidden, no title)",
+    "file:line": "dxcTranslations.html:97"
+   },
+   {
+    "component": "dxcTranslations",
+    "control": "Import CSV file input (label-hidden; native Choose file, no title)",
+    "file:line": "dxcTranslations.html:28"
+   },
+   {
+    "component": "dxcTemplateDrawer",
+    "control": "Row checkbox in export mode (aria-hidden, decorative; row button carries the title)",
+    "file:line": "dxcTemplateDrawer.html:61"
+   }
+  ],
+  "jsHandlersWithoutHtml": [],
+  "htmlHandlersWithoutJs": [],
+  "undetermined": [
+   "NO help icon or help link exists in dxcTemplateHome, dxcStartScreen, dxcTemplateDrawer, dxcTemplateDetails, dxcTemplateNew, dxcTemplateClone, dxcAdminSettings or dxcTranslations (the only help icon in the lwc folder is \"Need Help?\" in dxcTableEditor.html:36). The canvas top bar (dxcCanvas.html) has none either.",
+   "Automated cross-check of on*/when-click attributes against JS methods in all 8 components with HTML found no missing or unused handlers. dxcTemplateTransfer has no HTML (pure service module: exportTemplates, importTemplates, readFileText).",
+   "Dead parent branch: dxcCanvas.js:233 reads result.openFonts from DxcAdminSettings.open(), but dxcAdminSettings.handleClose (dxcAdminSettings.js:163) only returns fontsChanged and newBuilderEnabled; openFonts is never returned, and the canvas never reads fontsChanged / newBuilderEnabled.",
+   "dxcTemplateDrawer.js:147 getter selectedCount is not used by the HTML (harmless, unused).",
+   "dxcTemplateHome has no select-all checkbox (drawer export mode has one): exporting many templates from the list window needs one tick per row.",
+   "dxcTemplateHome row menu: Open and Delete are not disabled while busy; only Duplicate is (dxcTemplateHome.html:42).",
+   "dxcTemplateHome.handleRowAction open closes the window BEFORE the canvas asks about unsaved changes; cancelling that question leaves the user with no list window.",
+   "dxcTranslations: switching language discards unsaved edits without warning (dxcTranslations.js:202); modal X/Esc returns no result while footer Cancel returns {language, saved}; the CSV file input is never reset so re-picking the same file may not fire change (dxcTranslations.js:263).",
+   "dxcAdminSettings: modal X/Esc and footer Close do not warn about unsaved (dirty) toggle changes (dxcAdminSettings.js:163).",
+   "dxcTemplateNew / dxcTemplateClone: the 80-character error branches are unreachable by typing because max-length=\"80\" blocks input (dxcTemplateNew.js:60, dxcTemplateClone.js:71).",
+   "dxcTemplateClone header comment says PROOF OF CONCEPT (never packaged) although the component is in the shipped canvas (dxcTemplateClone.js:1).",
+   "Cannot determine from code alone: which server conditions make deleteTemplate / updateTemplateDetails / saveSettings fail; which import files produce warnings; whether the 500-template note and multi-currency Details state can be reproduced in the scratch org; exact hover text of platform controls (modal X, confirm dialog buttons, search clear x, native file input).",
+   "Status of \"Newest\" tag and Active/Draft badge colours (visual only) needs screenshot comparison; not described by code."
+  ]
+ },
+ "hosted": {
+  "missingHover": [],
+  "weakHover": [
+   {
+    "component": "conditionRowcmp",
+    "control": "Add group icon button (title \"addGroup\", alt \"add\")",
+    "file:line": "force-app/main/default/lwc/conditionRowcmp/conditionRowcmp.html:~145"
+   },
+   {
+    "component": "conditionRowcmp",
+    "control": "Add row icon button (alt \"add\", same as add group)",
+    "file:line": "force-app/main/default/lwc/conditionRowcmp/conditionRowcmp.html:~151"
+   },
+   {
+    "component": "templateContentDetails / templateHeaderType / templateFooterType",
+    "control": "Rich text toolbar buttons Add Link, Add Merge Field, Add Image, Resize Image have icon-alternative-text only, no title attribute (only the currency button has a title); tooltip behaviour of lightning-rich-text-toolbar-button must be verified in the browser",
+    "file:line": "templateContentDetails.html:~76-86; templateHeaderType.html:25-37; templateFooterType.html (same)"
+   },
+   {
+    "component": "templateRelatedObjects",
+    "control": "Move up / Move down alt text \"moveUpWard\"/\"moveDownWard\" differ from title; header rename check icon title \"done\" vs alt \"Save\"",
+    "file:line": "templateRelatedObjects.html:128-129, 211"
+   }
+  ],
+  "jsHandlersWithoutHtml": [
+   "templateContentDetails: handleclauseremoval, handlecheckboxChange, handlemergefieldselection, handlerowlevelmerge, handleCropImage (crop POC commented out in HTML)",
+   "templateHeader: handleActivateTemplate (called by host/@api use only if any)",
+   "templateHeaderType and templateFooterType: handleActivateTemplate, handlecomboChange, handleImage",
+   "templateRelatedObjects: handlecheckboxChange, handlerelatedobjectSave, handlefontcolorchange, handlebgcolorchange, handlerowchange, handlecolchange, handlesubtotal, handlefontfamilyChange, handleBDRbgColorchange (old controls no longer in HTML)",
+   "imageResizeCMP: handleResize (Reset/resize button commented out)",
+   "multiLookupComponent: selectedRecordHandler"
+  ],
+  "htmlHandlersWithoutJs": [
+   "templateHeader.html: onchange={handlename} on the disabled Name input has no handlename in JS (harmless, input is disabled)",
+   "templateFooter.html: onchange={handlename} on the disabled Name input has no handlename in JS (harmless, input is disabled)"
+  ],
+  "utilitiesNoUi": [
+   "dxError (logError)",
+   "dxApexCache",
+   "dxClipboard (copyText)",
+   "dxFontList (loadCustomFamilies, font options)",
+   "dxPdfFonts (fitWatermarkFont, findTallBandCells)",
+   "dxLineSpacing (SPACING_OPTIONS, applySpacing, readSpacing)",
+   "dxPageRefresh",
+   "dxPreflightUtils",
+   "conditionUtil (createRuleConditionHierarcy)",
+   "dxPictureSharing (wrapper that opens dxPictureSharingModal; modal is covered by NB-PSM rows)",
+   "dxSectionCss/cssCheck.js (rules for the CSS dialog; dialog covered by NB-SCS rows)",
+   "dxCurrencyPicker/currencyCatalog.js"
+  ],
+  "undetermined": [
+   "templateTableDetails is hosted only by dxcSectionEditor (a LightningModal that no component opens; only its own test imports it). In the new builder tables use dxcTableEditor, so no rows were written for templateTableDetails. Parent should confirm dxcSectionEditor is dead code or opened elsewhere.",
+   "dxcSectionEditor itself also hosts templateContentDetails/templateRelatedObjects/header/footer WITHOUT hide-action-buttons (Update, Delete, Save, filter icon). Not reachable from dxcCanvas, so those buttons are not in the checklist.",
+   "dxPreflightSummary, dxEmailCompose, dxShowSelectedTemplate, cloneDocumentCmp, dxtemplateSelectorCmp, generatePDF are not hosted by any dxc component (runtime or classic designer); no rows.",
+   "lightning-input-rich-text in dxcTranslations is the platform component (not a custom LWC); its controls belong in the dxcTranslations part, not here.",
+   "Templates header/footer HTML renders Delete without checking hide-action-buttons (templateHeader.html:108, templateFooter.html:52); not confirmed in a browser whether it shows in the new builder.",
+   "templateRelatedObjects format-bar Apply Filter(s) button (line 161) is not hidden by hide-visibility-filter, only the meta-bar icon is.",
+   "Native select elements without aria-label: dxLookupFieldsDisplaycmp field lists, templateRelatedObjects field lists and Font Family select (accessibility).",
+   "Behaviour of deleting the only remaining condition row in conditioncmp and of a backdrop click in c-modal is not clear from code; rows say to record what is observed.",
+   "Exact toast text on successful header save comes from PopUpMessage custom data (TEMPLATEHEADER_CREATED), not from code."
+  ]
+ }
+}
