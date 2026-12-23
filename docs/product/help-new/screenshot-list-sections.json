@@ -1,0 +1,485 @@
+[
+  {
+    "id": "T-1-01",
+    "guide": "Guide-Table-Section",
+    "screen": "Canvas, template with several sections",
+    "state": "Left panel showing Add text, Add pin, Add section; the Add section drop-down open with Table highlighted.",
+    "notes": ""
+  },
+  {
+    "id": "T-1-02",
+    "guide": "Guide-Table-Section",
+    "screen": "Table editor, new empty table",
+    "state": "Full editor: breadcrumb \"Template > Section (Table)\", Save button, Name and New Page fields, the formatting bar and the Choose table size box visible.",
+    "notes": ""
+  },
+  {
+    "id": "T-1-03",
+    "guide": "Guide-Table-Section",
+    "screen": "Table editor with a 3 x 4 table",
+    "state": "Whole editor with the formatting bar, one cell selected, and the \"Need Help?\" tips open.",
+    "notes": ""
+  },
+  {
+    "id": "T-1-04",
+    "guide": "Guide-Table-Section",
+    "screen": "Table editor, Choose table size",
+    "state": "The size grid with the pointer over 4 x 3 and the size label showing.",
+    "notes": ""
+  },
+  {
+    "id": "T-1-05",
+    "guide": "Guide-Table-Section",
+    "screen": "Table editor, paste area",
+    "state": "The \"Paste copied cells here\" box and, next to it, an Excel selection copied (show the Excel source too).",
+    "notes": ""
+  },
+  {
+    "id": "T-1-06",
+    "guide": "Guide-Table-Section",
+    "screen": "Table editor, column grip menu",
+    "state": "A column grip clicked: menu showing Insert left, Insert right, Delete column, Move left, Move right, Fill colour, alignment buttons, Clear contents.",
+    "notes": ""
+  },
+  {
+    "id": "T-1-07",
+    "guide": "Guide-Table-Section",
+    "screen": "Table editor, row grip menu",
+    "state": "A row grip clicked: menu showing Insert above, Insert below, Delete row, Move up, Move down.",
+    "notes": ""
+  },
+  {
+    "id": "T-1-08",
+    "guide": "Guide-Table-Section",
+    "screen": "Table editor, merged header cell",
+    "state": "A header row where the first two cells are merged and filled; the Merge cells and Split cell buttons visible in the bar.",
+    "notes": ""
+  },
+  {
+    "id": "T-1-09",
+    "guide": "Guide-Table-Section",
+    "screen": "Table editor, right-click menu",
+    "state": "A range of cells selected and the right-click Cell actions menu open.",
+    "notes": ""
+  },
+  {
+    "id": "T-1-10",
+    "guide": "Guide-Table-Section",
+    "screen": "Table editor, Table design panel",
+    "state": "Panel open with the eight preset tiles; \"Header Band\" shown as Selected; the table behind it restyled.",
+    "notes": ""
+  },
+  {
+    "id": "T-1-11",
+    "guide": "Guide-Table-Section",
+    "screen": "Table editor, Column widths",
+    "state": "Column widths panel open with Unit set to %, three columns typed (50, 30, 20), and the Equal widths button visible.",
+    "notes": ""
+  },
+  {
+    "id": "T-1-12",
+    "guide": "Guide-Table-Section",
+    "screen": "Table editor, Add Merge Field window",
+    "state": "Merge field window open on an Account template with the Name field selected.",
+    "notes": ""
+  },
+  {
+    "id": "T-1-13",
+    "guide": "Guide-Table-Section",
+    "screen": "Table editor, Select Image window",
+    "state": "Image list with one image selected, Width 120 and Height 40 typed, Insert enabled.",
+    "notes": ""
+  },
+  {
+    "id": "T-1-14",
+    "guide": "Guide-Table-Section",
+    "screen": "Table editor, Repeat rows panel",
+    "state": "Panel with the box ticked, relationship Opportunities, Sort by Amount descending, Maximum rows 100, and the template row highlighted in the table.",
+    "notes": ""
+  },
+  {
+    "id": "T-1-15",
+    "guide": "Guide-Table-Section",
+    "screen": "Table editor, summary row total",
+    "state": "A table with header, template row and a Total row; the Total cell holds {{total:Amount}}.",
+    "notes": ""
+  },
+  {
+    "id": "T-1-16",
+    "guide": "Guide-Table-Section",
+    "screen": "Table editor, Filters window",
+    "state": "Filters window on a row: condition StageName Equals Closed Won, Save and Clear rule buttons visible.",
+    "notes": ""
+  },
+  {
+    "id": "T-1-17",
+    "guide": "Guide-Table-Section",
+    "screen": "Table editor, Insert section table",
+    "state": "The section list popover open with two tables listed and a warning line below it.",
+    "notes": ""
+  },
+  {
+    "id": "T-2-01",
+    "guide": "Guide-Text-Section",
+    "screen": "Canvas, Add section menu",
+    "state": "Add section menu open listing Text section, Clause, Table, Related list (and Header or Footer when missing).",
+    "notes": ""
+  },
+  {
+    "id": "T-2-02",
+    "guide": "Guide-Text-Section",
+    "screen": "Text section editor",
+    "state": "Whole editor: breadcrumb \"Template > Section (Context)\", Save, Name field, New Page box, Custom CSS and Need Help? icons, the rich text toolbar and some text.",
+    "notes": ""
+  },
+  {
+    "id": "T-2-03",
+    "guide": "Guide-Text-Section",
+    "screen": "Text section editor, toolbar",
+    "state": "Close-up of the toolbar with tooltips visible on Font, Add Merge Field, Insert currency symbol and Add Image.",
+    "notes": ""
+  },
+  {
+    "id": "T-2-04",
+    "guide": "Guide-Text-Section",
+    "screen": "Text section editor, merge field window",
+    "state": "Add Merge Field window with the Account object fields and Name selected, Insert button visible.",
+    "notes": ""
+  },
+  {
+    "id": "T-2-05",
+    "guide": "Guide-Text-Section",
+    "screen": "Text section editor, currency picker",
+    "state": "Currency picker open with \"rupee\" typed in the search box and matching symbols listed.",
+    "notes": ""
+  },
+  {
+    "id": "T-2-06",
+    "guide": "Guide-Text-Section",
+    "screen": "Canvas, text block selected",
+    "state": "A text block selected with its floating toolbar; the Save layout button visible in the left panel.",
+    "notes": ""
+  },
+  {
+    "id": "T-3-01",
+    "guide": "Guide-Header-Footer",
+    "screen": "Canvas, header and footer strips",
+    "state": "The page with the header strip on top and the footer strip at the bottom, each with its edit icon and the small notes (for example \"Header: first page only\").",
+    "notes": ""
+  },
+  {
+    "id": "T-3-02",
+    "guide": "Guide-Header-Footer",
+    "screen": "Canvas, Add section menu with Header and Footer",
+    "state": "The menu open on a template that has no header or footer.",
+    "notes": ""
+  },
+  {
+    "id": "T-3-03",
+    "guide": "Guide-Header-Footer",
+    "screen": "Header editor, three columns",
+    "state": "Header editor with Show header on, Unique First Page Header ticked, column count 3, and Left, Center, Right editors holding a logo, merge field and text.",
+    "notes": ""
+  },
+  {
+    "id": "T-3-04",
+    "guide": "Guide-Header-Footer",
+    "screen": "Footer editor",
+    "state": "Footer editor with Display Page Number Sequence ticked, two columns, one holding a merge field.",
+    "notes": ""
+  },
+  {
+    "id": "T-3-05",
+    "guide": "Guide-Header-Footer",
+    "screen": "Canvas, pin in the header band",
+    "state": "A picture pin dragged into the header band with the floating toolbar showing \"Pinned to: Header\".",
+    "notes": ""
+  },
+  {
+    "id": "T-4-01",
+    "guide": "Guide-Related-Objects",
+    "screen": "Canvas, Add section menu",
+    "state": "Add section menu open with Related list highlighted.",
+    "notes": ""
+  },
+  {
+    "id": "T-4-02",
+    "guide": "Guide-Related-Objects",
+    "screen": "Related Objects editor, new section",
+    "state": "Whole editor: breadcrumb, Name, New Page, Select the Related Object box, empty field lists.",
+    "notes": ""
+  },
+  {
+    "id": "T-4-03",
+    "guide": "Guide-Related-Objects",
+    "screen": "Related Objects editor, fields chosen",
+    "state": "Child object Opportunity chosen; chosen fields Stage, Name, Amount; Category set to Stage; preview table with headings below.",
+    "notes": ""
+  },
+  {
+    "id": "T-4-04",
+    "guide": "Guide-Related-Objects",
+    "screen": "Related Objects editor, style options",
+    "state": "Style area with Font-Family, Font-Size, the four colour pickers, Serial-Number and the four format drop-downs.",
+    "notes": ""
+  },
+  {
+    "id": "T-4-05",
+    "guide": "Guide-Related-Objects",
+    "screen": "Related Objects editor, filter window",
+    "state": "Filter window with one rule (Amount Greater than 10000), Create Rule button visible.",
+    "notes": ""
+  },
+  {
+    "id": "T-4-06",
+    "guide": "Guide-Related-Objects",
+    "screen": "Related Objects editor, chart options",
+    "state": "Chart options open: title, Vertical bar, field Amount, Show legend ticked, sample chart below.",
+    "notes": ""
+  },
+  {
+    "id": "T-5-01",
+    "guide": "Guide-Clause",
+    "screen": "Salesforce, Document Clauses",
+    "state": "New Document Clause form with a name and body filled in, Active ticked.",
+    "notes": ""
+  },
+  {
+    "id": "T-5-02",
+    "guide": "Guide-Clause",
+    "screen": "Clause section editor",
+    "state": "Editor with the clause pill (name) shown, New Page ticked and the clause text in the editor.",
+    "notes": ""
+  },
+  {
+    "id": "T-6-01",
+    "guide": "Guide-Charts",
+    "screen": "Table editor, Table chart panel",
+    "state": "Repeat rows panel filled in and the Table chart panel with the box ticked and the Chart settings button visible.",
+    "notes": ""
+  },
+  {
+    "id": "T-6-02",
+    "guide": "Guide-Charts",
+    "screen": "Chart settings window",
+    "state": "Whole chart window open on Column with the preview (sample data) on the right and the left side showing Display as, Category, Values.",
+    "notes": ""
+  },
+  {
+    "id": "T-6-03",
+    "guide": "Guide-Charts",
+    "screen": "Chart settings window, type drop-down",
+    "state": "Display as list open showing Bar, Column, Stacked column, Donut, Pie, Line, Gauge.",
+    "notes": ""
+  },
+  {
+    "id": "T-6-04",
+    "guide": "Guide-Charts",
+    "screen": "Chart settings window, Colours",
+    "state": "Colours area with Palette set to Colour safe and the per-series colour boxes visible.",
+    "notes": ""
+  },
+  {
+    "id": "T-6-05",
+    "guide": "Guide-Charts",
+    "screen": "Chart settings window, Preview",
+    "state": "Layout area with Title \"Pipeline by stage\", Size Large, and the sample preview showing a donut with a legend on the right.",
+    "notes": ""
+  },
+  {
+    "id": "T-7-01",
+    "guide": "Guide-Watermark",
+    "screen": "Canvas, Watermark in the left panel",
+    "state": "Left panel with the Watermark item highlighted; the sheet shows the faint watermark and the note \"Watermark: all pages\".",
+    "notes": ""
+  },
+  {
+    "id": "T-7-02",
+    "guide": "Guide-Watermark",
+    "screen": "Watermark settings, Text tab",
+    "state": "Window open on the Text tab with text DRAFT, colour grey, size 22, rotation -35, opacity 0.5, Primary ticked and the preview square.",
+    "notes": ""
+  },
+  {
+    "id": "T-7-03",
+    "guide": "Guide-Watermark",
+    "screen": "Watermark settings, Image tab",
+    "state": "Window on the Image tab with a logo chosen, scaling 161, opacity 0.5, rotation -35, Primary ticked, \"All Pages Except First Page\" chosen, and the preview.",
+    "notes": ""
+  },
+  {
+    "id": "T-8-01",
+    "guide": "Guide-Fonts-Library",
+    "screen": "Start screen with the Fonts button",
+    "state": "Start screen: Design a document template; New template, Import and Fonts buttons.",
+    "notes": ""
+  },
+  {
+    "id": "T-8-02",
+    "guide": "Guide-Fonts-Library",
+    "screen": "Fonts library list",
+    "state": "The library table with columns Font family, Faces, Source, Size, Used by, Status, Actions; at least one Included and one uploaded font shown.",
+    "notes": ""
+  },
+  {
+    "id": "T-8-03",
+    "guide": "Guide-Fonts-Library",
+    "screen": "Upload a font, step 2",
+    "state": "Upload dialog after choosing a .ttf: Family and Face read, TrueType check, preview, licence box ticked, Add font enabled.",
+    "notes": ""
+  },
+  {
+    "id": "T-9-01",
+    "guide": "Guide-Translations",
+    "screen": "Canvas top bar",
+    "state": "Top bar with the Preview language drop-down and the Translations button highlighted.",
+    "notes": ""
+  },
+  {
+    "id": "T-9-02",
+    "guide": "Guide-Translations",
+    "screen": "Translations window",
+    "state": "Whole window: language drop-down, Merge field area, Import CSV and Download CSV, the table with two rows, and Cancel / Save translations.",
+    "notes": ""
+  },
+  {
+    "id": "T-9-03",
+    "guide": "Guide-Translations",
+    "screen": "Translations window, French",
+    "state": "Language French; three rows: Greeting / Hello / Bonjour etc.; Source value cells filled; Save translations enabled.",
+    "notes": ""
+  },
+  {
+    "id": "T-9-04",
+    "guide": "Guide-Translations",
+    "screen": "Admin Settings, Document language",
+    "state": "Document language block with Object = Account, Language field chosen, Set button.",
+    "notes": ""
+  },
+  {
+    "id": "T-10-01",
+    "guide": "Guide-Page-Properties",
+    "screen": "Canvas top bar, page size button",
+    "state": "Top bar with the \"A4 - Portrait\" button highlighted.",
+    "notes": ""
+  },
+  {
+    "id": "T-10-02",
+    "guide": "Guide-Page-Properties",
+    "screen": "Configure page properties, Page Properties tab",
+    "state": "Window on the Page Properties tab: Paper size, Orientation, the four margins with units, Line spacing, Cancel and Save.",
+    "notes": ""
+  },
+  {
+    "id": "T-10-03",
+    "guide": "Guide-Page-Properties",
+    "screen": "Configure page properties, Header Properties tab",
+    "state": "Header tab with First page and Other pages blocks, Header Height, Background colour, line colour and thickness, margin and padding rows.",
+    "notes": ""
+  },
+  {
+    "id": "T-11-01",
+    "guide": "Guide-Copy-Section",
+    "screen": "Copy to another template, step 1",
+    "state": "Window with target chosen, section list grouped by Sections and Header and footer, one section ticked and the preview pane on the right; Next: check (1) visible.",
+    "notes": ""
+  },
+  {
+    "id": "T-11-02",
+    "guide": "Guide-Copy-Section",
+    "screen": "Copy to another template, step 2",
+    "state": "Check step: summary line, a Warnings box, three cards with Ready, Needs attention and Will not work there badges, the option controls and the Copy button.",
+    "notes": ""
+  },
+  {
+    "id": "T-11-03",
+    "guide": "Guide-Copy-Section",
+    "screen": "Canvas, copy banner",
+    "state": "Banner after a copy showing the message with Open template and Undo this copy buttons.",
+    "notes": ""
+  },
+  {
+    "id": "T-12-01",
+    "guide": "Guide-Import-Export",
+    "screen": "Templates drawer",
+    "state": "Drawer with search box, Sort, New, Import, Export and Fonts buttons, and the list of templates.",
+    "notes": ""
+  },
+  {
+    "id": "T-12-02",
+    "guide": "Guide-Import-Export",
+    "screen": "Templates drawer in export mode",
+    "state": "Export mode: checkboxes on the rows, three templates ticked, the select-all box, Download and Cancel visible.",
+    "notes": ""
+  },
+  {
+    "id": "T-12-03",
+    "guide": "Guide-Import-Export",
+    "screen": "Import summary",
+    "state": "The window after an import: success message, summary lines, a Warnings box with one warning, Open imported template and Close buttons.",
+    "notes": ""
+  },
+  {
+    "id": "T-13-01",
+    "guide": "Guide-Flow-Picker-and-Apex",
+    "screen": "Template details window",
+    "state": "Window with Template Name, Related To Type, Description, the Currency block, and \"Values for the document come from\" set to Flow with the Autolaunched Flow list open.",
+    "notes": ""
+  },
+  {
+    "id": "T-13-02",
+    "guide": "Guide-Flow-Picker-and-Apex",
+    "screen": "Template details, Flow list",
+    "state": "Autolaunched Flow drop-down open showing two flows by label.",
+    "notes": ""
+  },
+  {
+    "id": "T-13-03",
+    "guide": "Guide-Flow-Picker-and-Apex",
+    "screen": "Table editor with a %% list row",
+    "state": "A table whose body row holds %%items.name%% and %%items.qty%%; the PDF preview beside it shows one row per item.",
+    "notes": ""
+  },
+  {
+    "id": "T-14-01",
+    "guide": "Guide-Custom-CSS-and-Section-Visibility",
+    "screen": "Section editor, Custom CSS icon",
+    "state": "Name row of a Text section with the Custom CSS icon highlighted.",
+    "notes": ""
+  },
+  {
+    "id": "T-14-02",
+    "guide": "Guide-Custom-CSS-and-Section-Visibility",
+    "screen": "Section Custom CSS window",
+    "state": "Window with two lines typed (border and padding), the five example buttons, no errors, Save enabled.",
+    "notes": ""
+  },
+  {
+    "id": "T-14-03",
+    "guide": "Guide-Custom-CSS-and-Section-Visibility",
+    "screen": "Canvas, section toolbar",
+    "state": "A section selected with its toolbar: Edit, Move up, Move down, Filter, Duplicate, Copy to another template, Delete.",
+    "notes": ""
+  },
+  {
+    "id": "T-14-04",
+    "guide": "Guide-Custom-CSS-and-Section-Visibility",
+    "screen": "Outline with filter icons",
+    "state": "Outline (left) with one section marked by the visibility filter icon.",
+    "notes": ""
+  },
+  {
+    "id": "T-14-05",
+    "guide": "Guide-Custom-CSS-and-Section-Visibility",
+    "screen": "Section visibility rule window",
+    "state": "Rule window with two conditions (Amount Greater than 10000 AND StageName Equals Closed Won), Cancel, Clear rule and Save buttons.",
+    "notes": ""
+  },
+  {
+    "id": "T-14-06",
+    "guide": "Guide-Custom-CSS-and-Section-Visibility",
+    "screen": "Canvas with Live data",
+    "state": "Live data on a record that does not meet the rule: the filtered section dimmed with the chip \"Hidden for this record\".",
+    "notes": ""
+  }
+]
