@@ -1,0 +1,366 @@
+[
+  {
+    "id": "S-01",
+    "chapter": "1. Installing and upgrading DxTemplates",
+    "screen": "Install a Package page of DxTemplates",
+    "state": "Installation page with the three user-access choices visible and Install button; package name and version shown",
+    "notes": ""
+  },
+  {
+    "id": "S-02",
+    "chapter": "1. Installing and upgrading DxTemplates",
+    "screen": "Installed Packages list in Setup",
+    "state": "Row for DxTemplates with the installed version number",
+    "notes": ""
+  },
+  {
+    "id": "S-03",
+    "chapter": "2. Access: permission sets, users and portal users",
+    "screen": "Permission Sets list in Setup",
+    "state": "List of permission sets with the four DxTemplates sets visible",
+    "notes": ""
+  },
+  {
+    "id": "S-04",
+    "chapter": "2. Access: permission sets, users and portal users",
+    "screen": "Manage Assignments page of a DxTemplates permission set",
+    "state": "Users ticked and the Add Assignments button visible",
+    "notes": ""
+  },
+  {
+    "id": "S-05",
+    "chapter": "3. Placing the template selector on pages",
+    "screen": "Lightning App Builder editing an Account record page",
+    "state": "DXTemplates PDF Generator component dragged onto the page and its properties pane open on the right",
+    "notes": ""
+  },
+  {
+    "id": "S-06",
+    "chapter": "3. Placing the template selector on pages",
+    "screen": "Experience Builder record page with the component",
+    "state": "Properties pane showing Record Id {!recordId} and Object API Name {!objectApiName}",
+    "notes": ""
+  },
+  {
+    "id": "S-07",
+    "chapter": "4. Opening the builder and the home screens",
+    "screen": "Classic builder start screen",
+    "state": "Banner or button that recommends the new template builder",
+    "notes": ""
+  },
+  {
+    "id": "S-08",
+    "chapter": "4. Opening the builder and the home screens",
+    "screen": "Canvas start screen",
+    "state": "No template open: Design a document template, New template, Import, Fonts buttons, and the recent templates list",
+    "notes": ""
+  },
+  {
+    "id": "S-09",
+    "chapter": "4. Opening the builder and the home screens",
+    "screen": "Canvas toolbar",
+    "state": "A template open; toolbar fully visible with hover text on one icon",
+    "notes": ""
+  },
+  {
+    "id": "S-10",
+    "chapter": "5. The template list: search, open, copy, delete, import and export",
+    "screen": "Template drawer",
+    "state": "Drawer open on the left with several templates, the search box filled in and the Sort menu open",
+    "notes": ""
+  },
+  {
+    "id": "S-11",
+    "chapter": "5. The template list: search, open, copy, delete, import and export",
+    "screen": "Full template list",
+    "state": "Large Templates dialog with the Object filter, table columns Name, Version, Status and the row action menu open",
+    "notes": ""
+  },
+  {
+    "id": "S-12",
+    "chapter": "5. The template list: search, open, copy, delete, import and export",
+    "screen": "Delete template confirmation",
+    "state": "The confirmation dialog \"Delete this template and its sections for good?\"",
+    "notes": ""
+  },
+  {
+    "id": "S-13",
+    "chapter": "5. The template list: search, open, copy, delete, import and export",
+    "screen": "Import summary",
+    "state": "Import summary after importing a file, showing created templates and one warning, with the Open imported template button",
+    "notes": ""
+  },
+  {
+    "id": "S-14",
+    "chapter": "5. The template list: search, open, copy, delete, import and export",
+    "screen": "Export mode in the drawer",
+    "state": "Checkboxes ticked on two templates and the Download button visible",
+    "notes": ""
+  },
+  {
+    "id": "S-15",
+    "chapter": "6. Creating a template",
+    "screen": "New template dialog",
+    "state": "Dialog filled in: name \"Customer proposal\", object Account, description",
+    "notes": ""
+  },
+  {
+    "id": "S-16",
+    "chapter": "6. Creating a template",
+    "screen": "Template properties dialog",
+    "state": "Dialog with name, currency block and the \"Values for the document come from\" choice set to Autolaunched Flow",
+    "notes": ""
+  },
+  {
+    "id": "S-17",
+    "chapter": "6. Creating a template",
+    "screen": "Flow picker open",
+    "state": "The \"Values for the document come from\" choice on Autolaunched Flow with the list of flows dropped down",
+    "notes": ""
+  },
+  {
+    "id": "S-18",
+    "chapter": "7. The canvas: pages, blocks and sections",
+    "screen": "Canvas with a template open",
+    "state": "Page view with the outline on the left, header strip, three blocks on the page (a text block, a table, a related list) and the footer strip",
+    "notes": "Use the sample template with an Account"
+  },
+  {
+    "id": "S-19",
+    "chapter": "7. The canvas: pages, blocks and sections",
+    "screen": "Add section menu",
+    "state": "The add menu open showing Text section, Clause, Table, Related list, Header, Footer and Add Existing Section",
+    "notes": ""
+  },
+  {
+    "id": "S-20",
+    "chapter": "7. The canvas: pages, blocks and sections",
+    "screen": "Selected block with its toolbar",
+    "state": "A table block selected showing the tag and the block toolbar",
+    "notes": ""
+  },
+  {
+    "id": "S-21",
+    "chapter": "7. The canvas: pages, blocks and sections",
+    "screen": "Visibility rule dialog",
+    "state": "Dialog with two conditions joined by AND, and the buttons Cancel, Clear rule, Save",
+    "notes": ""
+  },
+  {
+    "id": "S-22",
+    "chapter": "7. The canvas: pages, blocks and sections",
+    "screen": "Pinned image with its popover",
+    "state": "A logo pin selected in the header with the Size and position popover open",
+    "notes": ""
+  },
+  {
+    "id": "S-23",
+    "chapter": "7. The canvas: pages, blocks and sections",
+    "screen": "Header editor",
+    "state": "The header editor in the page area with three columns and the option for the first page",
+    "notes": ""
+  },
+  {
+    "id": "S-24",
+    "chapter": "7. The canvas: pages, blocks and sections",
+    "screen": "Footer editor",
+    "state": "The footer editor with the page number option ticked",
+    "notes": ""
+  },
+  {
+    "id": "S-25",
+    "chapter": "7. The canvas: pages, blocks and sections",
+    "screen": "Copy to another template dialog",
+    "state": "Step 2 Check and copy with a section preview and a warning",
+    "notes": ""
+  },
+  {
+    "id": "S-26",
+    "chapter": "7. The canvas: pages, blocks and sections",
+    "screen": "List view",
+    "state": "List view with the columns Name, Type, Details and Actions and one section with a visibility filter",
+    "notes": ""
+  },
+  {
+    "id": "S-27",
+    "chapter": "7. The canvas: pages, blocks and sections",
+    "screen": "Live data on",
+    "state": "Live data picker popover with a record chosen, then the canvas with real values and the banner",
+    "notes": ""
+  },
+  {
+    "id": "S-28",
+    "chapter": "8. The section editors",
+    "screen": "Text section editor",
+    "state": "Rich text editor with a heading, a merge field and the New Page option",
+    "notes": ""
+  },
+  {
+    "id": "S-29",
+    "chapter": "8. The section editors",
+    "screen": "Clause section editor",
+    "state": "Clause search with a clause chosen and its text shown",
+    "notes": ""
+  },
+  {
+    "id": "S-30",
+    "chapter": "8. The section editors",
+    "screen": "Table editor",
+    "state": "Table editor with the toolbar, a 4 by 3 table and the design gallery open",
+    "notes": ""
+  },
+  {
+    "id": "S-31",
+    "chapter": "8. The section editors",
+    "screen": "Table repeating rows from related records",
+    "state": "The repeat-rows panel with a relationship chosen, sort and total options",
+    "notes": ""
+  },
+  {
+    "id": "S-32",
+    "chapter": "8. The section editors",
+    "screen": "Related list editor",
+    "state": "Related list editor with the object, the selected fields in order, grouping and a chart option",
+    "notes": ""
+  },
+  {
+    "id": "S-33",
+    "chapter": "9. Page properties",
+    "screen": "Configure page properties dialog",
+    "state": "Dialog with Paper size, Orientation and the four margins, and the header panel visible",
+    "notes": ""
+  },
+  {
+    "id": "S-34",
+    "chapter": "10. Saving",
+    "screen": "Save layout button",
+    "state": "Left panel after moving a block, showing the Save layout button",
+    "notes": ""
+  },
+  {
+    "id": "S-35",
+    "chapter": "11. Versions and Save as",
+    "screen": "Save as dialog",
+    "state": "Dialog with the Save As choice set to New Version",
+    "notes": ""
+  },
+  {
+    "id": "S-36",
+    "chapter": "12. Activating, deactivating and read-only templates",
+    "screen": "Picture sharing dialog",
+    "state": "The activation dialog with a table of three pictures and the buttons Cancel, Activate without sharing and the confirm button",
+    "notes": ""
+  },
+  {
+    "id": "S-37",
+    "chapter": "13. Preview",
+    "screen": "PDF preview dialog",
+    "state": "Dialog with a record chosen and the PDF shown",
+    "notes": ""
+  },
+  {
+    "id": "S-38",
+    "chapter": "14. Generating a PDF from a record",
+    "screen": "Document panel on a record",
+    "state": "Component on an Account page: template chosen, document name, pre-flight message \"Ready to generate.\"",
+    "notes": ""
+  },
+  {
+    "id": "S-39",
+    "chapter": "14. Generating a PDF from a record",
+    "screen": "Pre-flight check with findings",
+    "state": "Check before you generate list showing a blank merge field, an empty related list and a hidden section; Generate anyway button",
+    "notes": ""
+  },
+  {
+    "id": "S-40",
+    "chapter": "14. Generating a PDF from a record",
+    "screen": "Saved result",
+    "state": "Component after generating: Ready badge, PDF preview, Download and View document buttons, and the message \"Saved to this record's Files as ...\"",
+    "notes": ""
+  },
+  {
+    "id": "S-41",
+    "chapter": "14. Generating a PDF from a record",
+    "screen": "Record Files list",
+    "state": "The Files related list of the record with the new PDF",
+    "notes": ""
+  },
+  {
+    "id": "S-42",
+    "chapter": "15. Translations",
+    "screen": "Translations dialog",
+    "state": "Dialog with the language French chosen and four word rows, two translated",
+    "notes": ""
+  },
+  {
+    "id": "S-43",
+    "chapter": "15. Translations",
+    "screen": "Preview language selector",
+    "state": "Toolbar with the Preview language dropdown open and the canvas showing translated words",
+    "notes": ""
+  },
+  {
+    "id": "S-44",
+    "chapter": "16. Fonts library",
+    "screen": "Fonts library",
+    "state": "Library table with the eight bundled families and one uploaded family, columns Faces, Source, Size, Used by, Status",
+    "notes": ""
+  },
+  {
+    "id": "S-45",
+    "chapter": "16. Fonts library",
+    "screen": "Upload a font dialog",
+    "state": "Dialog after choosing a .ttf file, showing the licence tick box",
+    "notes": ""
+  },
+  {
+    "id": "S-46",
+    "chapter": "17. Watermark",
+    "screen": "Watermark settings dialog",
+    "state": "Dialog with the text part filled in: DRAFT, grey colour, font size, rotation 45, opacity 30 and Primary ticked",
+    "notes": ""
+  },
+  {
+    "id": "S-47",
+    "chapter": "17. Watermark",
+    "screen": "Watermark on the canvas",
+    "state": "Canvas page 1 with the watermark behind the text",
+    "notes": ""
+  },
+  {
+    "id": "S-48",
+    "chapter": "18. Admin settings",
+    "screen": "Admin settings",
+    "state": "Admin Settings dialog with the Features and Generated PDFs sections",
+    "notes": ""
+  },
+  {
+    "id": "S-49",
+    "chapter": "18. Admin settings",
+    "screen": "Enable the new builder confirmation",
+    "state": "Confirmation dialog of Enable for everyone with the warning that there is no way back (do not confirm in the screenshot org)",
+    "notes": ""
+  },
+  {
+    "id": "S-50",
+    "chapter": "19. Extra values from Apex or Flow, and merge syntax",
+    "screen": "Table row using %%items.name%%",
+    "state": "Table editor with a row containing %%items.name%% and the generated PDF with one row per item",
+    "notes": ""
+  },
+  {
+    "id": "S-51",
+    "chapter": "20. Combined PDFs and creating PDFs without a screen",
+    "screen": "Flow Builder action",
+    "state": "The Generate PDF Document (returns the result) action with its inputs and outputs, and a Decision on Success",
+    "notes": ""
+  },
+  {
+    "id": "S-52",
+    "chapter": "21. Error logs and troubleshooting",
+    "screen": "Transaction Logs list",
+    "state": "List view of Transaction Logs with one error opened showing Process Name, Record Id and Log Message",
+    "notes": ""
+  }
+]
