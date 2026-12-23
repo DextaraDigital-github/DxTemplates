@@ -1846,4 +1846,74 @@ describe('c-dxc-table-editor', () => {
         const fontSelect = el.shadowRoot.querySelector('lightning-combobox.font-family-select');
         expect(fontSelect.options).toContainEqual({ label: 'Roboto', value: '"Roboto", sans-serif' });
     });
+    describe('clicks inside popovers and menus (composedPath filtered, as in synthetic shadow)', () => {
+        const clickWithFilteredPath = target => {
+            const event = new MouseEvent('click', { bubbles: true, composed: true });
+            const realPath = event.composedPath.bind(event);
+            Object.defineProperty(event, 'composedPath', {
+                value: () => (event.currentTarget === window ? [target, window] : realPath())
+            });
+            target.dispatchEvent(event);
+        };
+        const openPanel = async (el, action, panelSelector) => {
+            el.shadowRoot.querySelector(`[data-action="${action}"]`).click();
+            await flush();
+            expect(el.shadowRoot.querySelector(panelSelector)).not.toBeNull();
+        };
+
+        it('keeps the Table design popover open and applies First column / Banded rows', async () => {
+            const el = mountEditor();
+            await flush();
+            await openPanel(el, 'table-design', '.table-design-popover');
+            const banded = el.shadowRoot.querySelector('lightning-input.banded-rows-toggle');
+            clickWithFilteredPath(banded);
+            banded.checked = true;
+            banded.dispatchEvent(new CustomEvent('change', { detail: { checked: true } }));
+            await flush();
+            expect(el.shadowRoot.querySelector('.table-design-popover')).not.toBeNull();
+            expect(el.shadowRoot.querySelector('lightning-input.banded-rows-toggle').checked).toBe(true);
+            document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+            await flush();
+            expect(el.shadowRoot.querySelector('.table-design-popover')).toBeNull();
+        });
+
+        it('keeps the Table menu open when Insert table is clicked and shows the grid', async () => {
+            const el = mountEditor();
+            await flush();
+            await openPanel(el, 'table-menu', '.table-menu-popover');
+            clickWithFilteredPath(el.shadowRoot.querySelector('[data-table-action="insert-table"]'));
+            await flush();
+            expect(el.shadowRoot.querySelector('.table-menu-popover .menu-grid-picker')).not.toBeNull();
+        });
+
+        it('keeps the Column widths popover open when a control inside is clicked', async () => {
+            const el = mountEditor();
+            await flush();
+            await openPanel(el, 'col-widths', '.col-widths-popover');
+            clickWithFilteredPath(el.shadowRoot.querySelector('.col-widths-popover c-dxc-number-stepper'));
+            await flush();
+            expect(el.shadowRoot.querySelector('.col-widths-popover')).not.toBeNull();
+        });
+
+        it('keeps the Help popover open when its content is clicked', async () => {
+            const el = mountEditor();
+            await flush();
+            await openPanel(el, 'help', '.help-popover');
+            clickWithFilteredPath(el.shadowRoot.querySelector('.help-popover li'));
+            await flush();
+            expect(el.shadowRoot.querySelector('.help-popover')).not.toBeNull();
+        });
+
+        it('keeps a column grip menu open when its panel is clicked', async () => {
+            const el = mountEditor();
+            await flush();
+            el.shadowRoot.querySelector('.col-grip[data-col-index="0"]').click();
+            await flush();
+            const menu = el.shadowRoot.querySelector('.col-grip-menu');
+            expect(menu).not.toBeNull();
+            clickWithFilteredPath(menu);
+            await flush();
+            expect(el.shadowRoot.querySelector('.col-grip-menu')).not.toBeNull();
+        });
+    });
 });

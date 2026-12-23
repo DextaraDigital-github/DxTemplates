@@ -413,6 +413,8 @@ export default class DxcTableEditor extends LightningElement {
     _isDragging = false;
     _resizingCol = null;
     _ignoreNextWindowClick = false;
+    _insideClickEvent = null;
+    _insideClickStamp = null;
     _suppressNextFocusIn = false;
     _writtenHtml = new WeakMap();
     _forceSyncCellHtml = false;
@@ -457,6 +459,12 @@ export default class DxcTableEditor extends LightningElement {
         this._onWindowClick = event => {
             if (this._ignoreNextWindowClick) {
                 this._ignoreNextWindowClick = false;
+                return;
+            }
+            // A click that already passed through a popover/menu panel is an inside click (composedPath can be filtered by synthetic shadow).
+            if (this._insideClickEvent === event || (this._insideClickStamp !== null && this._insideClickStamp === event.timeStamp)) {
+                this._insideClickEvent = null;
+                this._insideClickStamp = null;
                 return;
             }
             const path = typeof event.composedPath === 'function' ? event.composedPath() : [];
@@ -1489,6 +1497,11 @@ export default class DxcTableEditor extends LightningElement {
         this.clampSelection();
         this.markDirty();
     }
+
+    handleInsidePanelClick = event => {
+        this._insideClickEvent = event;
+        this._insideClickStamp = event.timeStamp;
+    };
 
     closeAllMenus() {
         this.openColMenuIndex = null;

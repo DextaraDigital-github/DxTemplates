@@ -43,7 +43,7 @@
                     </lightning-button-icon>
                 </lightning-button-group>
                 <template lwc:if={showHelpPopover}>
-                    <div class="popover-panel help-popover" role="dialog" aria-label="Table editor help">
+                    <div class="popover-panel help-popover" role="dialog" aria-label="Table editor help" onclick={handleInsidePanelClick}>
                         <ol>
                             <li>Click a cell; drag or Shift-click to select multiple cells.</li>
                             <li>Use Merge cells for a range, and Split cell to undo a merge.</li>
@@ -138,7 +138,7 @@
                 <div class="popover-anchor">
                     <c-dxc-icon-button data-action="col-widths" mode="chip" icon="dxc:column_width" label="Column widths" tooltip="Column widths" disabled={isDisabled} when-click={handleToggleColWidthsPopover}></c-dxc-icon-button>
                     <template lwc:if={showColWidthsPopover}>
-                        <div class="popover-panel col-widths-popover" role="dialog" aria-label="Column widths">
+                        <div class="popover-panel col-widths-popover" role="dialog" aria-label="Column widths" onclick={handleInsidePanelClick}>
                             <div class="popover-header">
                                 <span class="popover-title">Column widths</span>
                                 <lightning-combobox
@@ -187,7 +187,7 @@
                 <div class="popover-anchor">
                     <c-dxc-icon-button data-action="table-design" mode="chip" icon="utility:table" label="Table design" tooltip="Table design options" disabled={isDisabled} when-click={handleToggleTableDesign}></c-dxc-icon-button>
                     <template lwc:if={showTableDesignPopover}>
-                        <div class="popover-panel table-design-popover" role="dialog" aria-label="Table design">
+                        <div class="popover-panel table-design-popover" role="dialog" aria-label="Table design" onclick={handleInsidePanelClick}>
                             <div class="popover-header">
                                 <span class="popover-title">Table design</span>
                             </div>
@@ -307,7 +307,7 @@
                 <div class="popover-anchor">
                     <c-dxc-icon-button data-action="table-menu" mode="chip" icon="utility:table" label="Table" tooltip="Table actions" disabled={isDisabled} when-click={handleToggleTableMenu}></c-dxc-icon-button>
                     <template lwc:if={showTableMenu}>
-                        <div class="popover-panel table-menu-popover" role="menu" aria-label="Table actions">
+                        <div class="popover-panel table-menu-popover" role="menu" aria-label="Table actions" onclick={handleInsidePanelClick}>
                             <button type="button" class="menu-item" role="menuitem" data-table-action="insert-table" onclick={handleToggleInsertTableGrid}>Insert table</button>
                             <template lwc:if={showInsertTableGrid}>
                                 <p class="grid-selection-label" aria-live="polite">{gridSelectionLabel}</p>
@@ -368,7 +368,7 @@
                 <div class="popover-anchor">
                     <c-dxc-icon-button data-action="section-link" mode="chip" icon="utility:link" label="Insert section table" tooltip="Insert a link to a table section" disabled={isDisabled} when-click={handleToggleSectionsPopover} onmousedown={handleToolbarMouseDown}></c-dxc-icon-button>
                     <template lwc:if={showSectionsPopover}>
-                        <div class="popover-panel section-picker" role="dialog" aria-label="Table sections">
+                        <div class="popover-panel section-picker" role="dialog" aria-label="Table sections" onclick={handleInsidePanelClick}>
                             <span class="popover-title">Insert section table</span>
                             <template lwc:if={tableSections.length}>
                                 <template for:each={tableSections} for:item="section">
@@ -611,7 +611,7 @@
                             </button>
                         </template>
                         <template lwc:if={col.menuOpen}>
-                            <div class="grip-menu col-grip-menu" role="menu" aria-label="Column actions">
+                            <div class="grip-menu col-grip-menu" role="menu" aria-label="Column actions" onclick={handleInsidePanelClick}>
                                 <button type="button" class="menu-item" role="menuitem" data-grip-action="insert-before" onclick={handleColGripAction}>Insert left</button>
                                 <button type="button" class="menu-item" role="menuitem" data-grip-action="insert-after" onclick={handleColGripAction}>Insert right</button>
                                 <button type="button" class="menu-item" role="menuitem" data-grip-action="delete" onclick={handleColGripAction}>Delete column</button>
@@ -668,7 +668,7 @@
                                             </button>
                                         </template>
                                         <template lwc:if={row.menuOpen}>
-                                            <div class="grip-menu row-grip-menu" role="menu" aria-label="Row actions">
+                                            <div class="grip-menu row-grip-menu" role="menu" aria-label="Row actions" onclick={handleInsidePanelClick}>
                                                 <button type="button" class="menu-item" role="menuitem" data-grip-action="insert-after" onclick={handleRowGripAction}>Insert below</button>
                                                 <label class="menu-color-item">
                                                     <span>Fill colour</span>
@@ -769,7 +769,7 @@
                                         </button>
                                     </template>
                                     <template lwc:if={row.menuOpen}>
-                                        <div class="grip-menu row-grip-menu" role="menu" aria-label="Row actions">
+                                        <div class="grip-menu row-grip-menu" role="menu" aria-label="Row actions" onclick={handleInsidePanelClick}>
                                             <button type="button" class="menu-item" role="menuitem" data-grip-action="insert-before" onclick={handleRowGripAction}>Insert above</button>
                                             <button type="button" class="menu-item" role="menuitem" data-grip-action="insert-after" onclick={handleRowGripAction}>Insert below</button>
                                             <button type="button" class="menu-item" role="menuitem" data-grip-action="delete" onclick={handleRowGripAction}>Delete row</button>
@@ -840,7 +840,7 @@
             </template>
 
             <template lwc:if={contextMenuOpen}>
-                <div class="context-menu" role="menu" aria-label="Cell actions" style={contextMenuStyle}>
+                <div class="context-menu" role="menu" aria-label="Cell actions" onclick={handleInsidePanelClick} style={contextMenuStyle}>
                     <button type="button" class="menu-item" role="menuitem" data-context-action="merge" disabled={mergeDisabled} onclick={handleContextMenuAction}>Merge cells</button>
                     <button type="button" class="menu-item" role="menuitem" data-context-action="split" disabled={splitDisabled} onclick={handleContextMenuAction}>Split cell</button>
                     <button type="button" class="menu-item" role="menuitem" data-context-action="insert-row-above" onclick={handleContextMenuAction}>Insert row above</button>
