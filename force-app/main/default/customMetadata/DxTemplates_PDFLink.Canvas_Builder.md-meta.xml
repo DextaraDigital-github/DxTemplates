@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomMetadata xmlns="http://soap.sforce.com/2006/04/metadata" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+    <label>Canvas Builder</label>
+    <protected>false</protected>
+    <values>
+        <field>Section_PDF_URL__c</field>
+        <value xsi:type="xsd:string">https://drive.google.com/file/d/1L3gou7FycGda0fZxihubXVMfmSGcG9_A/view?usp=drive_link</value>
+    </values>
+</CustomMetadata>
