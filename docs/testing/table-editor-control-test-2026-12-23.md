@@ -1,0 +1,31 @@
+# Table editor control test, on-screen results (raw log, 2026-12-23)
+
+TABLE EDITOR on-screen results (fresh26, Invoice Template v2 draft "Invoice details" table), 2026-12-23, Edge
+- Hover text: all 28 icon buttons have tooltip text (read from component props). PASS
+- Bold/Italic/Underline/Strike on cell text: PASS (visual)
+- Align left/center/right: PASS (visual)
+- Vertical align top/middle/bottom: NOT CONCLUSIVE in editor (row too short) -> check in PDF
+- Insert row below / insert column right: PASS ; Delete row / Delete column: PASS (deletes the selected cell's row/col)
+- Undo: PASS (2 steps back, row and column restored). Redo not yet
+- Merge cells + Split cell: PASS (shift-click selection); OBS: text of the absorbed cell is lost after merge/split
+- Table is wider than view after adding a 6th column: horizontal scroll appears (columns not redistributed) - OBS
+- Table editor has an in-editor "?" (help toggle, data-action=help) and "</>" custom CSS icon, top right
+- Correction: merge+split keeps both texts (concatenated in first cell), nothing lost. PASS
+- Table help toggle "?": opens 6 tips popover; closes on 2nd click. PASS
+- Custom CSS icon "</>" (table): dialog "Section Custom CSS", 4 example links (Border, Space inside, Centre the text, Text colour) each append a line; Save keeps it; reopen shows it; section Save ok; PDF preview shows grey border box + padding + centred blue text. PASS (new builder, 0.26.0.1, table section)
+- PDF preview in Edge rendered inline this time (grey frame only sometimes); "Open in a new tab" opens Edge PDF viewer (cannot be screenshotted) - use inline.
+- No local PDF renderer (no pdftoppm/gs); inspect via inline preview or inflate streams.
+- Table design popover: 8 presets (Plain, Grid, Header Band, Banded Rows, Minimal Lines, Dark Header, Soft Colours, Bordered Outside) each change the table; popover closes after pick; selected preset shows a tick. PASS (Minimal Lines looks almost like Plain - OBS)
+- First column checkbox: toggles (visual tint). Banded rows / table font / size / colours / borders inside popover: NOT yet tested
+- Serial numbers toggle: adds S.No column 1,2..; off removes. Header row toggle: off makes header a normal numbered row; on restores. PASS
+- BUG-1 (FAIL): Table design popover: "First column" and "Banded rows" checkboxes close the popover and are NOT applied (reopen shows unchecked, table unchanged). Table font/size/colours inside same popover: not yet tested (probably same).
+- BUG-2 (FAIL): Table actions menu > "Insert table" closes the menu and never shows the size grid (so replacing a table via menu impossible). "Clear table" not yet tested.
+- OBS: after Serial numbers on then off, a thick empty left strip/border remains at the left of the table in the editor (verify in PDF).
+- Fix agent started: branch fix-table-popover (worktree C:/Dev/wt-popover).
+- BUG-3 (FAIL, same cause as BUG-1/2): Column widths popover closes when a width input is clicked -> widths can't be typed.
+- Merge field dialog (search, list, Insert at caret -> {!Account.Name}): PASS
+- Currency picker (search, common, all symbols, Esc/arrow hint; EUR inserted at caret): PASS
+- Image dialog: opens; Insert disabled until pick; width/height fields; PASS after search. OBS: empty search shows 'No files found' although files exist (list only appears after typing). Insert at caret 100x50: PASS
+- Test image "ZZ test image" (ContentVersion 068Ek00000RMpM6IAL) created in fresh26 for this test.
+- Section link picker (lists other table sections; Invoice Subtotal -> ##Invoice Subtotal## at caret): PASS
+- Filters button: dialog "Table filters" opens (filter target, condition builder, Cancel/Clear/Apply). Rule building NOT yet tested.
