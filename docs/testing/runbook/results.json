@@ -1584,5 +1584,71 @@
    "High",
    "Installed"
   ]
+ },
+ {
+  "id": "D-072",
+  "status": "Passed",
+  "date": "2026-12-22",
+  "org": "new community scratch org",
+  "build": "0.26.0.1",
+  "notes": "Passed. To place the component by file the site pages (ExperienceBundle) must be enabled for Aura sites; Experience Builder does the same by hand",
+  "case": [
+   "D-072",
+   "Combinations and stress",
+   "Community",
+   "Install 0.26.0.1 in a new Experience Cloud org and set up the site",
+   "Package, site, portal user",
+   "Happy",
+   "Install",
+   "New scratch org from the community definition",
+   "Install 04tQm000003EAtpIAG; create the site; add a Customer Community Plus profile, contact and user with Dx_Template_Portal_Access; put the PDF Generator on the record detail page; publish",
+   "Install works; the site is Live; the component is accepted on the site page",
+   "High",
+   "Installed"
+  ]
+ },
+ {
+  "id": "D-073",
+  "status": "Passed",
+  "date": "2026-12-22",
+  "org": "new community scratch org (Edge)",
+  "build": "0.26.0.1",
+  "notes": "Passed. Picture sharing on activation and Save as a File both work for a portal user (these were open items)",
+  "case": [
+   "D-073",
+   "Combinations and stress",
+   "Community",
+   "Portal user generates a PDF from an Account record on the site",
+   "Selector component, portal user",
+   "Happy",
+   "Screen",
+   "Invoice Template activated with Share 1 picture; templates shared with the user",
+   "Log in to Experience as the portal user; open the Account; pick Invoice Template; Generate",
+   "Pre-flight says Ready; PDF is made, saved to the record Files and shown inline; the logo picture prints",
+   "High",
+   "Installed"
+  ]
+ },
+ {
+  "id": "D-074",
+  "status": "Passed",
+  "date": "2026-12-22",
+  "org": "new community scratch org",
+  "build": "0.26.0.1",
+  "notes": "Passed. As before, an admin must share the templates (and rules, clauses, translations) with portal users; a customer checklist item",
+  "case": [
+   "D-074",
+   "Combinations and stress",
+   "Community",
+   "Template sharing needed for portal users",
+   "Sharing",
+   "Negative",
+   "Setup",
+   "Same org",
+   "Use external default Private; share templates by row",
+   "Portal user sees only shared templates",
+   "Medium",
+   "Installed"
+  ]
  }
 ]
