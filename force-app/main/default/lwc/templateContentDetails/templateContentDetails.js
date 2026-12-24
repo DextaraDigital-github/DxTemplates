@@ -10,7 +10,7 @@ import getSObjectListFiltering from '@salesforce/apex/RelatedObjectsClass.getSOb
 import createRuleCondition from '@salesforce/apex/RelatedObjectsClass.createRuleCondition';
 import getConditions from '@salesforce/apex/RelatedObjectsClass.getExistingConditions';
 import { getDomainUrl } from 'c/dxApexCache';
-import { upgradeEditorFonts, fontOptionsWith, EDITOR_SIZE_OPTIONS, applyEditorFormat, currentSelection, captureSelection, hasTextSelection, formatLinkUrl, formatSelection, insertAtCursor, insertPlainText } from 'c/dxPdfFonts';
+import { upgradeEditorFonts, fontOptionsWith, EDITOR_SIZE_OPTIONS, applyEditorFormat, currentSelection, captureSelection, hasSelectedText, formatLinkUrl, formatSelection, insertAtCursor, insertPlainText } from 'c/dxPdfFonts';
 import { loadCustomFamilies } from 'c/dxFontList';
 import LightningPrompt from 'lightning/prompt';
 import deleteContentVersions from '@salesforce/apex/ScreenshotController.deleteContentVersions';
@@ -1011,7 +1011,7 @@ export default class TemplateContentDetails extends NavigationMixin(LightningEle
             this.savedRange = now;
         }
         const range = this.savedRange;
-        if (!hasTextSelection(range)) {
+        if (!hasSelectedText(range)) {
             this.dispatchEvent(new ShowToastEvent({
                 title: 'Select text first',
                 message: 'Highlight the text you want to link, then click Add Link.',
