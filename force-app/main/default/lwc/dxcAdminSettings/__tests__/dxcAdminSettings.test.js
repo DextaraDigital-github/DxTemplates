@@ -83,6 +83,19 @@ describe('c-dxc-admin-settings', () => {
         expect(JSON.parse(saveSettings.mock.calls[1][0].settingsJson).cleanupAfterDays).toBeNull();
     });
 
+    it('disables Save again when a changed switch is put back to its original value', async () => {
+        const element = await mount();
+        const toggle = query(element, '.translations');
+        const original = toggle.checked;
+        toggle.checked = !original;
+        toggle.dispatchEvent(new CustomEvent('change'));
+        await settle();
+        expect(query(element, '.save').disabled).toBe(false);
+        toggle.checked = original;
+        toggle.dispatchEvent(new CustomEvent('change'));
+        await settle();
+        expect(query(element, '.save').disabled).toBe(true);
+    });
     it('warns beside the email switch that the sending domain must be verified', async () => {
         const element = await mount();
         const warning = query(element, '.email-warning');
