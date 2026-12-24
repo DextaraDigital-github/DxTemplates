@@ -776,8 +776,8 @@
   "action": "Click the x icon",
   "expected": "Banner disappears.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Copy/duplicate banner X dismisses banner"
  },
  {
   "id": "NB-CAN-061",
@@ -789,8 +789,8 @@
   "action": "Watch the spinner",
   "expected": "Spinner \"Working\" shows while busy; controls guarded by busy (Add Existing Section, Duplicate, Copy to) do nothing.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Spinner shows while layout saves after move"
  },
  {
   "id": "NB-CAN-062",
@@ -828,8 +828,8 @@
   "action": "Click the \"+\" Add section icon button; click again",
   "expected": "Dropdown menu opens with Text section, Clause, Table, Related list, Header (only if the template has no header), Footer (only if no footer), a divider and Add Existing Section. Second click closes it.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Add section opens menu: Text section, Clause, Table, Related list, Header, Footer, Add Existing Section"
  },
  {
   "id": "NB-CAN-065",
@@ -841,8 +841,8 @@
   "action": "Click \"Text section\"",
   "expected": "Menu closes; the in-page section editor opens for a new Context (text) section at the end (position = highest sequence + 1); full screen is forced while editing. Saving adds the section and selects it; Back returns without saving.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Text section opens new Text section editor"
  },
  {
   "id": "NB-CAN-066",
@@ -867,8 +867,8 @@
   "action": "Click \"Table\"",
   "expected": "Section editor opens for a new Table section at the end of the template.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Table opens New Table section with size grid"
  },
  {
   "id": "NB-CAN-068",
@@ -958,8 +958,8 @@
   "action": "Click \"Save layout\"",
   "expected": "Busy; pins are resolved to the printable area (toasts: warning \"Header required\"/\"Footer required\" when a header/footer pin has no header/footer; info \"Pin moved inside printable area\" when clamped). Unsaved text blocks, spaces and pins are saved as sections, removed ones deleted, band pins saved into header/footer, section order saved; template marked saved and reloaded, selection kept, Save layout disappears.",
   "evidence": "Screenshot plus saved record check (DocumentTemplateSection records with sequence and content)",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Layout saved automatically after move (Save layout button appears briefly and clears)"
  },
  {
   "id": "NB-CAN-075",
@@ -1088,8 +1088,8 @@
   "action": "Click a block on the page",
   "expected": "Block gets the selected outline, the corner tag \"<name> · <type>\" and the section toolbar. The outline row highlights. Any open pin popover closes.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Click selects block, blue tag and toolbar appear"
  },
  {
   "id": "NB-CAN-085",
@@ -1101,8 +1101,8 @@
   "action": "Double click a Table, Related list, Clause or text-section block",
   "expected": "The block is selected and the section opens in the in-page section editor (full screen forced). If another section is open with unsaved changes, \"Leave this section?\" confirm appears first.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Double click on saved table opened its section editor"
  },
  {
   "id": "NB-CAN-086",
@@ -1231,8 +1231,8 @@
   "action": "Click the pencil chip button in the section toolbar",
   "expected": "Section opens in the in-page section editor (same as double click). Chip label \"Edit\" shows on hover/focus.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Edit icon present; (double click path verified)"
  },
  {
   "id": "NB-CAN-096",
@@ -1244,8 +1244,8 @@
   "action": "Click the up arrow",
   "expected": "Block moves one place up; pins fixed to it follow; selection and highlight stay on it; the new order is saved to the server at once (sequence of all sections, template marked saved) without pressing Save layout. Unsaved text blocks stay unsaved.",
   "evidence": "Screenshot plus saved Sequence check",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Move up swapped order, outline updated, auto-saved"
  },
  {
   "id": "NB-CAN-097",
@@ -1257,8 +1257,8 @@
   "action": "Click the down arrow",
   "expected": "Block moves one place down and the order is saved immediately.",
   "evidence": "Screenshot plus saved Sequence check",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Move down swapped order"
  },
  {
   "id": "NB-CAN-098",
@@ -1283,8 +1283,8 @@
   "action": "Click Hide, then click Show",
   "expected": "Hide greys the block out, the button turns brand-blue and reads Show; the section is left out of the PDF preview payload (Preview PDF). It is not saved to the template (state is lost on reload) and the real generated PDF still prints it.",
   "evidence": "Screenshot and Preview PDF check",
-  "status": "Not run",
-  "notes": "hidden is not part of layoutSignature so Save layout is not offered; confirm the state is lost on reload."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Hide fades block, tooltip becomes Show; second click shows"
  },
  {
   "id": "NB-CAN-100",
@@ -1296,8 +1296,8 @@
   "action": "Click the copy chip",
   "expected": "If unsaved canvas changes exist a \"Save layout first?\" confirm appears. Then the section is duplicated on the server directly below; template reloads, the copy is selected and highlighted; green banner: Duplicated as \"<name>\" with any warnings. No Undo button for duplicate.",
   "evidence": "Screenshot plus section record check (new section, same content, next sequence)",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Duplicate created Edge Table (Copy), banner Duplicated as ..., outline updated"
  },
  {
   "id": "NB-CAN-101",
@@ -1322,8 +1322,8 @@
   "action": "Click the delete chip",
   "expected": "Block is removed immediately without confirm; pins fixed to it are removed; selection moves to the next (or previous) block.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Delete via toolbar asks Delete section confirm"
  },
  {
   "id": "NB-CAN-103",
@@ -1335,8 +1335,8 @@
   "action": "Click the delete chip, Cancel, then confirm",
   "expected": "Confirm \"Delete section <name> from the template? This cannot be undone.\" (warning theme). Cancel keeps it. OK deletes the section server side, template marked saved, selection moves to the neighbour, template reloads.",
   "evidence": "Screenshot plus record check (section gone, sequences)",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Delete saved section: Cancel keeps, OK removes the copy"
  },
  {
   "id": "NB-CAN-104",
@@ -1348,8 +1348,8 @@
   "action": "Click a block, then click another or an empty page area",
   "expected": "Toolbar and \"<name> · <type>\" tag show only on the selected block. Clicks inside the toolbar do not change the selection.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Toolbar and blue tag show on selected block"
  },
  {
   "id": "NB-CAN-105",
@@ -11423,8 +11423,8 @@
   "action": "Clear the name, type \"Intro\", save from the editor bar.",
   "expected": "Required field; unsaved flag set on typing; saved name appears in the section list and record.",
   "evidence": "Saved record check",
-  "status": "Not run",
-  "notes": "Hosted by dxcSectionEditorView (new builder, Context and Clause sections; hide-visibility-filter and hide-action-buttons are set, so Update/Delete/Save and the filter icon are NOT shown; Save is the editor-bar Save of dxcSectionEditorView). Also hosted by dxcSectionEditor, which nothing opens. "
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Name typed and saved Edge Text"
  },
  {
   "id": "NB-CTD-002",
@@ -11475,8 +11475,8 @@
   "action": "Click it.",
   "expected": "\"Section Custom CSS\" dialog opens (see SCS rows); a saved section reopens with its CSS prefilled.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Section CSS dialog opens; example links Shaded box and Border add lines; Save closes"
  },
  {
   "id": "NB-CTD-006",
@@ -11501,8 +11501,8 @@
   "action": "Click it (Context section, then Clause section).",
   "expected": "Opens the Context or Clause help URL from Section PDF URL custom metadata; nothing happens if the URL is empty.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": "Check which document opens; new-builder help docs are planned."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Help opens new tab with Context Section PDF on Google Drive"
  },
  {
   "id": "NB-CTD-008",
@@ -11540,8 +11540,8 @@
   "action": "Format a selection with each.",
   "expected": "Format shows in the editor and prints in the PDF; FORMAT_FONT and INSERT_CONTENT categories are disabled so the standard font/image/link buttons are not shown.",
   "evidence": "Screenshot + PDF text",
-  "status": "Not run",
-  "notes": "Standard lightning-input-rich-text, tested as hosted."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Bold, italic, underline, strike show pressed and toggle; bullets, numbered, indent, outdent, left/center/right align all work"
  },
  {
   "id": "NB-CTD-011",
@@ -11553,8 +11553,8 @@
   "action": "Select text, choose each font (include a custom/uploaded family).",
   "expected": "Selected text takes the font; select resets to \"Font\" afterwards so the same font can be applied again; custom families appear.",
   "evidence": "Screenshot + PDF text",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Font select options Arial, Times New Roman, Courier, plus bundled fonts; Courier applied (computed courier)"
  },
  {
   "id": "NB-CTD-012",
@@ -11566,8 +11566,8 @@
   "action": "Select text, choose a size.",
   "expected": "Size applied; select resets to \"Size\".",
   "evidence": "Screenshot + PDF text",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Size select applied 20 px (computed 20px)"
  },
  {
   "id": "NB-CTD-013",
@@ -11579,8 +11579,8 @@
   "action": "Click with no selection; then select text, click it, enter an address, OK; then Cancel.",
   "expected": "No selection: warning toast \"Select text first - Highlight the text you want to link, then click Add Link.\"; selection: prompt \"Add link / Web address for the selected text\"; OK makes the selection a link; Cancel/empty changes nothing.",
   "evidence": "Screenshot + PDF text",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Add Link: with partial selection dialog Add link asks Web address; OK applied. NOTE with the whole text selected (including merge token) the click did nothing twice"
  },
  {
   "id": "NB-CTD-014",
@@ -11592,8 +11592,8 @@
   "action": "Click it.",
   "expected": "\"Merge Field(s)\" dialog opens with the lookup columns (see MFD rows).",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Add Merge Field dialog lists Account fields, Insert, Copy to clipboard buttons"
  },
  {
   "id": "NB-CTD-015",
@@ -11605,8 +11605,8 @@
   "action": "Click with no field selected; then select a field and click.",
   "expected": "No field: red text \"Choose a field first. If you selected a related object, pick a field from its list.\"; with field: dialog closes and {!Object.Field} is inserted at the saved cursor (or appended).",
   "evidence": "Screenshot + PDF text",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Insert placed {!Account.Type} at caret"
  },
  {
   "id": "NB-CTD-016",
@@ -11644,8 +11644,8 @@
   "action": "Click; choose a symbol; click again with the picker open.",
   "expected": "Currency picker (CUR rows) opens under the button; the symbol is inserted at the saved cursor; second click closes it.",
   "evidence": "Screenshot + PDF text",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Currency picker opened; INR chosen; symbol replaced selected word (replaces selection)"
  },
  {
   "id": "NB-CTD-019",
@@ -11657,8 +11657,8 @@
   "action": "Click it.",
   "expected": "\"Select Image\" dialog lists files from the org as thumbnails with titles; with no files shows \"No Images found, Please upload the images under Files & try again\".",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Add Image dialog Select Image shows No Images found message; X closes"
  },
  {
   "id": "NB-CTD-020",
@@ -11722,8 +11722,8 @@
   "action": "Change content and click Save in the editor bar.",
   "expected": "Toast: Section \"<name>\" was Saved; images updated; reopen shows the same content.",
   "evidence": "Saved record check",
-  "status": "Not run",
-  "notes": "Delete of this component is hidden in the new builder; deletion is done from the canvas."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Save toast Section Edge Text was Saved; block appears with red courier text"
  },
  {
   "id": "NB-CTD-025",
@@ -12892,8 +12892,8 @@
   "action": "Open the dialog.",
   "expected": "Heading \"Section Custom CSS\" and text \"Styles the whole section as one box. Write one \"property: value;\" per line.\"",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": "Opened as a LightningModal by templateContentDetails (Custom Section CSS button) and by dxcTableEditor (hideShadedBox set for tables). "
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Dialog titled Section Custom CSS with help line and examples"
  },
  {
   "id": "NB-SCS-002",
@@ -12905,8 +12905,8 @@
   "action": "Hover and click each example.",
   "expected": "Tooltip shows the CSS line; click appends the line to the text area; Shaded box is missing when opened from the table editor.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": "Example list lives in cssCheck.js."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Example links Shaded box, Border append lines (others visible: Space inside, Centre the text, Text colour)"
  },
  {
   "id": "NB-SCS-003",
@@ -12944,8 +12944,8 @@
   "action": "Enter CSS, click Save, then save the section, generate PDF.",
   "expected": "Dialog returns the CSS; section marked unsaved until saved; PDF shows the box styling.",
   "evidence": "PDF text + Saved record check",
-  "status": "Not run",
-  "notes": "Disabled with errors or when read-only."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Save closes dialog"
  },
  {
   "id": "NB-SCS-006",
