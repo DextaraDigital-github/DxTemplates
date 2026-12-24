@@ -112,8 +112,11 @@
 }
 
 /* Expand mode: grows in the row and pushes neighbouring buttons aside (no overlap) */
+/* A parent can opt in to overlay mode with --dxc-icon-button-overlay-width (the slot width), -position: absolute and
+   -left / -right (grow direction): the slot keeps its width and the open label floats over the neighbours, never
+   widening the row or the page. Without them the button grows in the row and pushes neighbours aside. */
 .wrap:has(.btn.expand) {
-    width: auto;
+    width: var(--dxc-icon-button-overlay-width, auto);
     min-width: 2rem;
 }
 
@@ -122,7 +125,10 @@
 }
 
 .btn.expand {
-    position: relative;
+    position: var(--dxc-icon-button-overlay-position, relative);
+    left: var(--dxc-icon-button-overlay-left, auto);
+    right: var(--dxc-icon-button-overlay-right, auto);
+    top: 0;
     min-width: 2rem;
     max-width: 2rem;
     overflow: hidden;
@@ -163,6 +169,10 @@
 .btn.expand.expanded:not(:disabled) .label {
     opacity: 1;
     max-width: 12rem;
+}
+
+.wrap:hover .btn.expand:not(:disabled) {
+    z-index: 31; /* the button under the pointer is above a neighbour that is still open */
 }
 
 /* Permanent mode: always visible label, takes natural width */
