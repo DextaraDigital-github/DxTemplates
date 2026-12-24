@@ -241,4 +241,45 @@ describe('c-dxc-icon-button', () => {
         expect(builtIn.shadowRoot.querySelector('lightning-icon')).not.toBeNull();
         expect(builtIn.shadowRoot.querySelector('c-dxc-icon')).toBeNull();
     });
-});
+
+    describe('press that starts elsewhere and ends on the button', () => {
+        const fire = (target, type, x = 10, y = 10) => target.dispatchEvent(new MouseEvent(type, { bubbles: true, composed: true, clientX: x, clientY: y }));
+
+        it('runs the action when the click was lost to a common ancestor', async () => {
+            jest.useFakeTimers();
+            const whenClick = jest.fn();
+            const element = mount({ icon: 'utility:settings', label: 'Properties', whenClick });
+            await flush();
+            fire(document.body, 'mousedown');
+            fire(element, 'mouseup');
+            jest.runAllTimers();
+            expect(whenClick).toHaveBeenCalledTimes(1);
+            jest.useRealTimers();
+        });
+
+        it('does not run twice when the click does arrive', async () => {
+            jest.useFakeTimers();
+            const whenClick = jest.fn();
+            const element = mount({ icon: 'utility:settings', label: 'Properties', whenClick });
+            await flush();
+            const btn = element.shadowRoot.querySelector('button');
+            fire(btn, 'mousedown');
+            fire(btn, 'mouseup');
+            btn.click();
+            jest.runAllTimers();
+            expect(whenClick).toHaveBeenCalledTimes(1);
+            jest.useRealTimers();
+        });
+
+        it('ignores a slow drag released over the button', async () => {
+            jest.useFakeTimers();
+            const whenClick = jest.fn();
+            const element = mount({ icon: 'utility:settings', label: 'Properties', whenClick });
+            await flush();
+            fire(document.body, 'mousedown', 100, 100);
+            fire(element, 'mouseup', 10, 10);
+            jest.runAllTimers();
+            expect(whenClick).not.toHaveBeenCalled();
+            jest.useRealTimers();
+        });
+    });});
