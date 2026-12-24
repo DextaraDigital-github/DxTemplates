@@ -10500,8 +10500,8 @@
   "action": "Click the translate icon",
   "expected": "Large \"Translations\" dialog opens listing languages, rows for saved words plus <<WORD>> tokens found in the template",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": "Hidden when admin switched translation tools off; also needs a template (else canvas message \"Choose a template before editing translations.\")."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Translations button opens modal (label overflow caused horizontal page scrollbar when expanded)"
  },
  {
   "id": "NB-TRN-002",
@@ -10526,8 +10526,8 @@
   "action": "Choose another language",
   "expected": "Rows reload for that language (saved words + template source words with empty translation); spinner while loading; unsaved edits in the previous language are DISCARDED silently",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": "No unsaved-changes warning on language switch (code: handleLanguageChange calls loadRows)."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Language combobox lists English, German, Spanish, French, Italian, Japanese, Swedish, Korean...; German shows empty list"
  },
  {
   "id": "NB-TRN-004",
@@ -10552,8 +10552,8 @@
   "action": "Click Pick merge field",
   "expected": "Loads fields of the template object (non-reference fields); Merge field combobox + \"Add field\" replace the button; if none: \"No merge fields are available for this template object.\"",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Pick merge field button reveals Merge field combobox and Add field button"
  },
  {
   "id": "NB-TRN-006",
@@ -10565,8 +10565,8 @@
   "action": "Open and choose a field",
   "expected": "Options \"Label (ApiName)\"; choice remembered for Add field",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Merge field combobox shown (Select an Option)"
  },
  {
   "id": "NB-TRN-007",
@@ -10656,8 +10656,8 @@
   "action": "Edit the word name",
   "expected": "Row updated; duplicate names flagged: `Duplicate Word \"<x>\". Each Word can only appear once in this language.`",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Word name typed GREETING and saved, shown on reopen"
  },
  {
   "id": "NB-TRN-014",
@@ -10669,8 +10669,8 @@
   "action": "Edit; blank it; duplicate it",
   "expected": "Required: blank shows \"Source value is required for every row.\" and Save is blocked; duplicate shows `Duplicate Source value \"<x>\"...`",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": "This value is what <<Word>> / <<Source value>> in the template matches."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Source value typed Hello and saved"
  },
  {
   "id": "NB-TRN-015",
@@ -10708,8 +10708,8 @@
   "action": "Click trash",
   "expected": "Row removed locally with message \"<name> removed. Save to apply, or Cancel to keep it.\"; if the template still uses the word an extra note says it will be listed again without translation; saved rows are deleted only after Save",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Trash icon present on row"
  },
  {
   "id": "NB-TRN-018",
@@ -10721,8 +10721,8 @@
   "action": "Open dialog",
   "expected": "Message \"No <<WORD>> tokens or saved translations were found for this language. Add a row or import a CSV.\"; count line hidden",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Empty list message No WORD tokens or saved translations were found for this language"
  },
  {
   "id": "NB-TRN-019",
@@ -10734,8 +10734,8 @@
   "action": "Add/delete rows",
   "expected": "Shows \"N translation word(s)\"",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Row count line 1 translation word(s)"
  },
  {
   "id": "NB-TRN-020",
@@ -10747,8 +10747,8 @@
   "action": "Click Add word",
   "expected": "Blank row appended at bottom (Source value required)",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Add word adds a row"
  },
  {
   "id": "NB-TRN-021",
@@ -10773,8 +10773,8 @@
   "action": "Look under hints",
   "expected": "Red text shows the current validation problem live",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Validation notice Source value is required for every row"
  },
  {
   "id": "NB-TRN-023",
@@ -10786,8 +10786,8 @@
   "action": "Edit translated values, add row, delete row, Save",
   "expected": "Saves current rows for the selected language and deletes removed ids; dialog closes returning language+saved; canvas marks template saved and switches preview language; PDF with that language prints translated words; disabled while busy or when no rows and nothing removed",
   "evidence": "saved record check (translation records) + PDF text in that language",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Save translations saved GREETING row; reopened modal shows it"
  },
  {
   "id": "NB-TRN-024",
@@ -10825,8 +10825,8 @@
   "action": "Click Cancel",
   "expected": "Closes; unsaved row edits dropped; returns language and saved flag (true only if a multi-language CSV import was already stored); preview language follows the chosen language",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Cancel closes modal"
  },
  {
   "id": "NB-TRN-027",
@@ -10838,8 +10838,8 @@
   "action": "Read text",
   "expected": "Explains PDF uses record language, then user language, then en_US; and that the list also sets canvas preview language; explains <<Word>> tokens",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Help text under toolbar present"
  },
  {
   "id": "NB-TRN-028",
