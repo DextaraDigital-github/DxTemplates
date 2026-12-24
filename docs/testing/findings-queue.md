@@ -63,3 +63,10 @@
 - Steps: Open a table section, scroll editor to bottom, click a column grip (...) above the table.
 - Expected: full menu incl. Align left/center/right and Clear contents. Actual: menu cut off after Fill colour (container clips it); items below not reachable without moving the table up.
 - Suspected file: force-app/main/default/lwc/dxcTableEditor (menu inside overflow container; flip upward or use fixed positioning).
+
+## NB-TBL-006 Help popover covered by toolbar (Edge tester, 2026-12-24)
+- Steps: Open a table section (editor scrolled to top), click Need Help? (?).
+- Expected: all six tips readable. Actual: popover opens under the buttons but the table toolbar paints over it; tips 1 and 2 are hidden behind the toolbar.
+- Suspected file: force-app/main/default/lwc/dxcTableEditor (popover z-index vs toolbar stacking context).
+
+## NB-TBL-127 note: drag-select could not be verified (automation limitation; shift+click range works). Needs one manual check.
