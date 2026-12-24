@@ -22,6 +22,22 @@
     border-radius: 4px;
 }
 
+/* Backdrop below the toolbar/panels (z 45+) and above the table; menus in the table keep z 50/100. */
+.menu-backdrop {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 40;
+    background: transparent;
+}
+
+.meta-bar-raised {
+    position: relative;
+    z-index: 45;
+}
+
 .section-name {
     flex: 1 1 18rem;
     min-width: 12rem;

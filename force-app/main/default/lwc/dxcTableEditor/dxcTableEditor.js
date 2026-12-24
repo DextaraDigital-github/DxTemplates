@@ -1510,6 +1510,24 @@ export default class DxcTableEditor extends LightningElement {
         }
     }
 
+    // Outside-click close: a transparent backdrop (window click listeners do not fire under Lightning Web Security).
+    get isAnyMenuOpen() {
+        return this.openColMenuIndex !== null || this.openRowMenuIndex !== null ||
+            this.showColWidthsPopover || this.showTableDesignPopover || this.showTableMenu ||
+            this.showSectionsPopover || this.showHelpPopover || this.contextMenuOpen;
+    }
+
+    get metaBarClass() {
+        return this.isAnyMenuOpen ? 'meta-bar meta-bar-raised' : 'meta-bar';
+    }
+
+    handleBackdropClick = event => {
+        if (event && event.type === 'contextmenu') {
+            event.preventDefault();
+        }
+        this.closeAllMenus();
+    };
+
     handleInsidePanelClick = event => {
         this._insideClickEvent = event;
         this._insideClickStamp = event.timeStamp;

@@ -1,6 +1,9 @@
 <template>
     <div class="table-editor-shell">
-        <div class="meta-bar">
+        <template lwc:if={isAnyMenuOpen}>
+            <div class="menu-backdrop" data-menu-backdrop onclick={handleBackdropClick} oncontextmenu={handleBackdropClick}></div>
+        </template>
+        <div class={metaBarClass}>
             <lightning-input
                 class="section-name"
                 type="text"
