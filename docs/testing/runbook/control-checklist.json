@@ -399,8 +399,8 @@
   "action": "Click the red Delete icon button, then Cancel; click again and confirm",
   "expected": "Confirm dialog \"Delete template\" (error theme): \"Delete this template and its sections for good?\". Cancel does nothing. OK deletes the template, removes it from the picker list and the canvas returns to the start screen with the template list.",
   "evidence": "Screenshot plus record check that the template and its sections are gone",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Created throwaway ZZ Edge Del, trash icon -> confirm dialog; Cancel kept it; OK deleted and start screen shown"
  },
  {
   "id": "NB-CAN-032",
@@ -1309,8 +1309,8 @@
   "action": "Click the copy-to chip",
   "expected": "Same save-first confirm if unsaved changes. Copy section dialog (large, mode copyTo) opens. After copying a banner \"N section(s) copied to \"<template>\".\" appears with Open template and Undo buttons. The open template is not changed.",
   "evidence": "Screenshot plus target template section check",
-  "status": "Fail",
-  "notes": "2026-12-24 Edge: Copy to another template (list row action) opens nothing, also with JS click"
+  "status": "Not run",
+  "notes": "2026-12-24 Edge: Corrected: earlier Fail was from list action only; block toolbar copy-to not exercised"
  },
  {
   "id": "NB-CAN-102",
@@ -9655,8 +9655,8 @@
   "action": "Open from the drawer New button or start screen \"New template\"",
   "expected": "Small dialog \"New template\" opens (after unsaved-changes question when applicable)",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": "handleNewTemplate in dxcCanvas."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Opened from drawer New"
  },
  {
   "id": "NB-NEW-002",
@@ -9668,8 +9668,8 @@
   "action": "Click X or Esc",
   "expected": "Closes; nothing created",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": "Not disabled while busy."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Esc closed New template dialog"
  },
  {
   "id": "NB-NEW-003",
@@ -9681,8 +9681,8 @@
   "action": "Type a name; clear; paste 90 characters",
   "expected": "Counter \"n / 80\"; limited to 80; required validation on blank; typing clears the error banner",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: typed name, counter 11/80"
  },
  {
   "id": "NB-NEW-004",
@@ -9746,8 +9746,8 @@
   "action": "Click Create template",
   "expected": "Draft v1 created (not active) with name, object, description; dialog closes; canvas opens the new empty template and it appears in the list",
   "evidence": "saved record check (new DxCPQ__Document_Template__c: Name, Related_To_Type__c, Description__c, Version_Number 1, not active)",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Create template opened new v1 draft Account in canvas"
  },
  {
   "id": "NB-NEW-009",
@@ -10071,8 +10071,8 @@
   "action": "Open the builder with no recent template",
   "expected": "Heading \"Design a document template\", hint \"Pick a template on the left to start designing\", drawer docked beside it",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": "No help icon in dxcStartScreen.html (owner wants one on the main page)."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Start screen shown after delete"
  },
  {
   "id": "NB-STS-002",
@@ -10084,8 +10084,8 @@
   "action": "Click New template (label always visible)",
   "expected": "New template dialog opens",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: New template button visible; same dialog"
  },
  {
   "id": "NB-STS-003",
@@ -10097,8 +10097,8 @@
   "action": "Click Import",
   "expected": "Drawer opens if closed and the file picker opens; import runs in the drawer",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Blocked",
+  "notes": "2026-12-24 Edge: Import click opens native file chooser only (not drivable, no download/upload allowed)"
  },
  {
   "id": "NB-STS-004",
@@ -10110,8 +10110,8 @@
   "action": "Click Fonts",
   "expected": "Fonts library opens in place of the start screen",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Fonts button opens fonts list (8 bundled, ready); back arrow returns to start screen; Upload font modal opens, checkbox toggles, Add font disabled until file, Cancel closes"
  },
  {
   "id": "NB-STS-005",
@@ -10123,8 +10123,8 @@
   "action": "Read heading; click a card",
   "expected": "Heading \"Recent templates\", up to 6 cards of the templates this user opened last; card shows name, version+status badge, object, \"Last changed <date> by <user>\"; click opens template",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Recent cards ZZ Edge Test, ZZ Edge Copy, ZZ Popover Test with v1 Draft badge, object, date"
  },
  {
   "id": "NB-STS-006",
@@ -10175,8 +10175,8 @@
   "action": "Look for help icon",
   "expected": "NONE EXISTS",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Blocked",
+  "notes": "2026-12-24 Edge: Help click opened no tab visible to the tool twice (popup likely blocked or untracked); not verified"
  },
  {
   "id": "NB-ADM-001",

@@ -9,3 +9,16 @@ Tester: single Edge tab on org dxt-raw-30d (DxCPQ). Template ZZ Edge Test (Accou
 4. PDF: red text prints (1 0 0 rg) and underline and strike print as rectangles (PASS), checked by dumping the DxPreview.pdf attachment.
 
 Note: the browser served old component code until docs/tools/refresh-cached-component-code.js was run with the canvas/editor component list; tested after that.
+
+
+## Progress (end of session)
+
+Tally from control-checklist.json: 1030 rows; Pass 338, Fail 6, Blocked 3, Not run 683.
+
+Tested this session: Template Delete (NB-CAN-031, create throwaway then confirm/cancel/OK), New template dialog, Start screen, Fonts list and Upload font modal (file chooser not driven), table editor, text/clause/related/header/footer/watermark editors, copy section modal, drawer, home list, template properties, admin settings, translations, page settings.
+
+Blocked: Import (native file chooser), Export download (needs permission), Help icons (no tab visible to tool).
+
+Not run (honest remainder): see Not run counts per component in the JSON; largest are table editor remainder, chart modal, page settings, related objects, condition components, copy section modal, picture sharing, image resize, canvas preview, number stepper and font preview.
+
+Observations: first click after a dialog closes is often swallowed; expanded hover labels of Preview/Translations buttons cause a horizontal scrollbar; Header menu entry disappears from Add menu when a header exists; Back in Add Existing Section modal resets the Put-them choice.
