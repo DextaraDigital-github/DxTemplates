@@ -15,7 +15,7 @@ export default class DxcAdminSettings extends LightningModal {
     settings;
     loading = true;
     busy = false;
-    dirty = false;
+    original = {};
     saved = false;
     error;
     objectName;
@@ -37,6 +37,7 @@ export default class DxcAdminSettings extends LightningModal {
                 getState({ templateId: null }).catch(() => null)
             ]);
             this.settings = { ...settings };
+            this.original = this.snapshot(this.settings);
             this.orgEnabled = !!(builderState && builderState.orgEnabled);
         } catch (e) {
             this.error = reason(e, 'The settings could not be loaded.');
@@ -54,6 +55,15 @@ export default class DxcAdminSettings extends LightningModal {
     get setDisabled() {
         return this.busy || !this.objectName || !this.fieldName;
     }
+    snapshot(settings) {
+        const { translationsEnabled, emailEnabled, preflightEnabled, saveAs, autoSave, cleanupAfterDays } = settings || {};
+        return { translationsEnabled, emailEnabled, preflightEnabled, saveAs, autoSave, cleanupAfterDays };
+    }
+    // Dirty means different from what was loaded or last saved, so a toggle put back to its original value leaves Save disabled again.
+    get dirty() {
+        const now = this.snapshot(this.settings);
+        return Object.keys(now).some(key => now[key] !== this.original[key]);
+    }
     get saveDisabled() {
         return this.busy || !this.dirty;
     }
@@ -66,7 +76,6 @@ export default class DxcAdminSettings extends LightningModal {
 
     change(field, value) {
         this.settings = { ...this.settings, [field]: value };
-        this.dirty = true;
         this.saved = false;
     }
     handleToggle(event) {
@@ -101,7 +110,7 @@ export default class DxcAdminSettings extends LightningModal {
         return this.run(async () => {
             const { translationsEnabled, emailEnabled, preflightEnabled, saveAs, autoSave, cleanupAfterDays } = this.settings;
             await saveSettings({ settingsJson: JSON.stringify({ translationsEnabled, emailEnabled, preflightEnabled, saveAs, autoSave, cleanupAfterDays }) });
-            this.dirty = false;
+            this.original = this.snapshot(this.settings);
             this.saved = true;
         }, 'The settings could not be saved.');
     }
