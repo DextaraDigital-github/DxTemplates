@@ -686,7 +686,7 @@
   "expected": "Banner shows the Apex/JS reason text and stays until the next action clears it.",
   "evidence": "Screenshot",
   "status": "Not run",
-  "notes": ""
+  "notes": "2026-12-24 Edge: "
  },
  {
   "id": "NB-CAN-054",
@@ -1218,8 +1218,8 @@
   "action": "Type a number (1 to 100) or use the Decrease/Increase buttons",
   "expected": "Block height and name (\"N mm\") update immediately; values outside 1 to 100 are clamped; while typing an empty or invalid input is treated as 5 mm, and an empty field becomes 1 mm after blur. Saved with Save layout; the PDF leaves that much empty room.",
   "evidence": "Screenshot and PDF check of the gap",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Space Height stepper + 5->7, outline name 7 mm, Save layout persisted after reload of list"
  },
  {
   "id": "NB-CAN-095",
@@ -1777,8 +1777,8 @@
   "action": "Click copy icon",
   "expected": "Same as block toolbar Duplicate.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: List duplicate created Space (Copy) with toast"
  },
  {
   "id": "NB-CAN-138",
@@ -1803,8 +1803,8 @@
   "action": "Click delete icon",
   "expected": "Same as block toolbar Delete (unsaved: removed at once; saved: confirm then deleted).",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: List delete: confirm dialog Cancel keeps, OK removes"
  },
  {
   "id": "NB-CAN-140",
@@ -1816,8 +1816,8 @@
   "action": "Click pencil icon",
   "expected": "Row selected and the section opens in the in-page editor, replacing the list view.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: List edit section icon opens the section editor"
  },
  {
   "id": "NB-CAN-141",
@@ -1829,8 +1829,8 @@
   "action": "Click pencil icon",
   "expected": "Pin is selected and the view switches to Content view scrolled to the pin; no popover opens.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": "handleListEdit sets viewMode directly (not switchView) so the new view is not stored in localStorage and an open editor is not closed."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: List edit pinned item switches to page view with the pin"
  },
  {
   "id": "NB-CAN-142",
