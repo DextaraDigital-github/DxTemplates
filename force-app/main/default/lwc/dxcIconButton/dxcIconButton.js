@@ -16,11 +16,23 @@ export default class DxcIconButton extends LightningElement {
     connectedCallback() {
         this._onHostClick = this.handleHostClick.bind(this);
         this.addEventListener('click', this._onHostClick);
+        this._onHostMouseUp = this.handleHostMouseUp.bind(this);
+        this.addEventListener('mouseup', this._onHostMouseUp);
+        this._onWindowMouseDown = event => {
+            this._lastDown = { t: Date.now(), x: event.clientX, y: event.clientY };
+        };
+        window.addEventListener('mousedown', this._onWindowMouseDown, true);
     }
 
     disconnectedCallback() {
         if (this._onHostClick) {
             this.removeEventListener('click', this._onHostClick);
+        }
+        if (this._onHostMouseUp) {
+            this.removeEventListener('mouseup', this._onHostMouseUp);
+        }
+        if (this._onWindowMouseDown) {
+            window.removeEventListener('mousedown', this._onWindowMouseDown, true);
         }
     }
 
@@ -148,7 +160,26 @@ export default class DxcIconButton extends LightningElement {
         this.invokeWhenClick(event);
     }
 
+    // A quick press and release that ends on this button but did not start on it (a closing dialog's backdrop was still under the
+    // pointer at mouse-down) makes the browser fire the click on a common ancestor, so the button never sees it and only shows
+    // its hover label. Run the action once if no click arrived right after the mouse-up.
+    handleHostMouseUp(event) {
+        const down = this._lastDown;
+        this._lastDown = undefined;
+        this._clickSeen = false;
+        if (!down || this.disabled || Date.now() - down.t > 600 || Math.abs(event.clientX - down.x) > 4 || Math.abs(event.clientY - down.y) > 4) {
+            return;
+        }
+        // eslint-disable-next-line @lwc/lwc/no-async-operation
+        setTimeout(() => {
+            if (!this._clickSeen) {
+                this.invokeWhenClick(event);
+            }
+        }, 0);
+    }
+
     handleHostClick(event) {
+        this._clickSeen = true;
         if (this._handledEvents.has(event)) {
             return;
         }

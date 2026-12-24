@@ -38,6 +38,12 @@
     z-index: 45;
 }
 
+/* The help and section popovers hang out of the top bar over the formatting bar below it. Both bars are raised to 45 and
+   the later one would paint over the popover (tips 1 and 2 hidden), so the top bar sits one step higher. */
+.meta-bar.meta-bar-raised {
+    z-index: 46;
+}
+
 .section-name {
     flex: 1 1 18rem;
     min-width: 12rem;
