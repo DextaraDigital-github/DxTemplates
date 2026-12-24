@@ -146,6 +146,43 @@ describe('c-dxc-template-details', () => {
         expect(closed).toHaveBeenCalled();
     });
 
+    it('keeps Escape inside the comboboxes so it cannot close the dialog and lose the edits (NB-DET-017)', async () => {
+        getSettings.mockResolvedValue(defaultSettings);
+        const element = open({});
+        await flush();
+        choose(element, 'lightning-radio-group.process', 'class');
+        await flush();
+        const escapeOn = selector => {
+            const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true });
+            const reachedModal = jest.fn();
+            element.shadowRoot.addEventListener('keydown', reachedModal);
+            find(element, selector).dispatchEvent(event);
+            element.shadowRoot.removeEventListener('keydown', reachedModal);
+            return reachedModal;
+        };
+        expect(escapeOn('lightning-combobox.class')).not.toHaveBeenCalled();
+        expect(escapeOn('lightning-combobox.currency-field')).not.toHaveBeenCalled();
+        expect(escapeOn('lightning-combobox.currency-fallback')).not.toHaveBeenCalled();
+        choose(element, 'lightning-radio-group.process', 'flow');
+        await flush();
+        expect(escapeOn('lightning-combobox.flow')).not.toHaveBeenCalled();
+    });
+
+    it('saves the currency style after the process radios were toggled Apex, Flow, None', async () => {
+        getSettings.mockResolvedValue(defaultSettings);
+        saveSettings.mockResolvedValue();
+        const element = open({});
+        await flush();
+        choose(element, 'lightning-radio-group.currency-style', 'country');
+        for (const value of ['class', 'flow', 'none']) {
+            choose(element, 'lightning-radio-group.process', value);
+            await flush();
+        }
+        submitted(element, { Name: { value: 'Grant' } });
+        await flush();
+        expect(updateTemplateDetails).not.toHaveBeenCalled();
+        expect(saveSettings).toHaveBeenCalledWith({ templateId: 'T1', settingsJson: JSON.stringify({ field: '', fallback: '', style: 'country' }) });
+    });
     it('clears both when none is chosen', async () => {
         const element = open({ templateInfo: { ...template, flowId: 'F1' } });
         await flush();

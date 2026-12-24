@@ -203,6 +203,12 @@ export default class DxcTemplateDetails extends LightningModal {
     handleCurrencyStyle(event) {
         this.currencyStyle = event.detail.value || 'symbol';
     }
+    // Escape in a combobox only closes its list; left to bubble it closed the whole dialog and discarded the edits (NB-DET-017)
+    handleComboKeydown(event) {
+        if (event.key === 'Escape') {
+            event.stopPropagation();
+        }
+    }
     handleProcessType(event) {
         this.processType = event.detail.value;
     }

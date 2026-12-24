@@ -29,7 +29,7 @@
                     </template>
                     <template lwc:else>
                         <lightning-combobox
-                            class="currency-field"
+                            class="currency-field" onkeydown={handleComboKeydown}
                             label="Take it from this field"
                             options={currencyFieldOptions}
                             value={currencyField}
@@ -38,7 +38,7 @@
                             onchange={handleCurrencyField}>
                         </lightning-combobox>
                         <lightning-combobox
-                            class="currency-fallback"
+                            class="currency-fallback" onkeydown={handleComboKeydown}
                             label="If the field is empty"
                             options={currencyFallbackOptions}
                             value={currencyFallback}
@@ -67,11 +67,11 @@
                 <lightning-radio-group class="process" name="process" label="Values for the document come from" options={processOptions} value={processType}
                     type="button" disabled={locked} onchange={handleProcessType}></lightning-radio-group>
                 <template lwc:if={isClass}>
-                    <lightning-combobox class="class" label="Apex class (implements DXHandlerInterface)" options={classOptions} value={classId} disabled={locked}
+                    <lightning-combobox class="class" onkeydown={handleComboKeydown} label="Apex class (implements DXHandlerInterface)" options={classOptions} value={classId} disabled={locked}
                         onchange={handleClass}></lightning-combobox>
                 </template>
                 <template lwc:if={isFlow}>
-                    <lightning-combobox class="flow" label="Autolaunched Flow" options={flowOptions} value={flowId} disabled={locked} onchange={handleFlow}></lightning-combobox>
+                    <lightning-combobox class="flow" onkeydown={handleComboKeydown} label="Autolaunched Flow" options={flowOptions} value={flowId} disabled={locked} onchange={handleFlow}></lightning-combobox>
                 </template>
                 <!-- the footer is outside the form, so its Save presses this one; it also keeps the Enter key submitting -->
                 <template lwc:if={editable}>
