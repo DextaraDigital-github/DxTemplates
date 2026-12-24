@@ -1895,6 +1895,34 @@ describe('c-dxc-table-editor', () => {
             expect(el.shadowRoot.querySelector('.col-widths-popover')).not.toBeNull();
         });
 
+        it('closes Table design and Column widths on an outside click that carries no panel mark', async () => {
+            const el = mountEditor();
+            await flush();
+            for (const [action, panel] of [['table-design', '.table-design-popover'], ['col-widths', '.col-widths-popover']]) {
+                await openPanel(el, action, panel);
+                const blank = el.shadowRoot.querySelector('.meta-bar') || el.shadowRoot.firstElementChild;
+                blank.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
+                await flush();
+                expect(el.shadowRoot.querySelector(panel)).toBeNull();
+            }
+        });
+
+        it('does not let an unconsumed inside-click mark swallow a later outside click', async () => {
+            const el = mountEditor();
+            await flush();
+            await openPanel(el, 'table-design', '.table-design-popover');
+            // Inside click that never reaches the window (propagation stopped above the panel).
+            const panel = el.shadowRoot.querySelector('.table-design-popover');
+            const inside = new MouseEvent('click', { bubbles: true, composed: true });
+            el.shadowRoot.addEventListener('click', e => e.stopPropagation(), { once: true });
+            panel.dispatchEvent(inside);
+            await new Promise(resolve => setTimeout(resolve, 5));
+            await flush();
+            expect(el.shadowRoot.querySelector('.table-design-popover')).not.toBeNull();
+            document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+            await flush();
+            expect(el.shadowRoot.querySelector('.table-design-popover')).toBeNull();
+        });
         it('keeps the Help popover open when its content is clicked', async () => {
             const el = mountEditor();
             await flush();
