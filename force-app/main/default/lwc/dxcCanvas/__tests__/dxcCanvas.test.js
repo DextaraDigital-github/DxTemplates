@@ -3345,6 +3345,40 @@ describe('c-dxc-canvas: duplicate, copy to, and add from another template', () =
         }));
     });
 
+    it('opens the Copy to another template dialog from a List view row for that row (NB-CAN-138)', async () => {
+        const element = await openTemplate(['Intro', 'Prices']);
+        clickIcon(element, 'c-dxc-icon-button[data-view="list"]');
+        await settle();
+
+        DxcCopySectionModal.open.mockResolvedValue(null);
+        const rowButtons = findAll(element, '.list-copy-to');
+        expect(rowButtons).toHaveLength(2);
+        rowButtons[1].shadowRoot.querySelector('button').click();
+        await flush();
+
+        expect(DxcCopySectionModal.open).toHaveBeenCalledTimes(1);
+        expect(DxcCopySectionModal.open).toHaveBeenCalledWith(expect.objectContaining({
+            mode: 'copyTo',
+            sourceSectionId: 'S2'
+        }));
+    });
+
+    it('opens the Copy to another template dialog from the block toolbar (NB-CAN-101)', async () => {
+        const element = await openTemplate(['Intro', 'Prices']);
+        findAll(element, '.block')[1].click();
+        await flush();
+
+        DxcCopySectionModal.open.mockResolvedValue(null);
+        clickIcon(element, '.tb-copy-to');
+        await flush();
+
+        expect(DxcCopySectionModal.open).toHaveBeenCalledTimes(1);
+        expect(DxcCopySectionModal.open).toHaveBeenCalledWith(expect.objectContaining({
+            mode: 'copyTo',
+            sourceSectionId: 'S2'
+        }));
+    });
+
     it('duplicates a section in one click, reloads canvas, highlights new section, and shows error on failure', async () => {
         const element = await openTemplate(['Intro', 'Prices']);
         findAll(element, '.block')[0].click();

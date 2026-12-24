@@ -1461,10 +1461,11 @@ export default class DxcCanvas extends LightningElement {
         this.selectFromAction(event);
         return this.handleDuplicateSection();
     }
-    handleListCopyTo(event) {
+    // an arrow property: c-dxc-icon-button calls when-click as its own property, so a plain method would lose `this`
+    handleListCopyTo = event => {
         this.selectFromAction(event);
         return this.handleCopyToTemplate();
-    }
+    };
     handleListDelete(event) {
         this.selectFromAction(event);
         return this.handleDeleteBlock();
