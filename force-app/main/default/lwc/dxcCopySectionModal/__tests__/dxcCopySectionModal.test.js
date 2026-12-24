@@ -295,4 +295,32 @@ describe('c-dxc-copy-section-modal', () => {
         expect(find(element, '.error-text').textContent).toContain('Target template was locked concurrently');
         expect(closed).not.toHaveBeenCalled();
     });
+
+    it('keeps the "Put them" choice, and the ticked sections, when the user goes Back from the check step', async () => {
+        checkCopy.mockResolvedValue({
+            sourceTemplateId: 'T2', targetTemplateId: 'T1', sourceTemplateName: 'Opportunity Master', targetTemplateName: 'Quote Draft',
+            crossObject: false, canCopy: true, requiresAcknowledgement: false, translationsToAddCount: 0, templateWarnings: [], translationConflicts: [],
+            sections: [{ sectionId: 'S1', name: 'Standard Terms', type: 'Context', sectionGroup: 'body', status: 'READY', willCopy: true, hardBlocked: false, messages: [] }]
+        });
+        const element = openModal({ mode: 'addFrom' });
+        await flush();
+        find(element, 'lightning-combobox.template-combobox').dispatchEvent(new CustomEvent('change', { detail: { value: 'T2' } }));
+        await flush();
+        const cb = find(element, 'input.pick-checkbox[data-id="S1"]');
+        cb.checked = true;
+        cb.dispatchEvent(new CustomEvent('change'));
+        await flush();
+        find(element, 'lightning-combobox.position-combobox').dispatchEvent(new CustomEvent('change', { detail: { value: 'CUR1' } }));
+        await flush();
+
+        find(element, 'lightning-button.next-btn').click();
+        await flush();
+        expect(find(element, 'lightning-combobox.position-combobox')).toBeNull();
+        find(element, 'lightning-button.back-btn').click();
+        await flush();
+
+        expect(find(element, 'lightning-combobox.position-combobox').value).toBe('CUR1');
+        expect(find(element, 'lightning-combobox.template-combobox').value).toBe('T2');
+        expect(find(element, 'input.pick-checkbox[data-id="S1"]').checked).toBe(true);
+    });
 });
