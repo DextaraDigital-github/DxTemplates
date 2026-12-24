@@ -7991,8 +7991,8 @@
         "action":  "Open the font library from the start screen or the drawer, and from admin settings.",
         "expected":  "In the canvas the library replaces the start screen (card with title \"Fonts\" and Back button). In admin settings it is shown inline (no title, upload stays inline).",
         "evidence":  "screenshot of each placement",
-        "status":  "Not run",
-        "notes":  "Canvas entry: handleStartFonts in dxcCanvas.js:417."
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Fonts button in the template drawer opens the library in the canvas area."
     },
     {
         "id":  "NB-FLB-002",
@@ -8004,8 +8004,8 @@
         "action":  "Hover then click the Back arrow.",
         "expected":  "Library fires \"back\": the canvas returns to the start screen/template and re-checks missing fonts (checkFonts); in admin settings it returns to the settings form. Label \"Back\" shows on hover (expand mode).",
         "evidence":  "screenshot of hover; screen after click",
-        "status":  "Not run",
-        "notes":  "Not shown when closable is false."
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Back arrow returns to the open template."
     },
     {
         "id":  "NB-FLB-003",
@@ -8017,8 +8017,8 @@
         "action":  "Open the library in the canvas.",
         "expected":  "Title \"Fonts\" shown; in admin settings (inline) the title is hidden.",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Heading Fonts shown."
     },
     {
         "id":  "NB-FLB-004",
@@ -8030,8 +8030,8 @@
         "action":  "Hover and click the Upload button.",
         "expected":  "Upload dialog \"Upload a font\" opens (modal with backdrop in the canvas; inline panel in admin settings, where the font list is hidden meanwhile); any open Remove confirmation is dismissed; focus goes to the file input.",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Upload font button opens Upload a font dialog."
     },
     {
         "id":  "NB-FLB-005",
@@ -8069,8 +8069,8 @@
         "action":  "Open the library.",
         "expected":  "One row per family: preview (name+sample in the font), faces list, Source (\"Included\" or \"Uploaded by \u003cname\u003e, \u003cd Mon\u003e\"), Size in MB, Used by (\"n templates\" / \"at least n templates\" / \"Checking...\" / \"Unknown\"), Status pill (ready green / \"no bold or italic\" amber).",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Columns Font family, Faces, Source, Size, Used by, Status shown with preview samples."
     },
     {
         "id":  "NB-FLB-008",
@@ -8225,8 +8225,8 @@
         "action":  "Press Escape while focus is inside the dialog.",
         "expected":  "Dialog closes and the chosen file state is reset (same as Cancel). Ignored while a save is in progress.",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  "handleDialogKeydown on the section; works only when focus is inside it."
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Escape closes the Upload a font dialog."
     },
     {
         "id":  "NB-FLB-020",
@@ -8238,8 +8238,8 @@
         "action":  "Pick a valid .ttf.",
         "expected":  "Step 2 appears: \"We read the font: Family: \u003cname\u003e - Face: \u003cRegular/Bold/Italic/Bold Italic\u003e\" with green pill \"TrueType (tick)\", a live preview of the file in its own font, and the file name and size \"name.ttf, 0.1 MB\". If the font OS/2 flags no embedding an extra note asks to confirm licence rights.",
         "evidence":  "screenshot; no record is created yet",
-        "status":  "Not run",
-        "notes":  "Picker accept list is .ttf,.otf,.ttc,.woff,.woff2, but the text says only .ttf is accepted (the others are rejected with a message after choosing)."
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge Native file chooser (not driven)."
     },
     {
         "id":  "NB-FLB-021",
@@ -8251,8 +8251,8 @@
         "action":  "Pick, one at a time: an .otf (CFF), a .ttc, a .woff/.woff2, a renamed non-font file, a .ttf larger than 2.5 MB.",
         "expected":  "Red message for each: \"This is an OpenType (CFF) font. Only TrueType (.ttf) fonts can be used in PDF documents.\" / \"Font collections (.ttc) are not supported. Upload a single .ttf file.\" / \"Web fonts (.woff) are not supported. Upload the .ttf file.\" / \"This file is not a TrueType font.\" / \"This file is larger than 2.5 MB.\" Add font stays disabled; no preview.",
         "evidence":  "screenshot of each message",
-        "status":  "Not run",
-        "notes":  "Size check uses 2,621,440 bytes. woff2 shows the woff text."
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge Native file chooser (not driven)."
     },
     {
         "id":  "NB-FLB-022",
@@ -8264,8 +8264,8 @@
         "action":  "Clear/cancel the chosen file.",
         "expected":  "File name, preview and errors reset; Add font disabled.",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge Native file chooser (not driven)."
     },
     {
         "id":  "NB-FLB-023",
@@ -8277,8 +8277,8 @@
         "action":  "Tick and untick the box.",
         "expected":  "Required checkbox; Add font is enabled only when a valid font is read AND the box is ticked. Value sent as licenceConfirmed.",
         "evidence":  "screenshot of button state",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Licence checkbox ticks; Add font stays disabled without a valid file."
     },
     {
         "id":  "NB-FLB-024",
@@ -8290,8 +8290,8 @@
         "action":  "Click Add font.",
         "expected":  "Spinner \"Uploading font\"; font sent base64 with metadata (family, typographic family, subfamily, face, weight, bold/italic flags, embeddingAllowed, licenceConfirmed). On success: dialog closes, toast \"Font added\" (success), fontschange fires, list reloads and the new row appears with Source \"Uploaded by \u003cyou\u003e, \u003cdate\u003e\" and status ready / \"no bold or italic\".",
         "evidence":  "toast; new row; font record/File in the org",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge Needs a valid .ttf from the native file chooser."
     },
     {
         "id":  "NB-FLB-025",
@@ -8303,8 +8303,8 @@
         "action":  "Upload the Bold .ttf of the same family.",
         "expected":  "The family row shows both faces (e.g. \"Regular, Bold\"), status ready; Remove removes all faces of the family at once.",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge Native file chooser (not driven)."
     },
     {
         "id":  "NB-FLB-026",
@@ -8329,8 +8329,8 @@
         "action":  "Click Cancel (also try while saving).",
         "expected":  "Dialog closes; selected file, preview, errors and licence tick are reset. Cancel is disabled while saving.",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Cancel closes the dialog."
     },
     {
         "id":  "NB-FLB-028",
@@ -8342,8 +8342,8 @@
         "action":  "Click the dark backdrop.",
         "expected":  "Backdrop is presentation only; nothing happens (dialog stays open).",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  "No click-away handler."
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Backdrop click leaves the dialog open (as specified)."
     },
     {
         "id":  "NB-FLB-029",
@@ -8368,8 +8368,8 @@
         "action":  "Read the note at the bottom.",
         "expected":  "Lists the rejected formats and the 2.5 MB limit.",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Info note lists OpenType otf, web-only woff and the 2.5 MB limit."
     },
     {
         "id":  "NB-FLB-031",

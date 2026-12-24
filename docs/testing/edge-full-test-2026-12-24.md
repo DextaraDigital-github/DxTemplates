@@ -28,3 +28,8 @@ Observations: first click after a dialog closes is often swallowed; expanded hov
 - NB-CTD-013: Ctrl+A over text with merge fields, Add Link opens, URL applied, tokens intact in the Text section editor. PASS. Header/footer editors not re-checked.
 - NB-CAN-138: list row Copy to another template opens the Copy modal. PASS. NB-CAN-101 (block toolbar) passed earlier and still opens.
 - First click after dialog close: Add pin and Properties still needed a second click once after the Copy modal was cancelled (Properties showed only its label); after Save-closing a dialog the next click landed. Partial. Preview PDF label opens leftwards, no horizontal scrollbar seen. Tab-through labels, table editor toolbar and drawer widening not re-checked.
+
+## Session 2 (Edge tester, single tab)
+Tested this session: table editor remainder (paste, keyboard, shift-range, resize, menus, context menu, section embed), section visibility filter modal, table filters dialog, chart modal, copy-section modal, Save as dialog, page settings, watermark Save, number stepper, currency picker, PDF preview modal, fonts library and upload dialog, admin settings, and re-check of seven coordinator fixes after a hard reload (see findings-queue.md). Zoom menu still only 50/75/100/150.
+Blocked: image resize and picture sharing (org has no pictures; upload needs native file chooser), font file uploads, drag-select (automation cannot emit intermediate mouse moves).
+Not tested: conditioncmp/conditionRowcmp component rows, template header/footer/related/content-details component rows, translations, drawer import/export, Template Home import, icon button hover/size rows, active-template read-only rows (needs an active template).
