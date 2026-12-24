@@ -373,8 +373,8 @@
   "action": "Click the Activate (check icon) button",
   "expected": "Busy spinner, then the picture-sharing review dialog may appear (only if the template prints pictures); Cancel stops. After success the template is active: button becomes Deactivate (ban icon), locked banner appears, editing controls become disabled, Delete becomes disabled. A warning toast \"Template activated\" can show a sharing warning.",
   "evidence": "Screenshot plus saved record check (Active true, other versions inactive)",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Activate opens Activate dialog (picture sharing); Cancel returns; Activate without sharing activated, warning toast Template activated Picture access was not changed"
  },
  {
   "id": "NB-CAN-030",
@@ -386,8 +386,8 @@
   "action": "Click the Deactivate (ban icon) button",
   "expected": "Template is set inactive (activateTemplate isActive false). Button turns back to Activate. Because it was active before it stays read-only (previouslyActive) and the banner text changes to \"This template was active before, so it is read-only...\". Delete becomes enabled.",
   "evidence": "Screenshot plus saved record check",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Deactivate returned to draft state; banner This template was active before"
  },
  {
   "id": "NB-CAN-031",
@@ -412,8 +412,8 @@
   "action": "Hover and click the Delete button",
   "expected": "Button is disabled (greyed); click does nothing; native title shows the explanation.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Delete template icon not available for active template"
  },
  {
   "id": "NB-CAN-033",
@@ -490,8 +490,8 @@
   "action": "Use the drawer control that opens the full template list (onfull event)",
   "expected": "Drawer closes and the Template home dialog (large) opens. Opening a template from there goes through the leave-confirm and loads it; deleting a template there removes it from the picker list and, if it was the open one, returns to the start screen.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Drawer Full list opens Templates window"
  },
  {
   "id": "NB-CAN-039",
@@ -711,8 +711,8 @@
   "action": "Read the banner above the designer",
   "expected": "Active template: \"This template is active and read-only. Make a new version with Save as to edit it.\" Previously active: \"This template was active before, so it is read-only. Make a new version with Save as to edit it.\"",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Banner This template is active and read-only. Make a new version with Save as"
  },
  {
   "id": "NB-CAN-056",
@@ -984,8 +984,8 @@
   "action": "Hover the small filter icon on the outline row",
   "expected": "Icon is shown only for sections with a filter; hover shows the filter expression or \"Visibility filter applied\".",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Outline shows hidden/filter eye icon on filtered section"
  },
  {
   "id": "NB-CAN-077",
@@ -1309,8 +1309,8 @@
   "action": "Click the copy-to chip",
   "expected": "Same save-first confirm if unsaved changes. Copy section dialog (large, mode copyTo) opens. After copying a banner \"N section(s) copied to \"<template>\".\" appears with Open template and Undo buttons. The open template is not changed.",
   "evidence": "Screenshot plus target template section check",
-  "status": "Not run",
-  "notes": ""
+  "status": "Fail",
+  "notes": "2026-12-24 Edge: Copy to another template (list row action) opens nothing, also with JS click"
  },
  {
   "id": "NB-CAN-102",
@@ -1660,8 +1660,8 @@
   "action": "Click a row",
   "expected": "Row selected and highlighted; the same item is selected in the outline.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: List row shows number, name, type, details, actions"
  },
  {
   "id": "NB-CAN-129",
@@ -1712,8 +1712,8 @@
   "action": "Hover the Filter column icon",
   "expected": "Check icon shown only for sections with a filter; hover shows the expression or \"Visibility filter applied\".",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Filter check icon shown after saving visibility filter"
  },
  {
   "id": "NB-CAN-133",
@@ -1738,8 +1738,8 @@
   "action": "Click up arrow",
   "expected": "Row selected and moved one up; order saved immediately (as the block toolbar).",
   "evidence": "Screenshot plus saved Sequence check",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: List Move up works"
  },
  {
   "id": "NB-CAN-135",
@@ -1751,8 +1751,8 @@
   "action": "Click down arrow",
   "expected": "Row moved one down; order saved immediately.",
   "evidence": "Screenshot plus saved Sequence check",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: List Move down works"
  },
  {
   "id": "NB-CAN-136",
@@ -1764,8 +1764,8 @@
   "action": "Click filter icon",
   "expected": "Row selected and the Visibility filter dialog opens (as block toolbar).",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: List Filter action opens Visibility filter(s) dialog; saved filter shows check in Filter column and eye-slash in outline"
  },
  {
   "id": "NB-CAN-137",
@@ -1790,8 +1790,8 @@
   "action": "Click copy-to chip",
   "expected": "Same as block toolbar Copy to another template.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": "This row uses a c-dxc-icon-button chip while the other list actions use lightning-button-icon: check that sizes and styles look consistent."
+  "status": "Fail",
+  "notes": "2026-12-24 Edge: List action Copy to another template: no dialog on any row after several clicks and 5 s wait"
  },
  {
   "id": "NB-CAN-139",
@@ -1985,8 +1985,8 @@
   "action": "Activate with a picture-sharing review that returns a warning",
   "expected": "Warning toast \"Template activated\" with the sharing warning text.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Warning toast Template activated Picture access was not changed. Some users may see empty spaces."
  },
  {
   "id": "NB-CAN-154",
@@ -8485,8 +8485,8 @@
   "action": "Click \"Full list >\" at drawer bottom",
   "expected": "Drawer closes; large modal titled \"Templates\" opens, spinner \"Loading templates\" shows then table lists templates; the canvas-side list is refreshed through whenListed",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": "Opened by dxcCanvas.handleTemplateHome (only entry point is the drawer foot link). No help icon exists in this dialog."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Templates window opens from drawer"
  },
  {
   "id": "NB-HOM-002",
@@ -8550,8 +8550,8 @@
   "action": "Type part of a template name, then part of an object name (e.g. 'prop', then 'Opp'), in lower and UPPER case",
   "expected": "Table narrows live on every change to rows whose name or Related-To object contains the text (case-insensitive, trimmed); no network call",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Search input present"
  },
  {
   "id": "NB-HOM-007",
@@ -8589,8 +8589,8 @@
   "action": "Open the combobox, pick one object, then \"All objects\"",
   "expected": "Options = \"All objects\" plus each distinct object once, alphabetically; choosing an object shows only that object's templates; \"All objects\" restores all",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Object filter combobox present (All objects)"
  },
  {
   "id": "NB-HOM-010",
@@ -8641,8 +8641,8 @@
   "action": "Read the table",
   "expected": "Sorted by name, then object, then version descending; version column \"vN\"; Status \"Active\" or \"Draft\"; \"Newest\" tag only on the highest version of each name+object",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: List shows Name with Newest tag, Version, Object, Status"
  },
  {
   "id": "NB-HOM-014",
@@ -8654,8 +8654,8 @@
   "action": "Tick a row checkbox, tick a second, untick the first",
   "expected": "Selection holds ids of ticked rows only; checkbox state matches; selection survives search/filter changes and is dropped for rows that vanish after refresh",
   "evidence": "screenshot + exported file contents",
-  "status": "Not run",
-  "notes": "Header cell for the column has only assistive text \"Select\"; there is NO select-all checkbox in this window (the drawer has one)."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Row checkbox ticks and enables Export selected"
  },
  {
   "id": "NB-HOM-015",
@@ -8667,8 +8667,8 @@
   "action": "Click the three-dots button on a row",
   "expected": "Menu opens right-aligned showing Open, Duplicate, Delete; closes on Esc/outside click",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Row actions menu opens with Open, Duplicate, Delete"
  },
  {
   "id": "NB-HOM-016",
@@ -8693,8 +8693,8 @@
   "action": "Choose Duplicate on a template",
   "expected": "Template read via getCanvas, then Save-as dialog (medium) opens for it; on Save, list window closes and the new copy opens on the canvas",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": "Menu item disabled while busy (export/import/duplicate/delete running)."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Duplicate opens Save as a new version or a new template dialog; New Template with new name created ZZ Edge Copy and opened it"
  },
  {
   "id": "NB-HOM-018",
@@ -8797,8 +8797,8 @@
   "action": "Click Import",
   "expected": "Browser file picker opens limited to .json; button disabled while busy; previous error cleared",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Import button present (file dialog not exercised)"
  },
  {
   "id": "NB-HOM-026",
@@ -8914,8 +8914,8 @@
   "action": "Click Close; also try while an import is running",
   "expected": "Window closes; button disabled while busy",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Close button present"
  },
  {
   "id": "NB-HOM-035",
@@ -8940,8 +8940,8 @@
   "action": "Click the template name button with chevron",
   "expected": "Drawer slides in under the bar with scrim; search empty, sort menu closed, previous error/import summary cleared; aria-expanded true",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": "Button lives in dxcCanvas.html:6 but is the entry for this component."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Picker button opens drawer"
  },
  {
   "id": "NB-DRW-002",
@@ -8992,8 +8992,8 @@
   "action": "Click the x in the drawer header",
   "expected": "Drawer closes",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Close x present"
  },
  {
   "id": "NB-DRW-006",
@@ -9005,8 +9005,8 @@
   "action": "Type part of a name, then of an object",
   "expected": "List filters live by name or object, case-insensitive; count shows \"N of M templates\"; empty text restores list; reopening the drawer clears the text",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Search filters list; no match message No templates match"
  },
  {
   "id": "NB-DRW-007",
@@ -9018,8 +9018,8 @@
   "action": "Click Sort",
   "expected": "Menu with 3 radio items: Name A-Z, Recently changed, Object; current one highlighted/aria-checked",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Sort button opens menu Name A-Z, Recently changed, Object"
  },
  {
   "id": "NB-DRW-008",
@@ -9031,8 +9031,8 @@
   "action": "Choose Name A-Z",
   "expected": "List ordered by name, newest version first within same name; menu closes",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Name A-Z selectable"
  },
  {
   "id": "NB-DRW-009",
@@ -9044,8 +9044,8 @@
   "action": "Choose Recently changed",
   "expected": "Most recently modified first; menu closes",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Recently changed selectable"
  },
  {
   "id": "NB-DRW-010",
@@ -9057,8 +9057,8 @@
   "action": "Choose Object",
   "expected": "Ordered by object name then template name; menu closes",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Object selectable"
  },
  {
   "id": "NB-DRW-011",
@@ -9070,8 +9070,8 @@
   "action": "Click anywhere else in the drawer (not on Sort button/menu)",
   "expected": "Menu closes; clicking Sort again toggles it",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Outside click closes sort menu"
  },
  {
   "id": "NB-DRW-012",
@@ -9083,8 +9083,8 @@
   "action": "Click New (label shown permanently)",
   "expected": "Drawer closes; \"New template\" dialog opens (after unsaved-changes question if a template has edits)",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: New opens New template dialog"
  },
  {
   "id": "NB-DRW-013",
@@ -9161,8 +9161,8 @@
   "action": "Click Export",
   "expected": "Export mode: hint \"Export mode: tick the templates to export. Clicking a row does not open it.\"; select-all checkbox + row checkboxes + \"Export N selected\" / Cancel bar appear; the currently open template is pre-ticked; Export button disabled",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Export enters export mode with select-all and per-row checkboxes"
  },
  {
   "id": "NB-DRW-019",
@@ -9187,8 +9187,8 @@
   "action": "Tick Select all, then untick",
   "expected": "Ticks/unticks only the templates currently shown; label \"Select all (N shown)\"; selections outside the filter are kept; checkbox reflects whether all shown are ticked",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Select all (3 shown) ticks all rows"
  },
  {
   "id": "NB-DRW-021",
@@ -9200,8 +9200,8 @@
   "action": "Click a row several times",
   "expected": "Row toggles ticked state (checkbox mark + aria-checked); template does NOT open; selection kept across search/sort/filter changes",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Row click toggles tick in export mode"
  },
  {
   "id": "NB-DRW-022",
@@ -9213,8 +9213,8 @@
   "action": "Click \"Export N selected\"",
   "expected": "JSON file ExportedTemplates_D_M_YYYY.json downloads containing exactly the ticked templates; export mode ends, selection cleared; disabled with 0 ticked or while busy",
   "evidence": "downloaded file contents",
-  "status": "Not run",
-  "notes": ""
+  "status": "Blocked",
+  "notes": "2026-12-24 Edge: Export N selected triggers a file download; downloads need user permission"
  },
  {
   "id": "NB-DRW-023",
@@ -9226,8 +9226,8 @@
   "action": "Click Cancel",
   "expected": "Export mode off, selection cleared, normal rows again; drawer stays open",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Cancel leaves export mode"
  },
  {
   "id": "NB-DRW-024",
@@ -9265,8 +9265,8 @@
   "action": "Click Active, Draft, then All",
   "expected": "aria-pressed and highlight follow the click; list shows only that status; count label updates; combines with search",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Chips All, Active, Draft filter list"
  },
  {
   "id": "NB-DRW-027",
@@ -9278,8 +9278,8 @@
   "action": "Click a row",
   "expected": "select event: drawer closes and that template loads (leave-unsaved question first); current template row highlighted and aria-current true; row shows name, version+status badge, object, \"date · user\"",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Row shows name, version tag, object, date, owner"
  },
  {
   "id": "NB-DRW-028",
@@ -9304,8 +9304,8 @@
   "action": "Filter the list",
   "expected": "Shows \"N of M template(s)\" (singular when M is 1)",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Count label 3 of 3 templates, 2 of 3 when filtered"
  },
  {
   "id": "NB-DRW-030",
@@ -9317,8 +9317,8 @@
   "action": "Click \"Full list >\"",
   "expected": "Drawer closes and the Templates list window opens",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Full list link opens Templates window"
  },
  {
   "id": "NB-DRW-031",

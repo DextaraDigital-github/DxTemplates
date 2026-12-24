@@ -30,3 +30,8 @@
 - Steps: Text section containing "Hello world ... {!Account.Name}", Ctrl+A, click Add Link twice.
 - Expected: Add link dialog. Actual: nothing opened (no dialog). With one word selected the dialog opened.
 - Suspected file: force-app/main/default/lwc/templateContentDetails (link handler selection check).
+
+## NB-CAN-101/138 "Copy to another template" does nothing (Edge tester, 2026-12-24)
+- Steps: open ZZ Edge Test (draft), switch to List view, click the Copy to another template icon on rows 1 and 2 (also via script button.click()), wait 5 s.
+- Expected: Copy section dialog (Choose target template). Actual: no dialog, no toast, no error on screen. Other draft templates exist (ZZ Popover Test x2) and Add Existing Section (the reverse direction) works.
+- Suspected file: force-app/main/default/lwc/dxcCanvas (handler for the copy-to icon) or dxcCopySectionModal show method.
