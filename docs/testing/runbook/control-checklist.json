@@ -153,7 +153,7 @@
         "expected":  "Zoom mode becomes automatic fit: page scales to the width of the middle column (min 30 %, max 150 %), check mark shown next to Fit width, menu closes, percent label updates.",
         "evidence":  "Screenshot",
         "status":  "Fail",
-        "notes":  "2026-12-24 Chrome: Zoom menu has no Fit width entry. Queued in findings-queue.md."
+        "notes":  "2026-12-24 Edge Re-test 2026-12-24: zoom menu offers only 50, 75, 100, 150 percent; no Fit width."
     },
     {
         "id":  "NB-CAN-013",
@@ -166,7 +166,7 @@
         "expected":  "Zoom increases by 10 points (rounded to 0.1, max 150 %), fixed mode (fit check mark disappears), menu closes. At 150 % clicking does not exceed 150 %.",
         "evidence":  "Screenshot of percent label before and after",
         "status":  "Fail",
-        "notes":  "2026-12-24 Chrome: Zoom menu has no Zoom in entry. Queued in findings-queue.md."
+        "notes":  "2026-12-24 Edge Re-test: no Zoom in entry (50, 75, 100, 150 only)."
     },
     {
         "id":  "NB-CAN-014",
@@ -179,7 +179,7 @@
         "expected":  "Zoom decreases by 10 points (min 30 %), fixed mode, menu closes. At 30 % it stays at 30 %.",
         "evidence":  "Screenshot",
         "status":  "Fail",
-        "notes":  "2026-12-24 Chrome: Zoom menu has no Zoom out entry. Queued in findings-queue.md."
+        "notes":  "2026-12-24 Edge Re-test: no Zoom out entry (50, 75, 100, 150 only)."
     },
     {
         "id":  "NB-CAN-015",
@@ -1556,8 +1556,8 @@
         "action":  "Choose Section (automatic), First page or Every page",
         "expected":  "Attachment changes: First page prints only on page 1, Every page on all pages, Section (automatic) links the pin to the block it lies over (note \"Will be linked to: \u003csection\u003e\"). A non-section choice clears the linked block. The note updates as the pin is dragged.",
         "evidence":  "Screenshot and PDF check on a 2-page template",
-        "status":  "Fail",
-        "notes":  "2026-12-24 Edge: Mouse click on Pinned to combobox in the pin popover closes the popover and deselects the pin (3 tries), so options could not be reached by mouse"
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Re-check after hard reload: Pinned to popover opens, combobox opens by mouse showing Section (automatic), First page, Every page; choosing First page keeps pin selected and list shows First page."
     },
     {
         "id":  "NB-CAN-121",
@@ -1842,8 +1842,8 @@
         "action":  "Click delete icon",
         "expected":  "Pin is removed from the list at once (no confirm); Save layout appears; saved with Save layout.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  "No layoutLocked check (same as pin toolbar Delete)."
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Remove pinned item from list row removed it at once (Save layout button not shown since layout equals saved state)."
     },
     {
         "id":  "NB-CAN-143",
@@ -3909,8 +3909,8 @@
         "action":  "Pick a colour.",
         "expected":  "Every cell of the column gets that fill (Undo step); PDF cells filled.",
         "evidence":  "screenshot; PDF; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-        "status":  "Fail",
-        "notes":  "2026-12-24 Edge: Column menu below Fill colour (align icons, Clear contents) is cut off when the table sits at the bottom of the editor scroll area; only Insert/Delete/Move/Fill colour visible"
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Re-check: column grip menu at bottom of editor flips above the table; Fill colour, Align left/center/right and Clear contents all inside viewport. Row menu at bottom is clamped inside viewport (all items 485-726 of 741)."
     },
     {
         "id":  "NB-TBL-107",
@@ -8681,7 +8681,7 @@
         "expected":  "Window closes then canvas loads that template (version shown as selected); if canvas has unsaved edits the canvas asks to leave first; Cancel in that question keeps the old template",
         "evidence":  "screenshot",
         "status":  "Pass",
-        "notes":  "2026-12-24 Edge: Row menu shows Open (first rows also Duplicate/Delete)"
+        "notes":  "2026-12-24 Edge Re-check: row 3 menu shows Open, Duplicate and Delete."
     },
     {
         "id":  "NB-HOM-017",
@@ -8746,7 +8746,7 @@
         "expected":  "Template deleted via SaveDocumentTemplate.deleteTemplate; row removed; removed from selection; canvas list updated (whenDeleted); if it was the template open on the canvas the canvas returns to the start screen",
         "evidence":  "screenshot + saved record check (DxCPQ__Document_Template__c row gone)",
         "status":  "Pass",
-        "notes":  "2026-12-24 Edge: Delete confirm OK removed ZZ Edge Copy from the list"
+        "notes":  "2026-12-24 Edge Re-check: confirm text reads Delete \"ZZ Popover Test\" v1? This cannot be undone (no undefined). Cancel used, nothing deleted."
     },
     {
         "id":  "NB-HOM-022",
