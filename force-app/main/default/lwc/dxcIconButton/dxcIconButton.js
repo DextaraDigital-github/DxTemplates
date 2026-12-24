@@ -117,12 +117,26 @@ export default class DxcIconButton extends LightningElement {
         this._pointerPress = true;
     }
 
-    handleFocus() {
+    // Only keyboard focus opens the label. Focus given by a mouse press, or restored after a dialog closed, must not expand
+    // the button: its label would sit over the next button and swallow the click aimed at it.
+    handleFocus(event) {
         if (this._pointerPress) {
             this._pointerPress = false;
             return;
         }
+        if (this.isExpandMode && !this.isKeyboardFocus(event)) {
+            return;
+        }
         this.active = true;
+    }
+
+    isKeyboardFocus(event) {
+        const target = event && event.target;
+        try {
+            return !target || typeof target.matches !== 'function' || target.matches(':focus-visible');
+        } catch (e) {
+            return true; // :focus-visible not supported: keep the old behaviour
+        }
     }
 
     handleLeave() {
