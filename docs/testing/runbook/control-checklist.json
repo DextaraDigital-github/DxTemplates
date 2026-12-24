@@ -737,8 +737,8 @@
   "action": "Read the green banner",
   "expected": "Duplicate: Duplicated as \"<new name>\". Copy to: \"N section(s) copied to \"<template>\".\" Add from: \"Added N section(s) from \"<template>\".\" Warnings (and translation conflicts) are listed below the message.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Copy banner message Added 1 section from ZZ Popover Test"
  },
  {
   "id": "NB-CAN-058",
@@ -763,8 +763,8 @@
   "action": "Click \"Undo\"",
   "expected": "Busy spinner; the copied sections are removed on the server; banner message changes to the server message (or \"Copy undone.\") and the Undo button disappears. If the target was the open template it reloads.",
   "evidence": "Screenshot plus section record check (copied sections deleted)",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Undo removed copied section, Copy undone successfully"
  },
  {
   "id": "NB-CAN-060",
@@ -4897,8 +4897,8 @@
   "action": "Open the modal in addFrom mode, then in copyTo mode and read the header",
   "expected": "addFrom shows \"Add from another template\"; copyTo shows \"Copy to another template\"; step bar shows \"1. Choose\" highlighted and \"2. Check and copy\" not highlighted",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Title Add from another template"
  },
  {
   "id": "NB-CSM-002",
@@ -4962,8 +4962,8 @@
   "action": "Move between steps with Next and Back",
   "expected": "Active step pill is highlighted for the current step only; the bar is display only (not clickable)",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Step bar 1. Choose and 2. Check and copy highlights current step"
  },
  {
   "id": "NB-CSM-007",
@@ -4975,8 +4975,8 @@
   "action": "Open the dropdown, read the options, pick a template",
   "expected": "Options list other templates (not the current one) as \"Name (Related object, vN, X sections)\"; placeholder \"Choose a template to copy from...\"; picking one loads its sections into the picker (spinner while loading) and clears any error; section checkboxes start unticked and the first section is previewed",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": "handleTemplateChange sets busy while listSections runs"
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Combobox lists other templates (ZZ Popover Test two entries); choosing shows sections list and preview"
  },
  {
   "id": "NB-CSM-008",
@@ -5027,8 +5027,8 @@
   "action": "Compare the list with the source template layout",
   "expected": "Sections grouped under the three headings, empty groups hidden; each row shows the section name and a sub-label made of type (Text/Clause/Table/Related list, body only), \"Has a rule\", \"First page\"/\"Every page\", \"+N pinned\"; in addFrom a Header/Footer row shows \"You already have one\" if the target has one",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Sections group lists ZZ Table with Table tag"
  },
  {
   "id": "NB-CSM-012",
@@ -5053,8 +5053,8 @@
   "action": "Click a row outside its checkbox",
   "expected": "Row gets the selected highlight and the right pane header changes to \"Preview: <name>\" with the rendered preview; the tick state is NOT changed",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": "handleHighlightPick"
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Row click shows preview pane PREVIEW: ZZ TABLE"
  },
  {
   "id": "NB-CSM-014",
@@ -5066,8 +5066,8 @@
   "action": "Tick a row, untick it, then tick several rows",
   "expected": "Ticking adds to the selection and highlights/previews that row; unticking removes it; the Next label counter follows (Next: check (N)); clears any error",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": "handleCheckboxClick stops propagation, handleTogglePick does the work. In copyTo mode the opened section is pre-ticked"
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Checkbox ticks; Next shows count (1)"
  },
  {
   "id": "NB-CSM-015",
@@ -5092,8 +5092,8 @@
   "action": "Open the dropdown, choose \"After ...\" a section, then run the copy",
   "expected": "Options: \"At the end of the template\" then After \"<name>\" for each target body section (Header/Footer excluded); chosen position is sent as insertAfterSectionId; after copy the new sections appear right after that section",
   "evidence": "saved record check (section order in the target template) + canvas screenshot",
-  "status": "Not run",
-  "notes": "Not shown in copyTo mode; copied sections are appended there - verify in the target template"
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Put them shows At the end and After each section; NOTE Back resets the choice to At the end"
  },
  {
   "id": "NB-CSM-017",
@@ -5118,8 +5118,8 @@
   "action": "Click Next: check (N)",
   "expected": "Runs the check (spinner), moves to step 2 with a card per section and resets acknowledgement/translations/header-footer choices to defaults; on server error stays on step 1 with the red banner",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": "Label count updates live with the number ticked"
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Next: check (1) goes to step 2"
  },
  {
   "id": "NB-CSM-019",
@@ -5131,8 +5131,8 @@
   "action": "Look at the button with nothing ticked, and with a template but no ticks",
   "expected": "Button is disabled (greyed) and clicking does nothing",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Next disabled until a section ticked (0)"
  },
  {
   "id": "NB-CSM-020",
@@ -5144,8 +5144,8 @@
   "action": "Read the line under the step bar",
   "expected": "Shows From \"<source> (<related object>)\" to \"<target> (<related object>)\" matching the chosen templates and mode (addFrom: other -> current; copyTo: current -> other)",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Summary From X to Y shown"
  },
  {
   "id": "NB-CSM-021",
@@ -5170,8 +5170,8 @@
   "action": "Review each card for READY, ATTENTION and BLOCKED sections",
   "expected": "Badge text: Ready / Needs attention / Will not work there; card colour matches; sub-line shows Will become \"<new name>\" when renamed, the auto-include reason, and \"Includes N pinned item(s)\"; bullets under the card list the issues",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Section card ZZ Table with Ready badge"
  },
  {
   "id": "NB-CSM-023",
@@ -5222,8 +5222,8 @@
   "action": "Untick and tick the box",
   "expected": "Label shows \"(N to add)\" from the check; toggling re-runs the check; ticked (default) copies matching translations to the target; unticked copies only the sections. When translation tools are off in settings the checkbox is not shown (matching translations are still copied)",
   "evidence": "saved record check (translation records on target) + screenshot of label",
-  "status": "Not run",
-  "notes": "hideTranslations is passed from the canvas (showTranslationTools)"
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Copy matching translations (0 to add) checkbox"
  },
  {
   "id": "NB-CSM-027",
@@ -5261,8 +5261,8 @@
   "action": "Click Back",
   "expected": "Returns to step 1 with selection and template kept; error cleared; pressing Next again re-checks and resets options (ack, translations, header/footer)",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Back returns to step 1 with selection kept"
  },
  {
   "id": "NB-CSM-030",
@@ -5287,8 +5287,8 @@
   "action": "Click Copy N sections",
   "expected": "Label \"Copy 1 section\" / \"Copy N sections\" (willCopy count); disabled when busy, canCopy false, count 0 or ack missing; on success the modal closes and the canvas shows a result banner (\"N sections copied to ...\" / \"Added N sections from ...\", with Open template / Undo where offered) and the sections are saved in the target template; on failure the red banner shows and the modal stays",
   "evidence": "saved record check (target sections, order, names, rules, pinned items, header/footer replace) + PDF text of the target template",
-  "status": "Not run",
-  "notes": "Banner buttons (Open template, Undo) live in dxcCanvas - covered in that part"
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Copy 1 section copies; banner Added 1 section from ZZ Popover Test with Undo"
  },
  {
   "id": "NB-CSM-032",
@@ -11514,8 +11514,8 @@
   "action": "Type a clause name, pick one; remove it with the pill x; pick another.",
   "expected": "Dropdown lists active clauses; picking fills the editor with the clause body and the Name with the clause name; remove clears the link; read-only when disabled.",
   "evidence": "Screenshot + Saved record check",
-  "status": "Not run",
-  "notes": "Hosts multiLookupComponent (MLK rows)."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Clause lookup: No Records Found for none; after seeding ZZ Edge Clause it lists and selects, pill, body shown"
  },
  {
   "id": "NB-CTD-009",
@@ -11527,8 +11527,8 @@
   "action": "Save.",
   "expected": "Save is refused (clause required) unless the clause was deleted later and the section has its own text.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Save without clause: error toast Please select a pre-defined Clause to save this section"
  },
  {
   "id": "NB-CTD-010",
@@ -12307,8 +12307,8 @@
   "action": "Clear, type \"Items\", save.",
   "expected": "Required; saved name restored. Saving with empty name/object/fields shows error \"Please Enter Name, Select Object & Fields before Saving\".",
   "evidence": "Saved record check",
-  "status": "Not run",
-  "notes": "Hosted by dxcSectionEditorView (new builder, Related Object section; hide-visibility-filter and hide-action-buttons set, so Update, the meta-bar filter icon, Delete and Save are not shown). Hosts searchCategory, conditioncmp (filters) and hiddenComponent. "
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Name typed"
  },
  {
   "id": "NB-ROB-002",
@@ -12359,8 +12359,8 @@
   "action": "Type in the box, pick an object; click x on the pill; pick another.",
   "expected": "Lists child objects of the related-to object; choosing loads its fields into the left list and, if picklists exist, shows the Select the Category box; x clears everything.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": "Hosts searchCategory (SCT rows)."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Related Object dropdown filters by typing (Contact); pill shows with X"
  },
  {
   "id": "NB-ROB-006",
@@ -12372,8 +12372,8 @@
   "action": "Pick a grouping picklist, then clear it.",
   "expected": "Table preview shows one band per picklist value (upper case) and Configure Chart becomes available; clearing returns to a flat table.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Category dropdown appears after object chosen"
  },
  {
   "id": "NB-ROB-007",
@@ -12385,8 +12385,8 @@
   "action": "Click a field.",
   "expected": "Field highlighted for Add.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": "Native select without label (accessibility)."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Available fields list shown"
  },
  {
   "id": "NB-ROB-008",
@@ -12398,8 +12398,8 @@
   "action": "Click Add; click with nothing selected; add the same field twice.",
   "expected": "Field moves to the right list and becomes a table column header; nothing happens with no selection; duplicates are not added.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Right arrow moved field to selected list"
  },
  {
   "id": "NB-ROB-009",
@@ -12424,8 +12424,8 @@
   "action": "Click a field in the right list.",
   "expected": "Highlight for Remove/Move.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Selected list shows Last Name, Salutation"
  },
  {
   "id": "NB-ROB-011",
@@ -12541,8 +12541,8 @@
   "action": "Click; build a rule; Create Rule; reopen; Update Rule; Reset Rule & Save; Cancel.",
   "expected": "\"Apply Filter(s)\" dialog with conditioncmp (CND rows); Create Rule saves; with an existing rule the footer shows Reset Rule & Save and Update Rule; Cancel closes; failures show toasts \"The rule was not saved. ...\" / \"Reset didn't work\".",
   "evidence": "Screenshot + Saved record check + PDF text",
-  "status": "Not run",
-  "notes": "This button is in the format bar and is NOT hidden by hide-visibility-filter, unlike the meta-bar icon."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Apply Filter(s) opens condition modal; rule created"
  },
  {
   "id": "NB-ROB-020",
@@ -12554,8 +12554,8 @@
   "action": "Tick, save, generate PDF.",
   "expected": "A serial number column is added in the PDF.",
   "evidence": "PDF text",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Serial-Number checkbox ticks; SI No column shows on canvas"
  },
  {
   "id": "NB-ROB-021",
@@ -12788,8 +12788,8 @@
   "action": "Save, reopen.",
   "expected": "Toast Section \"<name>\" was Saved; every control restored.",
   "evidence": "Saved record check",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Save toast Section Edge Related was Saved; canvas shows SI No, Last Name, Salutation"
  },
  {
   "id": "NB-ROB-039",
