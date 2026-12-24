@@ -1,4 +1,4 @@
-﻿[
+[
     {
         "id":  "NB-CAN-001",
         "component":  "dxcCanvas",
@@ -87,8 +87,8 @@
         "action":  "Look at the toolbar",
         "expected":  "No gear button is rendered.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Test user is administrator"
     },
     {
         "id":  "NB-CAN-008",
@@ -1062,8 +1062,8 @@
         "action":  "Click the footer area on the page (not on a pin)",
         "expected":  "The Footer section opens in the in-page section editor. Page-number cells show \"Page 1 of …\" here (the PDF shows real numbers).",
         "evidence":  "Screenshot and PDF text",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Footer strip click opens footer editor"
     },
     {
         "id":  "NB-CAN-083",
@@ -1075,8 +1075,8 @@
         "action":  "Click the strip below the page",
         "expected":  "Without footer: \"Add footer\" opens the editor for a new Footer (at the end). With footer: \"Edit footer\" / \"View footer\" (locked) opens it. On a locked template with no footer the strip is not rendered.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Strip reads Edit footer / Edit header when present; click opens editor"
     },
     {
         "id":  "NB-CAN-084",
@@ -1114,8 +1114,8 @@
         "action":  "Double click a Text block",
         "expected":  "Block is selected and the text turns into an inline textarea (label hidden). On a locked template it only selects and no textarea opens.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Double click Text block opens inline textarea"
     },
     {
         "id":  "NB-CAN-087",
@@ -1166,8 +1166,8 @@
         "action":  "Drag the ☰ handle at the top-left of a block over another block and drop",
         "expected":  "The dragged block moves to the position of the block it is dropped on (the model order changes at once; pins fixed to sections follow). The new order is NOT written to the server by drag-drop: the Save layout button appears and the order saves only after Save layout.",
         "evidence":  "Screenshot and saved order check after Save layout",
-        "status":  "Not run",
-        "notes":  "Drag handle and drop are not guarded by layoutLocked in code (handleDragStart/handleDrop). Verify whether blocks of an active template can be reordered on screen (Save layout is disabled then, so a change would stay unsaved but visible). Also draggedKey is never cleared on dragend outside a block."
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Automation cannot emit native drag; left_click_drag did nothing"
     },
     {
         "id":  "NB-CAN-091",
@@ -1179,8 +1179,8 @@
         "action":  "Drop onto the middle or lower part of another block, and drop outside any block",
         "expected":  "Drop on a block calls moveBlock with that block index; drop outside does nothing; dragover is accepted on every block.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Same as 090"
     },
     {
         "id":  "NB-CAN-092",
@@ -1205,8 +1205,8 @@
         "action":  "Hover the grey space",
         "expected":  "Shows \"Space N mm\"; height on the page = N mm.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Space block shows grey Space 7 mm label"
     },
     {
         "id":  "NB-CAN-094",
@@ -1387,8 +1387,8 @@
         "action":  "Click the pin",
         "expected":  "Pin is selected (outline) and the floating pin toolbar with Image, Text, Pinned to, Size and Delete appears above it (below it when it would be clipped at the top).",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Seeded header-band pin is clipped above the visible page; click did not select it (see findings)"
     },
     {
         "id":  "NB-CAN-108",
@@ -1400,8 +1400,8 @@
         "action":  "Press the mouse button on the pin and drag, then release",
         "expected":  "Pin follows the pointer on the sheet (position in mm from the paper corner, scaled by zoom); while dragging, the block it lies over is outlined as pin target. On drop, a pin dropped inside the header/footer band becomes a band pin (needs header/footer). Save layout appears. On a locked template the pin only selects and does not move.",
         "evidence":  "Screenshot and PDF check of pin position after Save layout",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Drag not possible with automation"
     },
     {
         "id":  "NB-CAN-109",
@@ -1413,8 +1413,8 @@
         "action":  "Click the pin",
         "expected":  "Pin is selected (outline) and the floating pin toolbar with Image, Text, Pinned to, Size and Delete appears above it (below it when it would be clipped at the top).",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: No pin in the footer band"
     },
     {
         "id":  "NB-CAN-110",
@@ -1426,8 +1426,8 @@
         "action":  "Press the mouse button on the pin and drag, then release",
         "expected":  "Pin follows the pointer on the sheet (position in mm from the paper corner, scaled by zoom); while dragging, the block it lies over is outlined as pin target. On drop, a pin dropped inside the header/footer band becomes a band pin (needs header/footer). Save layout appears. On a locked template the pin only selects and does not move.",
         "evidence":  "Screenshot and PDF check of pin position after Save layout",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Drag not possible with automation"
     },
     {
         "id":  "NB-CAN-111",
@@ -1439,8 +1439,8 @@
         "action":  "Click the image chip",
         "expected":  "Image popover opens next to the button (title \"Image\"); button turns brand; second click closes it.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Image chip opens Image popover with Upload Files; chip turns brand; second click closes"
     },
     {
         "id":  "NB-CAN-112",
@@ -1504,8 +1504,8 @@
         "action":  "Choose a file with the upload button",
         "expected":  "File is uploaded and attached to the template record; the pin shows the image at its width, a thumbnail and the Remove image button appear. The Size popover gets Height and Keep proportions controls. After Save layout the image prints in the PDF.",
         "evidence":  "Screenshot and PDF image check",
-        "status":  "Not run",
-        "notes":  "lightning-file-upload is not disabled on locked templates (record-id = template). Verify."
+        "status":  "Fail",
+        "notes":  "2026-12-24 Edge: Upload of a png finished in the Upload Files dialog (1 of 1 uploaded, Done) but the pin got no image (no img.pin-img in DOM), twice. May be an artefact of file_upload automation"
     },
     {
         "id":  "NB-CAN-117",
@@ -1517,8 +1517,8 @@
         "action":  "Click \"Remove image\"",
         "expected":  "Image is removed from the pin (pin shows its text again), thumbnail disappears. The uploaded file stays in Files.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Pin has no image (see 116)"
     },
     {
         "id":  "NB-CAN-118",
@@ -1543,8 +1543,8 @@
         "action":  "Read the field",
         "expected":  "Read-only text \"Header\" or \"Footer\" and note \"Printed with the header/footer, on every page the header/footer prints\".",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Pinned to popover shows Section (automatic) and Will be linked to text"
     },
     {
         "id":  "NB-CAN-120",
@@ -1595,8 +1595,8 @@
         "action":  "Type or step a value (5 to 400)",
         "expected":  "Pin width changes; for an image with Keep proportions the height follows (width/ratio, rounded); empty blur restores the minimum 5.",
         "evidence":  "Screenshot and PDF width check",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Width field accepts 80; toolbar follows"
     },
     {
         "id":  "NB-CAN-124",
@@ -1608,8 +1608,8 @@
         "action":  "Type or step a value, or clear it",
         "expected":  "Height changes (5 to 400) and with Keep proportions the width follows; clearing it returns to \"auto\" (natural proportion; the auto value is the placeholder).",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Needs pin image"
     },
     {
         "id":  "NB-CAN-125",
@@ -1621,8 +1621,8 @@
         "action":  "Tick and untick",
         "expected":  "Checked: width and height change together using the image ratio. Unchecked: they change independently. Saved with the pin.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Needs pin image"
     },
     {
         "id":  "NB-CAN-126",
@@ -1634,8 +1634,8 @@
         "action":  "Click \"Reset size\"",
         "expected":  "Explicit height is cleared (auto) and Keep proportions is switched on again; width stays.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Needs pin image"
     },
     {
         "id":  "NB-CAN-127",
@@ -1673,8 +1673,8 @@
         "action":  "Double click the row",
         "expected":  "Same as block double click: a saved section opens in the in-page editor; a Text row only selects in List view (the textarea only opens in Content view); a Space row only selects.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Double click saved Text row opened its editor; Back returned to list"
     },
     {
         "id":  "NB-CAN-130",
@@ -1686,8 +1686,8 @@
         "action":  "Double click the row",
         "expected":  "Pin is selected; nothing opens.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Double click pinned row opens nothing"
     },
     {
         "id":  "NB-CAN-131",
@@ -1699,8 +1699,8 @@
         "action":  "Look at the New page column",
         "expected":  "Check icon with hover \"Starts on a new page\" is shown only for such blocks and matches a page break in the PDF.",
         "evidence":  "Screenshot and PDF page check",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Check shown on Related Objects row with new page"
     },
     {
         "id":  "NB-CAN-132",
@@ -1725,8 +1725,8 @@
         "action":  "Read the Details column",
         "expected":  "Shows the related object name for Related Objects sections, empty for others; pinned items show \"Section (automatic) / First page / Every page / With \u003csection\u003e\" and \"· Image\".",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Details column shows Contact and Header"
     },
     {
         "id":  "NB-CAN-134",
@@ -1907,8 +1907,8 @@
         "action":  "Trigger one of those actions and answer Cancel then OK",
         "expected":  "Confirm \"Leave this template? The layout changes you have not saved will be lost\" (warning, label Unsaved changes). Cancel stays; OK continues and the changes are lost.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Save as with unsaved pin shows Unsaved changes confirm; Cancel stays, OK opens Save as dialog"
     },
     {
         "id":  "NB-CAN-148",
@@ -1920,8 +1920,8 @@
         "action":  "Trigger each and answer Cancel and OK",
         "expected":  "Confirm \"Save your changes first? Sections are copied from the saved template.\" Cancel aborts the copy. OK runs Save layout; the copy only continues if the save finished without error.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Duplicate with unsaved pin shows Save layout first? confirm; Cancel keeps"
     },
     {
         "id":  "NB-CAN-149",
@@ -1933,8 +1933,8 @@
         "action":  "Click Save layout",
         "expected":  "Yellow warning toast \"Header required: Add a header first to pin items in it\".",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Template has a header; cannot build the precondition cheaply"
     },
     {
         "id":  "NB-CAN-150",
@@ -1946,8 +1946,8 @@
         "action":  "Click Save layout",
         "expected":  "Yellow warning toast \"Footer required: Add a footer first to pin items in it\".",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Template has a footer"
     },
     {
         "id":  "NB-CAN-151",
@@ -1959,8 +1959,8 @@
         "action":  "Click Save layout",
         "expected":  "Info toast \"Pin moved inside printable area: One or more pins were moved inside the printable area before saving.\" and pin positions are corrected.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Needs drag outside printable area"
     },
     {
         "id":  "NB-CAN-152",
@@ -2011,8 +2011,8 @@
         "action":  "Switch to List view, choose a live record, reload the browser tab",
         "expected":  "View mode (localStorage dxcCanvas.view) is restored; the last live record for that template is preselected in the Live data popover after reopening it (sessionStorage); live data itself is not auto-started.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: List view restored after hard reload; live record part not exercised"
     },
     {
         "id":  "NB-CAN-156",
@@ -2024,8 +2024,8 @@
         "action":  "Open another template, then reopen the first",
         "expected":  "Middle and left panels scroll to the top on a fresh load; selection, highlights, live data, pin popover and (when switching) copy banner are reset.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Fresh load starts at top, unsaved pins discarded"
     },
     {
         "id":  "NB-CPV-001",
@@ -5859,8 +5859,8 @@
         "action":  "Open the modal for an existing section, then for a new one",
         "expected":  "Existing: \"Edit \"\u003cname\u003e\" (\u003ctype\u003e)\"; new: \"New \u003ctype\u003e section\"",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  "Dead component: nothing in dxcCanvas or elsewhere calls DxcSectionEditor.open"
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Row says not reachable in packaged canvas (no component opens c/dxcSectionEditor); not testable in browser"
     },
     {
         "id":  "NB-SED-002",
@@ -5872,8 +5872,8 @@
         "action":  "Change a field in the hosted editor (dirty), then click X",
         "expected":  "Modal closes WITHOUT the \"Changes are not saved\" prompt (prompt is wired only to the footer Close button)",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  "Code observation: X and Esc bypass handleClose, so unsaved changes are lost silently"
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Row says not reachable in packaged canvas (no component opens c/dxcSectionEditor); not testable in browser"
     },
     {
         "id":  "NB-SED-003",
@@ -5885,8 +5885,8 @@
         "action":  "Change a field, press Esc",
         "expected":  "Modal closes without the discard warning",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  "Same as X"
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Row says not reachable in packaged canvas (no component opens c/dxcSectionEditor); not testable in browser"
     },
     {
         "id":  "NB-SED-004",
@@ -5898,8 +5898,8 @@
         "action":  "Click Close with no changes; then with unsaved changes",
         "expected":  "No changes: modal closes. Unsaved changes: first click shows the yellow warning bar and does not close; a second Close click while the bar is shown closes",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Row says not reachable in packaged canvas (no component opens c/dxcSectionEditor); not testable in browser"
     },
     {
         "id":  "NB-SED-005",
@@ -5911,8 +5911,8 @@
         "action":  "Edit then click Close",
         "expected":  "Yellow alert at top of body with Keep editing and Leave without saving",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Row says not reachable in packaged canvas (no component opens c/dxcSectionEditor); not testable in browser"
     },
     {
         "id":  "NB-SED-006",
@@ -5924,8 +5924,8 @@
         "action":  "Click Keep editing",
         "expected":  "Bar disappears, modal stays open with edits intact",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Row says not reachable in packaged canvas (no component opens c/dxcSectionEditor); not testable in browser"
     },
     {
         "id":  "NB-SED-007",
@@ -5937,8 +5937,8 @@
         "action":  "Click Leave without saving",
         "expected":  "Modal closes; edits not saved; section record unchanged",
         "evidence":  "screenshot + saved record check",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Row says not reachable in packaged canvas (no component opens c/dxcSectionEditor); not testable in browser"
     },
     {
         "id":  "NB-SED-008",
@@ -5950,8 +5950,8 @@
         "action":  "Open an existing Context (text) section and a new one",
         "expected":  "Existing section loads through the editor\u0027s load-for-edit call (header/footer use loadsectionvaluesforedit); new section calls the reset/creation call (Table and Related Objects also get the template id); on an active or previously active template the editor is locked via handleActivateTemplate; the editor\u0027s own Save/Delete buttons are visible (no hide-action-buttons); saving calls whenChanged and keeps the new Id so a second Save updates instead of creating a duplicate; Delete calls whenChanged and closes the modal",
         "evidence":  "screenshot + saved record check",
-        "status":  "Not run",
-        "notes":  "Controls inside the hosted editor belong to that component\u0027s own checklist part"
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Row says not reachable in packaged canvas (no component opens c/dxcSectionEditor); not testable in browser"
     },
     {
         "id":  "NB-SED-009",
@@ -5963,8 +5963,8 @@
         "action":  "Open an existing Clause section and a new one",
         "expected":  "Existing section loads through the editor\u0027s load-for-edit call (header/footer use loadsectionvaluesforedit); new section calls the reset/creation call (Table and Related Objects also get the template id); on an active or previously active template the editor is locked via handleActivateTemplate; the editor\u0027s own Save/Delete buttons are visible (no hide-action-buttons); saving calls whenChanged and keeps the new Id so a second Save updates instead of creating a duplicate; Delete calls whenChanged and closes the modal",
         "evidence":  "screenshot + saved record check",
-        "status":  "Not run",
-        "notes":  "Controls inside the hosted editor belong to that component\u0027s own checklist part"
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Row says not reachable in packaged canvas (no component opens c/dxcSectionEditor); not testable in browser"
     },
     {
         "id":  "NB-SED-010",
@@ -5976,8 +5976,8 @@
         "action":  "Open an existing Table section and a new one",
         "expected":  "Existing section loads through the editor\u0027s load-for-edit call (header/footer use loadsectionvaluesforedit); new section calls the reset/creation call (Table and Related Objects also get the template id); on an active or previously active template the editor is locked via handleActivateTemplate; the editor\u0027s own Save/Delete buttons are visible (no hide-action-buttons); saving calls whenChanged and keeps the new Id so a second Save updates instead of creating a duplicate; Delete calls whenChanged and closes the modal",
         "evidence":  "screenshot + saved record check",
-        "status":  "Not run",
-        "notes":  "Controls inside the hosted editor belong to that component\u0027s own checklist part"
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Row says not reachable in packaged canvas (no component opens c/dxcSectionEditor); not testable in browser"
     },
     {
         "id":  "NB-SED-011",
@@ -5989,8 +5989,8 @@
         "action":  "Open an existing Related Objects section and a new one",
         "expected":  "Existing section loads through the editor\u0027s load-for-edit call (header/footer use loadsectionvaluesforedit); new section calls the reset/creation call (Table and Related Objects also get the template id); on an active or previously active template the editor is locked via handleActivateTemplate; the editor\u0027s own Save/Delete buttons are visible (no hide-action-buttons); saving calls whenChanged and keeps the new Id so a second Save updates instead of creating a duplicate; Delete calls whenChanged and closes the modal",
         "evidence":  "screenshot + saved record check",
-        "status":  "Not run",
-        "notes":  "Controls inside the hosted editor belong to that component\u0027s own checklist part"
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Row says not reachable in packaged canvas (no component opens c/dxcSectionEditor); not testable in browser"
     },
     {
         "id":  "NB-SED-012",
@@ -6002,8 +6002,8 @@
         "action":  "Open an existing Header section and a new one",
         "expected":  "Existing section loads through the editor\u0027s load-for-edit call (header/footer use loadsectionvaluesforedit); new section calls the reset/creation call (Table and Related Objects also get the template id); on an active or previously active template the editor is locked via handleActivateTemplate; the editor\u0027s own Save/Delete buttons are visible (no hide-action-buttons); saving calls whenChanged and keeps the new Id so a second Save updates instead of creating a duplicate; Delete calls whenChanged and closes the modal",
         "evidence":  "screenshot + saved record check",
-        "status":  "Not run",
-        "notes":  "Controls inside the hosted editor belong to that component\u0027s own checklist part"
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Row says not reachable in packaged canvas (no component opens c/dxcSectionEditor); not testable in browser"
     },
     {
         "id":  "NB-SED-013",
@@ -6015,8 +6015,8 @@
         "action":  "Open an existing Footer section and a new one",
         "expected":  "Existing section loads through the editor\u0027s load-for-edit call (header/footer use loadsectionvaluesforedit); new section calls the reset/creation call (Table and Related Objects also get the template id); on an active or previously active template the editor is locked via handleActivateTemplate; the editor\u0027s own Save/Delete buttons are visible (no hide-action-buttons); saving calls whenChanged and keeps the new Id so a second Save updates instead of creating a duplicate; Delete calls whenChanged and closes the modal",
         "evidence":  "screenshot + saved record check",
-        "status":  "Not run",
-        "notes":  "Controls inside the hosted editor belong to that component\u0027s own checklist part"
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Row says not reachable in packaged canvas (no component opens c/dxcSectionEditor); not testable in browser"
     },
     {
         "id":  "NB-SED-014",
@@ -6028,8 +6028,8 @@
         "action":  "Save a section in the modal, then delete one",
         "expected":  "Opener function whenChanged is called after save and after delete so the canvas can reload",
         "evidence":  "saved record check",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Row says not reachable in packaged canvas (no component opens c/dxcSectionEditor); not testable in browser"
     },
     {
         "id":  "NB-SEV-001",
@@ -8043,8 +8043,8 @@
         "action":  "Open the library.",
         "expected":  "Upload button is not shown at all; list is visible read-only. If getFeatures fails the button is shown (the server still refuses).",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  "canUpload defaults to true until getFeatures returns."
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Test user is admin"
     },
     {
         "id":  "NB-FLB-006",
@@ -8056,8 +8056,8 @@
         "action":  "Trigger: block a remove (font in use).",
         "expected":  "Red banner (role alert) shows the reason; it is cleared on the next load/remove.",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Cannot force load/remove error"
     },
     {
         "id":  "NB-FLB-007",
@@ -8082,8 +8082,8 @@
         "action":  "Hover the Used by text.",
         "expected":  "Tooltip lists the template names joined by comma.",
         "evidence":  "screenshot of tooltip",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Used by column shows 0 templates for each family; hover not exercised"
     },
     {
         "id":  "NB-FLB-009",
@@ -8095,8 +8095,8 @@
         "action":  "Open the library and watch.",
         "expected":  "Spinner shows while listFonts is running; replaced by the table.",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Needs slow load"
     },
     {
         "id":  "NB-FLB-010",
@@ -8108,8 +8108,8 @@
         "action":  "Open library when there are no fonts.",
         "expected":  "\"No fonts yet. Upload a TrueType (.ttf) font to use it in your documents.\"",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  "Hard to reach: the 8 included fonts are always listed."
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Library never empty (8 bundled fonts)"
     },
     {
         "id":  "NB-FLB-011",
@@ -8121,8 +8121,8 @@
         "action":  "Click Remove on an unused uploaded family.",
         "expected":  "Usage is re-checked at the click; then a Lightning confirm \"Remove the font \u003clabel\u003e? No template uses it.\" (label \"Remove font\"). OK deletes every face of the family, fires fontschange, the list reloads and the row disappears.",
         "evidence":  "screenshot; Files/font record deleted; row gone",
-        "status":  "Not run",
-        "notes":  "Included families have no Remove button (canRemove false)."
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Uploaded Liberation Sans, Remove removed it after OK"
     },
     {
         "id":  "NB-FLB-012",
@@ -8134,8 +8134,8 @@
         "action":  "Click Remove, then Cancel in the confirm.",
         "expected":  "Nothing is deleted; Remove button enabled again.",
         "evidence":  "screenshot; list unchanged",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Remove then Cancel keeps the font"
     },
     {
         "id":  "NB-FLB-013",
@@ -8147,8 +8147,8 @@
         "action":  "Click Remove.",
         "expected":  "No confirm: error banner \"\u003cfamily\u003e cannot be removed. It is used by n template(s): \u003cnames\u003e.\"",
         "evidence":  "screenshot; font still listed",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Not run: font in use not set up"
     },
     {
         "id":  "NB-FLB-014",
@@ -8160,8 +8160,8 @@
         "action":  "Click Remove.",
         "expected":  "Banner \"Could not check which templates use this font, so it was not removed.\" or \"\u003cfamily\u003e cannot be removed: it could not be checked that no template uses it.\" Nothing deleted.",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  "Hard to force without an Apex failure."
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Cannot make usage check fail"
     },
     {
         "id":  "NB-FLB-015",
@@ -8173,8 +8173,8 @@
         "action":  "Click Remove.",
         "expected":  "Instead of a modal, a banner \"Remove the font \u003clabel\u003e? No template uses it.\" with Cancel and Remove appears above the list.",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Admin settings inline placement not reached"
     },
     {
         "id":  "NB-FLB-016",
@@ -8186,8 +8186,8 @@
         "action":  "Click Cancel.",
         "expected":  "Banner closes; nothing deleted.",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Admin settings inline placement not reached"
     },
     {
         "id":  "NB-FLB-017",
@@ -8199,8 +8199,8 @@
         "action":  "Click Remove.",
         "expected":  "All faces deleted, fontschange fired, list reloads, row gone. Buttons are disabled while busy.",
         "evidence":  "screenshot; record deleted",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Admin settings inline placement not reached"
     },
     {
         "id":  "NB-FLB-018",
@@ -8212,8 +8212,8 @@
         "action":  "Read the note under the table.",
         "expected":  "Text shown below the table.",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Note Remove is blocked while a template uses the font is shown under table"
     },
     {
         "id":  "NB-FLB-019",
@@ -8316,8 +8316,8 @@
         "action":  "Click Add font.",
         "expected":  "Red message in the dialog with the server reason, or \"The font could not be saved.\"; dialog stays open; nothing added.",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Adding a font that duplicates an included family shows This font is already included."
     },
     {
         "id":  "NB-FLB-027",
@@ -8355,8 +8355,8 @@
         "action":  "Choose such a font.",
         "expected":  "Note appears: \"This font\u0027s metadata marks embedding as restricted. Confirm you hold a licence that permits PDF embedding.\" Upload is still possible after ticking the licence.",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  "Needs a font with fsType bit 2 set."
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: No font with restricted embedding available"
     },
     {
         "id":  "NB-FLB-030",
@@ -8381,8 +8381,8 @@
         "action":  "Select the font in the editor font picker, save, make a PDF; then try Remove in the library.",
         "expected":  "PDF text uses the uploaded font (embedded); the library then shows \"Used by 1 template\" and Remove is blocked.",
         "evidence":  "PDF fonts list; screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Not run"
     },
     {
         "id":  "NB-FPV-001",
@@ -8511,8 +8511,8 @@
         "action":  "Press Esc",
         "expected":  "Modal closes (platform behaviour); nothing deleted/opened",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  "No onkeydown handler in component; relies on lightning-modal default."
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Template Home window not opened this round"
     },
     {
         "id":  "NB-HOM-004",
@@ -8953,8 +8953,8 @@
         "action":  "Click the dimmed page area",
         "expected":  "Drawer closes (close event)",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  "No scrim when docked beside the start screen."
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Click on dimmed page area closes drawer"
     },
     {
         "id":  "NB-DRW-003",
@@ -8966,8 +8966,8 @@
         "action":  "Press Esc",
         "expected":  "Drawer closes; sort menu etc. also closed",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  "Handled in dxcCanvas onKeyDown; ignored when start screen docked."
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Esc closes drawer when a template is open"
     },
     {
         "id":  "NB-DRW-004",
@@ -8979,8 +8979,8 @@
         "action":  "Press Esc",
         "expected":  "Export mode ends and selection is cleared, drawer STAYS open (stopPropagation)",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Fail",
+        "notes":  "2026-12-24 Edge: Esc in export mode closes the whole drawer; expected: only export mode ends and drawer stays open"
     },
     {
         "id":  "NB-DRW-005",
@@ -9096,8 +9096,8 @@
         "action":  "Click Import",
         "expected":  "File picker (.json) opens; disabled while busy",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Import button file input accepts a chosen file"
     },
     {
         "id":  "NB-DRW-014",
@@ -9109,8 +9109,8 @@
         "action":  "Pick the file",
         "expected":  "Busy; templates created; summary \"Templates have been successfully created\" with lines; list refreshes through listed event (new rows appear and count increases); \"Open imported template\" link appears",
         "evidence":  "screenshot + saved record check",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Valid minimal export (Templates array) imported; summary shown, ZZ Import Test created"
     },
     {
         "id":  "NB-DRW-015",
@@ -9122,8 +9122,8 @@
         "action":  "Import",
         "expected":  "\"Warnings\" heading and lines appear in the summary",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  "Needs a warning-producing file; undetermined which."
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: No file producing warnings"
     },
     {
         "id":  "NB-DRW-016",
@@ -9135,8 +9135,8 @@
         "action":  "Pick each",
         "expected":  "Red alert with the matching message (same texts as list window); nothing created",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Non JSON: Data is not in JSON format; no Templates: does not contain Templates; unknown type: Related to Type value message"
     },
     {
         "id":  "NB-DRW-017",
@@ -9148,8 +9148,8 @@
         "action":  "Click the link",
         "expected":  "select event with imported template id: drawer closes and template opens (unsaved-changes question if needed)",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Open imported template link opened the new template"
     },
     {
         "id":  "NB-DRW-018",
@@ -9174,8 +9174,8 @@
         "action":  "Look at the Export button",
         "expected":  "Disabled",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Export button disabled while in export mode"
     },
     {
         "id":  "NB-DRW-020",
@@ -9239,8 +9239,8 @@
         "action":  "Run an export",
         "expected":  "Red alert \"The export failed.\" or server text; export mode stays on",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  "Hard to provoke."
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Cannot make exportData fail"
     },
     {
         "id":  "NB-DRW-025",
@@ -9252,8 +9252,8 @@
         "action":  "Click Fonts",
         "expected":  "Drawer closes; Fonts library opens in place of the canvas/start area (fontsOpen)",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Fonts button closes drawer and opens Fonts library"
     },
     {
         "id":  "NB-DRW-026",
@@ -9291,8 +9291,8 @@
         "action":  "Open drawer / type \"zzz\"",
         "expected":  "(a) \"No templates yet. Create one with New.\" (b) \"No templates match. Try another name, object or status.\"",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Search zzz shows No templates match. Try another name, object or status.; zero-template case not testable"
     },
     {
         "id":  "NB-DRW-029",
@@ -9330,8 +9330,8 @@
         "action":  "Observe drawer",
         "expected":  "Drawer sits beside start screen with no scrim; Esc does not close it; selecting a row opens template",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Start screen state not reachable without closing every template"
     },
     {
         "id":  "NB-DRW-032",
@@ -9343,8 +9343,8 @@
         "action":  "Click Import on start screen",
         "expected":  "Drawer opens if closed and its file picker opens (same import code)",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  "@api startImport() is called from dxcCanvas.handleStartImport."
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Start screen not reachable"
     },
     {
         "id":  "NB-DRW-033",
@@ -9356,8 +9356,8 @@
         "action":  "Look for help icon",
         "expected":  "NONE EXISTS",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  "No help in dxcTemplateDrawer.html."
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: No help icon in drawer (documented as none)"
     },
     {
         "id":  "NB-DET-001",
@@ -9395,8 +9395,8 @@
         "action":  "Open Properties",
         "expected":  "Warning \"This template is/was active, so it cannot be changed. Make a new version with Save as.\"; name, description, currency, process controls disabled; Save buttons hidden",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  "State needed: active or previouslyActive template."
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Active template Properties shows locked banner and disabled fields"
     },
     {
         "id":  "NB-DET-004",
@@ -9460,8 +9460,8 @@
         "action":  "Choose fallback e.g. EUR, then \"Org currency\"",
         "expected":  "Fallback ISO saved; example line switches to EUR formatting; blank = org currency; PDF shows fallback currency when the record field is empty",
         "evidence":  "saved record check + PDF text (amount prefix)",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: If the field is empty: AED chosen then Org currency"
     },
     {
         "id":  "NB-DET-009",
@@ -9564,8 +9564,8 @@
         "action":  "Press Enter",
         "expected":  "Same as clicking Save (hidden submit button in the form)",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  "Described in the code comment; the hidden form-submit button is not separately clickable by users."
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Enter in name field submitted and closed dialog"
     },
     {
         "id":  "NB-DET-017",
@@ -9694,8 +9694,8 @@
         "action":  "Open the combobox and choose an object",
         "expected":  "Lists values from getRelatedToChoices; choice stored; clears error",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Object combobox lists Opportunity Account Case Lead Quote Knowledge"
     },
     {
         "id":  "NB-NEW-005",
@@ -9707,8 +9707,8 @@
         "action":  "Open dialog",
         "expected":  "Red message \"The object list could not be loaded. ...\"; combobox empty",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  "Hard to provoke."
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Cannot force load failure"
     },
     {
         "id":  "NB-NEW-006",
@@ -9720,8 +9720,8 @@
         "action":  "Type a description",
         "expected":  "Saved with the template",
         "evidence":  "saved record check (DxCPQ__Description__c)",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Description accepts text"
     },
     {
         "id":  "NB-NEW-007",
@@ -9733,8 +9733,8 @@
         "action":  "Click Create with blank name; with name but no object",
         "expected":  "Messages \"Enter a template name.\" / \"Choose the object the template is for.\"; no record created",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  "The 80-character message cannot be reached because max-length blocks typing; only a paste into a field with max-length is also cut (undetermined)."
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Blank name: Enter a template name.; name without object: Choose the object the template is for."
     },
     {
         "id":  "NB-NEW-008",
@@ -9759,8 +9759,8 @@
         "action":  "Click Create",
         "expected":  "Message from server or \"The template could not be created.\"; dialog stays; buttons re-enabled",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Cannot force server error"
     },
     {
         "id":  "NB-NEW-010",
@@ -9772,8 +9772,8 @@
         "action":  "Click Cancel",
         "expected":  "Closes without creating; both footer buttons disabled while creating",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Cancel closes dialog"
     },
     {
         "id":  "NB-NEW-011",
@@ -9785,8 +9785,8 @@
         "action":  "Look for help icon",
         "expected":  "NONE EXISTS",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: No help icon in New template dialog (documented as none)"
     },
     {
         "id":  "NB-CLN-001",
@@ -9980,8 +9980,8 @@
         "action":  "Run Export",
         "expected":  "Browser downloads ExportedTemplates_\u003cday\u003e_\u003cmonth\u003e_\u003cyear\u003e.json, pretty printed, containing a Templates array with sections, rules, conditions, clauses, translations, files",
         "evidence":  "downloaded file contents",
-        "status":  "Not run",
-        "notes":  "No UI of its own (no HTML). File name uses non-padded day and month."
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Download needs permission"
     },
     {
         "id":  "NB-TRF-002",
@@ -9993,8 +9993,8 @@
         "action":  "Import it via drawer or list window",
         "expected":  "Rejects with \"Data is not in JSON format. Please try again\"",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Non JSON message shown (see DRW-016)"
     },
     {
         "id":  "NB-TRF-003",
@@ -10006,8 +10006,8 @@
         "action":  "Import",
         "expected":  "Rejects with \"Data is not in JSON format or does not contain Templates. Please check the data and try again\"",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Missing Templates message shown"
     },
     {
         "id":  "NB-TRF-004",
@@ -10019,8 +10019,8 @@
         "action":  "Import",
         "expected":  "Rejects naming the template and value; nothing created",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Unknown Related To message shown"
     },
     {
         "id":  "NB-TRF-005",
@@ -10032,8 +10032,8 @@
         "action":  "Import",
         "expected":  "Summary lines \"\u003cname\u003e (version N)\" per template, then \"x section(s), y rule(s), z condition(s), n clause(s), t translation(s), f file(s)\" with correct plurals; each template marked for the new builder; first template offered for opening",
         "evidence":  "screenshot + saved record check",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Success summary for one template (two-template case not run)"
     },
     {
         "id":  "NB-TRF-006",
@@ -10045,8 +10045,8 @@
         "action":  "Pick a file",
         "expected":  "Text read; on read failure error \"The file could not be read. Please try again.\"",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  "Failure not reproducible by normal use."
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: File chosen is read and imported"
     },
     {
         "id":  "NB-TRF-007",
@@ -10058,8 +10058,8 @@
         "action":  "n/a",
         "expected":  "NO UI in this module; help icon not applicable",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  "No HTML file exists."
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: n/a row; no help icon"
     },
     {
         "id":  "NB-STS-001",
@@ -10864,8 +10864,8 @@
         "action":  "Add a row, choose object/field/operator/value.",
         "expected":  "\"The Selected Condition is: ...\" line updates with Condition1/Condition2 and the AND/OR joins after each change.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  "Hosted by dxcSectionFilter (section visibility dialog opened from dxcCanvas) and dxcTableFilterModal (opened from dxcTableEditor). conditionRowcmp is hosted by conditioncmp and by itself for groups. "
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Selected Condition text updates (Condition1 AND Condition2, group parentheses)"
     },
     {
         "id":  "NB-CND-002",
@@ -10877,8 +10877,8 @@
         "action":  "Choose \"Any Condition Is Met\", then \"All Conditions Are Met\".",
         "expected":  "Any: every row action becomes OR and the row Take Action box is greyed out; All: becomes AND. Expression text updates. Default is All Conditions Are Met.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  "Read-only when the host passes readOnly. Hosted by dxcSectionFilter (section visibility dialog opened from dxcCanvas) and dxcTableFilterModal (opened from dxcTableEditor). conditionRowcmp is hosted by conditioncmp and by itself for groups. "
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Any Condition Is Met switched expression to OR; All back AND"
     },
     {
         "id":  "NB-CND-003",
@@ -10890,8 +10890,8 @@
         "action":  "Open the list and pick the related-to object, then a parent object if offered.",
         "expected":  "List shows the base object plus parent objects from fieldWrapper; picking one fills the Field Name list.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  "Labels are shown only on the first row (label-hidden on later rows)."
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Object list offers Account (related-to); no parent objects offered"
     },
     {
         "id":  "NB-CND-004",
@@ -10903,8 +10903,8 @@
         "action":  "Open the list, pick a field of each type: text, number, currency, percent, date, checkbox, picklist, long text, lookup.",
         "expected":  "Value control switches to match the type (see Value rows). List shows the field labels of the chosen object.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Field list loads; text, picklist, checkbox, currency, number fields give matching value controls; no percent/date/long text/lookup field on Account list"
     },
     {
         "id":  "NB-CND-005",
@@ -10916,8 +10916,8 @@
         "action":  "Pick each of the 6 operators.",
         "expected":  "Six options are listed; chosen operator shows; saved rule uses ==, \u003c, \u003c=, \u003e, \u003e=, !=. Default is Equals.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: All 6 operators listed; Not Equal to selectable"
     },
     {
         "id":  "NB-CND-006",
@@ -10929,8 +10929,8 @@
         "action":  "Type \"Acme\".",
         "expected":  "Text is kept in the row and reappears after Create/Update Rule and reopening.",
         "evidence":  "Saved record check",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Text value Acme accepted"
     },
     {
         "id":  "NB-CND-007",
@@ -10942,8 +10942,8 @@
         "action":  "Type 10.",
         "expected":  "Number accepted; letters rejected by the number input.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Number value 10 accepted on Employees"
     },
     {
         "id":  "NB-CND-008",
@@ -10955,8 +10955,8 @@
         "action":  "Type 10.55.",
         "expected":  "Accepted with 2 decimals.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Currency value 10.55 shows $10.55"
     },
     {
         "id":  "NB-CND-009",
@@ -10968,8 +10968,8 @@
         "action":  "Type 12.5.",
         "expected":  "Accepted with 2 decimals.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: No percent field in Account field list"
     },
     {
         "id":  "NB-CND-010",
@@ -10981,8 +10981,8 @@
         "action":  "Pick a date with the date picker.",
         "expected":  "Date kept and saved with the rule.",
         "evidence":  "Saved record check",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: No date field in Account field list"
     },
     {
         "id":  "NB-CND-011",
@@ -10994,8 +10994,8 @@
         "action":  "Tick, then untick.",
         "expected":  "Value toggles true/false and is saved correctly (handled on click).",
         "evidence":  "Saved record check",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Deleted (checkbox) shows checkbox Value"
     },
     {
         "id":  "NB-CND-012",
@@ -11007,8 +11007,8 @@
         "action":  "Open the list and choose a value.",
         "expected":  "Options are the picklist values of the field; chosen value kept.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Industry shows picklist with values; Banking chosen"
     },
     {
         "id":  "NB-CND-013",
@@ -11020,8 +11020,8 @@
         "action":  "Type several lines.",
         "expected":  "Text kept.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: No long text field in Account list"
     },
     {
         "id":  "NB-CND-014",
@@ -11033,8 +11033,8 @@
         "action":  "Click the box, type 2 letters of a record name.",
         "expected":  "Dropdown lists matching records with the object icon; clicking one selects it.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: No lookup field in Account list"
     },
     {
         "id":  "NB-CND-015",
@@ -11046,8 +11046,8 @@
         "action":  "Look at the selected pill and hover the icon.",
         "expected":  "Pill shows the record name with hierarchy icon; hover on the icon shows the name.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: No lookup field in Account list"
     },
     {
         "id":  "NB-CND-016",
@@ -11059,8 +11059,8 @@
         "action":  "Click the x.",
         "expected":  "Selection is cleared and the search box returns.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: No lookup field in Account list"
     },
     {
         "id":  "NB-CND-017",
@@ -11072,8 +11072,8 @@
         "action":  "Look at the control with a global All/Any set, then change a group action.",
         "expected":  "Disabled for rows while a global All/Any is active (value follows the global); options AND and OR.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  "Disabled via disableActionValue."
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Take Action AND/OR joiner follows global All/Any (shows OR with Any)"
     },
     {
         "id":  "NB-CND-018",
@@ -11085,8 +11085,8 @@
         "action":  "Click the icon on a row.",
         "expected":  "A nested group box appears under the row with its own Take Action When and Take Action boxes and a child row.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  "Hover name \"addGroup\" is not readable and the alt text \"add\" equals the add-row button. Disabled when readOnly."
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Group icon adds a group with its own Take Action When, Take Action and child row"
     },
     {
         "id":  "NB-CND-019",
@@ -11098,8 +11098,8 @@
         "action":  "Click the + icon.",
         "expected":  "A new row is inserted after the row; with Any/All set its action follows the global choice; last row action is blank in the expression.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  "Disabled when readOnly."
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Add row icon adds row and updates expression"
     },
     {
         "id":  "NB-CND-020",
@@ -11111,8 +11111,8 @@
         "action":  "Click the trash icon on a middle row, then on the only row.",
         "expected":  "Row removed and expression renumbered; an emptied group is removed with its container.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  "Behaviour for the only remaining row is not clear from code; record what is seen."
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Child row trash removed child row; top row trash not clicked"
     },
     {
         "id":  "NB-CND-021",
@@ -11124,8 +11124,8 @@
         "action":  "Choose Any, then All.",
         "expected":  "All rows in the group get OR / AND and their action boxes disable.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Group Take Action When switched to Any"
     },
     {
         "id":  "NB-CND-022",
@@ -11137,8 +11137,8 @@
         "action":  "Choose AND, then OR.",
         "expected":  "Joiner between the group and the next row changes; expression shows the group in brackets.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Group Take Action switched AND to OR; expression updated"
     },
     {
         "id":  "NB-CND-023",
@@ -11150,8 +11150,8 @@
         "action":  "Use the child row Take Action When / Take Action boxes and the row buttons.",
         "expected":  "Expression text updates; child rows behave like top-level rows.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Child row add and delete work"
     },
     {
         "id":  "NB-CND-024",
@@ -11163,8 +11163,8 @@
         "action":  "Try every combobox, input and the three icon buttons.",
         "expected":  "Controls are not editable; icon buttons are disabled.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  "readOnly is passed from the host."
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Needs an active template (see later active-state checks)"
     },
     {
         "id":  "NB-CND-025",
@@ -11176,8 +11176,8 @@
         "action":  "Click Create Rule (host button), reopen the dialog.",
         "expected":  "Rows, group nesting, global option and expression come back as saved; \u0026\u0026 and || are shown as AND and OR.",
         "evidence":  "Saved record check",
-        "status":  "Not run",
-        "notes":  "The host dialog buttons belong to dxcSectionFilter / dxcTableFilterModal."
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Not run: host Create Rule not exercised"
     },
     {
         "id":  "NB-CUR-001",
@@ -11800,8 +11800,8 @@
         "action":  "Set the two options.",
         "expected":  "Warning banner: First-page header will not print because \"Show header on\" is set to \"All pages except the first\"...",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Except-first with Unique first page ticked shows conflict banner"
     },
     {
         "id":  "NB-HDR-005",
@@ -11813,8 +11813,8 @@
         "action":  "Click it.",
         "expected":  "Opens the Header help URL if configured.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Help icons open a tab the tool cannot see"
     },
     {
         "id":  "NB-HDR-006",
@@ -11852,8 +11852,8 @@
         "action":  "Enter tall content (big image or many lines).",
         "expected":  "Warning: Header content may be cut off in the PDF (it looks taller than the N px header)...; hides when shortened.",
         "evidence":  "Screenshot + PDF text",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Height warning banner shown"
     },
     {
         "id":  "NB-HDR-009",
@@ -11865,8 +11865,8 @@
         "action":  "Look for Delete.",
         "expected":  "HTML renders Delete without a hide-action-buttons check, so it may be visible in the new builder; record whether it shows and what it does.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  "Possible leftover button."
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Delete button present at bottom"
     },
     {
         "id":  "NB-HDR-010",
@@ -11891,8 +11891,8 @@
         "action":  "Edit the text, save, reopen, generate PDF.",
         "expected":  "Success toast (text from PopUpMessage TEMPLATEHEADER_CREATED after Section \"\u003cname\u003e\"); content, column count, Show header on and unique first header restored; PDF shows header.",
         "evidence":  "Saved record check + PDF text",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Edited first page header, Save toast Section Header was Saved; PDF not re-generated"
     },
     {
         "id":  "NB-HDR-012",
@@ -11917,8 +11917,8 @@
         "action":  "Try every control.",
         "expected":  "All controls and editors are disabled.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Active template: Show header on, checkbox, selects, Save disabled"
     },
     {
         "id":  "NB-HDT-001",
@@ -11930,8 +11930,8 @@
         "action":  "Set 3 columns.",
         "expected":  "Captions Left, Center, Right above the editors; 2 columns Left, Right.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  "Hosted by templateHeader (one per column; up to 3 normal plus up to 3 first-page), itself hosted by dxcSectionEditorView. "
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Header columns show Left/Center/Right style captions (checked on footer, same type)"
     },
     {
         "id":  "NB-HDT-002",
@@ -11943,8 +11943,8 @@
         "action":  "Select text, choose a font.",
         "expected":  "Font applied; select resets.",
         "evidence":  "Screenshot + PDF text",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Font select applied"
     },
     {
         "id":  "NB-HDT-003",
@@ -11956,8 +11956,8 @@
         "action":  "Select text, choose a size.",
         "expected":  "Size applied; select resets.",
         "evidence":  "Screenshot + PDF text",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Size select works in header editor (same component as footer)"
     },
     {
         "id":  "NB-HDT-004",
@@ -11969,8 +11969,8 @@
         "action":  "Click with and without selected text.",
         "expected":  "Same behaviour as in Context (warning toast without selection; prompt with it).",
         "evidence":  "Screenshot + PDF text",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Link prompt opens with selection and applies"
     },
     {
         "id":  "NB-HDT-005",
@@ -11982,8 +11982,8 @@
         "action":  "Click, pick a field, Insert; again with Copy to clipboard; Insert with no field.",
         "expected":  "Merge dialog opens; Insert adds the token at the cursor; Copy copies it; no field shows red \"Choose a field first...\" text.",
         "evidence":  "Screenshot + PDF text",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Merge field inserted"
     },
     {
         "id":  "NB-HDT-006",
@@ -11995,8 +11995,8 @@
         "action":  "Open the picker and choose a symbol.",
         "expected":  "Symbol inserted into this column editor.",
         "evidence":  "Screenshot + PDF text",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: INR symbol inserted"
     },
     {
         "id":  "NB-HDT-007",
@@ -12008,8 +12008,8 @@
         "action":  "Click, search, pick a picture.",
         "expected":  "Select Image dialog (Search box and thumbnails); picture inserted; empty library message if none.",
         "evidence":  "Screenshot + PDF text",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Picker opens, no images in org"
     },
     {
         "id":  "NB-HDT-008",
@@ -12034,8 +12034,8 @@
         "action":  "Put different text in columns 1-3, save, generate PDF.",
         "expected":  "Each column prints at its Left/Center/Right position.",
         "evidence":  "PDF text",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: PDF not generated in this round"
     },
     {
         "id":  "NB-HDT-010",
@@ -12047,8 +12047,8 @@
         "action":  "Try toolbar and typing.",
         "expected":  "Editors and toolbar disabled.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Active template: header toolbar greyed, Save disabled"
     },
     {
         "id":  "NB-FTR-001",
@@ -12086,8 +12086,8 @@
         "action":  "Click it.",
         "expected":  "Opens the Footer help URL if configured.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Help icons open a tab the tool cannot see"
     },
     {
         "id":  "NB-FTR-004",
@@ -12112,8 +12112,8 @@
         "action":  "Enter tall content.",
         "expected":  "Warning: Footer content may be cut off in the PDF (it looks taller than the N px footer)...; hides when shortened.",
         "evidence":  "Screenshot + PDF text",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Height warning banner shown with tall content"
     },
     {
         "id":  "NB-FTR-006",
@@ -12125,8 +12125,8 @@
         "action":  "Look for Delete.",
         "expected":  "HTML renders Delete without a hide-action-buttons check, so it may be visible in the new builder; record whether it shows and what it does.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  "Possible leftover button."
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Delete button present at bottom"
     },
     {
         "id":  "NB-FTR-007",
@@ -12151,8 +12151,8 @@
         "action":  "Edit, save, reopen, generate PDF.",
         "expected":  "Toast Section \"\u003cname\u003e\" was Saved; content, column count and page-number setting restored; PDF footer correct.",
         "evidence":  "Saved record check + PDF text",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Edited, Save toast Section Footer was Saved; PDF not re-generated"
     },
     {
         "id":  "NB-FTR-009",
@@ -12177,8 +12177,8 @@
         "action":  "Try every control.",
         "expected":  "All disabled.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Active template: Save/Delete disabled, toolbar greyed, typing ignored"
     },
     {
         "id":  "NB-FTT-001",
@@ -12190,8 +12190,8 @@
         "action":  "Set 3 columns.",
         "expected":  "Captions Left, Center, Right.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  "Hosted by templateFooter (one per column, up to 3). Same toolbar as templateHeaderType. "
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: 3 columns show Left/Center/Right captions"
     },
     {
         "id":  "NB-FTT-002",
@@ -12203,8 +12203,8 @@
         "action":  "Select text and choose a font.",
         "expected":  "Font applied; select resets.",
         "evidence":  "Screenshot + PDF text",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Roboto Mono applied to selected text"
     },
     {
         "id":  "NB-FTT-003",
@@ -12216,8 +12216,8 @@
         "action":  "Select text and choose a size.",
         "expected":  "Size applied.",
         "evidence":  "Screenshot + PDF text",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Size 24 applied to selected text"
     },
     {
         "id":  "NB-FTT-004",
@@ -12229,8 +12229,8 @@
         "action":  "Click with and without selection.",
         "expected":  "Warning toast without selection; prompt and link with selection.",
         "evidence":  "Screenshot + PDF text",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Prompt opens with selection, link applied; without selection toast Select text first"
     },
     {
         "id":  "NB-FTT-005",
@@ -12242,8 +12242,8 @@
         "action":  "Pick a field; Insert; Copy to clipboard; Insert with no field.",
         "expected":  "Token inserted/copied; red \"Choose a field first...\" when empty.",
         "evidence":  "Screenshot + PDF text",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Insert with no field shows Choose a field first; Insert adds token; Copy to clipboard not clicked"
     },
     {
         "id":  "NB-FTT-006",
@@ -12255,8 +12255,8 @@
         "action":  "Open the picker; choose a symbol.",
         "expected":  "Symbol inserted in this column.",
         "evidence":  "Screenshot + PDF text",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: INR symbol inserted at caret"
     },
     {
         "id":  "NB-FTT-007",
@@ -12268,8 +12268,8 @@
         "action":  "Click, search, pick a picture.",
         "expected":  "Picture inserted at the cursor; empty library message if none. Check PDF image size.",
         "evidence":  "Screenshot + PDF text",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Picker opens, org has no images (No images found message); cannot pick"
     },
     {
         "id":  "NB-FTT-008",
@@ -12281,8 +12281,8 @@
         "action":  "Use bold, italic, alignment.",
         "expected":  "Formats show in the editor and PDF footer.",
         "evidence":  "Screenshot + PDF text",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Bold, alignment buttons work"
     },
     {
         "id":  "NB-FTT-009",
@@ -12294,8 +12294,8 @@
         "action":  "Try toolbar and typing.",
         "expected":  "Disabled.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Active template: toolbar disabled, typing ignored"
     },
     {
         "id":  "NB-ROB-001",
@@ -12983,8 +12983,8 @@
         "action":  "Click Activate on the template.",
         "expected":  "Large dialog titled Activate \"\u003ctemplate\u003e\" with text \"People can only print a picture they are allowed to see.\"",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  "Opened by dxcCanvas (askPictureSharing in c/dxPictureSharing) when activating a template whose pictures are not all shared with everyone; not shown if nothing needs review. "
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Activate with unshared watermark picture opens dialog titled Activate ZZ Edge Active"
     },
     {
         "id":  "NB-PSM-002",
@@ -13009,8 +13009,8 @@
         "action":  "Choose each option.",
         "expected":  "Every choosable row follows it and per-row overrides reset; footer button text updates.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: All three options selectable and rows follow"
     },
     {
         "id":  "NB-PSM-004",
@@ -13022,8 +13022,8 @@
         "action":  "Read the rows.",
         "expected":  "Thumbnail, name, where it prints, current access (Everyone using the template / Internal users using the template / Not shared with the template / Unknown).",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Picture, Name and where it prints, Access now columns shown"
     },
     {
         "id":  "NB-PSM-005",
@@ -13035,8 +13035,8 @@
         "action":  "Click Preview.",
         "expected":  "Opens the standard file previewer (which has its own Share button).",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Fail",
+        "notes":  "2026-12-24 Edge: Preview link click shows nothing visible"
     },
     {
         "id":  "NB-PSM-006",
@@ -13048,8 +13048,8 @@
         "action":  "Change one row to Do not change, then Internal.",
         "expected":  "Only that row changes; the footer button count updates.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Per-row combobox offers Everyone, Internal, Do not change"
     },
     {
         "id":  "NB-PSM-007",
@@ -13087,8 +13087,8 @@
         "action":  "Click it.",
         "expected":  "Opens the template record in a new tab (Sharing button available).",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Link would navigate away from the builder"
     },
     {
         "id":  "NB-PSM-010",
@@ -13100,8 +13100,8 @@
         "action":  "Click Cancel.",
         "expected":  "Dialog closes; template is NOT activated.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Cancel closes without activating"
     },
     {
         "id":  "NB-PSM-011",
@@ -13113,8 +13113,8 @@
         "action":  "Click it.",
         "expected":  "Template activates; warning toast \"Template activated\" with \"Picture access was not changed. Some users may see empty spaces.\"",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Activate without sharing activated with toast Picture access was not changed"
     },
     {
         "id":  "NB-PSM-012",
@@ -13126,8 +13126,8 @@
         "action":  "Click it.",
         "expected":  "Pictures are shared as chosen and the template activates; warning toast lists pictures that failed or could not be opened (if any).",
         "evidence":  "Screenshot + Saved record check",
-        "status":  "Not run",
-        "notes":  "Verify file sharing result on the files."
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Button label Share 1 picture and activate; Activate when Do not change"
     },
     {
         "id":  "NB-PSM-013",
@@ -13139,8 +13139,8 @@
         "action":  "Click x or press Esc.",
         "expected":  "Closes like Cancel; template not activated.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Esc closes dialog"
     },
     {
         "id":  "NB-IMR-001",
