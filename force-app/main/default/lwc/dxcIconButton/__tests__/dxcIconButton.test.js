@@ -52,6 +52,11 @@ describe('c-dxc-icon-button', () => {
         expect(btn.getAttribute('aria-label')).toBe('Zoom in');
     });
 
+    const focusByKeyboard = (btn) => {
+        btn.matches = () => true; // :focus-visible
+        btn.dispatchEvent(new CustomEvent('focus'));
+    };
+
     it('adds expanded state on hover and keyboard focus and removes it on leave/blur', async () => {
         const element = mount({
             icon: 'utility:page',
@@ -72,7 +77,7 @@ describe('c-dxc-icon-button', () => {
         await flush();
         expect(btn.classList.contains('expanded')).toBe(false);
 
-        btn.dispatchEvent(new CustomEvent('focus'));
+        focusByKeyboard(btn);
         await flush();
         expect(btn.classList.contains('expanded')).toBe(true);
 
@@ -97,9 +102,19 @@ describe('c-dxc-icon-button', () => {
         expect(btn.classList.contains('expanded')).toBe(false);
 
         // keyboard focus (no mousedown before it) still expands
-        btn.dispatchEvent(new CustomEvent('focus'));
+        focusByKeyboard(btn);
         await flush();
         expect(btn.classList.contains('expanded')).toBe(true);
+    });
+
+    it('focus that is not keyboard focus (restored after a dialog closed) does not expand the label over its neighbour', async () => {
+        const element = mount({ icon: 'utility:page', label: 'Page' });
+        await flush();
+        const btn = element.shadowRoot.querySelector('button');
+        btn.matches = () => false; // :focus-visible is false for programmatic focus after a mouse click
+        btn.dispatchEvent(new CustomEvent('focus'));
+        await flush();
+        expect(btn.classList.contains('expanded')).toBe(false);
     });
 
     it('calls whenClick on click when enabled and blocks click when disabled', async () => {
