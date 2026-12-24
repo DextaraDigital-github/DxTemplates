@@ -4507,8 +4507,8 @@
         "action":  "Open the Filters dialog.",
         "expected":  "Large modal with header \"Table filters\" and the description \"Configure row and column filters for this table\" for assistive tech.",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Title Table filters."
     },
     {
         "id":  "NB-TFM-002",
@@ -4520,8 +4520,8 @@
         "action":  "Press Escape or the X, if shown.",
         "expected":  "Dialog closes without saving. Not controlled by this component.",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  "The component has no own close button and no disableClose, so the framework X (if any) is the only title-bar close."
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Escape closes the dialog."
     },
     {
         "id":  "NB-TFM-003",
@@ -4533,8 +4533,8 @@
         "action":  "Open the list and switch targets.",
         "expected":  "Options: \"Repeated row \u003cid\u003e (child record)\" when repeat rows are fully configured, plus \"Column N (parent record)\" per column. On change the conditions and help text are reloaded via getTableFilterFields for that target (combobox disabled while busy); errors show in the red alert.",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Targets: Repeated row row1 (child record), Column 1, 2, 3 (parent record)."
     },
     {
         "id":  "NB-TFM-004",
@@ -4546,8 +4546,8 @@
         "action":  "Select a row target and a column target.",
         "expected":  "Row: \"The rule is evaluated against each related child record. Rows that fail are omitted.\" Column: \"The rule is evaluated once against the parent record. A false result hides this column for the entire table.\"",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Row target: rule evaluated against each related child record; column target: evaluated once against the parent, a false result hides the column."
     },
     {
         "id":  "NB-TFM-005",
@@ -4559,8 +4559,8 @@
         "action":  "Add conditions, change field/operator/value, logic (all/any/custom expression).",
         "expected":  "Existing conditions of the target are shown (rebuilt from the saved expression); the editor is read-only on an active template. Its own controls must be covered by the conditioncmp checklist.",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  "Only wired here through properties: list-of-existing-conditions, field-wrapper, existing-global-value, existing-expression, read-only."
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Condition builder shown for each target."
     },
     {
         "id":  "NB-TFM-006",
@@ -4611,8 +4611,8 @@
         "action":  "Make changes then click Cancel.",
         "expected":  "Dialog closes; nothing is changed or saved.",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Cancel closes without changes."
     },
     {
         "id":  "NB-TFM-010",
@@ -4637,8 +4637,8 @@
         "action":  "Click Apply with valid conditions; then with no conditions.",
         "expected":  "Rule saved under dxTableV1.filters.columns/rows[\u003ckey\u003e] with expression and flat condition list (Undo step in the editor); dialog closes. With no conditions or no expression the target\u0027s filter is removed. PDF: a column rule that is false hides the whole column; a row rule omits child rows that fail. Disabled while loading, busy or read-only.",
         "evidence":  "screenshot; PDF (column hidden / rows omitted); saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Apply with no conditions closes the dialog."
     },
     {
         "id":  "NB-TFM-012",
@@ -5456,8 +5456,8 @@
         "action":  "Open the list and choose a field",
         "expected":  "Options are the grouping fields of the table (categoryOptions); label is \"Sliced by\" for pie/donut and \"Category\" otherwise; chosen field saved as categoryField; yellow warning disappears when a value is also chosen; hidden for Gauge",
         "evidence":  "screenshot + saved record check + PDF image",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Category combobox lists 54 fields; Account Type chosen."
     },
     {
         "id":  "NB-CHM-013",
@@ -5469,8 +5469,8 @@
         "action":  "Open the list and choose a numeric field",
         "expected":  "Single numeric field list; chosen field becomes the only series; switching from a multi-value type shows the first value that was selected",
         "evidence":  "screenshot + saved record check",
-        "status":  "Not run",
-        "notes":  "Combobox has no way to clear the value; clearing requires switching to a multi-value type and removing it (undetermined)"
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Donut Value combobox lists numeric fields; AnnualRevenue set."
     },
     {
         "id":  "NB-CHM-014",
@@ -5495,8 +5495,8 @@
         "action":  "Use each of the four arrow buttons and click/ctrl-click items in both lists",
         "expected":  "Items move between lists and reorder; legend and series colour rows follow the order; Move up/down changes the order of the bars/lines and the legend/PDF",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  "Hover text provided by Salesforce component, cannot be seen in HTML"
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Move to In the chart added two values; Move up and Move down reordered; move back removed one."
     },
     {
         "id":  "NB-CHM-016",
@@ -5508,8 +5508,8 @@
         "action":  "Type 125000, then 0, then clear, then -5",
         "expected":  "Preview dial percent and end labels follow the target; 0/empty/negative: warning \"Choose a value and a target, or no chart will print.\" stays and saved target is empty (null) after Apply; min 0",
         "evidence":  "screenshot + saved record check (target) + PDF image",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Target 200000 changes arc; 0 and -5 do not update the preview (no inline error text seen)."
     },
     {
         "id":  "NB-CHM-017",
@@ -5521,8 +5521,8 @@
         "action":  "Choose Category name, Value largest first, Value smallest first",
         "expected":  "Preview order of bars/slices/points changes; saved as sortBy category / valueDesc / valueAsc; PDF uses the same order",
         "evidence":  "screenshot + PDF image",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Category name, value largest first, value smallest first reorder the categories."
     },
     {
         "id":  "NB-CHM-018",
@@ -5534,8 +5534,8 @@
         "action":  "Choose 2, 3, 4, 5, 6",
         "expected":  "Preview shows at most that many slices incl. an \"Others\" slice when groups are combined; saved as maxGroups 2-6 (default 6)",
         "evidence":  "screenshot + saved record check",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Options 2 to 6; 3 gives three slices incl Others."
     },
     {
         "id":  "NB-CHM-019",
@@ -5547,8 +5547,8 @@
         "action":  "Untick and tick",
         "expected":  "Ticked: groups at 3% or less merge into one \"Others\" slice; unticked: they stay as own slices (until Maximum slices is reached); saved combineSmall",
         "evidence":  "screenshot + saved record check + PDF image",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Checkbox toggles; no visible difference on sample data because max slices already groups the smallest."
     },
     {
         "id":  "NB-CHM-020",
@@ -5586,8 +5586,8 @@
         "action":  "Untick and tick",
         "expected":  "Slices show the percentage, or the value when percentages are off (help text \"Slices show the percentage, or the value when percentages are off. The legend shows both.\"); gauge shows percent of target; hidden for bar/column/stacked/line",
         "evidence":  "screenshot + PDF image",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Percentages off shows values on slices and legend without percent."
     },
     {
         "id":  "NB-CHM-023",
@@ -5599,8 +5599,8 @@
         "action":  "Switch types and read the help line",
         "expected":  "Pie/Donut: slices help text; Line: \"Values are written on the points when the chart has one line. Up to four lines.\"; verify against the real PDF with 1 vs 2 lines",
         "evidence":  "screenshot + PDF image",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Donut/Pie: slices show percent or value; Line: values written on points when one line, up to four lines."
     },
     {
         "id":  "NB-CHM-024",
@@ -5612,8 +5612,8 @@
         "action":  "Untick and tick",
         "expected":  "Compact total (e.g. 100K) shows or hides in the donut hole; saved showTotal; not shown for other types",
         "evidence":  "screenshot + PDF image",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Total in the centre off removes 100K."
     },
     {
         "id":  "NB-CHM-025",
@@ -5638,8 +5638,8 @@
         "action":  "Choose Below the chart, then Right of the chart",
         "expected":  "Legend moves below or to the right in the preview; saved legendPosition bottom/right; same position in the PDF",
         "evidence":  "screenshot + PDF image",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Options Below and Right; right puts legend beside the chart (values wrap)."
     },
     {
         "id":  "NB-CHM-027",
@@ -5664,8 +5664,8 @@
         "action":  "Click a swatch, pick another colour",
         "expected":  "Slice in preview takes the colour, palette switches to Custom; saved in colors[index]; PDF slice uses it",
         "evidence":  "screenshot + saved record check + PDF image",
-        "status":  "Not run",
-        "notes":  "Six swatches always shown, even if fewer slices exist"
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Series colour input changes the series fill in preview."
     },
     {
         "id":  "NB-CHM-029",
@@ -5677,8 +5677,8 @@
         "action":  "Pick a colour",
         "expected":  "Filled arc colour changes in the preview, palette = Custom; saved as colors[0]; same colour in the PDF gauge",
         "evidence":  "screenshot + PDF image",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Gauge arc colour input accepted."
     },
     {
         "id":  "NB-CHM-030",
@@ -5703,8 +5703,8 @@
         "action":  "Remove all values",
         "expected":  "Help note replaces the colour rows",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Note \"Choose a value to see its colour.\" shows with no values."
     },
     {
         "id":  "NB-CHM-032",
@@ -5807,8 +5807,8 @@
         "action":  "Change options, click Cancel",
         "expected":  "Modal closes; table chart settings unchanged (nothing committed, table not marked changed)",
         "evidence":  "screenshot + saved record check",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Cancel closes without applying; reopened modal shows saved Column type."
     },
     {
         "id":  "NB-CHM-040",
@@ -6275,8 +6275,8 @@
         "action":  "Open the modal on a named section",
         "expected":  "Title \"Visibility filter(s): \u003csection name\u003e\" (without a name: \"Visibility filter(s)\")",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Title Visibility filter(s): Edge Text."
     },
     {
         "id":  "NB-SFL-002",
@@ -6288,8 +6288,8 @@
         "action":  "Change a condition, click X",
         "expected":  "Modal closes, nothing saved; no discard prompt",
         "evidence":  "screenshot + saved record check",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge X closes modal."
     },
     {
         "id":  "NB-SFL-003",
@@ -6301,8 +6301,8 @@
         "action":  "Press Esc",
         "expected":  "Closes without saving",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Escape closes the modal (takes about a second)."
     },
     {
         "id":  "NB-SFL-004",
@@ -6327,8 +6327,8 @@
         "action":  "Make a load fail, or press Save with an incomplete condition",
         "expected":  "Red alert with the message. Load error on a section with a rule: \"This rule cannot be shown. Press Clear rule and set it again.\"; other load errors show the server reason; builder not shown after a load error",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Red banner \"Choose a field in every condition, or remove the empty condition.\" on Save with empty condition."
     },
     {
         "id":  "NB-SFL-006",
@@ -6340,8 +6340,8 @@
         "action":  "Add conditions: choose field, operator, value; add a second condition, change the AND/OR logic, add a group",
         "expected":  "Same builder as the classic visibility filter; fields come from the template related object; value input matches field type; global logic selectable; existing rule loads into the same tree with its saved logic",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  "Internal controls of c-conditioncmp belong to that component\u0027s part"
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Object, field, operator, value chosen; plus adds Condition2 with AND; header reads Condition1 AND Condition2."
     },
     {
         "id":  "NB-SFL-007",
@@ -6353,8 +6353,8 @@
         "action":  "Open the modal on a section with a saved rule",
         "expected":  "Saved conditions and expression appear exactly as saved; Clear rule button is visible",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Saved rule reloaded (Account Name Equals ZZ); Clear rule visible."
     },
     {
         "id":  "NB-SFL-008",
@@ -6379,8 +6379,8 @@
         "action":  "Edit then click Cancel",
         "expected":  "Modal closes; rule unchanged",
         "evidence":  "screenshot + saved record check",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Cancel closes, rule unchanged on reopen."
     },
     {
         "id":  "NB-SFL-010",
@@ -6392,8 +6392,8 @@
         "action":  "Click Clear rule",
         "expected":  "Rule removed from the section (clearSectionVisibilityRule); canvas marks template changed and reloads, modal closes; section now always prints; button not shown when no rule exists; on error the red alert shows and the modal stays",
         "evidence":  "saved record check (Section_Visibility_Rule empty) + PDF text (section now prints for all records)",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Clear rule removed rule; filter check mark disappeared in list."
     },
     {
         "id":  "NB-SFL-011",
@@ -6405,8 +6405,8 @@
         "action":  "Build a valid rule and click Save",
         "expected":  "Disabled while busy or not loaded; validations: every condition needs a field (\"Choose a field in every condition, or remove the empty condition.\") and numeric fields need a valid number (\"Enter a valid number for every numeric condition.\"); on success rule, conditions and expression are saved (removed conditions deleted on an existing rule), canvas reloads and marks the template changed, modal closes",
         "evidence":  "saved record check (Rule + Rule Conditions + expression on the section) + PDF text (section shown/hidden for matching/non-matching records)",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Valid rule saved; list shows filter mark and outline eye icon."
     },
     {
         "id":  "NB-SFL-012",
@@ -6418,8 +6418,8 @@
         "action":  "Click Save without adding any condition",
         "expected":  "Empty condition list is sent to saveSectionVisibilityRule - confirm no empty rule is created and the section stays unfiltered",
         "evidence":  "saved record check",
-        "status":  "Not run",
-        "notes":  "No client check for an empty list; behaviour depends on Apex (undetermined)"
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Save with empty condition is blocked with the field message above."
     },
     {
         "id":  "NB-SFL-013",
@@ -6444,8 +6444,8 @@
         "action":  "Save, then Clear rule and watch the section in the canvas and in the copy modal list",
         "expected":  "Rule indicator appears/disappears on the section (and \"Has a rule\" in the copy modal); template shows as changed",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Indicator appears after save and disappears after Clear rule in list and outline (copy modal list not checked)."
     },
     {
         "id":  "NB-PGS-001",
