@@ -1790,8 +1790,8 @@
   "action": "Click copy-to chip",
   "expected": "Same as block toolbar Copy to another template.",
   "evidence": "Screenshot",
-  "status": "Fail",
-  "notes": "2026-12-24 Edge: List action Copy to another template: no dialog on any row after several clicks and 5 s wait"
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Re-test after fix deploy: list row Copy to another template opens modal"
  },
  {
   "id": "NB-CAN-139",
@@ -9577,8 +9577,8 @@
   "action": "Change name, description, process and currency, click Save",
   "expected": "Validates name (blank: \"Enter a template name.\"; over 80: \"Template name must be 80 characters or fewer.\"); saves record fields, then updateTemplateDetails if class/flow changed, then currency saveSettings if changed; dialog closes; canvas reloads the template and marks it saved; disabled while busy or currency loading; hidden when locked",
   "evidence": "saved record check (Name, Description, ClassId/FlowId, currency settings) + canvas title",
-  "status": "Fail",
-  "notes": "2026-12-24 Edge: First Save after switching process radios None->Apex->Flow->None did NOT persist description and currency style (reopen showed empty/Symbol); identical edit with radios untouched persisted"
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Re-test after fix: Escape keeps dialog; radios/currency style saved and persisted on reopen"
  },
  {
   "id": "NB-DET-018",
@@ -11580,7 +11580,7 @@
   "expected": "No selection: warning toast \"Select text first - Highlight the text you want to link, then click Add Link.\"; selection: prompt \"Add link / Web address for the selected text\"; OK makes the selection a link; Cancel/empty changes nothing.",
   "evidence": "Screenshot + PDF text",
   "status": "Pass",
-  "notes": "2026-12-24 Edge: Add Link: with partial selection dialog Add link asks Web address; OK applied. NOTE with the whole text selected (including merge token) the click did nothing twice"
+  "notes": "2026-12-24 Edge: Re-test after fix: Ctrl+A with merge tokens, Add Link dialog opens and link applies"
  },
  {
   "id": "NB-CTD-014",
