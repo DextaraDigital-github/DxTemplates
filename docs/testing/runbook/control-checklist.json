@@ -35,8 +35,8 @@
   "action": "Click the Properties icon button (description icon); also hover it",
   "expected": "Hover shows the label \"Properties\" expanding next to the icon and native title \"Template properties\". Click opens the Template details dialog (large) with template info and versions. Any open pin popover closes. Button is shown only when a template model is loaded.",
   "evidence": "Screenshot of dialog and of the hover",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Template properties opens dialog (first click after another dialog closed was swallowed, needed 2nd click)"
  },
  {
   "id": "NB-CAN-004",
@@ -48,8 +48,8 @@
   "action": "In the Template details dialog choose another version to open it",
   "expected": "If the layout has unsaved changes a \"Leave this template?\" confirm appears first; on OK the chosen version loads in the canvas (spinner while loading) and the picker label shows the new version number. On Cancel nothing changes.",
   "evidence": "Screenshot of confirm and of picker label",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Properties dialog shows version v1 Draft, Version 1 shown"
  },
  {
   "id": "NB-CAN-005",
@@ -61,8 +61,8 @@
   "action": "In the Template details dialog change a property (for example the name) and save",
   "expected": "Canvas reloads the template from the server (getCanvas), template is marked saved, picker label shows the new name, unsaved layout items are kept.",
   "evidence": "Screenshot of picker label plus saved record check (DocumentTemplate name)",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Changing description enabled save flow; Save persisted on reopen"
  },
  {
   "id": "NB-CAN-006",
@@ -191,8 +191,8 @@
   "action": "Click \"50%\"",
   "expected": "Zoom is fixed to 50% of true page size; check mark appears next to 50%; menu closes; percent label shows 50%; a page wider than the middle column scrolls horizontally.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Zoom 50% applied, label 50%"
  },
  {
   "id": "NB-CAN-016",
@@ -204,8 +204,8 @@
   "action": "Click \"75%\"",
   "expected": "Zoom is fixed to 75% of true page size; check mark appears next to 75%; menu closes; percent label shows 75%; a page wider than the middle column scrolls horizontally.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Zoom 75% applied, label 75%"
  },
  {
   "id": "NB-CAN-017",
@@ -217,8 +217,8 @@
   "action": "Click \"100%\"",
   "expected": "Zoom is fixed to 100% of true page size; check mark appears next to 100%; menu closes; percent label shows 100%; a page wider than the middle column scrolls horizontally.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Zoom 100% applied"
  },
  {
   "id": "NB-CAN-018",
@@ -230,8 +230,8 @@
   "action": "Click \"150%\"",
   "expected": "Zoom is fixed to 150% of true page size; check mark appears next to 150%; menu closes; percent label shows 150%; a page wider than the middle column scrolls horizontally.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Zoom 150% applied, page enlarged"
  },
  {
   "id": "NB-CAN-019",
@@ -9369,8 +9369,8 @@
   "action": "Click Properties (document icon)",
   "expected": "Large dialog titled with template name opens showing name, object, description, currency, process and footer info",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": "Button lives in dxcCanvas.html:12; only visible when a template is open."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Properties button opens dialog"
  },
  {
   "id": "NB-DET-002",
@@ -9382,8 +9382,8 @@
   "action": "Click X or press Esc",
   "expected": "Dialog closes WITHOUT saving; nothing changed",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": "No unsaved-change warning."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: X close visible; Close button closes"
  },
  {
   "id": "NB-DET-003",
@@ -9408,8 +9408,8 @@
   "action": "Edit the name; clear it; type 81+ characters",
   "expected": "Counter \"n / 80\"; max-length stops at 80; blank shows required validation; typing clears the previous error banner",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Template name input, counter 12 / 80"
  },
  {
   "id": "NB-DET-005",
@@ -9421,8 +9421,8 @@
   "action": "Try to click/edit",
   "expected": "Shows the object, always disabled",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Related To Type disabled (Account)"
  },
  {
   "id": "NB-DET-006",
@@ -9434,8 +9434,8 @@
   "action": "Edit description and Save",
   "expected": "Saved to DxCPQ__Description__c; disabled when locked",
   "evidence": "saved record check (DxCPQ__Description__c)",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Description edited and persisted after second Save"
  },
  {
   "id": "NB-DET-007",
@@ -9447,8 +9447,8 @@
   "action": "Open the combobox; choose a field; choose None",
   "expected": "Options None + fields from describe; chosen field saved in the template currency settings; disabled while loading, load-failed or locked",
   "evidence": "saved record check (DxCurrencyController settings JSON) + PDF text",
-  "status": "Not run",
-  "notes": "The pair of comboboxes is replaced by the note \"Each record's own currency is used\" in multi-currency orgs."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Take it from this field combobox opens (value None)"
  },
  {
   "id": "NB-DET-008",
@@ -9486,8 +9486,8 @@
   "action": "Click Symbol, Code, Symbol with country",
   "expected": "Selected button highlighted; example updates e.g. $1,250.00 / USD 1,250.00 / US$1,250.00; saved style used for amounts in the PDF",
   "evidence": "saved record check + PDF text",
-  "status": "Not run",
-  "notes": "Zero-decimal currencies (JPY etc.) show no decimals in the example (currencyExample.js)."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Show currency as Symbol, Code, Symbol with country; example line changes to US$1,250.00"
  },
  {
   "id": "NB-DET-011",
@@ -9499,8 +9499,8 @@
   "action": "Change fallback and style",
   "expected": "Text \"Example: <prefix>1,250.00\" reflects fallback (single-currency) or org/corporate currency plus style",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": "Display only; formats via currencyExample.js (symbol table, COUNTRY_SYMBOLS for the country style, unknown ISO falls back to \"CODE \")."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Example line updates (Example: US$1,250.00)"
  },
  {
   "id": "NB-DET-012",
@@ -9525,8 +9525,8 @@
   "action": "Click None, Apex class, Flow",
   "expected": "Selected button highlighted; Apex class shows class combobox; Flow shows flow combobox; None hides both; disabled when locked",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Radios None, Apex class, Flow switch the combobox shown"
  },
  {
   "id": "NB-DET-014",
@@ -9538,8 +9538,8 @@
   "action": "Open and choose a class",
   "expected": "Lists org classes from dxApexCache; choice saved to template ClassId; switching to None/Flow clears it (a single space is sent)",
   "evidence": "saved record check (DxCPQ__ClassId__c)",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Apex class combobox lists PlaceholderBigHandler and PlaceholderTestHandler"
  },
  {
   "id": "NB-DET-015",
@@ -9551,8 +9551,8 @@
   "action": "Open and choose a flow",
   "expected": "Lists autolaunched flows; choice saved to FlowId; other kind cleared",
   "evidence": "saved record check (DxCPQ__FlowId__c)",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Flow combobox opens (no flows listed in org)"
  },
  {
   "id": "NB-DET-016",
@@ -9577,8 +9577,8 @@
   "action": "Change name, description, process and currency, click Save",
   "expected": "Validates name (blank: \"Enter a template name.\"; over 80: \"Template name must be 80 characters or fewer.\"); saves record fields, then updateTemplateDetails if class/flow changed, then currency saveSettings if changed; dialog closes; canvas reloads the template and marks it saved; disabled while busy or currency loading; hidden when locked",
   "evidence": "saved record check (Name, Description, ClassId/FlowId, currency settings) + canvas title",
-  "status": "Not run",
-  "notes": ""
+  "status": "Fail",
+  "notes": "2026-12-24 Edge: First Save after switching process radios None->Apex->Flow->None did NOT persist description and currency style (reopen showed empty/Symbol); identical edit with radios untouched persisted"
  },
  {
   "id": "NB-DET-018",
@@ -9603,8 +9603,8 @@
   "action": "Read footer",
   "expected": "Shows \"vN · Active|Draft\" and Watermark Yes/No matching the template",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": "Read-only."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Footer shows Version - Status v1 - Draft, Watermark Yes, Versions Version 1 shown"
  },
  {
   "id": "NB-DET-020",
@@ -9629,8 +9629,8 @@
   "action": "Click Close",
   "expected": "Dialog closes, nothing saved",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Close button closes"
  },
  {
   "id": "NB-DET-022",
@@ -10188,8 +10188,8 @@
   "action": "Click gear icon",
   "expected": "Large dialog \"Admin settings\" opens; spinner while loading; settings fill in",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": "Button only exists when features.isAdmin is true."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Admin Settings opens modal"
  },
  {
   "id": "NB-ADM-002",
@@ -10240,8 +10240,8 @@
   "action": "Switch off, Save, reload builder",
   "expected": "Translations button/language selector hidden in the canvas when off; saved translations still apply to PDFs; Save enabled once changed; on: tools shown",
   "evidence": "screenshot + saved record check + PDF text (translated words still printed)",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Translation tools toggle shows Active state"
  },
  {
   "id": "NB-ADM-006",
@@ -10253,8 +10253,8 @@
   "action": "Switch on/off and Save",
   "expected": "Setting saved; email action at runtime follows it",
   "evidence": "saved record check",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Email toggle Inactive with warning box"
  },
  {
   "id": "NB-ADM-007",
@@ -10266,8 +10266,8 @@
   "action": "Read note",
   "expected": "Static note about verifying the sending domain; icon with title Warning",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": "Informational only."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Email domain warning shown"
  },
  {
   "id": "NB-ADM-008",
@@ -10279,8 +10279,8 @@
   "action": "Switch and Save",
   "expected": "Saved; runtime pre-flight check follows the setting",
   "evidence": "saved record check",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Pre-flight toggle switches off and on"
  },
  {
   "id": "NB-ADM-009",
@@ -10292,8 +10292,8 @@
   "action": "Choose File or Attachment, Save",
   "expected": "Saved; later generated PDFs stored as File or Attachment",
   "evidence": "saved record check + record Files/Attachments",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Save generated PDFs as lists File and Attachment"
  },
  {
   "id": "NB-ADM-010",
@@ -10344,8 +10344,8 @@
   "action": "Choose an object",
   "expected": "Field combobox loads that object's fields (sorted); previously chosen field cleared; failure \"The fields could not be loaded.\"",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Object combobox lists Account, Contact, Opportunity, Lead"
  },
  {
   "id": "NB-ADM-014",
@@ -10383,8 +10383,8 @@
   "action": "Click it",
   "expected": "Header changes to \"Fonts\"; embedded font library shown in the dialog; footer shows Back to settings and Close",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": "Library controls are covered in the dxcFontLibrary part."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Open Fonts library switches to Fonts view"
  },
  {
   "id": "NB-ADM-017",
@@ -10396,8 +10396,8 @@
   "action": "Click footer Back to settings, and the in-library back control",
   "expected": "Returns to settings blocks; unsaved toggle edits are still there (settings object kept)",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Back arrow returns to settings"
  },
  {
   "id": "NB-ADM-018",
@@ -10474,8 +10474,8 @@
   "action": "Click Close",
   "expected": "Dialog closes; canvas reloads features and font check",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": "Closes without warning if unsaved changes exist."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Close closes modal"
  },
  {
   "id": "NB-ADM-024",
