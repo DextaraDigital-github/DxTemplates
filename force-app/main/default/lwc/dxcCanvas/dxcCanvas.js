@@ -279,7 +279,8 @@ export default class DxcCanvas extends LightningElement {
                 if (wasOpen.zoom && !inside.has('zoom')) {
                     this.zoomMenuOpen = false;
                 }
-                if (wasOpen.live && !inside.has('live')) {
+                // The record search box (lightning-record-picker) draws its own inner parts, so a mouse click in it never marks itself; focus in the popover also counts as inside.
+                if (wasOpen.live && !inside.has('live') && !this.liveFocusInside()) {
                     this.livePopoverOpen = false;
                 }
                 if (wasOpen.drawer && !inside.has('drawer')) {
@@ -1424,6 +1425,11 @@ export default class DxcCanvas extends LightningElement {
         if (this._insideClicks) {
             this._insideClicks.add(name);
         }
+    }
+    liveFocusInside() {
+        const active = this.template.activeElement;
+        const popover = this.template.querySelector('.live-popover');
+        return !!(active && popover && (active === popover || popover.contains(active)));
     }
     markInside(event) {
         this.noteInside(event.currentTarget.dataset.inside);
