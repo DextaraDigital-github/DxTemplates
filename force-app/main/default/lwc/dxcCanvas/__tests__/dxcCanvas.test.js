@@ -3682,3 +3682,20 @@ describe('markTemplate on first save', () => {
         expect(markTemplate).toHaveBeenCalledTimes(2);
     });
 });
+
+describe("help icon", () => {
+    afterEach(() => {
+        while (document.body.firstChild) {
+            document.body.removeChild(document.body.firstChild);
+        }
+        jest.clearAllMocks();
+    });
+
+    it("puts the Need Help? icon in the top bar, wired to the Canvas Builder guide", async () => {
+        const element = await openTemplate();
+        const help = find(element, "c-dxc-help-button");
+        expect(help).not.toBeNull();
+        expect(help.helpKey).toBe("Canvas Builder");
+        expect(help.closest(".bar") || help.parentElement.closest(".bar")).not.toBeNull();
+    });
+});

@@ -38,6 +38,7 @@ the canvas is built as **new, cloned components**. A row is done only when the c
 | C6 | Custom section CSS | `templateContentDetails` | todo |
 | C7 | Show/hide rule with AND / OR and brackets (create, update, reset) | `conditioncmp`, `conditionRowcmp`, `conditionUtil`; `Rule__c`, `SectionVisibility` | todo |
 | C8 | Help links | `DxTemplates_PDFLink__mdt` | todo |
+| C8a | Help icon (Need Help?) in the canvas top bar, opens the "Canvas Builder" guide from `DxTemplates_PDFLink__mdt` (placeholder URL until the new guide exists); `dxcHelpButton` takes any MasterLabel for later table and section editor icons | `dxcHelpButton`, `ProductSetupCtrl.getPDFLinks` | built, Jest only, not yet seen on screen |
 
 ## D. Header and footer
 | ID | Function | Where today | Canvas |

@@ -14,6 +14,7 @@
                 <template lwc:if={isAdmin}>
                     <c-dxc-icon-button class="admin-settings" icon="utility:settings" label="Admin Settings" tooltip="Admin Settings" variant="border" when-click={handleAdmin}></c-dxc-icon-button>
                 </template>
+                <c-dxc-help-button help-key="Canvas Builder"></c-dxc-help-button>
             </div>
             <template lwc:if={model}>
             <span class="divider" aria-hidden="true"></span>
