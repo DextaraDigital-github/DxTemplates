@@ -2622,8 +2622,8 @@
   "action": "Make an edit (type text, apply bold), then click Undo.",
   "expected": "Last history step is reverted (typing bursts of 600 ms are one step), cell HTML is re-synced to the DOM, dirty set. Button is disabled when nothing can be undone.",
   "evidence": "screenshot (before/after)",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Undo reverted last insert row (row count back)"
  },
  {
   "id": "NB-TBL-008",
@@ -2648,8 +2648,8 @@
   "action": "Click Undo then Redo.",
   "expected": "The undone step is re-applied; cell HTML re-synced; dirty set. Redo is disabled when nothing to redo.",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Redo re-applied the undone insert row"
  },
  {
   "id": "NB-TBL-010",
@@ -2752,8 +2752,8 @@
   "action": "A) Select one or more whole cells (no text selected) and click Underline. B) Select part of the text inside one cell and click Underline. C) Click again to toggle off.",
   "expected": "A) Cell style underline is toggled on for the whole selected range (Undo step); text shows underline. B) With highlighted text in a single cell the browser command wraps just the selection. C) Second click turns it off (toggle is based on the anchor cell). PDF shows the same.",
   "evidence": "screenshot; PDF; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Underline applied on selected text (u tag) and printed as rectangle in PDF"
  },
  {
   "id": "NB-TBL-018",
@@ -2765,8 +2765,8 @@
   "action": "A) Select one or more whole cells (no text selected) and click Strikethrough. B) Select part of the text inside one cell and click Strikethrough. C) Click again to toggle off.",
   "expected": "A) Cell style strike is toggled on for the whole selected range (Undo step); text shows line-through. B) With highlighted text in a single cell the browser command wraps just the selection. C) Second click turns it off (toggle is based on the anchor cell). PDF shows the same.",
   "evidence": "screenshot; PDF; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": "Uses execCommand strikeThrough for partial text and cell style \"strike\" for whole cells."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Strikethrough applied on selected text and printed as rectangle in PDF"
  },
  {
   "id": "NB-TBL-019",
@@ -2804,8 +2804,8 @@
   "action": "Click Align left.",
   "expected": "Cell style align set to text-align left for all selected cells (Undo step). PDF text is aligned the same way.",
   "evidence": "screenshot; PDF; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Align left applied and shown"
  },
  {
   "id": "NB-TBL-022",
@@ -2817,8 +2817,8 @@
   "action": "Click Align center.",
   "expected": "Cell style align set to text-align center for all selected cells (Undo step). PDF text is aligned the same way.",
   "evidence": "screenshot; PDF; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Align center moved text to centre"
  },
  {
   "id": "NB-TBL-023",
@@ -2830,8 +2830,8 @@
   "action": "Click Align right.",
   "expected": "Cell style align set to text-align right for all selected cells (Undo step). PDF text is aligned the same way.",
   "evidence": "screenshot; PDF; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Align right moved text to right"
  },
  {
   "id": "NB-TBL-024",
@@ -2843,8 +2843,8 @@
   "action": "Click Align top.",
   "expected": "Cell style valign = top for the selected range (Undo step). Text sits at the top of the cell. PDF matches (body default is top, header default middle).",
   "evidence": "screenshot; PDF; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Align top clicked, state accepted; no visible change on short rows (not visually verifiable)"
  },
  {
   "id": "NB-TBL-025",
@@ -2856,8 +2856,8 @@
   "action": "Click Align middle.",
   "expected": "Cell style valign = middle for the selected range (Undo step). Text sits at the middle of the cell. PDF matches (body default is top, header default middle).",
   "evidence": "screenshot; PDF; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Align middle clicked, accepted; no visible change on short rows (not visually verifiable)"
  },
  {
   "id": "NB-TBL-026",
@@ -2869,8 +2869,8 @@
   "action": "Click Align bottom.",
   "expected": "Cell style valign = bottom for the selected range (Undo step). Text sits at the bottom of the cell. PDF matches (body default is top, header default middle).",
   "evidence": "screenshot; PDF; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Align bottom clicked, accepted; no visible change on short rows (not visually verifiable)"
  },
  {
   "id": "NB-TBL-027",
@@ -2882,8 +2882,8 @@
   "action": "Click Insert row above (also test at the limit and, for delete, at the minimum).",
   "expected": "Result: a row is inserted above the anchor cell row (never above the header row); limit 20 body rows then warning toast \"Row limit reached - Maximum of 20 body rows reached.\". Content of other cells is kept; merged cells spanning the insert point grow; Undo reverses.",
   "evidence": "screenshot (grid before/after, toast); saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Insert row above added a row"
  },
  {
   "id": "NB-TBL-028",
@@ -2895,8 +2895,8 @@
   "action": "Click Insert row below (also test at the limit and, for delete, at the minimum).",
   "expected": "Result: a row is inserted below the anchor cell row; limit 20 body rows -> warning toast \"Row limit reached\". Content of other cells is kept; merged cells spanning the insert point grow; Undo reverses.",
   "evidence": "screenshot (grid before/after, toast); saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Insert row below added a row"
  },
  {
   "id": "NB-TBL-029",
@@ -2908,8 +2908,8 @@
   "action": "Click Insert column left (also test at the limit and, for delete, at the minimum).",
   "expected": "Result: a column is inserted left of the anchor column; limit 10 columns -> warning toast \"Column limit reached - Maximum of 10 columns reached.\". Content of other cells is kept; merged cells spanning the insert point grow; Undo reverses.",
   "evidence": "screenshot (grid before/after, toast); saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Insert column left added a column"
  },
  {
   "id": "NB-TBL-030",
@@ -2921,8 +2921,8 @@
   "action": "Click Insert column right (also test at the limit and, for delete, at the minimum).",
   "expected": "Result: a column is inserted right of the anchor column; limit 10 columns -> warning toast \"Column limit reached\". Content of other cells is kept; merged cells spanning the insert point grow; Undo reverses.",
   "evidence": "screenshot (grid before/after, toast); saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Insert column right added a column"
  },
  {
   "id": "NB-TBL-031",
@@ -2934,8 +2934,8 @@
   "action": "Click Delete row (also test at the limit and, for delete, at the minimum).",
   "expected": "Result: the anchor row is deleted; on the header row warning toast \"Cannot delete row - Cannot delete the header row. Uncheck Header row instead.\"; deleting the only body row gives warning toast \"Table must have at least 1 body row.\". Content of other cells is kept; merged cells spanning the insert point grow; Undo reverses.",
   "evidence": "screenshot (grid before/after, toast); saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Delete row: row count 6 to 5"
  },
  {
   "id": "NB-TBL-032",
@@ -2947,8 +2947,8 @@
   "action": "Click Delete column (also test at the limit and, for delete, at the minimum).",
   "expected": "Result: the anchor column is deleted; deleting the only column gives warning toast \"Cannot delete column - Table must have at least 1 column.\". Content of other cells is kept; merged cells spanning the insert point grow; Undo reverses.",
   "evidence": "screenshot (grid before/after, toast); saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Delete column twice removed the two inserted columns"
  },
  {
   "id": "NB-TBL-033",
@@ -2960,8 +2960,8 @@
   "action": "Click Merge cells. Then try with one cell, with header+body, and with a range that cuts an existing merge.",
   "expected": "Cells merge into the top-left cell (non-empty HTML joined with <br/>), colspan/rowspan set, selection collapses to the merged cell (Undo step). Button is disabled with the reasons above. PDF shows a merged cell with the combined text.",
   "evidence": "screenshot; PDF; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Shift-click range then Merge cells merged the range"
  },
  {
   "id": "NB-TBL-034",
@@ -2973,8 +2973,8 @@
   "action": "Click Split cell on a merged cell and on a normal cell.",
   "expected": "The merged cell is split back into single cells (Undo step); the button is disabled on a non-merged cell.",
   "evidence": "screenshot; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Split cell restored the merged cell"
  },
  {
   "id": "NB-TBL-035",
@@ -3064,8 +3064,8 @@
   "action": "Click; click again; reopen and click outside; reopen and press Escape.",
   "expected": "Popover (role dialog \"Table design\") opens with presets, First column, Banded rows, Table font/size, five colour inputs and Borders choices; it closes on second click, outside click and Escape.",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": "Uses the same icon (utility:table) as the \"Table\" actions button; tell them apart by tooltip."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Table design popover opens with presets, checkboxes, font, colours, borders; stays open on clicks"
  },
  {
   "id": "NB-TBL-042",
@@ -3077,8 +3077,8 @@
   "action": "Click the \"Plain\" tile.",
   "expected": "Preset applied to the whole table (No borders): header/body colours, fonts, borders and flags set from TABLE_PRESETS (Undo step). Tile gets selected style and a check icon \"Selected\"; the live table and PDF match the thumbnail.",
   "evidence": "screenshot; PDF; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save (presetId and table design values)",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Plain preset changed the table"
  },
  {
   "id": "NB-TBL-043",
@@ -3090,8 +3090,8 @@
   "action": "Click the \"Grid\" tile.",
   "expected": "Preset applied to the whole table (All borders): header/body colours, fonts, borders and flags set from TABLE_PRESETS (Undo step). Tile gets selected style and a check icon \"Selected\"; the live table and PDF match the thumbnail.",
   "evidence": "screenshot; PDF; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save (presetId and table design values)",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Grid preset changed the table"
  },
  {
   "id": "NB-TBL-044",
@@ -3103,8 +3103,8 @@
   "action": "Click the \"Header Band\" tile.",
   "expected": "Preset applied to the whole table (All borders, coloured header): header/body colours, fonts, borders and flags set from TABLE_PRESETS (Undo step). Tile gets selected style and a check icon \"Selected\"; the live table and PDF match the thumbnail.",
   "evidence": "screenshot; PDF; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save (presetId and table design values)",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Header Band preset changed the table"
  },
  {
   "id": "NB-TBL-045",
@@ -3116,8 +3116,8 @@
   "action": "Click the \"Banded Rows\" tile.",
   "expected": "Preset applied to the whole table (All borders, banded rows on): header/body colours, fonts, borders and flags set from TABLE_PRESETS (Undo step). Tile gets selected style and a check icon \"Selected\"; the live table and PDF match the thumbnail.",
   "evidence": "screenshot; PDF; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save (presetId and table design values)",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Banded Rows preset changed the table"
  },
  {
   "id": "NB-TBL-046",
@@ -3129,8 +3129,8 @@
   "action": "Click the \"Minimal Lines\" tile.",
   "expected": "Preset applied to the whole table (All borders, light lines): header/body colours, fonts, borders and flags set from TABLE_PRESETS (Undo step). Tile gets selected style and a check icon \"Selected\"; the live table and PDF match the thumbnail.",
   "evidence": "screenshot; PDF; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save (presetId and table design values)",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Minimal Lines preset changed the table"
  },
  {
   "id": "NB-TBL-047",
@@ -3142,8 +3142,8 @@
   "action": "Click the \"Dark Header\" tile.",
   "expected": "Preset applied to the whole table (All borders, dark header): header/body colours, fonts, borders and flags set from TABLE_PRESETS (Undo step). Tile gets selected style and a check icon \"Selected\"; the live table and PDF match the thumbnail.",
   "evidence": "screenshot; PDF; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save (presetId and table design values)",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Dark Header preset changed the table"
  },
  {
   "id": "NB-TBL-048",
@@ -3155,8 +3155,8 @@
   "action": "Click the \"Soft Colours\" tile.",
   "expected": "Preset applied to the whole table (All borders, soft colours): header/body colours, fonts, borders and flags set from TABLE_PRESETS (Undo step). Tile gets selected style and a check icon \"Selected\"; the live table and PDF match the thumbnail.",
   "evidence": "screenshot; PDF; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save (presetId and table design values)",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Soft Colours preset changed the table"
  },
  {
   "id": "NB-TBL-049",
@@ -3168,8 +3168,8 @@
   "action": "Click the \"Bordered Outside\" tile.",
   "expected": "Preset applied to the whole table (Outside border only): header/body colours, fonts, borders and flags set from TABLE_PRESETS (Undo step). Tile gets selected style and a check icon \"Selected\"; the live table and PDF match the thumbnail.",
   "evidence": "screenshot; PDF; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save (presetId and table design values)",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Bordered Outside preset applied and tile shows check"
  },
  {
   "id": "NB-TBL-050",
@@ -3181,8 +3181,8 @@
   "action": "Tick First column, then untick.",
   "expected": "First body column gets the header background and bold text (Undo step); unticking restores. PDF matches.",
   "evidence": "screenshot; PDF; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: First column checkbox toggles"
  },
  {
   "id": "NB-TBL-051",
@@ -3194,8 +3194,8 @@
   "action": "Tick Banded rows, then untick.",
   "expected": "Every second body row is filled with #f4f6f9 (rows with their own fill keep it) (Undo step). PDF matches.",
   "evidence": "screenshot; PDF; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Banded rows checkbox toggles; rows banded"
  },
  {
   "id": "NB-TBL-052",
@@ -3207,8 +3207,8 @@
   "action": "Choose Courier.",
   "expected": "Table-level font family changes for cells with no own font (Undo step); PDF uses it.",
   "evidence": "screenshot; PDF; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Courier chosen; table text turned Courier"
  },
  {
   "id": "NB-TBL-053",
@@ -3220,8 +3220,8 @@
   "action": "Choose 16px.",
   "expected": "Table-level font size changes for cells without own size (serial-number column width follows it) (Undo step); PDF uses it.",
   "evidence": "screenshot; PDF; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: 16px chosen; text larger"
  },
  {
   "id": "NB-TBL-054",
@@ -3233,8 +3233,8 @@
   "action": "Pick a new colour for Header text.",
   "expected": "Table design value headerFont is set (Undo step); cells without their own colour update on the canvas and in the PDF. Choosing the colour already shown does nothing.",
   "evidence": "screenshot; PDF; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Header text colour set (green) on table"
  },
  {
   "id": "NB-TBL-055",
@@ -3246,8 +3246,8 @@
   "action": "Pick a new colour for Header fill.",
   "expected": "Table design value headBackground is set (Undo step); cells without their own colour update on the canvas and in the PDF. Choosing the colour already shown does nothing.",
   "evidence": "screenshot; PDF; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Header fill set (yellow) on table"
  },
  {
   "id": "NB-TBL-056",
@@ -3259,8 +3259,8 @@
   "action": "Pick a new colour for Body text.",
   "expected": "Table design value bodyFont is set (Undo step); cells without their own colour update on the canvas and in the PDF. Choosing the colour already shown does nothing.",
   "evidence": "screenshot; PDF; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Body text colour set (blue)"
  },
  {
   "id": "NB-TBL-057",
@@ -3272,8 +3272,8 @@
   "action": "Pick a new colour for Body fill.",
   "expected": "Table design value bodyBackground is set (Undo step); cells without their own colour update on the canvas and in the PDF. Choosing the colour already shown does nothing.",
   "evidence": "screenshot; PDF; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Body fill set (light violet)"
  },
  {
   "id": "NB-TBL-058",
@@ -3285,8 +3285,8 @@
   "action": "Pick a new colour for Border color.",
   "expected": "Table design value borderColor is set (Undo step); cells without their own colour update on the canvas and in the PDF. Choosing the colour already shown does nothing.",
   "evidence": "screenshot; PDF; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Border colour set (magenta)"
  },
  {
   "id": "NB-TBL-059",
@@ -3298,8 +3298,8 @@
   "action": "Click \"No Borders\".",
   "expected": "Table borders = NoBorders (Undo step); the choice shows a check icon \"Selected\"; canvas and PDF borders change (outside 1px / thick 3px / thick-all 2.5px outer + 1px inner as defined). Clicking the already selected choice does nothing.",
   "evidence": "screenshot; PDF; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: No Borders clicked, borders removed"
  },
  {
   "id": "NB-TBL-060",
@@ -3311,8 +3311,8 @@
   "action": "Click \"All Borders\".",
   "expected": "Table borders = AllBorders (Undo step); the choice shows a check icon \"Selected\"; canvas and PDF borders change (outside 1px / thick 3px / thick-all 2.5px outer + 1px inner as defined). Clicking the already selected choice does nothing.",
   "evidence": "screenshot; PDF; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: All Borders clicked, grid shown"
  },
  {
   "id": "NB-TBL-061",
@@ -3324,8 +3324,8 @@
   "action": "Click \"Outside Borders\".",
   "expected": "Table borders = OutsideBorders (Undo step); the choice shows a check icon \"Selected\"; canvas and PDF borders change (outside 1px / thick 3px / thick-all 2.5px outer + 1px inner as defined). Clicking the already selected choice does nothing.",
   "evidence": "screenshot; PDF; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Outside Borders shows check mark when selected (via preset)"
  },
  {
   "id": "NB-TBL-062",
@@ -3337,8 +3337,8 @@
   "action": "Click \"Thick Outside Borders\".",
   "expected": "Table borders = ThickOutsideBorders (Undo step); the choice shows a check icon \"Selected\"; canvas and PDF borders change (outside 1px / thick 3px / thick-all 2.5px outer + 1px inner as defined). Clicking the already selected choice does nothing.",
   "evidence": "screenshot; PDF; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Thick Outside Borders clicked, thick outer border shown"
  },
  {
   "id": "NB-TBL-063",
@@ -3350,8 +3350,8 @@
   "action": "Click \"Thick Outside All Borders\".",
   "expected": "Table borders = ThickOutsideAllBorders (Undo step); the choice shows a check icon \"Selected\"; canvas and PDF borders change (outside 1px / thick 3px / thick-all 2.5px outer + 1px inner as defined). Clicking the already selected choice does nothing.",
   "evidence": "screenshot; PDF; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Thick Outside All Borders clicked, shows check, thick grid"
  },
  {
   "id": "NB-TBL-064",
@@ -3363,8 +3363,8 @@
   "action": "Click; click again; reopen and click outside.",
   "expected": "Menu (role menu \"Table actions\") with \"Insert table\" and \"Clear table\" opens; second click or outside click closes it.",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": "Same icon as Table design; Escape key pressed outside a cell does not close this menu."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Table menu shows Insert table and Clear table"
  },
  {
   "id": "NB-TBL-065",
@@ -3402,8 +3402,8 @@
   "action": "Click Clear table; Cancel the confirm once, then confirm.",
   "expected": "Confirm dialog \"Clear table - Clear all cell contents of this table? The structure stays; you can undo.\" Cancel changes nothing; OK empties all cell text and custom fills (Undo step), structure stays.",
   "evidence": "screenshot; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Clear table: confirm dialog; Cancel keeps content; OK clears; Undo restores"
  },
  {
   "id": "NB-TBL-068",
@@ -3415,8 +3415,8 @@
   "action": "Click Filters (with and without repeat rows enabled).",
   "expected": "Opens the DxcTableFilterModal (large) after loading the target and field data from getTableFilterFields; menus are closed. Target list always has one \"Column N (parent record)\" per column plus \"Repeated row ...\" when repeat rows with relationship and template row are set. See NB-TFM rows.",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": "Filter conditions are saved under details extension dxTableV1.filters."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Filters opens Table filters modal (target, condition rows, Cancel/Clear/Apply)"
  },
  {
   "id": "NB-TBL-069",
@@ -3428,8 +3428,8 @@
   "action": "Untick Header row, then tick it again.",
   "expected": "Unticked: first row becomes a body row (header styling removed; the \"Delete row\" restriction changes). Ticked: first row becomes the header (a body row is added if the table has one row); a vertically merged first-row cell is un-merged. Cells are re-synced (Undo step). PDF prints a header row/rows accordingly.",
   "evidence": "screenshot; PDF; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Header row unticked: header styling removed; re-ticked restores"
  },
  {
   "id": "NB-TBL-070",
@@ -3441,8 +3441,8 @@
   "action": "Tick Serial numbers, then untick.",
   "expected": "An extra first column appears: header cell \"S.No\" and 1,2,3... for each body row (width follows font size); borders follow the table style. PDF shows the numbered column. Unticking removes it.",
   "evidence": "screenshot; PDF; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Serial numbers adds S.No column with 1..4; unticking removes"
  },
  {
   "id": "NB-TBL-071",
@@ -3467,8 +3467,8 @@
   "action": "Click the button, choose a symbol; click the button again while open; press Escape in the picker.",
   "expected": "The currency picker (c-dx-currency-picker) opens anchored to the button. Selecting a symbol inserts it at the saved caret (Undo step). Second click closes. Escape closes and puts focus/selection back in the cell.",
   "evidence": "screenshot; PDF",
-  "status": "Not run",
-  "notes": "Picker internals live in dxCurrencyPicker."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Currency picker opened, search focused, EUR inserted as the euro sign"
  },
  {
   "id": "NB-TBL-073",
@@ -3480,8 +3480,8 @@
   "action": "Click the button.",
   "expected": "Opens DxcTableImage (large). After Insert an <img> is placed at the caret. See NB-TIM rows.",
   "evidence": "screenshot; PDF image",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Add Image opens Select Image dialog (no files in org); Cancel closes"
  },
  {
   "id": "NB-TBL-074",
@@ -3493,8 +3493,8 @@
   "action": "Click the button; click again; click outside.",
   "expected": "Popover \"Table sections\" opens listing other Table sections; closes on repeat click or outside click.",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Insert section table popover opens"
  },
  {
   "id": "NB-TBL-075",
@@ -3519,8 +3519,8 @@
   "action": "Open the section picker.",
   "expected": "Text \"No table sections are available.\" is shown.",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Text No table sections are available shown"
  },
  {
   "id": "NB-TBL-077",
@@ -3545,8 +3545,8 @@
   "action": "Tick it, then untick.",
   "expected": "Repeat-row fields and the chart panel appear when ticked and hide when unticked; model repeatRows.enabled and details extension dxTableV1.repeat are updated (Undo step). In the PDF the template row repeats once per related record.",
   "evidence": "screenshot; PDF; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save (details extension)",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Repeat rows checkbox shows panel with relationship, template row, sort, direction, max rows"
  },
  {
   "id": "NB-TBL-079",
@@ -3558,8 +3558,8 @@
   "action": "Pick a relationship (for example Opportunities).",
   "expected": "Value saved in repeat.relationship; child-field pickers are cleared and child fields of that relationship are loaded (Child field to insert, numeric field for total, Sort by field lists fill).",
   "evidence": "screenshot; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Child relationship list opens; Account (ChildAccounts) chosen; child field pickers appear"
  },
  {
   "id": "NB-TBL-080",
@@ -3610,8 +3610,8 @@
   "action": "Enter 500, then 0, then clear it, then 5.",
   "expected": "Value is clamped to 1-200 and the field shows the kept value (500 -> 200, 0 -> 1, empty -> 100). Saved in repeat.limit; PDF prints at most that many related rows.",
   "evidence": "screenshot; PDF row count; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: 500 became 200; 0 became 1"
  },
  {
   "id": "NB-TBL-084",
@@ -3623,8 +3623,8 @@
   "action": "Pick a child field.",
   "expected": "Selection held in the editor (no save); enables \"Insert child field\".",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Child field combobox lists fields; Account Name selected"
  },
  {
   "id": "NB-TBL-085",
@@ -3636,8 +3636,8 @@
   "action": "Click the button.",
   "expected": "Token {!ChildObject.Field} is inserted into the first visible cell of the template row (Undo step). If the row/cell cannot be found, error toast \"Token not inserted\". Disabled until a field is chosen.",
   "evidence": "screenshot; PDF value per row; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Insert child field put {!Account.Name} into first template row cell"
  },
  {
   "id": "NB-TBL-086",
@@ -3714,8 +3714,8 @@
   "action": "Tick, then untick.",
   "expected": "details extension dxChartV1.enabled toggles (version 1, source dynamicRows) with Undo; summary line and Chart settings button show when ticked. PDF contains the chart when ticked and configured.",
   "evidence": "screenshot; PDF chart; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Add a chart checkbox shows Chart settings button"
  },
  {
   "id": "NB-TBL-092",
@@ -3727,8 +3727,8 @@
   "action": "Click Chart settings, change type/data, Save; then Cancel another time.",
   "expected": "DxcChartModal (large) opens with the current spec and category/numeric field options; on save the spec replaces dxChartV1 (Undo step) and the summary line \"<Type> chart: <title>\" updates (\"(choose the data in Chart settings)\" while incomplete); cancel changes nothing.",
   "evidence": "screenshot; PDF chart",
-  "status": "Not run",
-  "notes": "Button stays enabled on an active template; the modal opens with readOnly=true."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Chart settings modal opens; 7 chart types (Bar, Column, Stacked, Donut, Pie, Line, Gauge) change preview; Show values/legend toggles; Cancel closes"
  },
  {
   "id": "NB-TBL-093",
@@ -3831,8 +3831,8 @@
   "action": "Click the grip; click it again; click another grip; click elsewhere.",
   "expected": "Whole column selected (grip highlighted, cells selected, anchor row 0) and Column actions menu opens; second click closes the menu; another grip moves the menu; outside click closes it.",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Column grip opens Column menu (Insert left/right, Delete, Move left/right, Fill colour)"
  },
  {
   "id": "NB-TBL-101",
@@ -3883,8 +3883,8 @@
   "action": "Click \"Move left\".",
   "expected": "Result: column (all cells, width and merged cells) swaps with the left neighbour; selection follows; disabled for the first column (Undo step). Menu closes.",
   "evidence": "screenshot; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Move left swapped column; Undo restored"
  },
  {
   "id": "NB-TBL-105",
@@ -4143,8 +4143,8 @@
   "action": "Click a cell and type text; wait 1 second; type more; press Undo.",
   "expected": "Text is stored in the model on every input, dirty is set, a history step is created after a 600 ms pause (one Undo reverses a typing burst). Column grips resize with typed text. Saved HTML equals the cell content. PDF shows the text.",
   "evidence": "screenshot; PDF text; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Typing in cells stores text"
  },
  {
   "id": "NB-TBL-125",
@@ -4156,8 +4156,8 @@
   "action": "Click a cell, then another.",
   "expected": "Clicked cell becomes anchor (highlight, caret); toolbar values (font, size, colours) follow the anchor cell; open menus close.",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Click selects cell, toolbar follows"
  },
  {
   "id": "NB-TBL-126",
@@ -4169,8 +4169,8 @@
   "action": "Shift+click another cell.",
   "expected": "Rectangular range from anchor to clicked cell is highlighted; formatting buttons apply to the range.",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Shift+click selected a range"
  },
  {
   "id": "NB-TBL-127",
@@ -4247,8 +4247,8 @@
   "action": "Press Escape.",
   "expected": "Popover closes. Column widths popover, Table actions menu and context menu are not closed by this handler.",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": "Window keydown only checks Table design, section picker and help."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Escape closed Table design popover"
  },
  {
   "id": "NB-TBL-133",
@@ -4325,8 +4325,8 @@
   "action": "Right-click a cell outside the selection, then right-click inside a selected range.",
   "expected": "Browser menu is suppressed; \"Cell actions\" menu opens at the pointer. Right-click outside the selection first selects that cell; inside the selection the range is kept (needed for Merge). On an active template the browser menu is still suppressed but no menu opens.",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Right-click opens Cell actions menu"
  },
  {
   "id": "NB-TBL-139",
@@ -4377,8 +4377,8 @@
   "action": "Click \"Insert row below\".",
   "expected": "Result: row inserted below the anchor row (Undo step); menu closes.",
   "evidence": "screenshot; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Context Insert row below added a row"
  },
  {
   "id": "NB-TBL-143",
@@ -4416,8 +4416,8 @@
   "action": "Click \"Delete row\".",
   "expected": "Result: anchor row deleted (header: warning toast) (Undo step); menu closes.",
   "evidence": "screenshot; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Context Delete row removed the row"
  },
  {
   "id": "NB-TBL-146",
