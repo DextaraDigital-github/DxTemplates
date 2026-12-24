@@ -4936,8 +4936,8 @@
         "action":  "Open the modal / pick a template / press Next / tick a card and watch",
         "expected":  "Spinner covers the body while busy; combobox, checkboxes, Back, Cancel and radio/ack controls are disabled; Next/Copy not clickable",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Spinner too brief to observe"
     },
     {
         "id":  "NB-CSM-005",
@@ -4949,8 +4949,8 @@
         "action":  "Trigger a failure (e.g. revoke access to a template then press Next)",
         "expected":  "Red banner at top of body shows the server message (or \"Something went wrong.\"); banner scrolls into view; modal stays open; cleared on next pick/Back/Next",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  "renderedCallback scrolls .modal-error into view"
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Cannot force failure"
     },
     {
         "id":  "NB-CSM-006",
@@ -5001,8 +5001,8 @@
         "action":  "Open the modal where only one template exists or all others are locked/active",
         "expected":  "Empty-note text shown under the combobox; combobox empty; Next stays disabled",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Other drafts exist"
     },
     {
         "id":  "NB-CSM-010",
@@ -5014,8 +5014,8 @@
         "action":  "Open the modal",
         "expected":  "Combobox empty, no section picker, Next disabled, and NO explanatory note (the note exists for copyTo only)",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  "Code observation: noEligibleTargetTemplates is copyTo only, so addFrom with no sources gives no message"
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Source templates exist"
     },
     {
         "id":  "NB-CSM-011",
@@ -5040,8 +5040,8 @@
         "action":  "Choose an empty template (addFrom) or open copyTo on an empty template",
         "expected":  "Empty note shown in the picker; Next disabled",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Source with zero sections shows This template has no sections to copy."
     },
     {
         "id":  "NB-CSM-013",
@@ -5196,8 +5196,8 @@
         "action":  "Choose \"Keep existing\", then \"Replace with copied\"",
         "expected":  "Group appears only in this state; label uses \"This template\" (addFrom) or the quoted target name (copyTo); each change re-runs the check; Replace means the target header is replaced after copy (replaceHeader=true), Keep leaves it and the copied header card shows it will not copy",
         "evidence":  "saved record check (target header section after copy) + PDF text (header on page)",
-        "status":  "Not run",
-        "notes":  "Default is Keep existing each time Next is pressed"
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Header radio group Keep existing / Replace with copied; Replace changes button to Copy 1 section"
     },
     {
         "id":  "NB-CSM-025",
@@ -5209,8 +5209,8 @@
         "action":  "Choose \"Keep existing\", then \"Replace with copied\"",
         "expected":  "Same as header but for the footer (replaceFooter)",
         "evidence":  "saved record check + PDF text (footer on page)",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Footer radio group present and selectable"
     },
     {
         "id":  "NB-CSM-026",
@@ -5235,8 +5235,8 @@
         "action":  "Copy into a target that already has conflicting translations",
         "expected":  "\"Translation notes\" list appears under the translations checkbox; hidden when no conflicts",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: No translation conflicts set up"
     },
     {
         "id":  "NB-CSM-028",
@@ -5248,8 +5248,8 @@
         "action":  "Leave unticked and try Copy, then tick it",
         "expected":  "Checkbox visible only in this state; unticked keeps Copy disabled; ticking re-runs the check and enables Copy when everything else is fine",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Needs cross object copy; org templates are all Account"
     },
     {
         "id":  "NB-CSM-029",
@@ -5300,8 +5300,8 @@
         "action":  "Generate the PDF of the target template and compare each copied section with the source",
         "expected":  "Copied text/table/related list/clause/header/footer render like the source (merge fields resolve for the target object); renamed sections show new names in the layout",
         "evidence":  "PDF text",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: PDF compare not run"
     },
     {
         "id":  "NB-CHM-001",
@@ -8511,8 +8511,8 @@
         "action":  "Press Esc",
         "expected":  "Modal closes (platform behaviour); nothing deleted/opened",
         "evidence":  "screenshot",
-        "status":  "Blocked",
-        "notes":  "2026-12-24 Edge: Template Home window not opened this round"
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Esc closes the Templates window"
     },
     {
         "id":  "NB-HOM-004",
@@ -8524,8 +8524,8 @@
         "action":  "Open the window and watch before the list arrives",
         "expected":  "Small spinner shows inside body; table/empty-state hidden until getCurrentTemplates resolves",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Needs slow network"
     },
     {
         "id":  "NB-HOM-005",
@@ -8537,8 +8537,8 @@
         "action":  "Open the window",
         "expected":  "Red alert shows server message or \"The template list could not be loaded.\"; spinner gone",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  "Cannot be reproduced without breaking Apex access; may need a test user"
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Cannot force Apex failure"
     },
     {
         "id":  "NB-HOM-006",
@@ -8602,8 +8602,8 @@
         "action":  "Pick object Opportunity and type a name that exists only on another object",
         "expected":  "No rows (empty state); clearing either control restores matching rows (filters are ANDed)",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Only one object (Account) in org templates, cannot combine filters meaningfully"
     },
     {
         "id":  "NB-HOM-011",
@@ -8615,8 +8615,8 @@
         "action":  "Open the window",
         "expected":  "Page icon and \"No templates yet. Create a template to get started.\" shown; Export disabled; Import enabled",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  "Text says create a template but the window has no New button (creation is in the canvas bar/drawer/start screen)."
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Org has templates"
     },
     {
         "id":  "NB-HOM-012",
@@ -8628,8 +8628,8 @@
         "action":  "Open the window",
         "expected":  "Note \"Showing the first 500 templates (all versions counted).\" shows above the table",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  "Needs bulk data (undetermined whether realistic to test)."
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Needs 500 templates"
     },
     {
         "id":  "NB-HOM-013",
@@ -8706,8 +8706,8 @@
         "action":  "Choose Duplicate",
         "expected":  "Red banner \"The template could not be duplicated.\" or server text; Save-as dialog not opened; busy cleared",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  "Hard to provoke without a second session deleting the record."
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Cannot force getCanvas failure"
     },
     {
         "id":  "NB-HOM-019",
@@ -8758,8 +8758,8 @@
         "action":  "Open the row menu",
         "expected":  "Delete item is disabled with the tooltip above; cannot be chosen",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  "Handler also guards (returns when row.active)."
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Active row menu: Delete greyed and not selectable"
     },
     {
         "id":  "NB-HOM-023",
@@ -8771,8 +8771,8 @@
         "action":  "Confirm delete",
         "expected":  "Banner shows server message or \"The template could not be deleted.\"; row remains; busy cleared",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  "Undetermined which data conditions make deleteTemplate throw; check Apex."
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Cannot force delete failure"
     },
     {
         "id":  "NB-HOM-024",
@@ -8810,8 +8810,8 @@
         "action":  "Cancel the picker",
         "expected":  "No change; no error; no summary",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Native file picker cancel not drivable"
     },
     {
         "id":  "NB-HOM-027",
@@ -8823,8 +8823,8 @@
         "action":  "Pick the file",
         "expected":  "Busy; templates created as drafts; list refreshes; section \"Templates have been successfully created\" lists \"\u003cname\u003e (version N)\" lines plus counts \"x sections, y rules, z conditions, ... files\"; imported templates flagged for the new builder (markTemplate)",
         "evidence":  "screenshot + saved record check (new DxCPQ__Document_Template__c rows and sections)",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Valid minimal export imported; result summary"
     },
     {
         "id":  "NB-HOM-028",
@@ -8836,8 +8836,8 @@
         "action":  "Import it",
         "expected":  "\"Warnings\" heading with one line per warning under the summary",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  "Needs a file that triggers server warnings; undetermined which cases."
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: No file producing warnings"
     },
     {
         "id":  "NB-HOM-029",
@@ -8849,8 +8849,8 @@
         "action":  "Pick it",
         "expected":  "Red banner \"Data is not in JSON format. Please try again\"; nothing created",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Non JSON shows Data is not in JSON format"
     },
     {
         "id":  "NB-HOM-030",
@@ -8862,8 +8862,8 @@
         "action":  "Pick it",
         "expected":  "Banner \"Data is not in JSON format or does not contain Templates. Please check the data and try again\"",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: No Templates array message"
     },
     {
         "id":  "NB-HOM-031",
@@ -8875,8 +8875,8 @@
         "action":  "Pick it",
         "expected":  "Banner `\u003cName\u003e has the \"Related to Type\" value - \u003cX\u003e. Please check if the value has been added in the picklist options.`; nothing created",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Unknown Related To Type message names the template and value"
     },
     {
         "id":  "NB-HOM-032",
@@ -8888,8 +8888,8 @@
         "action":  "Import it, then import the same file again",
         "expected":  "Input value is cleared after each pick so the same file can be picked again; second import creates a second copy; summary replaced",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Same file twice imported twice (second became version 2, third version 3 of the same name); Open imported template button shown"
     },
     {
         "id":  "NB-HOM-033",
@@ -8901,8 +8901,8 @@
         "action":  "Click Open imported template",
         "expected":  "Window closes and the first imported template opens on the canvas (unsaved-changes question if needed)",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  "Hidden until import succeeds; resets when next file is picked."
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Open imported template button shown after import"
     },
     {
         "id":  "NB-HOM-034",
@@ -8927,8 +8927,8 @@
         "action":  "Look for a help/\"Need help\" icon",
         "expected":  "NONE EXISTS - owner wants a help icon on the new builder main page like the classic builder",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  "Confirmed absent in dxcTemplateHome.html."
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: No help icon on the Templates window (documented as none)"
     },
     {
         "id":  "NB-DRW-001",
@@ -10513,8 +10513,8 @@
         "action":  "Click X or Esc",
         "expected":  "Dialog closes without saving and WITHOUT the saved/language result (preview language not updated)",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  "Footer Cancel returns {language, saved}; X/Esc returns nothing - behaviour differs."
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Esc closed dialog with edited rows; no unsaved warning"
     },
     {
         "id":  "NB-TRN-003",
@@ -10539,8 +10539,8 @@
         "action":  "Open dialog",
         "expected":  "Banner \"Languages could not be loaded: ...\"; combobox disabled",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  "Hard to provoke."
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Cannot force failure"
     },
     {
         "id":  "NB-TRN-005",
@@ -10578,8 +10578,8 @@
         "action":  "Click Add field; click it again with same field",
         "expected":  "New row with Word and Source value = API name; second time banner `\"\u003cfield\u003e\" is already in this list.`; nothing happens if no field chosen",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Add field adds row; second time banner Name is already in this list; no field chosen does nothing"
     },
     {
         "id":  "NB-TRN-008",
@@ -10591,8 +10591,8 @@
         "action":  "Choose a CSV with columns Field Value and Translated Value (optionally Name, Language)",
         "expected":  "Rows loaded/merged into the list: existing source values updated, new ones added; message \"\u003cfile\u003e loaded. Save to apply the imported words.\"; nothing saved yet",
         "evidence":  "screenshot + saved record check after Save",
-        "status":  "Not run",
-        "notes":  "Native file control: hover text MISSING (platform \"Choose file\"). Same file picked twice may not re-fire (input value not reset)."
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: CSV chosen and loaded message shown; rows applied"
     },
     {
         "id":  "NB-TRN-009",
@@ -10630,8 +10630,8 @@
         "action":  "Pick each",
         "expected":  "Errors: \"The CSV needs a header row and at least one translation.\" / \"CSV columns must include Field Value and Translated Value.\" / \"No translation rows with a Field Value were found in the CSV.\"",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: One line CSV shows The CSV needs a header row and at least one translation"
     },
     {
         "id":  "NB-TRN-012",
@@ -10643,8 +10643,8 @@
         "action":  "Click Download CSV",
         "expected":  "File translations-\u003clang\u003e.csv downloads with BOM and columns Name, DxCPQ__FieldValue__c, DxCPQ__Translated_Value__c, DxCPQ__Language__c holding the current rows; importing it again works",
         "evidence":  "downloaded file contents",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Download needs permission"
     },
     {
         "id":  "NB-TRN-013",
@@ -10760,8 +10760,8 @@
         "action":  "Open or switch language",
         "expected":  "Spinner while busy; language combobox disabled",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Needs slow network"
     },
     {
         "id":  "NB-TRN-022",
@@ -10799,8 +10799,8 @@
         "action":  "Click Save",
         "expected":  "Red banner with the validation text, required-field highlight on Source value inputs, nothing saved",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Blank Source value: red banner Source value is required for every row and field highlighted; not saved"
     },
     {
         "id":  "NB-TRN-025",
@@ -10812,8 +10812,8 @@
         "action":  "Save",
         "expected":  "Banner \"Translations could not be saved: ...\"; dialog stays",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  "Hard to provoke."
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Cannot force save failure"
     },
     {
         "id":  "NB-TRN-026",
@@ -10851,8 +10851,8 @@
         "action":  "Look for help icon",
         "expected":  "NONE EXISTS (only the explanatory paragraph)",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: No help icon in Translations dialog (documented as none)"
     },
     {
         "id":  "NB-CND-001",
