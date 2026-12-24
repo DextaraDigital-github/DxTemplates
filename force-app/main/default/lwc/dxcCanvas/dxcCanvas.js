@@ -270,7 +270,8 @@ export default class DxcCanvas extends LightningElement {
             this._insideClicks = new Set();
             setTimeout(() => {
                 const inside = this._insideClicks || new Set();
-                if (wasOpen.pin && !inside.has('pin')) {
+                // The Pinned to combobox draws its dropdown in its own inner parts, so a mouse click there never marks itself; focus in the popover also counts as inside.
+                if (wasOpen.pin && !inside.has('pin') && !this.pinFocusInside()) {
                     this.activePinPopover = undefined;
                 }
                 if (wasOpen.menu && !inside.has('menu')) {
@@ -1425,6 +1426,11 @@ export default class DxcCanvas extends LightningElement {
         if (this._insideClicks) {
             this._insideClicks.add(name);
         }
+    }
+    pinFocusInside() {
+        const active = this.template.activeElement;
+        const popover = this.template.querySelector('.pin-popover');
+        return !!(active && popover && (active === popover || popover.contains(active)));
     }
     liveFocusInside() {
         const active = this.template.activeElement;

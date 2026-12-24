@@ -2430,6 +2430,24 @@ describe('c-dxc-canvas: selected pinned item floating toolbar and popovers (U2)'
         expect(find(element, '.pin-popover')).toBeNull();
     });
 
+    it('keeps the pin popover open when the Pinned to combobox has focus and its inner parts take the click', async () => {
+        const element = await openTemplate(['Intro']);
+        clickIcon(element, 'c-dxc-icon-button.add-pin');
+        await flush();
+        await openPinPopover(element, 'attach');
+        const combo = find(element, '.pin-popover lightning-combobox[data-field="attach"]');
+        combo.setAttribute('tabindex', '0');
+        combo.focus();
+        window.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        await settle();
+        expect(find(element, '.pin-popover')).not.toBeNull();
+
+        // once focus has left the popover, an outside click still closes it
+        combo.blur();
+        window.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        await settle();
+        expect(find(element, '.pin-popover')).toBeNull();
+    });
     // a click inside the page can be stopped before it reaches the window, and the menu still has to close
     it('shows a check mark in the Filter column of the list view, like New page, for sections with a filter', async () => {
         const data = canvas(['Intro', 'Prices']);
