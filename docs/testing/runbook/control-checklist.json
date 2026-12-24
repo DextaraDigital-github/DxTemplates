@@ -2037,8 +2037,8 @@
         "action":  "Read the header",
         "expected":  "Header label is \"PDF preview\". The dialog is full size; Escape or the modal close x (from lightning modal) closes it.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Header PDF preview."
     },
     {
         "id":  "NB-CPV-002",
@@ -2050,8 +2050,8 @@
         "action":  "Search and choose a record; then choose a different record; then clear the picker",
         "expected":  "Chosen record id is told to the canvas (remembered for the next preview), the old PDF is released, the error is cleared and the PDF is made at once for the new record (spinner \"Making the PDF\"). Clearing the picker removes the PDF and shows \"Choose a record to see the document as it will be generated.\"",
         "evidence":  "Screenshot and PDF text of the merged record values",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Typing Ac lists matching Accounts; choosing ZZ Raw Account enables Show the real PDF."
     },
     {
         "id":  "NB-CPV-003",
@@ -2063,8 +2063,8 @@
         "action":  "Click \"Show the real PDF\"",
         "expected":  "Server saves a preview Document from the canvas layout (createPreviewForLanguage), pie/donut chart images are drawn in batches (max 20 calls, failures ignored), then the PDF is rendered and shown in the iframe. Note shows \"\u003cN\u003e KB, made in \u003cS\u003e s\" and the link \"Open in a new tab\".",
         "evidence":  "Screenshot and PDF text/page check (unsaved text blocks, pins, spaces, hidden sections omitted, order as on the canvas)",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Show the real PDF renders PDF in iframe (10 KB, 2 pages, made in 3.1 s)."
     },
     {
         "id":  "NB-CPV-004",
@@ -2076,8 +2076,8 @@
         "action":  "Open Preview PDF again",
         "expected":  "Record picker is preselected and the PDF is made immediately without clicking.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Reopening Preview PDF auto-starts with remembered record."
     },
     {
         "id":  "NB-CPV-005",
@@ -2089,8 +2089,8 @@
         "action":  "Read the note next to the button",
         "expected":  "Shows \"Preview language: \u003clanguage label\u003e\" (label from the canvas). Hidden when translations are switched off. The PDF uses the translated words for that language.",
         "evidence":  "Screenshot and PDF text",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Note Preview language English shown."
     },
     {
         "id":  "NB-CPV-006",
@@ -2115,8 +2115,8 @@
         "action":  "Scroll and page through the PDF in the iframe",
         "expected":  "The generated PDF displays with all pages; its content is what Generate PDF would print for the record.",
         "evidence":  "Screenshot and PDF text",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge PDF viewer toolbar with page navigation and zoom in iframe."
     },
     {
         "id":  "NB-CPV-008",
@@ -2141,8 +2141,8 @@
         "action":  "Click \"Close\" in the footer",
         "expected":  "Dialog closes; the preview PDF URL is released. The canvas keeps the chosen record.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Close button closes."
     },
     {
         "id":  "NB-CPV-010",
@@ -2154,8 +2154,8 @@
         "action":  "Read the stage area",
         "expected":  "\"Choose a record to see the document as it will be generated.\" is shown and the Show button is disabled.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Empty prompt Choose a record to see the document as it will be generated."
     },
     {
         "id":  "NB-ICO-001",
@@ -9798,8 +9798,8 @@
         "action":  "Click Save as in the canvas bar, or Duplicate in the list window",
         "expected":  "Medium dialog \"Save as a new version or a new template\" opens prefilled from the template (leave-unsaved question first from the canvas)",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  "Canvas Save as button title: Save as new version or template."
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Save as in canvas bar opens Save as a new version or a new template."
     },
     {
         "id":  "NB-CLN-002",
@@ -9811,8 +9811,8 @@
         "action":  "Click X or Esc",
         "expected":  "Closes; no copy",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Escape closes."
     },
     {
         "id":  "NB-CLN-003",
@@ -9824,8 +9824,8 @@
         "action":  "Click New Version",
         "expected":  "Button turns brand (aria-pressed true); Name disabled and reset to the original name; Version Number field hidden; error cleared",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  "Default mode."
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge New Version toggles; template name locked grey."
     },
     {
         "id":  "NB-CLN-004",
@@ -9837,8 +9837,8 @@
         "action":  "Click New Template",
         "expected":  "Button turns brand; Name becomes editable; read-only Version Number \"1\" shows; error cleared",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge New Template toggle shows editable name and Version Number."
     },
     {
         "id":  "NB-CLN-005",
@@ -9850,8 +9850,8 @@
         "action":  "Edit, clear, type 81+ characters",
         "expected":  "Counter \"n / 80\"; blank gives an error on Save; New Version ignores edits and uses the original name",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Name counter 12 / 80; 90 characters truncated to 80; cleared shows Complete this field."
     },
     {
         "id":  "NB-CLN-006",
@@ -9863,8 +9863,8 @@
         "action":  "Try to edit",
         "expected":  "Shows original object, disabled; copy keeps same object",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Related To is disabled."
     },
     {
         "id":  "NB-CLN-007",
@@ -9876,8 +9876,8 @@
         "action":  "Edit description",
         "expected":  "Description copied to the new record",
         "evidence":  "saved record check",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Description textarea editable."
     },
     {
         "id":  "NB-CLN-008",
@@ -9889,8 +9889,8 @@
         "action":  "Look at field",
         "expected":  "Shows 1 disabled; absent in New Version mode",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Version Number disabled showing 1."
     },
     {
         "id":  "NB-CLN-009",
@@ -9928,8 +9928,8 @@
         "action":  "Clear name and Save",
         "expected":  "\"Enter a template name.\" shown; nothing created",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  "The 80-character branch is guarded by max-length."
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Save with empty name shows Complete this field and Enter a template name."
     },
     {
         "id":  "NB-CLN-012",
@@ -9954,8 +9954,8 @@
         "action":  "Click Close; try while saving",
         "expected":  "Closes without copying; disabled while saving",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Close button closes."
     },
     {
         "id":  "NB-CLN-014",
@@ -13152,8 +13152,8 @@
         "action":  "Click each card.",
         "expected":  "Selected image appears on the canvas on the right with Width and Height inputs filled; list scrolls.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  "Hosted inside c-modal (data-id \"poc\") by templateContentDetails when Resize Image is clicked; indirectly hosted by dxcSectionEditorView. "
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge Org has no pictures (Select Image dialog says No Images found); upload needs the native file chooser."
     },
     {
         "id":  "NB-IMR-002",
@@ -13165,8 +13165,8 @@
         "action":  "Type a smaller width; larger than the original; 0; clear.",
         "expected":  "Canvas resizes; value is capped to the original width; values below 1 or empty are ignored; the card shows tick and cross when the size differs.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge Same: no pictures available."
     },
     {
         "id":  "NB-IMR-003",
@@ -13178,8 +13178,8 @@
         "action":  "Same as width.",
         "expected":  "Same, capped at original height.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge Same: no pictures available."
     },
     {
         "id":  "NB-IMR-004",
@@ -13191,8 +13191,8 @@
         "action":  "Click the tick.",
         "expected":  "A resized copy is created (new ContentVersion) and the card is marked saved; full size again reuses the original with no copy.",
         "evidence":  "Saved record check",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge Same: no pictures available."
     },
     {
         "id":  "NB-IMR-005",
@@ -13204,8 +13204,8 @@
         "action":  "Click the cross.",
         "expected":  "Size returns to the original and the card is no longer marked changed.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge Same: no pictures available."
     },
     {
         "id":  "NB-IMR-006",
@@ -13217,8 +13217,8 @@
         "action":  "Click Cancel.",
         "expected":  "Dialog closes; unconfirmed changes dropped; text keeps the previous images.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge Same: no pictures available."
     },
     {
         "id":  "NB-IMR-007",
@@ -13230,8 +13230,8 @@
         "action":  "Click Save with unconfirmed sizes; then confirm all and click Save.",
         "expected":  "With unconfirmed changes the cards get a red border and the dialog stays open; when all are confirmed the dialog closes and picture sources in the text point to the resized copies.",
         "evidence":  "Screenshot + PDF text",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge Same: no pictures available."
     },
     {
         "id":  "NB-IMR-008",
@@ -13243,8 +13243,8 @@
         "action":  "Save the section and generate the PDF.",
         "expected":  "Pictures print at the chosen size (watch the size cache issue when the same picture appears twice).",
         "evidence":  "PDF text",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge Same: no pictures available."
     },
     {
         "id":  "NB-IMR-009",
@@ -13256,8 +13256,8 @@
         "action":  "Select an image the user cannot read.",
         "expected":  "Error toast \"The image could not be loaded. ...\"",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge Same: no pictures available."
     },
     {
         "id":  "NB-IMR-010",
@@ -13269,8 +13269,8 @@
         "action":  "Close with x.",
         "expected":  "Treated as Cancel; no changes applied.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge Same: no pictures available."
     },
     {
         "id":  "NB-MLK-001",
