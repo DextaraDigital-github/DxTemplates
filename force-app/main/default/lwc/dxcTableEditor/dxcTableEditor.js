@@ -1161,7 +1161,13 @@ export default class DxcTableEditor extends LightningElement {
         return (cell && cell.style.fontSize) || this.model.table.fontSize || '12px';
     }
 
+    pickedTextColor = null;
+
     get currentTextColor() {
+        const picked = this.pickedTextColor;
+        if (picked && picked.row === this.anchorCell.row && picked.col === this.anchorCell.col) {
+            return picked.value;
+        }
         const cell = this.anchorModelCell;
         const row = this.model.rows[this.anchorCell.row];
         const raw = (cell && cell.style.color) || (row && row.header ? this.model.table.headerFont : this.model.table.bodyFont);
@@ -2412,6 +2418,43 @@ export default class DxcTableEditor extends LightningElement {
         this.commitTransform(m => setCellStyle(m, this.selectedRange, { [key]: on }));
     }
 
+    get boldPressed() {
+        return this.isStylePressed('bold');
+    }
+
+    get italicPressed() {
+        return this.isStylePressed('italic');
+    }
+
+    get underlinePressed() {
+        return this.isStylePressed('underline');
+    }
+
+    get strikePressed() {
+        return this.isStylePressed('strike');
+    }
+
+    get boldVariant() {
+        return this.boldPressed ? 'brand' : '';
+    }
+
+    get italicVariant() {
+        return this.italicPressed ? 'brand' : '';
+    }
+
+    get underlineVariant() {
+        return this.underlinePressed ? 'brand' : '';
+    }
+
+    get strikeVariant() {
+        return this.strikePressed ? 'brand' : '';
+    }
+
+    isStylePressed(key) {
+        const cell = this.anchorModelCell;
+        return !!(cell && cell.style && cell.style[key]);
+    }
+
     handleBoldClick = () => {
         this.applyTextStyle('bold', 'bold');
     };
@@ -2459,6 +2502,8 @@ export default class DxcTableEditor extends LightningElement {
             return;
         }
         this.applyExecCommand('foreColor', value);
+        // the colour is written into the cell text, so the swatch has to be told or it keeps showing the old one
+        this.pickedTextColor = { row: this.anchorCell.row, col: this.anchorCell.col, value };
     }
 
     handleCellFillChange(event) {
@@ -2708,6 +2753,7 @@ export default class DxcTableEditor extends LightningElement {
         if (this.isDisabled) {
             return;
         }
+        this.pickedTextColor = null;
         this.clearRangeCells(this.selectedRange);
     };
 

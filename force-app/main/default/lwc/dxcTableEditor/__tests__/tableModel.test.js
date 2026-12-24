@@ -515,6 +515,15 @@ describe('styling, widths, headers, serial numbers, presets, clear', () => {
         })).toBe(model);
     });
 
+    it('clear cell also clears the text style', () => {
+        let m = newTable(2, 2);
+        const range = { startRow: 1, startCol: 1, endRow: 1, endCol: 1 };
+        m = setCellStyle(m, range, { bold: true, italic: true, underline: true, align: 'center', color: '#ff0000' });
+        m = clearCell(m, 1, 1);
+        const s = m.rows[1].cells[1].style;
+        expect([s.bold, s.italic, s.underline, s.align, s.color]).toEqual([false, false, false, '', '']);
+    });
+
     it('clears a single cell and clears the entire table', () => {
         let m = newTable(2, 2);
         m = setCellHtml(m, 1, 0, '<p>Keep</p>');

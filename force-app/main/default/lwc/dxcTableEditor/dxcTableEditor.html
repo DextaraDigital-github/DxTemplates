@@ -88,10 +88,10 @@
             </div>
 
             <div class="bar-group">
-                <c-dxc-icon-button data-action="bold" mode="chip" icon="utility:bold" label="Bold" tooltip="Bold" disabled={isDisabled} when-click={handleBoldClick}></c-dxc-icon-button>
-                <c-dxc-icon-button data-action="italic" mode="chip" icon="utility:italic" label="Italic" tooltip="Italic" disabled={isDisabled} when-click={handleItalicClick}></c-dxc-icon-button>
-                <c-dxc-icon-button data-action="underline" mode="chip" icon="utility:underline" label="Underline" tooltip="Underline" disabled={isDisabled} when-click={handleUnderlineClick}></c-dxc-icon-button>
-                <c-dxc-icon-button data-action="strike" mode="chip" icon="utility:strikethrough" label="Strikethrough" tooltip="Strikethrough" disabled={isDisabled} when-click={handleStrikeClick}></c-dxc-icon-button>
+                <c-dxc-icon-button data-action="bold" aria-pressed={boldPressed} variant={boldVariant} mode="chip" icon="utility:bold" label="Bold" tooltip="Bold" disabled={isDisabled} when-click={handleBoldClick}></c-dxc-icon-button>
+                <c-dxc-icon-button data-action="italic" aria-pressed={italicPressed} variant={italicVariant} mode="chip" icon="utility:italic" label="Italic" tooltip="Italic" disabled={isDisabled} when-click={handleItalicClick}></c-dxc-icon-button>
+                <c-dxc-icon-button data-action="underline" aria-pressed={underlinePressed} variant={underlineVariant} mode="chip" icon="utility:underline" label="Underline" tooltip="Underline" disabled={isDisabled} when-click={handleUnderlineClick}></c-dxc-icon-button>
+                <c-dxc-icon-button data-action="strike" aria-pressed={strikePressed} variant={strikeVariant} mode="chip" icon="utility:strikethrough" label="Strikethrough" tooltip="Strikethrough" disabled={isDisabled} when-click={handleStrikeClick}></c-dxc-icon-button>
             </div>
 
             <div class="bar-group color-group">
