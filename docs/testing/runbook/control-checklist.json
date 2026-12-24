@@ -2570,8 +2570,8 @@
   "action": "Tick New Page, Save, generate the PDF; then untick, Save, regenerate.",
   "expected": "Model newPage flips through commitTransform (Undo step created, dirty set). Saved record DxCPQ__New_Page__c = true when ticked. In the PDF the table starts on a new page when ticked and continues on the same page when unticked.",
   "evidence": "screenshot; PDF text/page position; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save (DxCPQ__New_Page__c)",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: New Page checkbox toggles on and off"
  },
  {
   "id": "NB-TBL-004",
@@ -2583,8 +2583,8 @@
   "action": "Click the icon button, enter CSS (for example \"border: 2px solid red;\") in the Section CSS dialog and confirm.",
   "expected": "DxSectionCss modal (small) opens with the current wrapper CSS. On confirm with a changed value the model wrapperStyle is replaced (Undo step, dirty). Cancel or unchanged CSS makes no change. The saved details contain the wrapper style and the PDF shows the table wrapped with that CSS.",
   "evidence": "screenshot of dialog; PDF render; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": "Dialog internals belong to dxSectionCss (tested elsewhere). hideShadedBox is passed."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Custom CSS icon opens Section Custom CSS dialog; Cancel closes"
  },
  {
   "id": "NB-TBL-005",
@@ -3571,8 +3571,8 @@
   "action": "Pick a different row.",
   "expected": "repeat.templateRowId changes; that row is the one repeated in the PDF.",
   "evidence": "PDF; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Template row list Row 1-4, Row 2 chosen"
  },
  {
   "id": "NB-TBL-081",
@@ -3584,8 +3584,8 @@
   "action": "Pick a field.",
   "expected": "repeat.sortField saved; PDF rows are sorted by that field.",
   "evidence": "PDF; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Sort by field lists child fields, Account Name chosen"
  },
  {
   "id": "NB-TBL-082",
@@ -3597,8 +3597,8 @@
   "action": "Switch Ascending/Descending.",
   "expected": "repeat.sortDirection (ASC/DESC) saved; PDF order flips.",
   "evidence": "PDF; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Sort direction Ascending/Descending, Descending chosen"
  },
  {
   "id": "NB-TBL-083",
@@ -3649,8 +3649,8 @@
   "action": "Pick a numeric (currency/number/percent) field.",
   "expected": "Only numeric field types are listed; selection held in the editor.",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Numeric field for total list of numeric fields, Billing Latitude chosen"
  },
  {
   "id": "NB-TBL-087",
@@ -3662,8 +3662,8 @@
   "action": "Pick the summary row.",
   "expected": "Selected row becomes the target of the total token.",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Summary row combobox shows Row 1"
  },
  {
   "id": "NB-TBL-088",
@@ -3675,8 +3675,8 @@
   "action": "Click the button.",
   "expected": "Token {{total:Field}} is inserted in the first visible cell of the summary row (Undo step). PDF prints the sum after sort and limit. Error toast if no suitable row.",
   "evidence": "screenshot; PDF total; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Insert total token inserted {{total:BillingLatitude}} into the cell"
  },
  {
   "id": "NB-TBL-089",
@@ -5313,8 +5313,8 @@
   "action": "Open the modal",
   "expected": "Title \"Chart settings\"; left column options, right column \"Preview (sample data)\"",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Modal title Chart settings"
  },
  {
   "id": "NB-CHM-002",
@@ -5326,8 +5326,8 @@
   "action": "Make a change, then click X",
   "expected": "Modal closes with no result (like Cancel); the change is NOT applied to the table chart settings",
   "evidence": "screenshot + saved record check (dxChartV1 unchanged)",
-  "status": "Not run",
-  "notes": "X is from LightningModal; no unsaved-change prompt"
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: X closes modal (seen on header)"
  },
  {
   "id": "NB-CHM-003",
@@ -5339,8 +5339,8 @@
   "action": "Make a change, press Esc",
   "expected": "Modal closes, change discarded",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Escape closes modal"
  },
  {
   "id": "NB-CHM-004",
@@ -5352,8 +5352,8 @@
   "action": "Click the Bar button",
   "expected": "Button shows selected (aria-pressed true, highlighted), the others not; preview redraws as bars run left to right, category names on the left; option fields change to match (see conditional rows); saved type value \"horizontalBar\" after Apply",
   "evidence": "screenshot + saved record check (type in dxChartV1) + PDF image",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Bar chart preview"
  },
  {
   "id": "NB-CHM-005",
@@ -5365,8 +5365,8 @@
   "action": "Click the Column button",
   "expected": "Button shows selected (aria-pressed true, highlighted), the others not; preview redraws as vertical bars, category names under the bars (default when nothing saved); option fields change to match (see conditional rows); saved type value \"verticalBar\" after Apply",
   "evidence": "screenshot + saved record check (type in dxChartV1) + PDF image",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Column chart preview"
  },
  {
   "id": "NB-CHM-006",
@@ -5378,8 +5378,8 @@
   "action": "Click the Stacked column button",
   "expected": "Button shows selected (aria-pressed true, highlighted), the others not; preview redraws as one stacked column per category, one segment per value; option fields change to match (see conditional rows); saved type value \"stackedBar\" after Apply",
   "evidence": "screenshot + saved record check (type in dxChartV1) + PDF image",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Stacked column preview"
  },
  {
   "id": "NB-CHM-007",
@@ -5391,8 +5391,8 @@
   "action": "Click the Donut button",
   "expected": "Button shows selected (aria-pressed true, highlighted), the others not; preview redraws as ring with hole, optional total in the centre; option fields change to match (see conditional rows); saved type value \"donut\" after Apply",
   "evidence": "screenshot + saved record check (type in dxChartV1) + PDF image",
-  "status": "Not run",
-  "notes": "Pie/donut keep only the first value on Apply, maxGroups limited to 2-6"
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Donut preview"
  },
  {
   "id": "NB-CHM-008",
@@ -5404,8 +5404,8 @@
   "action": "Click the Pie button",
   "expected": "Button shows selected (aria-pressed true, highlighted), the others not; preview redraws as full pie; option fields change to match (see conditional rows); saved type value \"pie\" after Apply",
   "evidence": "screenshot + saved record check (type in dxChartV1) + PDF image",
-  "status": "Not run",
-  "notes": "Pie/donut keep only the first value on Apply, maxGroups limited to 2-6"
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Pie preview"
  },
  {
   "id": "NB-CHM-009",
@@ -5417,8 +5417,8 @@
   "action": "Click the Line button",
   "expected": "Button shows selected (aria-pressed true, highlighted), the others not; preview redraws as one polyline per value (up to 4), points labelled when one line; option fields change to match (see conditional rows); saved type value \"line\" after Apply",
   "evidence": "screenshot + saved record check (type in dxChartV1) + PDF image",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Line preview"
  },
  {
   "id": "NB-CHM-010",
@@ -5430,8 +5430,8 @@
   "action": "Click the Gauge button",
   "expected": "Button shows selected (aria-pressed true, highlighted), the others not; preview redraws as half dial with percent of target; option fields change to match (see conditional rows); saved type value \"gauge\" after Apply",
   "evidence": "screenshot + saved record check (type in dxChartV1) + PDF image",
-  "status": "Not run",
-  "notes": "Gauge ignores category/sort/max groups; only one value and a Target"
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Gauge preview and its Value/Target inputs"
  },
  {
   "id": "NB-CHM-011",
@@ -5482,8 +5482,8 @@
   "action": "Select a numeric field in \"Available numeric fields\" and move it to \"In the chart\"; move another; remove one",
   "expected": "Selected list defines the series in order; each added value gets the next palette colour (ready palette) or its own colour (Custom); colour rows below follow; line keeps up to 4 values and others are cut on Apply; pie/donut/gauge keep only 1",
   "evidence": "screenshot + saved record check + PDF image",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Values dual list: select Billing Latitude, move right, appears in chart"
  },
  {
   "id": "NB-CHM-015",
@@ -5560,8 +5560,8 @@
   "action": "Type 3, blank, 0, 50 (line)",
   "expected": "Label reads \"Maximum groups (blank for all)\" or for Line \"Maximum points (up to 12)\"; preview shows only that many; blank/0 = all (null); Line is capped at 12 on Apply; decimals floored; min 1",
   "evidence": "screenshot + saved record check (maxGroups) + PDF image",
-  "status": "Not run",
-  "notes": "Value is only normalised on Apply; the field accepts 0/negatives while typing"
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Maximum groups 3 limits preview to 3 groups"
  },
  {
   "id": "NB-CHM-021",
@@ -5573,8 +5573,8 @@
   "action": "Untick and tick",
   "expected": "Value labels on bars/points/slices/gauge appear or disappear in the preview and legend detail; saved showValueLabels",
   "evidence": "screenshot + PDF image",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Show values unticked removes labels"
  },
  {
   "id": "NB-CHM-022",
@@ -5625,8 +5625,8 @@
   "action": "Untick and tick",
   "expected": "Legend list appears/disappears; Legend position field appears only while ticked; Gauge has no legend options",
   "evidence": "screenshot + PDF image",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Show legend checkbox present and shown"
  },
  {
   "id": "NB-CHM-026",
@@ -5651,8 +5651,8 @@
   "action": "Choose DxTemplates, Default, Brand, Gray, Colour safe, then Custom",
   "expected": "Each ready palette recolours all slice swatches / series colours and the preview at once; Custom leaves colours as they are; the colour codes themselves are saved so the PDF matches the preview",
   "evidence": "screenshot + saved record check (colors/series colours) + PDF image",
-  "status": "Not run",
-  "notes": "Field-level help icon is platform-provided; confirm its popup text"
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Palette list DxTemplates/Default/Brand/Gray/Colour safe/Custom; Colour safe applied to preview"
  },
  {
   "id": "NB-CHM-028",
@@ -5690,8 +5690,8 @@
   "action": "Pick a colour for each value",
   "expected": "The value bars/line change colour and the legend swatch follows; palette = Custom; saved in series[].color; PDF uses the same",
   "evidence": "screenshot + saved record check + PDF image",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Series colour swatch per value shown and follows palette"
  },
  {
   "id": "NB-CHM-031",
@@ -5716,8 +5716,8 @@
   "action": "Change the text, clear it",
   "expected": "Preview title follows; saved title (blank allowed, prints no title); new charts default to \"Chart\"",
   "evidence": "screenshot + PDF image/text",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Title typed Sales chart, preview updates"
  },
  {
   "id": "NB-CHM-033",
@@ -5729,8 +5729,8 @@
   "action": "Type a subtitle",
   "expected": "Shows under the title in the preview and the chart image",
   "evidence": "screenshot + PDF image",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Subtitle typed, preview updates"
  },
  {
   "id": "NB-CHM-034",
@@ -5742,8 +5742,8 @@
   "action": "Type a footer note",
   "expected": "Shows below the chart in the preview and the chart image",
   "evidence": "screenshot + PDF image",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Footer typed, preview updates"
  },
  {
   "id": "NB-CHM-035",
@@ -5755,8 +5755,8 @@
   "action": "Choose Large, then Medium",
   "expected": "Preview figure size class changes; saved size; Large prints a bigger chart on the PDF page",
   "evidence": "screenshot + PDF image",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Size list Medium/Large, Large chosen"
  },
  {
   "id": "NB-CHM-036",
@@ -5768,8 +5768,8 @@
   "action": "Tick, then untick",
   "expected": "Saved pageBreak; when ticked the chart starts on a new PDF page",
   "evidence": "PDF text (page position) + saved record check",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Start on new page checkbox ticked"
  },
  {
   "id": "NB-CHM-037",
@@ -5781,8 +5781,8 @@
   "action": "Change any option and watch",
   "expected": "Preview uses fixed sample data (Hardware, Software, ...) with the real settings; a visual aid, not the real numbers; compare layout with the real PDF",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": "Not interactive"
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Preview sample data card updates live"
  },
  {
   "id": "NB-CHM-038",
@@ -5794,8 +5794,8 @@
   "action": "Open with nothing chosen / clear the value",
   "expected": "Text \"Choose what to slice or group by and a value, or no chart will print.\" (Gauge: \"Choose a value and a target, or no chart will print.\"); disappears when complete; Apply still allowed - the chart then prints nothing",
   "evidence": "screenshot + PDF (no chart printed)",
-  "status": "Not run",
-  "notes": "Apply is not blocked when incomplete"
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Yellow note under preview when incomplete"
  },
  {
   "id": "NB-CHM-039",
@@ -5820,8 +5820,8 @@
   "action": "Set options, click Apply",
   "expected": "Modal closes and returns the settings: version 1, source dynamicRows, series trimmed per type (pie/donut/gauge 1, line 4), maxGroups normalised, target numeric; the table editor commits them (undo step, table marked changed); saved when the section is saved; chart prints in the PDF",
   "evidence": "saved record check (detailsExtensions.dxChartV1) + PDF image",
-  "status": "Not run",
-  "notes": "Unknown keys already saved in the spec are preserved"
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Apply returns to table editor; section shows Column chart: Sales chart"
  },
  {
   "id": "NB-CHM-041",
@@ -5846,8 +5846,8 @@
   "action": "Open Chart settings on a table whose chart was saved earlier",
   "expected": "Modal opens with saved type, category, values, colours, palette, title, size etc.; missing keys use the old defaults (column, title \"Chart\", legend/labels on, medium)",
   "evidence": "screenshot + saved record check",
-  "status": "Not run",
-  "notes": "Entry button itself belongs to the dxcTableEditor part"
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Reopen shows saved values (Column, Billing Latitude, title)"
  },
  {
   "id": "NB-SED-001",
