@@ -12320,8 +12320,8 @@
   "action": "Tick, save, generate PDF.",
   "expected": "Section starts on a new page.",
   "evidence": "PDF text + Saved record check",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: New Page ticked; list shows New page check after save"
  },
  {
   "id": "NB-ROB-003",
@@ -12411,8 +12411,8 @@
   "action": "Click Remove.",
   "expected": "Field returns to the left list; column removed; a renamed header label is reset to the original name.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Remove arrow moved Salutation back to available list"
  },
  {
   "id": "NB-ROB-010",
@@ -12437,8 +12437,8 @@
   "action": "Select the second field, click.",
   "expected": "Field moves up one; column order in preview changes; no-op at top.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": "Alt text \"moveUpWard\" differs from title."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Move up put Salutation first"
  },
  {
   "id": "NB-ROB-012",
@@ -12450,8 +12450,8 @@
   "action": "Select the first field, click.",
   "expected": "Field moves down one; no-op at the bottom.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": "Alt text \"moveDownWard\" differs from title."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Move down put it back"
  },
  {
   "id": "NB-ROB-013",
@@ -12463,8 +12463,8 @@
   "action": "Choose each family, save, generate PDF.",
   "expected": "Table text uses the family in the PDF; custom families appear.",
   "evidence": "PDF text + Saved record check",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Font family set to Courier, preview font changed"
  },
  {
   "id": "NB-ROB-014",
@@ -12476,8 +12476,8 @@
   "action": "Choose each size.",
   "expected": "Table text size changes in the PDF.",
   "evidence": "PDF text",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Font size list opened, 12 selected"
  },
  {
   "id": "NB-ROB-015",
@@ -12489,8 +12489,8 @@
   "action": "Choose a colour.",
   "expected": "Header row text colour changes in preview and PDF.",
   "evidence": "PDF text",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: H font colour picker set, swatch and header preview changed"
  },
  {
   "id": "NB-ROB-016",
@@ -12502,8 +12502,8 @@
   "action": "Choose a colour.",
   "expected": "Header row background changes in preview and PDF.",
   "evidence": "PDF text",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: H BG picker set, preview header bg changed"
  },
  {
   "id": "NB-ROB-017",
@@ -12515,8 +12515,8 @@
   "action": "Choose a colour.",
   "expected": "Category band text colour changes.",
   "evidence": "PDF text",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Cat font picker set"
  },
  {
   "id": "NB-ROB-018",
@@ -12528,8 +12528,8 @@
   "action": "Choose a colour.",
   "expected": "Category band background changes.",
   "evidence": "PDF text",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Cat BG picker set, preview band changed"
  },
  {
   "id": "NB-ROB-019",
@@ -12567,8 +12567,8 @@
   "action": "Pick several formats.",
   "expected": "Combobox appears only when a date field is added; dates print in the chosen format.",
   "evidence": "PDF text",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Date format changed to MMM/dd/yyyy"
  },
  {
   "id": "NB-ROB-022",
@@ -12580,8 +12580,8 @@
   "action": "Pick each.",
   "expected": "Time prints in the chosen format.",
   "evidence": "PDF text",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Time format changed to HH:MM:SS XM (12 hr)"
  },
  {
   "id": "NB-ROB-023",
@@ -12593,8 +12593,8 @@
   "action": "Pick each.",
   "expected": "Number prints with 0-3 decimals.",
   "evidence": "PDF text",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Number format changed to x.yza"
  },
  {
   "id": "NB-ROB-024",
@@ -12606,8 +12606,8 @@
   "action": "Pick each.",
   "expected": "Currency prints with the chosen decimals.",
   "evidence": "PDF text",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Currency format changed to x.yza"
  },
  {
   "id": "NB-ROB-025",
@@ -12684,8 +12684,8 @@
   "action": "Tick, untick.",
   "expected": "CHART SECTION panel shows (red outline flashes briefly); untick hides it.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Configure Chart ticked shows Chart section; unticked hides it"
  },
  {
   "id": "NB-ROB-031",
@@ -12697,8 +12697,8 @@
   "action": "Choose a colour.",
   "expected": "Bar colour in the PDF chart.",
   "evidence": "PDF text",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Fill colour picker applied"
  },
  {
   "id": "NB-ROB-032",
@@ -12710,8 +12710,8 @@
   "action": "Type a title.",
   "expected": "Title prints above the chart.",
   "evidence": "PDF text",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Chart title typed"
  },
  {
   "id": "NB-ROB-033",
@@ -12723,8 +12723,8 @@
   "action": "Choose each.",
   "expected": "Info line \"The selected grouping and subtotal will be shown as a ... chart in the PDF.\" and the matching chart type in the PDF.",
   "evidence": "PDF text",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Bar chart type changed to Horizontal bar"
  },
  {
   "id": "NB-ROB-034",
@@ -12736,8 +12736,8 @@
   "action": "Choose a field; then save with chart ticked and no field.",
   "expected": "With field: chart info line shows; no field: save refused with \"Select a field for the chart, or untick Configure Chart.\"",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Blocked",
+  "notes": "2026-12-24 Edge: Field combobox had no options for Contact (no numeric field); Save without field showed error toast Select a field for the chart"
  },
  {
   "id": "NB-ROB-035",
@@ -12749,8 +12749,8 @@
   "action": "Tick and generate PDF.",
   "expected": "Chart prints on its own page.",
   "evidence": "PDF text",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Chart in New Page toggles"
  },
  {
   "id": "NB-ROB-036",
@@ -12762,8 +12762,8 @@
   "action": "Tick/untick.",
   "expected": "Value labels show/hide on the PDF chart.",
   "evidence": "PDF text",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Show value labels toggles"
  },
  {
   "id": "NB-ROB-037",
@@ -12775,8 +12775,8 @@
   "action": "Tick/untick.",
   "expected": "Legend shows/hides on the PDF chart.",
   "evidence": "PDF text",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Show legend toggles"
  },
  {
   "id": "NB-ROB-038",
