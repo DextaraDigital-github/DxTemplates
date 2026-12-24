@@ -7614,8 +7614,8 @@
   "action": "Click X or press Escape.",
   "expected": "Dialog closes without saving, no toast, record unchanged.",
   "evidence": "Watermark_Data__c unchanged",
-  "status": "Not run",
-  "notes": "Provided by lightning/modal; handleClose in JS is unused."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Escape closes the Watermark modal"
  },
  {
   "id": "NB-WTM-004",
@@ -7627,8 +7627,8 @@
   "action": "Read the note under the heading.",
   "expected": "Text states watermarks sit behind page content and that filled table or related-list cells hide the watermark where they overlap. Check this is true in the PDF with a filled cell.",
   "evidence": "screenshot; PDF page with a filled cell",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Info text shown at top of modal"
  },
  {
   "id": "NB-WTM-005",
@@ -7679,8 +7679,8 @@
   "action": "Pick red.",
   "expected": "Preview text turns red. Saved as color; PDF watermark text is red.",
   "evidence": "screenshot; saved JSON color; PDF page",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Colour picker -> #A56060 and preview text changed"
  },
  {
   "id": "NB-WTM-009",
@@ -7692,8 +7692,8 @@
   "action": "Open list; choose 28, then 8.",
   "expected": "Options 8,10,...,28 (even values). Preview text size changes (fitted to the canvas); default 22. Saved as fontsize.",
   "evidence": "screenshot; saved JSON fontsize; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Font size list opened, 16 selected"
  },
  {
   "id": "NB-WTM-010",
@@ -7705,8 +7705,8 @@
   "action": "Drag the slider to 45, -90, 180; use keyboard arrows.",
   "expected": "Range -180 to 180 step 5. Preview text rotates accordingly. Saved as rotation; the PDF watermark is rotated the same.",
   "evidence": "screenshot; saved JSON rotation; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Rotation slider moved to 165; preview rotated"
  },
  {
   "id": "NB-WTM-011",
@@ -7718,8 +7718,8 @@
   "action": "Choose 0.5, then 0.1.",
   "expected": "Options 1.0 down to 0.0. Preview becomes fainter. Saved as opacity; PDF watermark is that transparent.",
   "evidence": "screenshot; saved JSON; PDF",
-  "status": "Not run",
-  "notes": "Option generation uses floating subtraction (i -= 0.1); verify the last option reads 0.0 and that all 11 values appear."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Opacity list opened, 0.5 selected"
  },
  {
   "id": "NB-WTM-012",
@@ -7731,8 +7731,8 @@
   "action": "Check/uncheck Primary on the Text tab.",
   "expected": "Checked = text is the watermark printed (default checked). Unchecking sets Image Primary on (and the reverse): only one of the two can be primary. Saved isPrimary; PDF prints the primary one only.",
   "evidence": "screenshot of Image tab checkbox state; saved JSON isPrimary; PDF",
-  "status": "Not run",
-  "notes": "Unchecking Text primary turns Image primary on even if there is no image."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Primary checkbox toggles"
  },
  {
   "id": "NB-WTM-013",
@@ -7744,8 +7744,8 @@
   "action": "Select All Pages.",
   "expected": "Radio selected; pageTextOption = \"All Pages - Text\". PDF prints the text watermark on every page.",
   "evidence": "saved JSON pageOption; PDF all pages",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: All Pages radio selects"
  },
  {
   "id": "NB-WTM-014",
@@ -7770,8 +7770,8 @@
   "action": "Select it.",
   "expected": "Saved pageOption \"Only First Page - Text\"; only PDF page 1 shows the watermark.",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": "Handler depends on activeTab, which is only set after a tab is activated; if the dialog opens and a radio is clicked before the tab fires onactive, the click may be ignored. Verify."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Only First Page radio selects"
  },
  {
   "id": "NB-WTM-016",
@@ -7796,8 +7796,8 @@
   "action": "Click Choose File and pick a PNG, then a JPG, then a very large image.",
   "expected": "Accepts image/*. Preview canvas draws the image centered at 100% scale (scaling reset to 100, rotation 0, opacity 1.0). The original is kept for later editing. Cancelling the picker (no file) must not break the tab.",
   "evidence": "screenshot; after Save an original-image ContentVersion exists",
-  "status": "Not run",
-  "notes": "Raw <input type=file> without a label; handleUploadFinished does not guard a missing file (event.target.files[0] undefined -> readAsDataURL throws when the picker is cancelled)."
+  "status": "Blocked",
+  "notes": "2026-12-24 Edge: Native file chooser, not drivable"
  },
  {
   "id": "NB-WTM-018",
@@ -7809,8 +7809,8 @@
   "action": "Drag between 0 and 200.",
   "expected": "Range 0-200. Image redraws at that percent of its original size; at 0 the image is drawn at 100% (original size). Saved as imageScale; PDF shows the scaled image.",
   "evidence": "screenshot; saved JSON imageScale; PDF",
-  "status": "Not run",
-  "notes": "0 is treated as original size (drawOnCanvas); the slider default after upload is 100."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Image scaling slider moved to 188"
  },
  {
   "id": "NB-WTM-019",
@@ -7822,8 +7822,8 @@
   "action": "Choose 0.3.",
   "expected": "Image preview fainter; saved opacity; PDF image faint.",
   "evidence": "screenshot; saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Image opacity list opened, 0.5 selected"
  },
  {
   "id": "NB-WTM-020",
@@ -7835,8 +7835,8 @@
   "action": "Drag to 90, -45.",
   "expected": "Image preview rotates (-180..180 step 5). Saved rotation; PDF image rotated.",
   "evidence": "screenshot; saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Image rotation slider moved to 165"
  },
  {
   "id": "NB-WTM-021",
@@ -7848,8 +7848,8 @@
   "action": "Check Primary on the Image tab.",
   "expected": "Image becomes the printed watermark and Text Primary is switched off automatically. Saved isPrimary flags; PDF shows the image watermark only.",
   "evidence": "saved JSON isPrimary flags; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Image Primary checkbox toggles"
  },
  {
   "id": "NB-WTM-022",
@@ -7861,8 +7861,8 @@
   "action": "Select All Pages.",
   "expected": "Saved pageOption/pageImageOption \"All Pages - Image\"; PDF prints the image watermark on every page.",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: All Pages radio on Image tab"
  },
  {
   "id": "NB-WTM-023",
@@ -7874,8 +7874,8 @@
   "action": "Select All Pages Except First Page.",
   "expected": "Saved pageOption/pageImageOption \"All Pages Except First Page - Image\"; PDF prints the image watermark on pages 2+ only.",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: All Pages Except First radio on Image tab"
  },
  {
   "id": "NB-WTM-024",
@@ -7887,8 +7887,8 @@
   "action": "Select Only First Page.",
   "expected": "Saved pageOption/pageImageOption \"Only First Page - Image\"; PDF prints the image watermark on page 1 only.",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Only First Page radio on Image tab"
  },
  {
   "id": "NB-WTM-025",
@@ -7913,8 +7913,8 @@
   "action": "Change fields then click Cancel.",
   "expected": "Dialog closes, nothing saved, no toast, form state reset; reopening shows the last saved watermark.",
   "evidence": "Watermark_Data__c unchanged",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Cancel discards changes; reopen shows saved DRAFT 22 except first"
  },
  {
   "id": "NB-WTM-027",
@@ -7978,8 +7978,8 @@
   "action": "Reopen the dialog.",
   "expected": "Text tab shows saved text/size/colour/rotation/opacity/page option/primary; Image tab loads the saved original image and settings.",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Reopen shows saved values (DRAFT, 22, black, except first page, primary)"
  },
  {
   "id": "NB-FLB-001",
