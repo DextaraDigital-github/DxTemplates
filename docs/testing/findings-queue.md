@@ -58,3 +58,8 @@
 - Steps: Templates modal, row menu Delete on ZZ Edge Copy.
 - Expected: Delete "ZZ Edge Copy" v1? This cannot be undone. Actual: text reads Delete "ZZ Edge Copy" undefined? This cannot be undone.
 - Suspected file: force-app/main/default/lwc/dxcTemplateHome (confirm message uses a missing version label property).
+
+## NB-TBL-106..110 Column menu is clipped at the bottom of the editor (Edge tester, 2026-12-24)
+- Steps: Open a table section, scroll editor to bottom, click a column grip (...) above the table.
+- Expected: full menu incl. Align left/center/right and Clear contents. Actual: menu cut off after Fill colour (container clips it); items below not reachable without moving the table up.
+- Suspected file: force-app/main/default/lwc/dxcTableEditor (menu inside overflow container; flip upward or use fixed positioning).
