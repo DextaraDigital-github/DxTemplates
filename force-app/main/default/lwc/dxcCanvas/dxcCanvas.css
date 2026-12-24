@@ -188,3 +188,8 @@
    neighbours instead of pushing them, so the button under the pointer never moves and the first click lands. */
 .template-details, .admin-settings, .live-data, .translations, .preview, .save-as, .activate, .delete, .full-screen { flex: none; width: 2rem; overflow: visible; }
 .live-stop, .add-text, .add-pin, .add, .add-space, .watermark { flex: none; width: 1.5rem; overflow: visible; }
+/* Overlay mode of the icon buttons (see dxcIconButton.css): the slot keeps its width and the open label floats over the neighbours,
+   so it adds nothing to the row or to the page scroll width. Buttons in the right part of the toolbar open leftwards. */
+.template-details, .admin-settings, .live-data, .translations, .preview, .save-as, .activate, .delete, .full-screen { --dxc-icon-button-overlay-width: 2rem; --dxc-icon-button-overlay-position: absolute; --dxc-icon-button-overlay-left: 0; }
+.live-data, .translations, .preview, .save-as, .activate, .delete, .full-screen { --dxc-icon-button-overlay-left: auto; --dxc-icon-button-overlay-right: 0; }
+.live-stop, .add-text, .add-pin, .add, .add-space, .watermark { --dxc-icon-button-overlay-width: 1.5rem; --dxc-icon-button-overlay-position: absolute; --dxc-icon-button-overlay-left: 0; }
