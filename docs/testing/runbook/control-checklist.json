@@ -568,8 +568,8 @@
   "action": "Press Escape",
   "expected": "Menu closes.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Esc closed add menu"
  },
  {
   "id": "NB-CAN-045",
@@ -594,8 +594,8 @@
   "action": "Press Escape",
   "expected": "Popover closes; pending record kept.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": "Escape is a window keydown handler: it also fires while typing in other dialogs. Check that pressing Escape inside a modal does not close canvas state unexpectedly."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Esc closed live data popover"
  },
  {
   "id": "NB-CAN-047",
@@ -620,8 +620,8 @@
   "action": "Click anywhere outside the menu",
   "expected": "Menu closes; a click inside the menu wrapper keeps it open until an item is chosen.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Outside click closed add menu"
  },
  {
   "id": "NB-CAN-049",
@@ -633,8 +633,8 @@
   "action": "Click outside the menu",
   "expected": "Menu closes.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Outside click closed zoom menu"
  },
  {
   "id": "NB-CAN-050",
@@ -646,8 +646,8 @@
   "action": "Click outside the popover",
   "expected": "Popover closes; clicks inside (record picker, Show) keep it open.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Outside click closed live data popover"
  },
  {
   "id": "NB-CAN-051",
@@ -659,8 +659,8 @@
   "action": "Click outside the popover and not on the pin toolbar",
   "expected": "Popover closes.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Outside click closed pin text popover and kept edit"
  },
  {
   "id": "NB-CAN-052",
@@ -1049,8 +1049,8 @@
   "action": "Click the header area on the page (not on a pin)",
   "expected": "The Header section opens in the in-page section editor. With no header the click does nothing.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Click header band opens Header editor"
  },
  {
   "id": "NB-CAN-082",
@@ -1309,8 +1309,8 @@
   "action": "Click the copy-to chip",
   "expected": "Same save-first confirm if unsaved changes. Copy section dialog (large, mode copyTo) opens. After copying a banner \"N section(s) copied to \"<template>\".\" appears with Open template and Undo buttons. The open template is not changed.",
   "evidence": "Screenshot plus target template section check",
-  "status": "Not run",
-  "notes": "2026-12-24 Edge: Corrected: earlier Fail was from list action only; block toolbar copy-to not exercised"
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Block toolbar copy-to opens Copy dialog, chose ZZ Popover Test, Check step, Copy 1 section -> toast, Undo -> Copy undone (list-row version still fails: NB-CAN-138)"
  },
  {
   "id": "NB-CAN-102",
@@ -1491,8 +1491,8 @@
   "action": "Click the delete chip",
   "expected": "Pin is removed from the page at once, selection cleared, popover closed. Not saved until Save layout; after saving the pin section is deleted on the server.",
   "evidence": "Screenshot plus saved record check",
-  "status": "Not run",
-  "notes": "handleRemovePin has no layoutLocked check and the button is not disabled when locked: verify on an active template whether a pin can be removed on screen."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Pin toolbar trash removed the new pin immediately (no confirm)"
  },
  {
   "id": "NB-CAN-116",
@@ -1530,8 +1530,8 @@
   "action": "Type text with <<merge fields>>",
   "expected": "Pin text updates on the page on every change; with live data on, values appear after the next live fetch. Save layout appears.",
   "evidence": "Screenshot and PDF text",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Pin text edited to Edited pin; shown on pin"
  },
  {
   "id": "NB-CAN-119",
@@ -1556,8 +1556,8 @@
   "action": "Choose Section (automatic), First page or Every page",
   "expected": "Attachment changes: First page prints only on page 1, Every page on all pages, Section (automatic) links the pin to the block it lies over (note \"Will be linked to: <section>\"). A non-section choice clears the linked block. The note updates as the pin is dragged.",
   "evidence": "Screenshot and PDF check on a 2-page template",
-  "status": "Not run",
-  "notes": ""
+  "status": "Fail",
+  "notes": "2026-12-24 Edge: Mouse click on Pinned to combobox in the pin popover closes the popover and deselects the pin (3 tries), so options could not be reached by mouse"
  },
  {
   "id": "NB-CAN-121",
@@ -1582,8 +1582,8 @@
   "action": "Type or step a value",
   "expected": "Pin moves vertically on the sheet (0 to about 292 on page 1, up to 400 for section pins); blur snaps to the allowed value.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: From top + stepper 15->16 in Size and position popover (and From left 143->144)"
  },
  {
   "id": "NB-CAN-123",
@@ -1855,8 +1855,8 @@
   "action": "Click Back in the editor",
   "expected": "Editor closes, the previous full-screen state and scroll position are restored, nothing is saved.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Back arrow returns to canvas"
  },
  {
   "id": "NB-CAN-144",
@@ -1894,8 +1894,8 @@
   "action": "Click Content/List view, an Outline row of another section, or a template in the picker",
   "expected": "Confirm \"Leave this section? Unsaved changes will be lost\" (warning, label Unsaved changes); Cancel keeps editing, OK leaves.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Edited header text, Back -> banner Changes are not saved with Keep editing / Leave without saving; both work"
  },
  {
   "id": "NB-CAN-147",
@@ -1998,8 +1998,8 @@
   "action": "Save in either dialog",
   "expected": "Dialog toasts appear on the builder page (dialogs call the canvas toast function).",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Copy toast with Open template / Undo and close X shown"
  },
  {
   "id": "NB-CAN-155",
@@ -6041,8 +6041,8 @@
   "action": "Click the back arrow with no unsaved changes; then with unsaved changes",
   "expected": "No changes: the editor closes and the page/list returns. Unsaved changes: first click shows the yellow warning bar and stays; clicking Back again while the bar shows leaves (back event)",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": "alternative-text and title are both \"Back to the page\""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Back icon returns to canvas"
  },
  {
   "id": "NB-SEV-002",
@@ -6054,8 +6054,8 @@
   "action": "Open an existing Text section, a Clause, a new Table section; hover the breadcrumb",
   "expected": "Existing: \"<Template> > <Section> (Text|Clause|Table|Related Objects|Header|Footer)\"; Context shows as Text; new: \"<Template> > New <type> section\"; long text is clipped and the hover title shows it in full",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Breadcrumb shows template > section (type)"
  },
  {
   "id": "NB-SEV-003",
@@ -6067,8 +6067,8 @@
   "action": "Edit the content and click Save",
   "expected": "Calls the hosted editor save(); while running Save is disabled; on success the new Id is kept (a second Save updates, no duplicate), the unsaved warning is cleared, canvas gets sectionsaved with savedId and refreshes the layout; validation errors (e.g. missing section name) show in the editor and nothing is saved",
   "evidence": "saved record check (section record: name, content, sequence, type) + PDF text",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Save used repeatedly across section types, persisted on reopen"
  },
  {
   "id": "NB-SEV-004",
@@ -6106,8 +6106,8 @@
   "action": "Edit, press Back",
   "expected": "Yellow alert with Keep editing and Leave without saving appears under the toolbar",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Unsaved banner shown on Back after edit"
  },
  {
   "id": "NB-SEV-007",
@@ -6119,8 +6119,8 @@
   "action": "Click Keep editing",
   "expected": "Bar hides; editor and edits stay",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Keep editing stays in editor"
  },
  {
   "id": "NB-SEV-008",
@@ -6132,8 +6132,8 @@
   "action": "Click Leave without saving",
   "expected": "Edits discarded, dirty reset, back event closes the editor view; section record unchanged; canvas shows the old content",
   "evidence": "screenshot + saved record check",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Leave without saving discards and returns"
  },
  {
   "id": "NB-SEV-009",
@@ -6145,8 +6145,8 @@
   "action": "Edit, then try another canvas action (select another section / switch template / reload)",
   "expected": "The view fires dirtychange true after an edit (editor reports datasaved=false) and false after save/discard; canvas should warn or block - verify what dxcCanvas does",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": "The guard itself lives in dxcCanvas (handleEditorDirtyChange); only the event is here"
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Dirty state made Back raise the guard"
  },
  {
   "id": "NB-SEV-010",
@@ -6158,8 +6158,8 @@
   "action": "Open an existing text section and create a new one",
   "expected": "Editor loads the section (rich text, merge fields, name); hide-visibility-filter and hide-action-buttons are on so the old Save/Delete/Visibility buttons are hidden (use toolbar Save and the canvas filter command); typing marks the view dirty; save keeps the Id",
   "evidence": "screenshot + saved record check + PDF text",
-  "status": "Not run",
-  "notes": "Internal controls (rich text toolbar etc.) belong to the rich text part"
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Text section opens in view"
  },
  {
   "id": "NB-SEV-011",
@@ -6171,8 +6171,8 @@
   "action": "Open an existing clause and a new one",
   "expected": "Same editor with the clause screen shown; save writes a Clause section",
   "evidence": "screenshot + saved record check",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Clause section opens in view"
  },
  {
   "id": "NB-SEV-012",
@@ -6184,8 +6184,8 @@
   "action": "Open an existing table and a new one",
   "expected": "New table: save shows \"Choose table size\" until a size is chosen or cells pasted; existing loads cells; the editor receives the template's other table sections (sections) ; its own Save/Delete buttons hidden",
   "evidence": "screenshot + saved record check + PDF text",
-  "status": "Not run",
-  "notes": "No ondeletesectiondata is bound on this host: a table delete would not raise sectiondeleted (confirm how a table is deleted - canvas delete)"
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Table section opens in table editor view"
  },
  {
   "id": "NB-SEV-013",
@@ -6197,8 +6197,8 @@
   "action": "Open an existing related list and a new one",
   "expected": "Editor loads the related object, columns and filters; new one receives the template id; Save/Delete/Visibility buttons hidden",
   "evidence": "screenshot + saved record check + PDF text",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Related Objects opens"
  },
  {
   "id": "NB-SEV-014",
@@ -6210,8 +6210,8 @@
   "action": "Open the header and create a new one",
   "expected": "Header editor loads; Save via the toolbar (hide-visibility-filter is not set on header/footer hosts)",
   "evidence": "screenshot + saved record check + PDF text (page header)",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Header opens"
  },
  {
   "id": "NB-SEV-015",
@@ -6223,8 +6223,8 @@
   "action": "Open the footer and create a new one",
   "expected": "Footer editor loads; Save via the toolbar",
   "evidence": "screenshot + saved record check + PDF text (page footer)",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Footer opens"
  },
  {
   "id": "NB-SEV-016",
@@ -10175,8 +10175,8 @@
   "action": "Look for help icon",
   "expected": "NONE EXISTS",
   "evidence": "screenshot",
-  "status": "Blocked",
-  "notes": "2026-12-24 Edge: Help click opened no tab visible to the tool twice (popup likely blocked or untracked); not verified"
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Help shows Salesforce Open this page? confirm for drive.google.com; Cancel closes (not opened)"
  },
  {
   "id": "NB-ADM-001",

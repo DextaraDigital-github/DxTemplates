@@ -43,3 +43,8 @@
 - OBS-4 Admin Settings Save stays enabled after a toggle is reverted to its original value. Suspected: dxcAdminSettings dirty check.
 - OBS-5 Translations: typed "Hallo" in Translated value showed as "Hello" on reopen (not reproduced reliably). Suspected: dxcTranslations.
 - OBS-6 Expanded hover labels of Preview/Translations toolbar buttons create a horizontal page scrollbar. Suspected: dxcIconButton expand CSS.
+
+## NB-CAN-120 Pinned-to combobox cannot be opened by mouse (Edge tester, 2026-12-24)
+- Steps: Add pin (left panel), click the anchor icon in the pin toolbar (popover Pinned to opens), click the combobox "Section (automatic)".
+- Expected: option list opens. Actual: popover closes and the pin is deselected (3 of 3 tries). Keyboard Tab moved to the next toolbar button, not the combobox. Width + stepper in Size and position did not change 50 (maybe limit; unclear).
+- Suspected file: force-app/main/default/lwc/dxcCanvas (outside-click/mousedown handler for pin popover treats the combobox as outside).
