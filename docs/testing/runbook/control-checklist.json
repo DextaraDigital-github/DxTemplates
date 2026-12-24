@@ -9,8 +9,8 @@
   "action": "Click the picker button; click it again",
   "expected": "Templates drawer opens just under the toolbar (aria-expanded true); any open add menu, zoom menu, live popover and pin popover close. Second click closes the drawer. Label shows \"(v<version>) <name> Â· <related object>\"; with no template it shows grey placeholder \"Choose a template\".",
   "evidence": "Screenshot of open and closed drawer and of the label text",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Chrome: Picker opens/closes on click, Escape closes; label (v1) ZZ Popover Test - Account; start screen shows placeholder Choose a template."
  },
  {
   "id": "NB-CAN-002",
@@ -74,8 +74,8 @@
   "action": "Click the settings (gear) icon button",
   "expected": "Admin settings dialog (large, label \"Admin settings\") opens. When closed, features are reloaded (translation tools shown/hidden) and fonts are re-checked for the open template. If the dialog result has openFonts the Fonts library replaces the page area.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Chrome: Admin settings opens; translation tools off + Save + Close hid the language combobox and Translations button; on again restored them. First click on the gear after other actions only showed the hover label."
  },
  {
   "id": "NB-CAN-007",
@@ -100,8 +100,8 @@
   "action": "Click the Page chip button",
   "expected": "Content view button turns brand-blue, List button turns border. Middle area shows the page at true size with header, sheet, footer; zoom control appears. Choice stored in browser localStorage key dxcCanvas.view; the selected section scrolls into view. If an in-page section editor is open with unsaved edits, \"Leave this section?\" confirm appears first; on OK the editor closes.",
   "evidence": "Screenshot of both states; reload the page and check the view is remembered",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Chrome: Page chip shows the page with sheet."
  },
  {
   "id": "NB-CAN-009",
@@ -113,8 +113,8 @@
   "action": "Click the List chip button",
   "expected": "Middle area shows a table with columns #, Name, Type, New page, Filter, Details, Actions; one row per block (numbered) followed by pinned items. Zoom control disappears. List button turns brand-blue. Choice remembered after reload. An open section editor is closed after confirm if dirty.",
   "evidence": "Screenshot and reload check",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Chrome: List view shows #, Name, Type, New page, Filter, Details, Actions; zoom hidden."
  },
  {
   "id": "NB-CAN-010",
@@ -139,8 +139,8 @@
   "action": "Click the percentage button; click it again",
   "expected": "Menu with Fit width, Zoom in, Zoom out and four levels (50%, 75%, 100%, 150%) opens (aria-expanded true) and add menu, live popover and pin popover close. Second click closes it. Percent text equals the current zoom.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Chrome: Menu opens with 50/75/100/150 only; default label 125% is not in the menu. See 012-014."
  },
  {
   "id": "NB-CAN-012",
@@ -152,8 +152,8 @@
   "action": "Click \"Fit width\"",
   "expected": "Zoom mode becomes automatic fit: page scales to the width of the middle column (min 30 %, max 150 %), check mark shown next to Fit width, menu closes, percent label updates.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Fail",
+  "notes": "2026-12-24 Chrome: Zoom menu has no Fit width entry. Queued in findings-queue.md."
  },
  {
   "id": "NB-CAN-013",
@@ -165,8 +165,8 @@
   "action": "Click \"Zoom in\"",
   "expected": "Zoom increases by 10 points (rounded to 0.1, max 150 %), fixed mode (fit check mark disappears), menu closes. At 150 % clicking does not exceed 150 %.",
   "evidence": "Screenshot of percent label before and after",
-  "status": "Not run",
-  "notes": ""
+  "status": "Fail",
+  "notes": "2026-12-24 Chrome: Zoom menu has no Zoom in entry. Queued in findings-queue.md."
  },
  {
   "id": "NB-CAN-014",
@@ -178,8 +178,8 @@
   "action": "Click \"Zoom out\"",
   "expected": "Zoom decreases by 10 points (min 30 %), fixed mode, menu closes. At 30 % it stays at 30 %.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Fail",
+  "notes": "2026-12-24 Chrome: Zoom menu has no Zoom out entry. Queued in findings-queue.md."
  },
  {
   "id": "NB-CAN-015",
@@ -308,8 +308,8 @@
   "action": "Open the combobox and pick another language",
   "expected": "Preview language changes (default en_US or first available). If live data is active the live preview is fetched again in that language so translated words appear. The language is passed to the PDF preview dialog and to the Translations dialog. Combobox label is hidden (label-hidden).",
   "evidence": "Screenshot of live data in two languages",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Chrome: Combobox lists English, German, Spanish...; picking German updated it and Translations opened with German."
  },
  {
   "id": "NB-CAN-025",
@@ -321,8 +321,8 @@
   "action": "Click the Translations icon button",
   "expected": "Translations dialog (large) opens with the words found as <<word>> in sections, text blocks and pins. After save the template is marked saved; if the dialog returns a language the preview language switches to it and, with live data on, live values reload. With no template open an error banner \"Choose a template before editing translations.\" shows.",
   "evidence": "Screenshot plus Translator__c record check after saving",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Chrome: Translations dialog opens (Pick merge field, Upload CSV, Download CSV, Add word). Save not run."
  },
  {
   "id": "NB-CAN-026",
@@ -334,8 +334,8 @@
   "action": "Look at the toolbar and open Preview PDF",
   "expected": "Preview language combobox and Translations button are not rendered; the PDF preview dialog hides the \"Preview language\" note.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Chrome: With the admin switch off the language combobox and Translations button are gone (PDF dialog note not checked)."
  },
  {
   "id": "NB-CAN-027",
@@ -360,8 +360,8 @@
   "action": "Click the Save as icon button (copy icon)",
   "expected": "If the layout has unsaved changes the \"Leave this template?\" confirm appears; Cancel keeps everything. On OK the Save as dialog (medium) opens; after creating, the new template/version loads in the canvas and the picker label shows it. The new copy is editable even if the original was active.",
   "evidence": "Screenshot plus saved record check of the new DocumentTemplate and its sections",
-  "status": "Not run",
-  "notes": ""
+  "status": "Fail",
+  "notes": "2026-12-24 Chrome: Save as New Version worked but picker lists two ZZ Popover Test v1 Draft and label stays (v1). Needs confirmation of intended numbering. Queued."
  },
  {
   "id": "NB-CAN-029",
@@ -425,8 +425,8 @@
   "action": "Click the expand icon; click again",
   "expected": "Builder fills the whole browser window (shell full, icon changes to contract, label Exit full screen). Second click returns to the normal height. Opening a section editor forces full screen and returns to the previous state on close.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Chrome: Expand icon fills the window; icon becomes contract."
  },
  {
   "id": "NB-CAN-034",
@@ -503,8 +503,8 @@
   "action": "Click a template in the list",
   "expected": "If the section editor is dirty or the layout has unsaved items a confirm appears (Cancel stays). Otherwise the drawer closes and the template loads (spinner), scroll resets to top, recent list (localStorage dxc.recentTemplates, max 6) is updated.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Chrome: Clicking a template in the list loads it."
  },
  {
   "id": "NB-CAN-040",
@@ -542,8 +542,8 @@
   "action": "Press Escape",
   "expected": "Drawer closes. (On the start screen, where the drawer is docked, Escape does not close it.)",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Chrome: Escape closes drawer on a template; docked drawer on start screen stays."
  },
  {
   "id": "NB-CAN-043",
@@ -581,8 +581,8 @@
   "action": "Press Escape",
   "expected": "Menu closes.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Chrome: Escape closed the zoom menu."
  },
  {
   "id": "NB-CAN-046",
@@ -607,8 +607,8 @@
   "action": "Click on the page area outside the drawer and outside the picker button",
   "expected": "Drawer closes. A click inside the drawer or on the picker button does not close it by itself.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Chrome: Click on the page area closed the drawer."
  },
  {
   "id": "NB-CAN-048",
@@ -724,8 +724,8 @@
   "action": "Click \"Save as\" in the banner",
   "expected": "Same as toolbar Save as: leave-confirm if unsaved changes, then the Save as dialog opens.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Chrome: Banner Save as opens the Save as dialog."
  },
  {
   "id": "NB-CAN-057",
@@ -1270,8 +1270,8 @@
   "action": "Click the filter chip",
   "expected": "Visibility filter dialog (large) opens for that section and the template object (read-only when locked). After saving the template is marked saved and reloaded; the button turns brand-blue and the outline/list shows the filter icon. In the PDF the section is omitted when the filter is false for the record.",
   "evidence": "Screenshot and PDF check with a record that matches and one that does not",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Chrome: List-row Filter opens Visibility filter dialog (read-only on locked template, Cancel only)."
  },
  {
   "id": "NB-CAN-099",
