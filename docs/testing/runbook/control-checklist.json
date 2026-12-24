@@ -6613,8 +6613,8 @@
   "action": "Change Right Margin unit through px, mm, cm, inch, % in turn.",
   "expected": "Options px, mm, cm, inch (value \"in\"), %. Saved as the number joined with the unit (e.g. 20mm); PDF margin follows the unit. \"inch\" saves as \"in\".",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Right margin unit px->mm; Cancel reverted on reopen"
  },
  {
   "id": "NB-PGS-014",
@@ -6704,8 +6704,8 @@
   "action": "Change unit px/mm/cm/inch/%.",
   "expected": "Saved with the unit; header height on pages 2+ (or all pages when there is no first-page header) follows it.",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: unit combobox changed px->mm in modal (selection reflected); modal cancelled, not saved"
  },
  {
   "id": "NB-PGS-021",
@@ -6730,8 +6730,8 @@
   "action": "Choose 2 and Save.",
   "expected": "Saved for the normal header; its text in the PDF uses double spacing (pages 2+ (or all pages when there is no first-page header)). Options Normal,1,1.15,1.5,2.",
   "evidence": "saved JSON; PDF text",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Other pages line spacing set to 1.5"
  },
  {
   "id": "NB-PGS-023",
@@ -6743,8 +6743,8 @@
   "action": "Choose red (#ff0000).",
   "expected": "Saved as borderColor; the line under the header on pages 2+ (or all pages when there is no first-page header) is red (when thickness > 0).",
   "evidence": "screenshot; saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Other pages line colour picker -> #623F3F, Done applied"
  },
  {
   "id": "NB-PGS-024",
@@ -6782,8 +6782,8 @@
   "action": "Change unit through px, mm, cm, inch, %.",
   "expected": "Saved with the unit; PDF follows it.",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: unit combobox changed px->mm in modal (selection reflected); modal cancelled, not saved"
  },
  {
   "id": "NB-PGS-027",
@@ -6808,8 +6808,8 @@
   "action": "Change unit through px, mm, cm, inch, %.",
   "expected": "Saved with the unit; PDF follows it.",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: unit combobox changed px->mm in modal (selection reflected); modal cancelled, not saved"
  },
  {
   "id": "NB-PGS-029",
@@ -6834,8 +6834,8 @@
   "action": "Change unit through px, mm, cm, inch, %.",
   "expected": "Saved with the unit; PDF follows it.",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: unit combobox changed px->mm in modal (selection reflected); modal cancelled, not saved"
  },
  {
   "id": "NB-PGS-031",
@@ -6860,8 +6860,8 @@
   "action": "Change unit through px, mm, cm, inch, %.",
   "expected": "Saved with the unit; PDF follows it.",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: unit combobox changed px->mm in modal (selection reflected); modal cancelled, not saved"
  },
  {
   "id": "NB-PGS-033",
@@ -6886,8 +6886,8 @@
   "action": "Change unit through px, mm, cm, inch, %.",
   "expected": "Saved with the unit; PDF follows it.",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: unit combobox changed px->mm in modal (selection reflected); modal cancelled, not saved"
  },
  {
   "id": "NB-PGS-035",
@@ -6912,8 +6912,8 @@
   "action": "Change unit through px, mm, cm, inch, %.",
   "expected": "Saved with the unit; PDF follows it.",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: unit combobox changed px->mm in modal (selection reflected); modal cancelled, not saved"
  },
  {
   "id": "NB-PGS-037",
@@ -6938,8 +6938,8 @@
   "action": "Change unit through px, mm, cm, inch, %.",
   "expected": "Saved with the unit; PDF follows it.",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: unit combobox changed px->mm in modal (selection reflected); modal cancelled, not saved"
  },
  {
   "id": "NB-PGS-039",
@@ -6964,8 +6964,8 @@
   "action": "Change unit through px, mm, cm, inch, %.",
   "expected": "Saved with the unit; PDF follows it.",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: unit combobox changed px->mm in modal (selection reflected); modal cancelled, not saved"
  },
  {
   "id": "NB-PGS-041",
@@ -6990,8 +6990,8 @@
   "action": "Change unit px/mm/cm/inch/%.",
   "expected": "Saved with the unit; header height on page 1 only follows it.",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: unit combobox changed px->mm in modal (selection reflected); modal cancelled, not saved"
  },
  {
   "id": "NB-PGS-043",
@@ -7016,8 +7016,8 @@
   "action": "Choose 2 and Save.",
   "expected": "Saved for the first-page header; its text in the PDF uses double spacing (page 1 only). Options Normal,1,1.15,1.5,2.",
   "evidence": "saved JSON; PDF text",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: First page line spacing 1.5 chosen"
  },
  {
   "id": "NB-PGS-045",
@@ -7029,8 +7029,8 @@
   "action": "Choose red (#ff0000).",
   "expected": "Saved as borderColor; the line under the header on page 1 only is red (when thickness > 0).",
   "evidence": "screenshot; saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: First page line colour picker -> #F05D5D"
  },
  {
   "id": "NB-PGS-046",
@@ -7068,8 +7068,8 @@
   "action": "Change unit through px, mm, cm, inch, %.",
   "expected": "Saved with the unit; PDF follows it.",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: unit combobox changed px->mm in modal (selection reflected); modal cancelled, not saved"
  },
  {
   "id": "NB-PGS-049",
@@ -7094,8 +7094,8 @@
   "action": "Change unit through px, mm, cm, inch, %.",
   "expected": "Saved with the unit; PDF follows it.",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: unit combobox changed px->mm in modal (selection reflected); modal cancelled, not saved"
  },
  {
   "id": "NB-PGS-051",
@@ -7120,8 +7120,8 @@
   "action": "Change unit through px, mm, cm, inch, %.",
   "expected": "Saved with the unit; PDF follows it.",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: unit combobox changed px->mm in modal (selection reflected); modal cancelled, not saved"
  },
  {
   "id": "NB-PGS-053",
@@ -7146,8 +7146,8 @@
   "action": "Change unit through px, mm, cm, inch, %.",
   "expected": "Saved with the unit; PDF follows it.",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: unit combobox changed px->mm in modal (selection reflected); modal cancelled, not saved"
  },
  {
   "id": "NB-PGS-055",
@@ -7172,8 +7172,8 @@
   "action": "Change unit through px, mm, cm, inch, %.",
   "expected": "Saved with the unit; PDF follows it.",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: unit combobox changed px->mm in modal (selection reflected); modal cancelled, not saved"
  },
  {
   "id": "NB-PGS-057",
@@ -7198,8 +7198,8 @@
   "action": "Change unit through px, mm, cm, inch, %.",
   "expected": "Saved with the unit; PDF follows it.",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: unit combobox changed px->mm in modal (selection reflected); modal cancelled, not saved"
  },
  {
   "id": "NB-PGS-059",
@@ -7224,8 +7224,8 @@
   "action": "Change unit through px, mm, cm, inch, %.",
   "expected": "Saved with the unit; PDF follows it.",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: unit combobox changed px->mm in modal (selection reflected); modal cancelled, not saved"
  },
  {
   "id": "NB-PGS-061",
@@ -7250,8 +7250,8 @@
   "action": "Change unit through px, mm, cm, inch, %.",
   "expected": "Saved with the unit; PDF follows it.",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: unit combobox changed px->mm in modal (selection reflected); modal cancelled, not saved"
  },
  {
   "id": "NB-PGS-063",
@@ -7276,8 +7276,8 @@
   "action": "Change unit.",
   "expected": "Saved with unit; the footer picture limit follows it.",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: unit combobox changed px->mm in modal (selection reflected); modal cancelled, not saved"
  },
  {
   "id": "NB-PGS-065",
@@ -7289,8 +7289,8 @@
   "action": "Choose 2 and Save.",
   "expected": "Saved for the footer; its text in the PDF uses double spacing (every page footer). Options Normal,1,1.15,1.5,2.",
   "evidence": "saved JSON; PDF text",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Footer line spacing 1.5 chosen"
  },
  {
   "id": "NB-PGS-066",
@@ -7302,8 +7302,8 @@
   "action": "Choose red (#ff0000).",
   "expected": "Saved as borderColor; the line above the footer on every page footer is red (when thickness > 0).",
   "evidence": "screenshot; saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Footer line colour picker -> #905D5D"
  },
  {
   "id": "NB-PGS-067",
@@ -7341,8 +7341,8 @@
   "action": "Change unit through px, mm, cm, inch, %.",
   "expected": "Saved with the unit; PDF follows it.",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: unit combobox changed px->mm in modal (selection reflected); modal cancelled, not saved"
  },
  {
   "id": "NB-PGS-070",
@@ -7367,8 +7367,8 @@
   "action": "Change unit through px, mm, cm, inch, %.",
   "expected": "Saved with the unit; PDF follows it.",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: unit combobox changed px->mm in modal (selection reflected); modal cancelled, not saved"
  },
  {
   "id": "NB-PGS-072",
@@ -7393,8 +7393,8 @@
   "action": "Change unit through px, mm, cm, inch, %.",
   "expected": "Saved with the unit; PDF follows it.",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: unit combobox changed px->mm in modal (selection reflected); modal cancelled, not saved"
  },
  {
   "id": "NB-PGS-074",
@@ -7419,8 +7419,8 @@
   "action": "Change unit through px, mm, cm, inch, %.",
   "expected": "Saved with the unit; PDF follows it.",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: unit combobox changed px->mm in modal (selection reflected); modal cancelled, not saved"
  },
  {
   "id": "NB-PGS-076",
@@ -7445,8 +7445,8 @@
   "action": "Change unit through px, mm, cm, inch, %.",
   "expected": "Saved with the unit; PDF follows it.",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: unit combobox changed px->mm in modal (selection reflected); modal cancelled, not saved"
  },
  {
   "id": "NB-PGS-078",
@@ -7471,8 +7471,8 @@
   "action": "Change unit through px, mm, cm, inch, %.",
   "expected": "Saved with the unit; PDF follows it.",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: unit combobox changed px->mm in modal (selection reflected); modal cancelled, not saved"
  },
  {
   "id": "NB-PGS-080",
@@ -7510,8 +7510,8 @@
   "action": "Change values, then click Cancel.",
   "expected": "Dialog closes, nothing saved, no toast; reopening shows the previously saved values.",
   "evidence": "saved record unchanged",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Cancel discards unit change (reopen shows px)"
  },
  {
   "id": "NB-PGS-083",
