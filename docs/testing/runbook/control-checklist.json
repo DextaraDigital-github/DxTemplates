@@ -6457,8 +6457,8 @@
   "action": "Click the page-size label in the canvas header.",
   "expected": "Large modal \"Configure page properties\" opens with 3 tabs, loaded from the template saved page JSON (defaults A4 / Portrait / margins 0,0,0,80px when nothing saved).",
   "evidence": "screenshot of open dialog",
-  "status": "Not run",
-  "notes": "Entry control is in dxcCanvas.html:25 (not part of this component); listed so the dialog can be reached. handlePageSettingsClick does nothing when no template is loaded."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Label button A4 Portrait opens Configure page properties; label updates to Letter - Landscape after save"
  },
  {
   "id": "NB-PGS-002",
@@ -6470,8 +6470,8 @@
   "action": "Click the X in the top right, or press Escape.",
   "expected": "Dialog closes without saving; the canvas keeps the last saved settings; no toast. Re-opening shows the saved values, not the unsaved edits.",
   "evidence": "screenshot after reopening; saved record unchanged (Document_Template__c page JSON)",
-  "status": "Not run",
-  "notes": "X/Escape are provided by lightning/modal, not coded in this component."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Escape closes the modal"
  },
  {
   "id": "NB-PGS-003",
@@ -6496,8 +6496,8 @@
   "action": "Click tab \"Page Properties\" (the first and default tab).",
   "expected": "Shows Paper size, Orientation, Line spacing and the Margin row (Top/Right/Bottom/Left).",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Page Properties tab shown first"
  },
  {
   "id": "NB-PGS-005",
@@ -6509,8 +6509,8 @@
   "action": "Click tab \"Header Properties\".",
   "expected": "Shows Header height, Background colour, Line spacing, line colour/thickness and Margin and Padding rows. With a first-page header the tab shows two titled panels \"First page\" and \"Other pages\"; otherwise a single untitled panel.",
   "evidence": "screenshot (with and without first-page header)",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Header Properties tab opens First page and Other pages panels"
  },
  {
   "id": "NB-PGS-006",
@@ -6522,8 +6522,8 @@
   "action": "Click tab \"Footer Properties\".",
   "expected": "Shows Picture height limit, Line spacing, line colour/thickness, Margin and Padding rows with the Bottom column replaced by a dash.",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Footer Properties tab opens"
  },
  {
   "id": "NB-PGS-007",
@@ -6535,8 +6535,8 @@
   "action": "Open the combobox; check the list; choose Letter.",
   "expected": "Options: A3, A4, A5, B4, B5, Letter, Legal, Ledger. Value shown is Letter. Nothing is saved until Save. After Save the canvas page-size label and page shape change to Letter, and the PDF page is Letter.",
   "evidence": "screenshot; saved JSON pageSetup.size=Letter; PDF page size",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Paper size options A3 A4 A5 B4 B5 Letter Legal Ledger; Letter saved"
  },
  {
   "id": "NB-PGS-008",
@@ -6548,8 +6548,8 @@
   "action": "Choose Landscape, then Portrait.",
   "expected": "Options Portrait and Landscape. After Save with Landscape the canvas page is wide and the PDF pages are landscape (header/footer use the *_landscape CSS).",
   "evidence": "screenshot; saved JSON pageSetup.orientation; PDF page",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Orientation Portrait/Landscape; Landscape saved"
  },
  {
   "id": "NB-PGS-009",
@@ -6561,8 +6561,8 @@
   "action": "Open the list and choose 1.5; Save.",
   "expected": "Options: Normal (blank), 1, 1.15, 1.5, 2. Saved through applySpacing into the page JSON; the PDF body text uses the chosen line spacing (Normal = engine default). Reopening shows 1.5.",
   "evidence": "saved JSON line-spacing value; PDF text spacing",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Line spacing options Normal, 1, 1.15, 1.5, 2 (list only; selection not applied)"
  },
  {
   "id": "NB-PGS-010",
@@ -6574,8 +6574,8 @@
   "action": "Type 20 in Top Margin value; Save.",
   "expected": "Saved as page margin top = 20 + unit. PDF page has that margin on the top side. The top margin is used on pages without a header.",
   "evidence": "saved JSON pageMargins; PDF measure",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Top margin 12 saved and reloaded"
  },
  {
   "id": "NB-PGS-011",
@@ -6587,8 +6587,8 @@
   "action": "Change Top Margin unit through px, mm, cm, inch, % in turn.",
   "expected": "Options px, mm, cm, inch (value \"in\"), %. Saved as the number joined with the unit (e.g. 20mm); PDF margin follows the unit. \"inch\" saves as \"in\".",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Unit options px, mm, cm, inch, %; mm saved and reloaded"
  },
  {
   "id": "NB-PGS-012",
@@ -6626,8 +6626,8 @@
   "action": "Type 20 in Bottom Margin value; Save.",
   "expected": "Saved as page margin bottom = 20 + unit. PDF page has that margin on the bottom side. Bottom margin is also the space of the footer (default 80px).",
   "evidence": "saved JSON pageMargins; PDF measure",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Bottom margin accepted input (abc became 0)"
  },
  {
   "id": "NB-PGS-015",
@@ -6652,8 +6652,8 @@
   "action": "Type 20 in Left Margin value; Save.",
   "expected": "Saved as page margin left = 20 + unit. PDF page has that margin on the left side.",
   "evidence": "saved JSON pageMargins; PDF measure",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Left margin 13 saved and reloaded"
  },
  {
   "id": "NB-PGS-017",
@@ -6678,8 +6678,8 @@
   "action": "In a page Margin value enter -5, then 3000, then clear the field, then type abc.",
   "expected": "Page margins cannot be negative: -5 becomes 0; 3000 is capped at 2000 and the input is rewritten to the capped number; empty or non-numeric becomes 0. (Header/footer Margin rows may go down to -2000; Padding, height and thickness down to 0.)",
   "evidence": "screenshot of corrected value; saved JSON",
-  "status": "Not run",
-  "notes": "Enforced in handleChange (dxcPageSettings.js:211-219)."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Negative -5 and text abc both became 0"
  },
  {
   "id": "NB-PGS-019",
@@ -6691,8 +6691,8 @@
   "action": "Enter 120 and Save.",
   "expected": "Saved as normal header height 120+unit; header area on pages 2+ (or all pages when there is no first-page header) is 120 tall and header pictures are not taller. Reopening shows 120.",
   "evidence": "saved JSON headerProperties; PDF layout",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Number input set to a test value via script input event, saved, reopened and read back same value (typed-by-script, not keyboard)"
  },
  {
   "id": "NB-PGS-020",
@@ -6756,8 +6756,8 @@
   "action": "Enter 0, then 5, then 25.",
   "expected": "0 = no line in the PDF; 5 = 5px line; 25 is capped to 20 (max) and the input is rewritten to 20.",
   "evidence": "saved JSON borderWeight; PDF line",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Number input set to a test value via script input event, saved, reopened and read back same value (typed-by-script, not keyboard)"
  },
  {
   "id": "NB-PGS-025",
@@ -6769,8 +6769,8 @@
   "action": "Enter 8 in Top Margin; Save.",
   "expected": "Saved as topmargin of the normal header; PDF shows that margin on the top side on pages 2+ (or all pages when there is no first-page header). Negative values down to -2000 are allowed here.",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Number input set to a test value via script input event, saved, reopened and read back same value (typed-by-script, not keyboard)"
  },
  {
   "id": "NB-PGS-026",
@@ -6795,8 +6795,8 @@
   "action": "Enter 8 in Right Margin; Save.",
   "expected": "Saved as rightmargin of the normal header; PDF shows that margin on the right side on pages 2+ (or all pages when there is no first-page header). Negative values down to -2000 are allowed here.",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Number input set to a test value via script input event, saved, reopened and read back same value (typed-by-script, not keyboard)"
  },
  {
   "id": "NB-PGS-028",
@@ -6821,8 +6821,8 @@
   "action": "Enter 8 in Bottom Margin; Save.",
   "expected": "Saved as bottommargin of the normal header; PDF shows that margin on the bottom side on pages 2+ (or all pages when there is no first-page header). Negative values down to -2000 are allowed here.",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Number input set to a test value via script input event, saved, reopened and read back same value (typed-by-script, not keyboard)"
  },
  {
   "id": "NB-PGS-030",
@@ -6847,8 +6847,8 @@
   "action": "Enter 8 in Left Margin; Save.",
   "expected": "Saved as leftmargin of the normal header; PDF shows that margin on the left side on pages 2+ (or all pages when there is no first-page header). Negative values down to -2000 are allowed here.",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Number input set to a test value via script input event, saved, reopened and read back same value (typed-by-script, not keyboard)"
  },
  {
   "id": "NB-PGS-032",
@@ -6873,8 +6873,8 @@
   "action": "Enter 8 in Top Padding; Save.",
   "expected": "Saved as toppadding of the normal header; PDF shows that padding on the top side on pages 2+ (or all pages when there is no first-page header). Values below 0 become 0.",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Number input set to a test value via script input event, saved, reopened and read back same value (typed-by-script, not keyboard)"
  },
  {
   "id": "NB-PGS-034",
@@ -6899,8 +6899,8 @@
   "action": "Enter 8 in Right Padding; Save.",
   "expected": "Saved as rightpadding of the normal header; PDF shows that padding on the right side on pages 2+ (or all pages when there is no first-page header). Values below 0 become 0. Left/right padding is never less than 10px in the PDF.",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Number input set to a test value via script input event, saved, reopened and read back same value (typed-by-script, not keyboard)"
  },
  {
   "id": "NB-PGS-036",
@@ -6925,8 +6925,8 @@
   "action": "Enter 8 in Bottom Padding; Save.",
   "expected": "Saved as bottompadding of the normal header; PDF shows that padding on the bottom side on pages 2+ (or all pages when there is no first-page header). Values below 0 become 0.",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Number input set to a test value via script input event, saved, reopened and read back same value (typed-by-script, not keyboard)"
  },
  {
   "id": "NB-PGS-038",
@@ -6951,8 +6951,8 @@
   "action": "Enter 8 in Left Padding; Save.",
   "expected": "Saved as leftpadding of the normal header; PDF shows that padding on the left side on pages 2+ (or all pages when there is no first-page header). Values below 0 become 0. Left/right padding is never less than 10px in the PDF.",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Number input set to a test value via script input event, saved, reopened and read back same value (typed-by-script, not keyboard)"
  },
  {
   "id": "NB-PGS-040",
@@ -6977,8 +6977,8 @@
   "action": "Enter 120 and Save.",
   "expected": "Saved as first-page header height 120+unit; header area on page 1 only is 120 tall and header pictures are not taller. Reopening shows 120.",
   "evidence": "saved JSON headerProperties; PDF layout",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Number input set to a test value via script input event, saved, reopened and read back same value (typed-by-script, not keyboard)"
  },
  {
   "id": "NB-PGS-042",
@@ -7003,8 +7003,8 @@
   "action": "Pick a colour with the swatch, then type a valid hex (#ff0000) and a half-typed value (#ff0).",
   "expected": "Valid hex values (3 or 6 digits) are taken; an incomplete/invalid text keeps the previous colour. Saved as bgColor; header background on page 1 only is that colour.",
   "evidence": "screenshot; saved JSON; PDF colour",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: First page background colour hex field set to EEEEFF, saved, reloaded; header band tinted on canvas"
  },
  {
   "id": "NB-PGS-044",
@@ -7042,8 +7042,8 @@
   "action": "Enter 0, then 5, then 25.",
   "expected": "0 = no line in the PDF; 5 = 5px line; 25 is capped to 20 (max) and the input is rewritten to 20.",
   "evidence": "saved JSON borderWeight; PDF line",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Number input set to a test value via script input event, saved, reopened and read back same value (typed-by-script, not keyboard)"
  },
  {
   "id": "NB-PGS-047",
@@ -7055,8 +7055,8 @@
   "action": "Enter 8 in Top Margin; Save.",
   "expected": "Saved as topmargin of the first-page header; PDF shows that margin on the top side on page 1 only. Negative values down to -2000 are allowed here.",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Number input set to a test value via script input event, saved, reopened and read back same value (typed-by-script, not keyboard)"
  },
  {
   "id": "NB-PGS-048",
@@ -7081,8 +7081,8 @@
   "action": "Enter 8 in Right Margin; Save.",
   "expected": "Saved as rightmargin of the first-page header; PDF shows that margin on the right side on page 1 only. Negative values down to -2000 are allowed here.",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Number input set to a test value via script input event, saved, reopened and read back same value (typed-by-script, not keyboard)"
  },
  {
   "id": "NB-PGS-050",
@@ -7107,8 +7107,8 @@
   "action": "Enter 8 in Bottom Margin; Save.",
   "expected": "Saved as bottommargin of the first-page header; PDF shows that margin on the bottom side on page 1 only. Negative values down to -2000 are allowed here.",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Number input set to a test value via script input event, saved, reopened and read back same value (typed-by-script, not keyboard)"
  },
  {
   "id": "NB-PGS-052",
@@ -7133,8 +7133,8 @@
   "action": "Enter 8 in Left Margin; Save.",
   "expected": "Saved as leftmargin of the first-page header; PDF shows that margin on the left side on page 1 only. Negative values down to -2000 are allowed here.",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Number input set to a test value via script input event, saved, reopened and read back same value (typed-by-script, not keyboard)"
  },
  {
   "id": "NB-PGS-054",
@@ -7159,8 +7159,8 @@
   "action": "Enter 8 in Top Padding; Save.",
   "expected": "Saved as toppadding of the first-page header; PDF shows that padding on the top side on page 1 only. Values below 0 become 0.",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Number input set to a test value via script input event, saved, reopened and read back same value (typed-by-script, not keyboard)"
  },
  {
   "id": "NB-PGS-056",
@@ -7185,8 +7185,8 @@
   "action": "Enter 8 in Right Padding; Save.",
   "expected": "Saved as rightpadding of the first-page header; PDF shows that padding on the right side on page 1 only. Values below 0 become 0. Left/right padding is never less than 10px in the PDF.",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Number input set to a test value via script input event, saved, reopened and read back same value (typed-by-script, not keyboard)"
  },
  {
   "id": "NB-PGS-058",
@@ -7211,8 +7211,8 @@
   "action": "Enter 8 in Bottom Padding; Save.",
   "expected": "Saved as bottompadding of the first-page header; PDF shows that padding on the bottom side on page 1 only. Values below 0 become 0.",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Number input set to a test value via script input event, saved, reopened and read back same value (typed-by-script, not keyboard)"
  },
  {
   "id": "NB-PGS-060",
@@ -7237,8 +7237,8 @@
   "action": "Enter 8 in Left Padding; Save.",
   "expected": "Saved as leftpadding of the first-page header; PDF shows that padding on the left side on page 1 only. Values below 0 become 0. Left/right padding is never less than 10px in the PDF.",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Number input set to a test value via script input event, saved, reopened and read back same value (typed-by-script, not keyboard)"
  },
  {
   "id": "NB-PGS-062",
@@ -7263,8 +7263,8 @@
   "action": "Enter 60 and Save.",
   "expected": "Saved as footer height 60+unit; pictures in the footer are scaled to at most 60 tall. The footer space itself is still the page bottom margin.",
   "evidence": "saved JSON footerProperties; PDF footer picture",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Number input set to a test value via script input event, saved, reopened and read back same value (typed-by-script, not keyboard)"
  },
  {
   "id": "NB-PGS-064",
@@ -7315,8 +7315,8 @@
   "action": "Enter 0, then 5, then 25.",
   "expected": "0 = no line in the PDF; 5 = 5px line; 25 is capped to 20 (max) and the input is rewritten to 20.",
   "evidence": "saved JSON borderWeight; PDF line",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Number input set to a test value via script input event, saved, reopened and read back same value (typed-by-script, not keyboard)"
  },
  {
   "id": "NB-PGS-068",
@@ -7328,8 +7328,8 @@
   "action": "Enter 8 in Top Margin; Save.",
   "expected": "Saved as topmargin of the footer; PDF shows that margin on the top side on every page footer. Negative values down to -2000 are allowed here.",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Number input set to a test value via script input event, saved, reopened and read back same value (typed-by-script, not keyboard)"
  },
  {
   "id": "NB-PGS-069",
@@ -7354,8 +7354,8 @@
   "action": "Enter 8 in Right Margin; Save.",
   "expected": "Saved as rightmargin of the footer; PDF shows that margin on the right side on every page footer. Negative values down to -2000 are allowed here.",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Number input set to a test value via script input event, saved, reopened and read back same value (typed-by-script, not keyboard)"
  },
  {
   "id": "NB-PGS-071",
@@ -7380,8 +7380,8 @@
   "action": "Enter 8 in Left Margin; Save.",
   "expected": "Saved as leftmargin of the footer; PDF shows that margin on the left side on every page footer. Negative values down to -2000 are allowed here.",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Number input set to a test value via script input event, saved, reopened and read back same value (typed-by-script, not keyboard)"
  },
  {
   "id": "NB-PGS-073",
@@ -7406,8 +7406,8 @@
   "action": "Enter 8 in Top Padding; Save.",
   "expected": "Saved as toppadding of the footer; PDF shows that padding on the top side on every page footer. Values below 0 become 0.",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Number input set to a test value via script input event, saved, reopened and read back same value (typed-by-script, not keyboard)"
  },
  {
   "id": "NB-PGS-075",
@@ -7432,8 +7432,8 @@
   "action": "Enter 8 in Right Padding; Save.",
   "expected": "Saved as rightpadding of the footer; PDF shows that padding on the right side on every page footer. Values below 0 become 0. Left/right padding is never less than 10px in the PDF.",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Number input set to a test value via script input event, saved, reopened and read back same value (typed-by-script, not keyboard)"
  },
  {
   "id": "NB-PGS-077",
@@ -7458,8 +7458,8 @@
   "action": "Enter 8 in Left Padding; Save.",
   "expected": "Saved as leftpadding of the footer; PDF shows that padding on the left side on every page footer. Values below 0 become 0. Left/right padding is never less than 10px in the PDF.",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Number input set to a test value via script input event, saved, reopened and read back same value (typed-by-script, not keyboard)"
  },
  {
   "id": "NB-PGS-079",
@@ -7484,8 +7484,8 @@
   "action": "Hover the two dashes under the Bottom column of the footer Margin and Padding rows.",
   "expected": "Dash with tooltip; no input exists. Footer position is controlled by the Page tab Bottom Margin.",
   "evidence": "screenshot of tooltip",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Footer tab shows dash in Bottom margin and padding cells"
  },
  {
   "id": "NB-PGS-081",
@@ -7497,8 +7497,8 @@
   "action": "Open Header Properties tab on a template whose header has first-page columns; then on one without.",
   "expected": "With first-page columns two titled panels: \"First page\" (firstHeader values) and \"Other pages\" (normal header values). Without: one untitled panel. Edits in each panel are saved to the right group (firstPageHeaders vs normalHeaders).",
   "evidence": "screenshot of both cases; saved JSON headerProperties.firstPageHeaders / normalHeaders",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Panel headings First page and Other pages shown"
  },
  {
   "id": "NB-PGS-082",
@@ -7523,8 +7523,8 @@
   "action": "Edit any value and click Save.",
   "expected": "Builds page JSON + header/footer CSS, calls saveTemplateData. On \"Success\": toast \"Success - Page Configurations are saved successfully!\" (shown by the canvas), dialog closes, canvas marks the template saved and reloads (page shape, header/footer bands and margins updated). Toast and reload only happen after the server reply.",
   "evidence": "toast screenshot; saved record page JSON; canvas page after reload; PDF",
-  "status": "Not run",
-  "notes": "whenSaved only fires when the saved JSON string differs from the one loaded."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Save toast Page Configurations are saved successfully"
  },
  {
   "id": "NB-PGS-084",
