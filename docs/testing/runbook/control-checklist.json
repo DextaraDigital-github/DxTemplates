@@ -3805,8 +3805,8 @@
   "action": "Hover the left edge of a column handle, click the plus.",
   "expected": "Plus button appears on hover; click inserts a column before that column (limit 10, warning toast \"Column limit reached\"). Menus close.",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Column plus handle inserted a column"
  },
  {
   "id": "NB-TBL-099",
@@ -3818,8 +3818,8 @@
   "action": "Click the plus.",
   "expected": "Column inserted after the last column (limit 10).",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Plus handle after last column added a column"
  },
  {
   "id": "NB-TBL-100",
@@ -3844,8 +3844,8 @@
   "action": "Click \"Insert left\".",
   "expected": "Result: column inserted left of the selected column (Undo step). Menu closes.",
   "evidence": "screenshot; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Column menu Insert left added column"
  },
  {
   "id": "NB-TBL-102",
@@ -3857,8 +3857,8 @@
   "action": "Click \"Insert right\".",
   "expected": "Result: column inserted right of the selected column (Undo step). Menu closes.",
   "evidence": "screenshot; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Column menu Insert right added column"
  },
  {
   "id": "NB-TBL-103",
@@ -3870,8 +3870,8 @@
   "action": "Click \"Delete column\".",
   "expected": "Result: selected column deleted; warning toast if it is the only column (Undo step). Menu closes.",
   "evidence": "screenshot; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Column menu Delete column removed column"
  },
  {
   "id": "NB-TBL-104",
@@ -3896,8 +3896,8 @@
   "action": "Click \"Move right\".",
   "expected": "Result: column moves right; disabled for the last column (Undo step). Menu closes.",
   "evidence": "screenshot; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Column menu Move right moved the column"
  },
  {
   "id": "NB-TBL-106",
@@ -3909,8 +3909,8 @@
   "action": "Pick a colour.",
   "expected": "Every cell of the column gets that fill (Undo step); PDF cells filled.",
   "evidence": "screenshot; PDF; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": "The menu stays open after picking (not closed by the handler)."
+  "status": "Fail",
+  "notes": "2026-12-24 Edge: Column menu below Fill colour (align icons, Clear contents) is cut off when the table sits at the bottom of the editor scroll area; only Insert/Delete/Move/Fill colour visible"
  },
  {
   "id": "NB-TBL-107",
@@ -4000,8 +4000,8 @@
   "action": "Click the grip; click again; click another; click elsewhere.",
   "expected": "Whole row selected (grip highlighted) and Row actions menu opens; second click closes; outside click closes.",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Row grip opens row menu"
  },
  {
   "id": "NB-TBL-114",
@@ -4026,8 +4026,8 @@
   "action": "Click \"Insert below\".",
   "expected": "Result: row inserted below (available for header and body) (Undo step). Menu closes. The header row menu does not offer this item except Insert below.",
   "evidence": "screenshot; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Row menu Insert below added a row"
  },
  {
   "id": "NB-TBL-116",
@@ -4065,8 +4065,8 @@
   "action": "Click \"Move down\".",
   "expected": "Result: body rows only: row swaps with the one below; disabled for the last row; same warning when merged (Undo step). Menu closes. The header row menu does not offer this item except Insert below.",
   "evidence": "screenshot; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Row menu Move down moved the row"
  },
  {
   "id": "NB-TBL-119",
@@ -4104,8 +4104,8 @@
   "action": "Click the Align center icon.",
   "expected": "All cells of the row get text-align center (Undo step).",
   "evidence": "screenshot; PDF; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Header row menu align center centered the row text"
  },
  {
   "id": "NB-TBL-122",
