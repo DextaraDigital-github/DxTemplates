@@ -184,3 +184,7 @@
 .space { position: relative; box-sizing: border-box; min-height: 2px; border-top: 1px dashed #9aa6b8; border-bottom: 1px dashed #9aa6b8; background: color-mix(in srgb, var(--lwc-brandAccessible, var(--lwc-brandAccessible, #0176d3)) 5%, transparent); }
 .space-label { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font: 11px sans-serif; color: #5c6b7f; white-space: nowrap; pointer-events: none; }
 .space-height { position: absolute; left: 0; top: 100%; z-index: 20; padding: 6px 8px; background: #ffffff; border: 1px solid #d8dde6; border-radius: 4px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15); }
+/* Stable toolbar: an expand-mode icon button keeps its icon-only slot in the row; its hover/focus label grows over the
+   neighbours instead of pushing them, so the button under the pointer never moves and the first click lands. */
+.template-details, .admin-settings, .live-data, .translations, .preview, .save-as, .activate, .delete, .full-screen { flex: none; width: 2rem; overflow: visible; }
+.live-stop, .add-text, .add-pin, .add, .add-space, .watermark { flex: none; width: 1.5rem; overflow: visible; }
