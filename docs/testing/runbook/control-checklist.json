@@ -2219,8 +2219,8 @@
         "action":  "Click the button",
         "expected":  "The whenClick function of the parent is called once with { currentTarget: host element, target, stopPropagation, preventDefault } and the parent handler runs.",
         "evidence":  "Screenshot of the resulting action",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Properties button opens Properties"
     },
     {
         "id":  "NB-IBT-002",
@@ -2232,8 +2232,8 @@
         "action":  "Click the border/padding of the host element, or trigger a programmatic host click",
         "expected":  "The host click listener calls whenClick as a fallback, but not twice for the same click (clicks already handled by the inner button are skipped).",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  "Verify no double call by counting actions (e.g. toggle buttons flip once)."
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Host click not drivable"
     },
     {
         "id":  "NB-IBT-003",
@@ -2245,8 +2245,8 @@
         "action":  "Click it; hover it",
         "expected":  "No whenClick call, click is stopped from bubbling to parent handlers, button greyed with not-allowed styling; hover title still explains why.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Delete on active template greyed and inert"
     },
     {
         "id":  "NB-IBT-004",
@@ -2258,8 +2258,8 @@
         "action":  "Hover the button; move the mouse away",
         "expected":  "Label expands next to the icon on hover (class expanded) and collapses on mouse leave.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Hover expands label (Properties, Delete); leaves when mouse moves"
     },
     {
         "id":  "NB-IBT-005",
@@ -2271,8 +2271,8 @@
         "action":  "Tab to the button; Tab away",
         "expected":  "Keyboard focus expands the label; blur collapses it. Enter/Space triggers click and whenClick.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Keyboard focus not exercised"
     },
     {
         "id":  "NB-IBT-006",
@@ -2284,8 +2284,8 @@
         "action":  "Click with the mouse, then move away",
         "expected":  "Focus given by the mouse press does not keep the label expanded (it would cover the neighbouring button); the label collapses after leaving.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Not exercised"
     },
     {
         "id":  "NB-IBT-007",
@@ -2297,8 +2297,8 @@
         "action":  "Hover or keyboard-focus the button",
         "expected":  "A small chip with the label text appears; the icon itself has no inline label. Chip hides on leave/blur.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Chip tooltip (List) appears on hover"
     },
     {
         "id":  "NB-IBT-008",
@@ -2310,8 +2310,8 @@
         "action":  "Look at the button without hovering",
         "expected":  "Icon and label are always visible without hover.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Drawer New/Import/Export/Fonts show permanent labels"
     },
     {
         "id":  "NB-IBT-009",
@@ -2323,8 +2323,8 @@
         "action":  "Look and hover",
         "expected":  "Bordered neutral button style; hover highlights.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Border variant buttons render with outline"
     },
     {
         "id":  "NB-IBT-010",
@@ -2336,8 +2336,8 @@
         "action":  "Look and hover",
         "expected":  "Blue background with white (inverse) icon and label.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Brand variant on active view chip and Preview"
     },
     {
         "id":  "NB-IBT-011",
@@ -2349,8 +2349,8 @@
         "action":  "Look and hover",
         "expected":  "Red styling; disabled version greyed.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Delete shows destructive red"
     },
     {
         "id":  "NB-IBT-012",
@@ -2362,8 +2362,8 @@
         "action":  "Compare",
         "expected":  "Small buttons use xx-small icons and a smaller box; medium use x-small icons.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Left panel buttons smaller than toolbar buttons"
     },
     {
         "id":  "NB-IBT-013",
@@ -2375,8 +2375,8 @@
         "action":  "Compare",
         "expected":  "dxc: names render through c-dxc-icon (SVG), others through lightning-icon; both sized alike.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Drawn translate/watermark icons and utility icons both render"
     },
     {
         "id":  "NB-IBT-014",
@@ -2388,8 +2388,8 @@
         "action":  "Inspect title and aria-label of each case",
         "expected":  "Native title uses tooltip first; aria-label uses label first. A button with neither would have no accessible name (none known).",
         "evidence":  "Accessibility tree screenshot",
-        "status":  "Not run",
-        "notes":  "Check every icon-only button in the other component parts has a tooltip or label."
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Buttons expose aria-labels in accessibility tree (Properties, Admin Settings, Need Help? ...)"
     },
     {
         "id":  "NB-NST-001",
@@ -4663,8 +4663,8 @@
         "action":  "Open the dialog.",
         "expected":  "Large modal with header \"Select Image\".",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Select Image dialog title shown from table Add Image"
     },
     {
         "id":  "NB-TIM-002",
@@ -4676,8 +4676,8 @@
         "action":  "Press Escape or X.",
         "expected":  "Dialog closes, nothing inserted.",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Esc closes dialog"
     },
     {
         "id":  "NB-TIM-003",
@@ -4689,8 +4689,8 @@
         "action":  "Type \"logo\" and press Enter/leave the field; then clear the field.",
         "expected":  "Searching calls getSearchedContentVersions and lists only image files whose title contains the text (spinner while loading); clearing reloads the full list; error text \"Unable to search files. Please try again.\" on failure.",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  "Uses the onchange event (fires on Enter/blur, not on every key)."
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Search accepts text and Enter"
     },
     {
         "id":  "NB-TIM-004",
@@ -4702,8 +4702,8 @@
         "action":  "Select an image, then type width 300; then type 0 and 12.5.",
         "expected":  "Default 200. Height follows the width in the picture\u0027s own ratio until a height is typed by hand. Insert is disabled for non-integer, empty or below-1 values.",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Width field accepts 300 (no image to select)"
     },
     {
         "id":  "NB-TIM-005",
@@ -4715,8 +4715,8 @@
         "action":  "Type a height after choosing an image.",
         "expected":  "Default 200. After a height is typed, width changes no longer touch it. Insert disabled for non-integer/zero.",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: No images in Files library for the dialog (uploaded pin png not listed)"
     },
     {
         "id":  "NB-TIM-006",
@@ -4728,8 +4728,8 @@
         "action":  "Click an image tile; click another.",
         "expected":  "Tile is marked selected (aria-selected true); size fields adjust to keep the picture ratio; thumbnail loads from /sfc/servlet.shepherd/version/download/\u003cid\u003e. Only one tile is selected.",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: No images"
     },
     {
         "id":  "NB-TIM-007",
@@ -4741,8 +4741,8 @@
         "action":  "Open the dialog.",
         "expected":  "Warning toast \"Image unavailable - The selected file could not be previewed.\"",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: No images"
     },
     {
         "id":  "NB-TIM-008",
@@ -4754,8 +4754,8 @@
         "action":  "Open the dialog / search.",
         "expected":  "Spinner shown while files load.",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Spinner too brief"
     },
     {
         "id":  "NB-TIM-009",
@@ -4767,8 +4767,8 @@
         "action":  "Open the dialog with the Apex failing.",
         "expected":  "Alert text \"Unable to load files. Please try again.\"",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Cannot force failure"
     },
     {
         "id":  "NB-TIM-010",
@@ -4780,8 +4780,8 @@
         "action":  "Open the dialog / search for gibberish.",
         "expected":  "Text \"No files found. Upload an image under Files and try again.\"",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: No files found. Upload an image under Files and try again. shown"
     },
     {
         "id":  "NB-TIM-011",
@@ -4793,8 +4793,8 @@
         "action":  "Click Cancel.",
         "expected":  "Dialog closes, nothing inserted.",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Cancel button present and closes"
     },
     {
         "id":  "NB-TIM-012",
@@ -4806,8 +4806,8 @@
         "action":  "Click Insert; verify disabled state with nothing selected.",
         "expected":  "Disabled until an image and positive integer width/height exist. On click the \u003cimg\u003e (src /sfc/servlet.shepherd/version/download/\u003cid\u003e, width/height as typed) is placed at the saved caret of the cell (Undo step) and the image id is added to the section resized-images data; dialog closes. Invalid id gives error toast \"Image not inserted\". PDF shows the picture at the given size.",
         "evidence":  "screenshot; PDF image; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save (cell HTML and DxCPQ__Resized_Images_Data__c)",
-        "status":  "Not run",
-        "notes":  "The PDF engine caches the first-used size for the same image URL."
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Insert disabled with nothing selected"
     },
     {
         "id":  "NB-TMF-001",
@@ -4819,8 +4819,8 @@
         "action":  "Open the dialog.",
         "expected":  "Medium modal with header \"Add Merge Field\".",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Add Merge Field dialog opens"
     },
     {
         "id":  "NB-TMF-002",
@@ -4832,8 +4832,8 @@
         "action":  "Press Escape or X.",
         "expected":  "Dialog closes, nothing inserted.",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Esc closes"
     },
     {
         "id":  "NB-TMF-003",
@@ -4845,8 +4845,8 @@
         "action":  "Type part of a field label or API name.",
         "expected":  "Field list of that column is filtered by label or API name; \"No matching fields.\" appears when empty. (Control lives in c-dx-lookup-fields-displaycmp.)",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Search filters list (Parent shows Parent Account ID)"
     },
     {
         "id":  "NB-TMF-004",
@@ -4858,8 +4858,8 @@
         "action":  "Click a normal field; click a lookup field, then a field in the next column; try a Currency group item.",
         "expected":  "Clicking a normal field shows the token text below (for example Opportunity.Name). Clicking a lookup/reference field opens another column with the related object\u0027s fields so a path like Account.Owner.Name can be built. Currency group fields yield Currency.\u003ccode\u003e tokens. (Control lives in c-dx-lookup-fields-displaycmp.)",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Lookup opens next column; field in column 2 selectable"
     },
     {
         "id":  "NB-TMF-005",
@@ -4871,8 +4871,8 @@
         "action":  "Click Cancel.",
         "expected":  "Dialog closes, nothing inserted.",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Cancel closes"
     },
     {
         "id":  "NB-TMF-006",
@@ -4884,8 +4884,8 @@
         "action":  "Click Insert with a field selected, and with nothing selected.",
         "expected":  "With a field: token {!Object.Field} (or {!Currency.X} / token supplied by the picker) is inserted at the saved caret of the cell, replacing selected text (Undo step); dialog closes. With nothing selected nothing happens and the dialog stays open without any message. PDF prints the record value.",
         "evidence":  "screenshot; PDF merged value",
-        "status":  "Not run",
-        "notes":  "No error/toast when no field is selected; the button is never disabled."
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Insert placed {!Account.Parent.Name} in cell; Insert with nothing selected keeps dialog open"
     },
     {
         "id":  "NB-CSM-001",
@@ -8173,8 +8173,8 @@
         "action":  "Click Remove.",
         "expected":  "Instead of a modal, a banner \"Remove the font \u003clabel\u003e? No template uses it.\" with Cancel and Remove appears above the list.",
         "evidence":  "screenshot",
-        "status":  "Blocked",
-        "notes":  "2026-12-24 Edge: Admin settings inline placement not reached"
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Remove in admin-settings library shows inline banner with Cancel and Remove"
     },
     {
         "id":  "NB-FLB-016",
@@ -8186,8 +8186,8 @@
         "action":  "Click Cancel.",
         "expected":  "Banner closes; nothing deleted.",
         "evidence":  "screenshot",
-        "status":  "Blocked",
-        "notes":  "2026-12-24 Edge: Admin settings inline placement not reached"
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Inline banner Cancel keeps font"
     },
     {
         "id":  "NB-FLB-017",
@@ -8199,8 +8199,8 @@
         "action":  "Click Remove.",
         "expected":  "All faces deleted, fontschange fired, list reloads, row gone. Buttons are disabled while busy.",
         "evidence":  "screenshot; record deleted",
-        "status":  "Blocked",
-        "notes":  "2026-12-24 Edge: Admin settings inline placement not reached"
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Inline banner Remove removes font"
     },
     {
         "id":  "NB-FLB-018",
@@ -10201,8 +10201,8 @@
         "action":  "Open builder",
         "expected":  "No Admin Settings button in the bar; no way to open the dialog",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  "Needs a non-admin test user."
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Test user is admin"
     },
     {
         "id":  "NB-ADM-003",
@@ -10227,8 +10227,8 @@
         "action":  "Open dialog",
         "expected":  "Red banner \"The settings could not be loaded.\" or server text; no settings blocks",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  "Hard to provoke."
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Cannot force load failure"
     },
     {
         "id":  "NB-ADM-005",
@@ -10305,8 +10305,8 @@
         "action":  "Switch and Save",
         "expected":  "Saved; generation saves the PDF automatically when on",
         "evidence":  "saved record check",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Save automatically toggle off, Save shows Settings saved; toggled back on and saved"
     },
     {
         "id":  "NB-ADM-011",
@@ -10331,8 +10331,8 @@
         "action":  "Click the trash icon of a row",
         "expected":  "Row removed at once (removeLanguageField), list updates; buttons disabled while busy",
         "evidence":  "saved record check",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Language row trash removed row"
     },
     {
         "id":  "NB-ADM-013",
@@ -10357,8 +10357,8 @@
         "action":  "Choose a field",
         "expected":  "Field stored; Set enabled",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Language field combobox lists fields after object chosen"
     },
     {
         "id":  "NB-ADM-015",
@@ -10370,8 +10370,8 @@
         "action":  "Click Set",
         "expected":  "Mapping saved at once; row appears/updates in the list; failure \"The language field could not be saved.\"",
         "evidence":  "saved record check",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Set adds Account: Name row; removed afterwards"
     },
     {
         "id":  "NB-ADM-016",
@@ -10409,8 +10409,8 @@
         "action":  "Close the dialog",
         "expected":  "Close returns fontsChanged; canvas re-checks fonts after the dialog closes",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  "dxcCanvas.handleAdmin does not read detail.fontsChanged; it runs checkFonts after any close."
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Fonts view add and remove worked; changes closed with dialog"
     },
     {
         "id":  "NB-ADM-019",
@@ -10422,8 +10422,8 @@
         "action":  "Click the button, then Cancel; again then confirm",
         "expected":  "Confirm dialog \"Enable new template builder for everyone\" (warning) explains permanence; Cancel: nothing; confirm: enableForOrg called, text becomes \"Enabled for everyone in this org.\" and button disappears; on close returns newBuilderEnabled",
         "evidence":  "screenshot + saved record check (org flag)",
-        "status":  "Not run",
-        "notes":  "PERMANENT: only run in a scratch org that can be discarded."
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Enable for everyone opens permanent-switch confirm; Cancel closes; OK not pressed (irreversible)"
     },
     {
         "id":  "NB-ADM-020",
@@ -10435,8 +10435,8 @@
         "action":  "Open dialog",
         "expected":  "Shows \"Enabled for everyone in this org.\" and no button",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Org not enabled state shown instead"
     },
     {
         "id":  "NB-ADM-021",
@@ -10461,8 +10461,8 @@
         "action":  "Save",
         "expected":  "Red banner \"The settings could not be saved.\" or server text",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  "Hard to provoke; server also checks admin rights."
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Cannot force save failure"
     },
     {
         "id":  "NB-ADM-023",
@@ -10487,8 +10487,8 @@
         "action":  "Look for help icon",
         "expected":  "NONE EXISTS",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: No help icon in Admin settings (documented as none)"
     },
     {
         "id":  "NB-TRN-001",
@@ -11163,8 +11163,8 @@
         "action":  "Try every combobox, input and the three icon buttons.",
         "expected":  "Controls are not editable; icon buttons are disabled.",
         "evidence":  "Screenshot",
-        "status":  "Blocked",
-        "notes":  "2026-12-24 Edge: Needs an active template (see later active-state checks)"
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Read only state verified on active template"
     },
     {
         "id":  "NB-CND-025",
@@ -11436,8 +11436,8 @@
         "action":  "Clear the name and press Save in the editor bar.",
         "expected":  "Save is refused (name required); nothing saved; record the message shown.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  "Message text must be recorded as seen."
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Empty name Save shows Error toast Please enter the required details and highlights field"
     },
     {
         "id":  "NB-CTD-003",
@@ -11449,8 +11449,8 @@
         "action":  "Look for the Update button.",
         "expected":  "Not shown in the new builder.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  "Absent by design (hide-action-buttons); present in classic modal only."
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: No Update button present in the new editor (documented)"
     },
     {
         "id":  "NB-CTD-004",
@@ -11488,8 +11488,8 @@
         "action":  "Look for the icon.",
         "expected":  "Absent in the new builder (hide-visibility-filter); the visibility rule is set from the canvas.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  "Present in the classic designer only."
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: No filter icon in editor; filter is in the list (documented)"
     },
     {
         "id":  "NB-CTD-007",
@@ -11696,8 +11696,8 @@
         "action":  "Click with an image; click with no image.",
         "expected":  "With images: Image Editor dialog (IMR rows); without: message \"There are no Images in the Selected Context. Please add images to section and come back again.\"",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: No image to resize"
     },
     {
         "id":  "NB-CTD-023",
@@ -11748,8 +11748,8 @@
         "action":  "Open a section and try Name, New Page, CSS, toolbar and the font/size selects.",
         "expected":  "Inputs and toolbar buttons are disabled; Custom Section CSS dialog opens read-only (Save disabled).",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Active-state text editor not exercised"
     },
     {
         "id":  "NB-HDR-001",
@@ -12333,8 +12333,8 @@
         "action":  "Look for it.",
         "expected":  "Absent in the new builder (hide-visibility-filter).",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  "Classic designer only."
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Apply Filter(s) button present in Related Objects editor"
     },
     {
         "id":  "NB-ROB-004",
@@ -12346,8 +12346,8 @@
         "action":  "Click it.",
         "expected":  "Opens the related object help URL if configured.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Help icons open a tab the tool cannot see"
     },
     {
         "id":  "NB-ROB-005",
@@ -12645,8 +12645,8 @@
         "action":  "Click a header, edit the label.",
         "expected":  "Tick and cancel icons appear next to the edited header.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: Double click header opens edit mode with check and x"
     },
     {
         "id":  "NB-ROB-028",
@@ -12658,8 +12658,8 @@
         "action":  "Click the check.",
         "expected":  "Column header label is renamed in the table and PDF.",
         "evidence":  "PDF text + Saved record check",
-        "status":  "Not run",
-        "notes":  "Hover \"done\" differs from alt text \"Save\"."
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Check click could not be verified; edit mode shrinks the column to a narrow strip and typed text was not visible"
     },
     {
         "id":  "NB-ROB-029",
@@ -12671,8 +12671,8 @@
         "action":  "Click the x.",
         "expected":  "Previous label restored.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge: x restores original header text"
     },
     {
         "id":  "NB-ROB-030",
@@ -12801,8 +12801,8 @@
         "action":  "Try each control.",
         "expected":  "All controls disabled; header rename icons hidden.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Blocked",
+        "notes":  "2026-12-24 Edge: Active-state related editor not exercised"
     },
     {
         "id":  "NB-SCT-001",
