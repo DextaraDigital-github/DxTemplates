@@ -481,7 +481,7 @@ export default class DxcTableEditor extends LightningElement {
         };
         this._onWindowKeyDown = event => {
             if (event.key === 'Escape' && (
-                this.showTableDesignPopover || this.showSectionsPopover || this.showHelpPopover
+                this.showTableDesignPopover || this.showSectionsPopover || this.showHelpPopover || this.showColWidthsPopover
             )) {
                 this.closeAllMenus();
             }
@@ -1297,6 +1297,23 @@ export default class DxcTableEditor extends LightningElement {
         return this.colWidthUnit === '%' ? 5 : 10;
     }
 
+    // Width an Auto column has now, in the unit shown, so the stepper moves from it and not from 1.
+    autoWidthFor(colIdx) {
+        const isPercent = this.colWidthUnit === '%';
+        const cells = [...this.template.querySelectorAll('.table-cell')];
+        const cell = cells.find(el => Number(el.dataset.col) === colIdx && !(el.colSpan > 1));
+        const table = this.template.querySelector('.editor-table');
+        const px = cell ? cell.offsetWidth : 0;
+        const tablePx = table ? table.offsetWidth : 0;
+        if (isPercent) {
+            if (px > 0 && tablePx > 0) {
+                return Math.max(1, Math.round((px / tablePx) * 100));
+            }
+            return Math.max(1, Math.round(100 / Math.max(1, this.model.cols.length)));
+        }
+        return px > 0 ? Math.round(px) : 100;
+    }
+
     get colWidthItems() {
         const headerRow = this.model.rows[0] && this.model.rows[0].header ? this.model.rows[0] : null;
         return this.model.cols.map((col, idx) => {
@@ -1310,6 +1327,7 @@ export default class DxcTableEditor extends LightningElement {
                 index: idx,
                 label: plainHeader || `Column ${idx + 1}`,
                 numericValue,
+                autoValue: numericValue === '' ? this.autoWidthFor(idx) : undefined,
                 onChange: ({ value, source }) => this.applyColWidthFromStepper(idx, value, source)
             };
         });

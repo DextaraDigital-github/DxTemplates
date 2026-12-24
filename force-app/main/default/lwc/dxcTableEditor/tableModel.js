@@ -1506,8 +1506,13 @@ export function clearCell(model, row, col) {
         return model;
     }
     const next = cloneModel(model);
-    next.rows[row].cells[col].html = '';
-    next.rows[row].cells[col].style.fill = '';
+    const cell = next.rows[row].cells[col];
+    cell.html = '';
+    // the text style goes too, or the old bold/italic/colour/alignment returns on the next insert
+    const blank = defaultCellStyle(!!cell.header);
+    ['fill', 'fontFamily', 'fontSize', 'color', 'bold', 'italic', 'underline', 'strike', 'align'].forEach(key => {
+        cell.style[key] = blank[key];
+    });
     return next;
 }
 
