@@ -1,4 +1,4 @@
-import { createElement } from 'lwc';
+﻿import { createElement } from 'lwc';
 import DxcTranslations from 'c/dxcTranslations';
 import getAllUserLanguages from '@salesforce/apex/LanguageTranslatorClass.getAllUserLanguages';
 import getCanvasTranslations from '@salesforce/apex/DxcCanvasController.getCanvasTranslations';
@@ -274,4 +274,18 @@ describe('c-dxc-translations', () => {
         expect(saveCanvasTranslations).not.toHaveBeenCalled();
         expect(find(element, '.slds-alert_error').textContent).toContain('Duplicate Source value "Hello"');
     });
-});
+
+    it('sends the typed translated value to the save call exactly as typed (no change of the word on the way)', async () => {
+        const element = open({ sourceWords: [] });
+        await flush();
+        await flush();
+
+        const area = find(element, 'lightning-textarea[data-field="translatedValue"]');
+        area.value = 'Hallo';
+        area.dispatchEvent(new CustomEvent('change', { detail: { value: 'Hallo' } }));
+        await flush();
+        find(element, 'lightning-button.save').click();
+        await flush();
+
+        expect(JSON.parse(saveCanvasTranslations.mock.calls[0][0].rowsJson)[0].translatedValue).toBe('Hallo');
+    });});
