@@ -159,6 +159,8 @@ describe('c-dxc-template-home', () => {
         chooseAction(element, 'T2', 'delete');
         await flush();
         expect(LightningConfirm.open).toHaveBeenCalledWith(expect.objectContaining({ label: 'Delete template', theme: 'warning' }));
+        expect(LightningConfirm.open.mock.calls[0][0].message).not.toMatch(/undefined/);
+        expect(LightningConfirm.open.mock.calls[0][0].message).toMatch(/ v\d+\? This cannot be undone/);
         expect(deleteTemplate).toHaveBeenCalledWith({ templateId: 'T2' });
         expect(findAll(element, 'tbody tr')).toHaveLength(2);
         expect(whenDeleted).toHaveBeenCalledWith('T2');

@@ -2,7 +2,8 @@
 .filters { display: grid; grid-template-columns: minmax(12rem, 2fr) minmax(10rem, 1fr); gap: 0.75rem; align-items: end; margin-bottom: 0.75rem; }
 .loading { min-height: 7rem; }
 .limit-note { font-size: 0.75rem; color: #5c5c5c; margin-bottom: 0.5rem; }
-.table-wrap { overflow-x: auto; }
+/* No overflow here: it clipped the row menu of the lower rows. The modal body scrolls instead, and the extra bottom space gives the last rows' menus room. */
+.table-wrap { overflow: visible; padding-bottom: 6rem; }
 .check-col { width: 3rem; }
 .version-col { width: 5rem; }
 .status-col { width: 6rem; }
