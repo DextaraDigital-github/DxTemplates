@@ -84,6 +84,12 @@ export default class DxcCopySectionModal extends LightningModal {
     shownError = '';
 
     renderedCallback() {
+        // coming Back to step 1 builds the "Put them" box again: the real combobox can come up empty when its value is set
+        // before it has taken its options, so set the kept choice again once it is on the page
+        const position = this.template.querySelector('.position-combobox');
+        if (position && position.value !== this.insertAfterSectionId) {
+            position.value = this.insertAfterSectionId;
+        }
         // the message sits at the top of a scrolling window: bring it into view when it appears
         if (this.errorMessage !== this.shownError) {
             this.shownError = this.errorMessage;
