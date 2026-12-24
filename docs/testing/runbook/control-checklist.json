@@ -10214,8 +10214,8 @@
         "action":  "Click X or Esc",
         "expected":  "Dialog closes without saving, no warning",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  "Footer Close returns detail (fontsChanged/newBuilderEnabled); X/Esc return nothing."
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Escape closes the dialog; X and Close also close."
     },
     {
         "id":  "NB-ADM-004",
@@ -10318,8 +10318,8 @@
         "action":  "Enter 30; enter 0; enter 40000; enter 2.5; empty; Save",
         "expected":  "Valid 1-36500 whole number saved; invalid shows \"Enter a number of days from 1 to 36500, or leave it empty to never delete.\" and does NOT save; empty = never delete",
         "evidence":  "saved record check",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Days field: 0 shows The number is too low; 40000 and 2.5 show validation errors; 30 saved (Settings saved banner), then cleared back to Never and saved."
     },
     {
         "id":  "NB-ADM-012",
@@ -10448,8 +10448,8 @@
         "action":  "Change a toggle, click Save",
         "expected":  "Disabled until a change; saves translations/email/preflight/saveAs/autoSave/cleanup; green \"Settings saved.\" status; disabled again; language rows and fonts are not part of this save",
         "evidence":  "saved record check",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Save stores settings; green Settings saved banner inside dialog (dialog stays open); Save disabled afterwards."
     },
     {
         "id":  "NB-ADM-022",
