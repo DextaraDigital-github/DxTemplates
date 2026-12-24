@@ -868,6 +868,36 @@ describe('c-template-content-details', () => {
         });
     });
 
+    it('opens the link prompt and links the whole selection when it includes a merge token (NB-CTD-013)', async () => {
+        const element = await openSavedSection('<p>Hello world {!Account.Name}</p>');
+        const editor = element.shadowRoot.querySelector('lightning-input-rich-text');
+        editor.focus = jest.fn();
+        editor.setFormat = jest.fn();
+        LightningPrompt.open = jest.fn().mockResolvedValue('example.com');
+        const range = { collapsed: false, startContainer: { isConnected: true }, toString: () => '' };
+        window.getSelection = jest.fn(() => ({
+            rangeCount: 1,
+            isCollapsed: false,
+            toString: () => 'Hello world {!Account.Name}',
+            getRangeAt: () => ({ cloneRange: () => range }),
+            removeAllRanges: jest.fn(),
+            addRange: jest.fn()
+        }));
+
+        const linkBtn = [...element.shadowRoot.querySelectorAll('lightning-rich-text-toolbar-button')]
+            .find(b => b.iconAlternativeText === 'Add Link');
+        linkBtn.click();
+        await flush();
+        for (let i = 0; i < 12; i++) {
+            jest.advanceTimersByTime(100);
+            // eslint-disable-next-line no-await-in-loop
+            await flush();
+        }
+
+        expect(LightningPrompt.open).toHaveBeenCalledTimes(1);
+        expect(editor.setFormat).toHaveBeenCalledWith({ link: 'https://example.com' });
+    });
+
     it('keeps the merge field dialog open with a message when Insert is clicked without picking a field', async () => {
         const element = await openSavedSection('<p>Saved</p>');
         const mergeBtn = [...element.shadowRoot.querySelectorAll('lightning-rich-text-toolbar-button')]
