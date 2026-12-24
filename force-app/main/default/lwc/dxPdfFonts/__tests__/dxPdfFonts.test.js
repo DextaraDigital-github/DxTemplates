@@ -82,6 +82,18 @@ describe('selection helpers and formatting', () => {
         expect(hasTextSelection({ collapsed: false, toString: () => 'Hello' })).toBe(true);
     });
 
+    it('hasSelectedText falls back to the browser selection when the range cannot report text (NB-CTD-013)', () => {
+        const { hasSelectedText } = require('c/dxPdfFonts');
+        const original = window.getSelection;
+        window.getSelection = () => ({ isCollapsed: false, toString: () => 'Hello {!Account.Name}' });
+        expect(hasSelectedText({ collapsed: false, toString: () => '' })).toBe(true);
+        expect(hasSelectedText({ collapsed: true, toString: () => '' })).toBe(false);
+        expect(hasSelectedText(null)).toBe(false);
+        window.getSelection = () => ({ isCollapsed: true, toString: () => '' });
+        expect(hasSelectedText({ collapsed: false, toString: () => '' })).toBe(false);
+        window.getSelection = original;
+    });
+
     it('ignores selection capture when an editor event bubbled from the toolbar slot', () => {
         const prev = { marker: 'old' };
         const fresh = { marker: 'new' };

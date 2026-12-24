@@ -91,6 +91,21 @@ export function hasTextSelection(range) {
     return Boolean(range && !range.collapsed && String(range).length > 0);
 }
 
+/**
+ * True when text is selected: the remembered Range holds text, or (when a Range cannot report its text, as after
+ * Ctrl+A over text that includes a merge token) the browser's own selection does.
+ */
+export function hasSelectedText(range) {
+    if (hasTextSelection(range)) {
+        return true;
+    }
+    if (!range || range.collapsed) {
+        return false;
+    }
+    const selection = window.getSelection();
+    return Boolean(selection && !selection.isCollapsed && String(selection).trim().length > 0);
+}
+
 /** Normalizes a typed link address, prepending https:// when no scheme or merge token is present. */
 export function formatLinkUrl(address) {
     const link = (address || '').trim();
