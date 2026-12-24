@@ -80,3 +80,13 @@
 6. Add Existing Section Back keeps the Put them choice (After "Edge Test"): PASS.
 7. First click after cancelling the Copy modal (Properties): STILL PARTIAL. After Cancel of the Add Existing Section modal, one click on Properties only showed its hover label and did not open the dialog.
 - Zoom menu: still only 50, 75, 100, 150 percent (NB-CAN-012/013/014 stay Fail).
+
+## Edge tester round 2026-12-24 (late) findings
+1. NB-DRW-004 FAIL: Esc in drawer export mode closes the whole drawer (expected: only export mode ends).
+2. NB-CAN-116 FAIL (maybe automation): pin image upload finishes in Upload Files dialog but no img.pin-img appears (tried twice). Files uploaded to the template record are not listed in table Select Image dialogs ("No files found").
+3. NB-PSM-005 FAIL: Preview link in Picture sharing dialog shows nothing visible.
+4. NB-CAN-107 Blocked: seeded header-band pin is clipped above the visible page and cannot be selected by click.
+5. Add section button: real click at the button did not open the menu (reproducible, also after hard reload); JS button.click() opened it. First click after closing a dialog is often swallowed. Needs recheck after latest deploy.
+6. Fonts library table: Remove column clipped at right edge of dialog (needs horizontal scroll).
+7. Related Objects header edit mode collapses the column to a narrow strip (same for table editor edit mode).
+8. Footer/header image pickers list no images (Blocked).
