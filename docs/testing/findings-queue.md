@@ -70,3 +70,13 @@
 - Suspected file: force-app/main/default/lwc/dxcTableEditor (popover z-index vs toolbar stacking context).
 
 ## NB-TBL-127 note: drag-select could not be verified (automation limitation; shift+click range works). Needs one manual check.
+
+## Re-check of coordinator fixes after deploy 2746242 (Edge tester, 2026-12-24, hard reload)
+1. NB-CAN-120 pin Pinned to combobox: PASS (opens by mouse, pin stays selected).
+2. Admin Settings Save: PASS (enabled after toggle, disabled again after revert, disabled after save).
+3. Table editor grip menus at the bottom: PASS (column menu flips above, row menu clamped; Align and Clear contents reachable).
+4. Template Home row menu rows 3+ shows Delete; delete confirm text has no undefined: PASS.
+5. Table filters dialog trash icon: fully inside the dialog edge (visual check): PASS.
+6. Add Existing Section Back keeps the Put them choice (After "Edge Test"): PASS.
+7. First click after cancelling the Copy modal (Properties): STILL PARTIAL. After Cancel of the Add Existing Section modal, one click on Properties only showed its hover label and did not open the dialog.
+- Zoom menu: still only 50, 75, 100, 150 percent (NB-CAN-012/013/014 stay Fail).
