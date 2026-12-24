@@ -12,6 +12,7 @@ import getTableFilterFields from '@salesforce/apex/RelatedObjectsClass.getTableF
 import getFields from '@salesforce/apex/MergeFieldsClass.getFields';
 import getTableChildRelationships from '@salesforce/apex/DxcCanvasController.getTableChildRelationships';
 import { createRuleConditionHierarcy } from 'c/conditionUtil';
+import { placeMenu } from './menuPlacement';
 import { loadCustomFamilies } from 'c/dxFontList';
 import {
     History,
@@ -529,6 +530,29 @@ export default class DxcTableEditor extends LightningElement {
         }
     }
 
+    // Grip menus are fixed-positioned so no scroll container clips them; they flip up or clamp inside the window.
+    placeGripMenus() {
+        const menus = this.template.querySelectorAll('.grip-menu');
+        menus.forEach(menu => {
+            const anchorEl = menu.parentElement;
+            if (!anchorEl || typeof anchorEl.getBoundingClientRect !== 'function') {
+                return;
+            }
+            const anchor = anchorEl.getBoundingClientRect();
+            const mode = menu.classList.contains('row-grip-menu') ? 'right' : 'below';
+            menu.style.position = 'fixed';
+            menu.style.transform = 'none';
+            menu.style.overflowY = 'auto';
+            menu.style.maxHeight = 'none';
+            const width = menu.offsetWidth || 170;
+            const height = menu.offsetHeight || 0;
+            const spot = placeMenu(anchor, width, height, window.innerWidth, window.innerHeight, mode);
+            menu.style.maxHeight = `${spot.maxHeight}px`;
+            menu.style.top = `${spot.top}px`;
+            menu.style.left = `${spot.left}px`;
+        });
+    }
+
     renderedCallback() {
         const htmlByKey = new Map();
         this.model.rows.forEach((row, rIdx) => {
@@ -558,6 +582,7 @@ export default class DxcTableEditor extends LightningElement {
         });
         this._forceSyncCellHtml = false;
         this.alignColumnGrips();
+        this.placeGripMenus();
 
         if (this._pendingFocusCell) {
             const { row, col } = this._pendingFocusCell;
