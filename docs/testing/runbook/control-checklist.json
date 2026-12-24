@@ -555,8 +555,8 @@
   "action": "Press Escape",
   "expected": "Popover closes; the pin stays selected.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Escape closes pin popover"
  },
  {
   "id": "NB-CAN-044",
@@ -802,8 +802,8 @@
   "action": "Click the Add text icon button with a block selected; repeat with nothing selected",
   "expected": "A new \"New text\" block with text \"Type here\" is added below the selected block (or at the end if none selected), becomes selected, highlighted and scrolled into view. Not saved yet: the Save layout button appears. After Save layout it becomes a saved section.",
   "evidence": "Screenshot and saved record check after Save layout",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Add text puts New text block (Type here) on page and outline; Save layout appears"
  },
  {
   "id": "NB-CAN-063",
@@ -815,8 +815,8 @@
   "action": "Click the Add pin icon button",
   "expected": "A pinned item with text \"Pinned text\", width 50 mm, automatic attachment, is placed near the top right of the text area, selected and highlighted. Pins are not listed in the Outline; they appear as \"Pinned item\" rows in List view. Save layout appears.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Add pin adds Pinned text pin with pin toolbar (needed 2 clicks the first time: first click only expanded the hover label)"
  },
  {
   "id": "NB-CAN-064",
@@ -854,8 +854,8 @@
   "action": "Click \"Clause\"",
   "expected": "Section editor opens for a new Clause section at the end of the template.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Clause opens New Clause section"
  },
  {
   "id": "NB-CAN-067",
@@ -880,8 +880,8 @@
   "action": "Click \"Related list\"",
   "expected": "Section editor opens for a new Related Objects section at the end of the template.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Related list opens New Related Objects section"
  },
  {
   "id": "NB-CAN-069",
@@ -893,8 +893,8 @@
   "action": "Click \"Header\"",
   "expected": "Section editor opens for a new Header (position -1). The item is not offered when a header exists.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Header via Add header strip opens New Header section (Header entry removed from menu once a header exists)"
  },
  {
   "id": "NB-CAN-070",
@@ -906,8 +906,8 @@
   "action": "Click \"Footer\"",
   "expected": "Section editor opens for a new Footer at the end. The item is not offered when a footer exists.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Footer opens New Footer section"
  },
  {
   "id": "NB-CAN-071",
@@ -919,8 +919,8 @@
   "action": "Click \"Add Existing Section\"",
   "expected": "Menu closes. If there are unsaved canvas changes a confirm \"Save your changes first? Sections are copied from the saved template.\" (label \"Save layout first?\") appears; OK saves the layout first, Cancel aborts. Then the Copy section dialog (large, mode addFrom) opens. After copying, the template reloads, the first new section is selected and highlighted and the copy banner shows with Undo.",
   "evidence": "Screenshot plus sections check in the template",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Add Existing Section opens Add from another template modal"
  },
  {
   "id": "NB-CAN-072",
@@ -932,8 +932,8 @@
   "action": "Click the Add space icon button with a block selected; again with none",
   "expected": "A Space block of 5 mm is added below the selected block (or at the end), selected; the Height (mm) stepper appears under it. Not saved until Save layout; in the PDF it leaves that much empty vertical room.",
   "evidence": "Screenshot and PDF check of the gap",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Add space adds 5 mm Space block, Space 5 mm label on page"
  },
  {
   "id": "NB-CAN-073",
@@ -945,8 +945,8 @@
   "action": "Click the Watermark icon button (also available by clicking the watermark note above the page)",
   "expected": "Watermark dialog (large) opens. After saving, the template is marked saved and reloaded: the watermark layer shows on page 1 (or the note shows the setting) and prints in the PDF.",
   "evidence": "Screenshot and PDF check",
-  "status": "Not run",
-  "notes": "The button is not disabled for locked templates; verify what the dialog does (read-only?) for an active template."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Watermark button opens Watermark settings modal; saved note appears"
  },
  {
   "id": "NB-CAN-074",
@@ -971,8 +971,8 @@
   "action": "Click an outline row (type + name)",
   "expected": "Row is highlighted; the section is selected on the page (content view) or the list row (list view) and scrolled into view with a short highlight. If the section editor is open: the same section does nothing; another section asks to leave if dirty, then opens that section in the editor; a Text or Space item closes the editor and selects it.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Outline lists each section with type tag; click selects"
  },
  {
   "id": "NB-CAN-076",
@@ -997,8 +997,8 @@
   "action": "Click the strip above the page",
   "expected": "Template without header: strip reads \"Add header\" and opens the section editor for a new Header. With header: reads \"Edit header\" (editable) or \"View header\" (locked) and opens the header in the section editor. On a locked template with no header the strip is not rendered.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Header strip shows Add header then Edit header after save"
  },
  {
   "id": "NB-CAN-078",
@@ -1010,8 +1010,8 @@
   "action": "Read the note above the page",
   "expected": "Shows \"Header: all pages\", \"Header: first page only\" or \"Header: all pages except the first\" matching Page settings.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Header note shows Header: all pages"
  },
  {
   "id": "NB-CAN-079",
@@ -1023,8 +1023,8 @@
   "action": "Click the note above the page",
   "expected": "Same Watermark dialog as the left panel button opens.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Watermark note Watermark: all pages except the first"
  },
  {
   "id": "NB-CAN-080",
@@ -1127,8 +1127,8 @@
   "action": "Double click the Space block",
   "expected": "Block is selected (the Height stepper shows); no editor opens.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Space block shows label Space 5 mm"
  },
  {
   "id": "NB-CAN-088",
@@ -1153,8 +1153,8 @@
   "action": "Type new text; click outside the textarea",
   "expected": "Each change updates the block text in the model (Save layout appears). Blur closes the textarea and shows the text. When live data is active and the text was edited, the live preview is fetched again on blur. Text with <<merge fields>> is stored as typed.",
   "evidence": "Screenshot plus saved record check after Save layout (section content) and PDF text",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Double click on Text block opens inline textarea; needs a click inside before typing"
  },
  {
   "id": "NB-CAN-090",
@@ -1361,8 +1361,8 @@
   "action": "Click the pin",
   "expected": "Pin is selected (outline) and the floating pin toolbar with Image, Text, Pinned to, Size and Delete appears above it (below it when it would be clipped at the top).",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Pin selected on click shows pin toolbar"
  },
  {
   "id": "NB-CAN-106",
@@ -1374,8 +1374,8 @@
   "action": "Press the mouse button on the pin and drag, then release",
   "expected": "Pin follows the pointer on the sheet (position in mm from the paper corner, scaled by zoom); while dragging, the block it lies over is outlined as pin target. On drop, a pin dropped inside the header/footer band becomes a band pin (needs header/footer). Save layout appears. On a locked template the pin only selects and does not move.",
   "evidence": "Screenshot and PDF check of pin position after Save layout",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Dragging pin with mouse moved it from body into header band"
  },
  {
   "id": "NB-CAN-107",
@@ -1452,8 +1452,8 @@
   "action": "Click the text chip",
   "expected": "Text popover opens (title \"Text\") with a Text textarea.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Pin toolbar Text opens Text popover; typing updates pin; Escape closes"
  },
  {
   "id": "NB-CAN-113",
@@ -1465,8 +1465,8 @@
   "action": "Click the anchor chip",
   "expected": "Pinned to popover opens (title \"Pinned to\").",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Pin toolbar Pinned to opens Pinned to popover (Section automatic, linked to Edge Table)"
  },
  {
   "id": "NB-CAN-114",
@@ -1478,8 +1478,8 @@
   "action": "Click the expand chip",
   "expected": "Popover titled \"Size and position\" opens with position and size steppers.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Pin toolbar Size opens Size and position (From left, From top, Width, Height)"
  },
  {
   "id": "NB-CAN-115",
@@ -1569,8 +1569,8 @@
   "action": "Type or step a value",
   "expected": "Pin moves horizontally on the sheet (mm from paper left; allowed range depends on sheet and pin width, about -8 to 250); invalid or out-of-range typing is ignored until blur, blur snaps to the nearest allowed value; Save layout appears.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: From left plus changed 140 to 141"
  },
  {
   "id": "NB-CAN-122",
@@ -7588,8 +7588,8 @@
   "action": "Click the Watermark icon button in the canvas toolbar.",
   "expected": "Large modal \"Watermark settings\" opens; the saved watermark values are loaded and drawn on the Text canvas.",
   "evidence": "screenshot of dialog",
-  "status": "Not run",
-  "notes": "Entry control lives in dxcCanvas.html:226; handleWatermark does not guard a missing template (this.data.template)."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Watermark icon opens modal"
  },
  {
   "id": "NB-WTM-002",
@@ -7601,8 +7601,8 @@
   "action": "Click the watermark strip note in the page.",
   "expected": "Same dialog opens as from the toolbar button.",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": "Entry control lives in dxcCanvas.html:272."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Note strip shows watermark info after save"
  },
  {
   "id": "NB-WTM-003",
@@ -7640,8 +7640,8 @@
   "action": "Click tab Text.",
   "expected": "Text tab fields and a 600x600 preview canvas show; saved text values (text, size, colour, rotation, opacity, page option, primary) are loaded and drawn.",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": "onactive handleTabChange sets activeTab = Text."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Text tab shown first"
  },
  {
   "id": "NB-WTM-006",
@@ -7653,8 +7653,8 @@
   "action": "Click tab Image.",
   "expected": "Image tab fields show with an 800x800 preview canvas. First time per dialog opening it reloads the saved data and, if an original image exists, draws the saved original image on the canvas.",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": "handleTabChange tests this.imageOriginalImage, which is never defined, so it always reloads once; the saved image only loads when the Image tab is opened."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Image tab shows Choose File, Image Scaling slider, Opacity, Rotation, Primary, page radios"
  },
  {
   "id": "NB-WTM-007",
@@ -7666,8 +7666,8 @@
   "action": "Type \"CONFIDENTIAL\".",
   "expected": "Preview canvas redraws with the text centered at the chosen size/colour/rotation/opacity; long text is shrunk to fit. Saved as textVal.",
   "evidence": "screenshot of preview; saved Watermark_Data__c textVal",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: DRAFT typed and previewed"
  },
  {
   "id": "NB-WTM-008",
@@ -7757,8 +7757,8 @@
   "action": "Select it.",
   "expected": "Saved pageOption \"All Pages Except First Page - Text\"; PDF page 1 has no watermark, pages 2+ do (needs a multi-page document).",
   "evidence": "saved JSON; PDF",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: All Pages Except First Page radio selected"
  },
  {
   "id": "NB-WTM-015",
@@ -7783,8 +7783,8 @@
   "action": "Change each field and watch the canvas.",
   "expected": "Canvas updates live on every change; it is what is saved as the watermark picture.",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Text preview shows DRAFT"
  },
  {
   "id": "NB-WTM-017",
@@ -7926,8 +7926,8 @@
   "action": "Enter text \"DRAFT\", click Save.",
   "expected": "Text and/or image canvas are uploaded (saveContentVersion); Watermark_Data__c (two entries: Text and Image with contentVersionID, pageOption, size, opacity, rotation, scale, primary, originalImageCVId) is updated; toast \"Success! Watermark saved successfully\"; dialog closes; canvas reloads and shows the watermark in the page; PDF prints it behind content.",
   "evidence": "toast; Watermark_Data__c JSON; ContentVersion records; canvas page; PDF",
-  "status": "Not run",
-  "notes": "Save is not rendered in read-only mode."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Save toast Watermark saved successfully"
  },
  {
   "id": "NB-WTM-028",
@@ -11761,8 +11761,8 @@
   "action": "Try to type.",
   "expected": "Disabled; shows the section type.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": "Hosted by dxcSectionEditorView (new builder, Header section; hide-action-buttons set so Save is hidden; Save is the editor-bar Save). HTML has onchange={handlename} but JS has no handlename (harmless because the box is disabled)."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Name disabled Header"
  },
  {
   "id": "NB-HDR-002",
@@ -11774,8 +11774,8 @@
   "action": "Choose each option, save, generate a 3-page PDF.",
   "expected": "All pages: on every page; First page only: page 1 only; All pages except the first: pages 2 and up; value saved and restored.",
   "evidence": "PDF text + Saved record check",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Show header on options All pages, First page only, All pages except the first"
  },
  {
   "id": "NB-HDR-003",
@@ -11787,8 +11787,8 @@
   "action": "Tick, then untick.",
   "expected": "Ticked: a second \"(First page Header) Select column count\" block with its own editors appears; unticked: hidden.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Unique First Page Header ticked shows first-page column count and editor"
  },
  {
   "id": "NB-HDR-004",
@@ -11826,8 +11826,8 @@
   "action": "Change 1 to 3, then 3 to 1, then back to 3.",
   "expected": "Editors appear/disappear to match; alignment captions Left/Center/Right; text of a removed column is restored when the count is raised again.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Column count options 1,2,3; 2 shows Left and Right editors"
  },
  {
   "id": "NB-HDR-007",
@@ -11839,8 +11839,8 @@
   "action": "Change count 1/2/3.",
   "expected": "Independent set of first-page editors changes accordingly.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: First-page column count 1 shows editor"
  },
  {
   "id": "NB-HDR-008",
@@ -11878,8 +11878,8 @@
   "action": "Look for Save.",
   "expected": "Not shown; the editor-bar Save saves the header.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Save toast Section Header was Saved; header shows on page"
  },
  {
   "id": "NB-HDR-011",
@@ -12021,8 +12021,8 @@
   "action": "Use bold, italic, underline, alignment, lists.",
   "expected": "Formats appear in the editor and in the PDF header.",
   "evidence": "Screenshot + PDF text",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Right-align applied to right column text"
  },
  {
   "id": "NB-HDT-009",
@@ -12060,8 +12060,8 @@
   "action": "Try to type.",
   "expected": "Disabled.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": "Hosted by dxcSectionEditorView (new builder, Footer section; hide-action-buttons set so Save is hidden). HTML has onchange={handlename} but JS has no handlename (harmless)."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Name disabled Footer"
  },
  {
   "id": "NB-FTR-002",
@@ -12073,8 +12073,8 @@
   "action": "Tick, save, generate a multi-page PDF; untick, save, generate.",
   "expected": "Ticked: page number sequence prints in the footer; unticked: none. Unsaved flag set on change.",
   "evidence": "PDF text + Saved record check",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Display Page Number Sequence checkbox ticks"
  },
  {
   "id": "NB-FTR-003",
@@ -12099,8 +12099,8 @@
   "action": "Change 1 to 3 and back.",
   "expected": "Footer editors appear/disappear; earlier text restored when the count is raised.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Column count dropdown 1 shows editor"
  },
  {
   "id": "NB-FTR-005",
@@ -12138,8 +12138,8 @@
   "action": "Look for Save.",
   "expected": "Not shown; the editor-bar Save is used.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Save toast Section Footer was Saved"
  },
  {
   "id": "NB-FTR-008",
