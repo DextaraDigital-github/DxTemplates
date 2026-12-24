@@ -164,7 +164,7 @@ export default class DxcTemplateHome extends LightningModal {
         this.error = undefined;
         try {
             const confirmed = await LightningConfirm.open({
-                message: `Delete "${row.name}" ${row.versionLabel}? This cannot be undone.`,
+                message: `Delete "${row.name}" v${row.versionNumber || 1}? This cannot be undone.`,
                 label: 'Delete template',
                 theme: 'warning'
             });
