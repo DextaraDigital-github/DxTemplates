@@ -35,3 +35,11 @@
 - Steps: open ZZ Edge Test (draft), switch to List view, click the Copy to another template icon on rows 1 and 2 (also via script button.click()), wait 5 s.
 - Expected: Copy section dialog (Choose target template). Actual: no dialog, no toast, no error on screen. Other draft templates exist (ZZ Popover Test x2) and Add Existing Section (the reverse direction) works.
 - Suspected file: force-app/main/default/lwc/dxcCanvas (handler for the copy-to icon) or dxcCopySectionModal show method.
+
+## Observations (Edge tester, 2026-12-24)
+- OBS-1 Add menu loses the Header entry once a header exists (may be by design; confirm). Suspected: dxcCanvas add menu.
+- OBS-2 Back in the Add Existing Section modal resets the "Put them" choice. Suspected: dxcCopySectionModal.
+- OBS-3 Apply Filter(s) modal: trash icon is clipped at the modal edge. Suspected: dxcTableFilterModal / dxcSectionFilter CSS.
+- OBS-4 Admin Settings Save stays enabled after a toggle is reverted to its original value. Suspected: dxcAdminSettings dirty check.
+- OBS-5 Translations: typed "Hallo" in Translated value showed as "Hello" on reopen (not reproduced reliably). Suspected: dxcTranslations.
+- OBS-6 Expanded hover labels of Preview/Translations toolbar buttons create a horizontal page scrollbar. Suspected: dxcIconButton expand CSS.
