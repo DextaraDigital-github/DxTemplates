@@ -1,7 +1,12 @@
 <template>
     <lightning-modal-header label="Add Merge Field"></lightning-modal-header>
     <lightning-modal-body>
-        <c-dx-lookup-fields-displaycmp selection-object={selectedObjectName}></c-dx-lookup-fields-displaycmp>
+        <div class="slds-is-relative dx-merge-body" style="min-height:12rem;">
+            <template lwc:if={isLoading}>
+                <lightning-spinner alternative-text="Loading fields" size="medium"></lightning-spinner>
+            </template>
+            <c-dx-lookup-fields-displaycmp selection-object={selectedObjectName} onfieldsloaded={handleFieldsLoaded}></c-dx-lookup-fields-displaycmp>
+        </div>
     </lightning-modal-body>
     <lightning-modal-footer>
         <lightning-button label="Cancel" title="Cancel" onclick={handleClose}></lightning-button>

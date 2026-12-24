@@ -56,4 +56,13 @@ describe('c-dxc-table-merge-field', () => {
 
         expect(whenInsert).toHaveBeenCalledWith('{!Currency.Symbol}');
     });
-});
+    it('shows a Loading fields spinner until the picker reports its fields are loaded', async () => {
+        const element = createElement('c-dxc-table-merge-field', { is: DxcTableMergeField });
+        Object.assign(element, { selectedObjectName: 'Account' });
+        document.body.appendChild(element);
+        await Promise.resolve();
+        expect(element.shadowRoot.querySelector('lightning-spinner')).not.toBeNull();
+        expect(element.shadowRoot.querySelector('lightning-spinner').alternativeText).toBe('Loading fields');
+        await flush();
+        expect(element.shadowRoot.querySelector('lightning-spinner')).toBeNull();
+    });});
