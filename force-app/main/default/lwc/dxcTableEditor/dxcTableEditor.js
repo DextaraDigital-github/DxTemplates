@@ -1498,9 +1498,48 @@ export default class DxcTableEditor extends LightningElement {
         this.markDirty();
     }
 
+    // Both marks only matter for the window click handler of the SAME click dispatch, so they are cleared right after it.
+    // Otherwise a mark the window handler never consumed would swallow a later, genuine outside click.
+    ignoreOpeningClick(value) {
+        this._ignoreNextWindowClick = value;
+        if (value) {
+            // eslint-disable-next-line @lwc/lwc/no-async-operation
+            setTimeout(() => {
+                this._ignoreNextWindowClick = false;
+            }, 0);
+        }
+    }
+
+    // Outside-click close: a transparent backdrop (window click listeners do not fire under Lightning Web Security).
+    get isAnyMenuOpen() {
+        return this.openColMenuIndex !== null || this.openRowMenuIndex !== null ||
+            this.showColWidthsPopover || this.showTableDesignPopover || this.showTableMenu ||
+            this.showSectionsPopover || this.showHelpPopover || this.contextMenuOpen;
+    }
+
+    get metaBarClass() {
+        return this.isAnyMenuOpen ? 'meta-bar meta-bar-raised' : 'meta-bar';
+    }
+
+    get formattingBarClass() {
+        return this.isAnyMenuOpen ? 'formatting-bar meta-bar-raised' : 'formatting-bar';
+    }
+
+    handleBackdropClick = event => {
+        if (event && event.type === 'contextmenu') {
+            event.preventDefault();
+        }
+        this.closeAllMenus();
+    };
+
     handleInsidePanelClick = event => {
         this._insideClickEvent = event;
         this._insideClickStamp = event.timeStamp;
+        // eslint-disable-next-line @lwc/lwc/no-async-operation
+        setTimeout(() => {
+            this._insideClickEvent = null;
+            this._insideClickStamp = null;
+        }, 0);
     };
 
     closeAllMenus() {
@@ -2047,7 +2086,7 @@ export default class DxcTableEditor extends LightningElement {
         this.closeAllMenus();
         if (picker && !wasOpen) {
             picker.open(event && event.currentTarget);
-            this._ignoreNextWindowClick = true;
+            this.ignoreOpeningClick(true);
         }
     };
 
@@ -2104,7 +2143,7 @@ export default class DxcTableEditor extends LightningElement {
         const nextOpen = !this.showSectionsPopover;
         this.closeAllMenus();
         this.showSectionsPopover = nextOpen;
-        this._ignoreNextWindowClick = nextOpen;
+        this.ignoreOpeningClick(nextOpen);
     };
 
     handleInsertSection = event => {
@@ -2223,7 +2262,7 @@ export default class DxcTableEditor extends LightningElement {
         const nextOpen = !this.showHelpPopover;
         this.closeAllMenus();
         this.showHelpPopover = nextOpen;
-        this._ignoreNextWindowClick = nextOpen;
+        this.ignoreOpeningClick(nextOpen);
     };
 
     handleGridHover = event => {
@@ -2514,7 +2553,7 @@ export default class DxcTableEditor extends LightningElement {
         const nextOpen = !this.showTableDesignPopover;
         this.closeAllMenus();
         this.showTableDesignPopover = nextOpen;
-        this._ignoreNextWindowClick = nextOpen;
+        this.ignoreOpeningClick(nextOpen);
     };
 
     handleApplyTablePreset = event => {
@@ -2661,7 +2700,7 @@ export default class DxcTableEditor extends LightningElement {
         const nextOpen = !this.showTableMenu;
         this.closeAllMenus();
         this.showTableMenu = nextOpen;
-        this._ignoreNextWindowClick = nextOpen;
+        this.ignoreOpeningClick(nextOpen);
     };
 
     handleClearTable = async () => {
@@ -2692,7 +2731,7 @@ export default class DxcTableEditor extends LightningElement {
             this.colWidthUnit = firstWithUnit ? '%' : 'px';
         }
         this.showColWidthsPopover = nextOpen;
-        this._ignoreNextWindowClick = nextOpen;
+        this.ignoreOpeningClick(nextOpen);
     };
 
     handleColWidthUnitChange(event) {

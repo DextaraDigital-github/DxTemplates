@@ -1895,6 +1895,101 @@ describe('c-dxc-table-editor', () => {
             expect(el.shadowRoot.querySelector('.col-widths-popover')).not.toBeNull();
         });
 
+        it('closes Table design and Column widths on an outside click that carries no panel mark', async () => {
+            const el = mountEditor();
+            await flush();
+            for (const [action, panel] of [['table-design', '.table-design-popover'], ['col-widths', '.col-widths-popover']]) {
+                await openPanel(el, action, panel);
+                const blank = el.shadowRoot.querySelector('.meta-bar') || el.shadowRoot.firstElementChild;
+                blank.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
+                await flush();
+                expect(el.shadowRoot.querySelector(panel)).toBeNull();
+            }
+        });
+
+        it('does not let an unconsumed inside-click mark swallow a later outside click', async () => {
+            const el = mountEditor();
+            await flush();
+            await openPanel(el, 'table-design', '.table-design-popover');
+            // Inside click that never reaches the window (propagation stopped above the panel).
+            const panel = el.shadowRoot.querySelector('.table-design-popover');
+            const inside = new MouseEvent('click', { bubbles: true, composed: true });
+            el.shadowRoot.addEventListener('click', e => e.stopPropagation(), { once: true });
+            panel.dispatchEvent(inside);
+            await new Promise(resolve => setTimeout(resolve, 5));
+            await flush();
+            expect(el.shadowRoot.querySelector('.table-design-popover')).not.toBeNull();
+            document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+            await flush();
+            expect(el.shadowRoot.querySelector('.table-design-popover')).toBeNull();
+        });
+        it('renders a backdrop only while a menu is open and closes everything when it is clicked', async () => {
+            const el = mountEditor();
+            await flush();
+            expect(el.shadowRoot.querySelector('[data-menu-backdrop]')).toBeNull();
+            for (const [action, panel] of [
+                ['table-design', '.table-design-popover'],
+                ['col-widths', '.col-widths-popover'],
+                ['table-menu', '.table-menu-popover'],
+                ['help', '.help-popover']
+            ]) {
+                await openPanel(el, action, panel);
+                const backdrop = el.shadowRoot.querySelector('[data-menu-backdrop]');
+                expect(backdrop).not.toBeNull();
+                backdrop.click();
+                await flush();
+                expect(el.shadowRoot.querySelector(panel)).toBeNull();
+                expect(el.shadowRoot.querySelector('[data-menu-backdrop]')).toBeNull();
+            }
+        });
+
+        it('shows the backdrop for a column grip menu and closes it on a backdrop click', async () => {
+            const el = mountEditor();
+            await flush();
+            el.shadowRoot.querySelector('.col-grip[data-col-index="0"]').click();
+            await flush();
+            expect(el.shadowRoot.querySelector('.col-grip-menu')).not.toBeNull();
+            el.shadowRoot.querySelector('[data-menu-backdrop]').click();
+            await flush();
+            expect(el.shadowRoot.querySelector('.col-grip-menu')).toBeNull();
+        });
+
+        it('keeps the popover open on inside clicks while the backdrop is shown, and a toolbar button still switches popovers', async () => {
+            const el = mountEditor();
+            await flush();
+            await openPanel(el, 'table-design', '.table-design-popover');
+            el.shadowRoot.querySelector('.table-design-popover').click();
+            await flush();
+            expect(el.shadowRoot.querySelector('.table-design-popover')).not.toBeNull();
+            await openPanel(el, 'col-widths', '.col-widths-popover');
+            expect(el.shadowRoot.querySelector('.table-design-popover')).toBeNull();
+        });
+        it('switches directly between every pair of toolbar popovers and keeps the toolbar above the backdrop', async () => {
+            const el = mountEditor();
+            await flush();
+            const panels = [
+                ['table-design', '.table-design-popover'],
+                ['col-widths', '.col-widths-popover'],
+                ['table-menu', '.table-menu-popover'],
+                ['help', '.help-popover'],
+                ['section-link', '.section-picker']
+            ];
+            for (const [fromAction, fromPanel] of panels) {
+                for (const [toAction, toPanel] of panels) {
+                    if (fromAction === toAction) {
+                        continue;
+                    }
+                    await openPanel(el, fromAction, fromPanel);
+                    expect(el.shadowRoot.querySelector('.formatting-bar').classList.contains('meta-bar-raised')).toBe(true);
+                    expect(el.shadowRoot.querySelector('.meta-bar').classList.contains('meta-bar-raised')).toBe(true);
+                    await openPanel(el, toAction, toPanel);
+                    expect(el.shadowRoot.querySelector(fromPanel)).toBeNull();
+                    el.shadowRoot.querySelector('[data-menu-backdrop]').click();
+                    await flush();
+                    expect(el.shadowRoot.querySelector(toPanel)).toBeNull();
+                }
+            }
+        });
         it('keeps the Help popover open when its content is clicked', async () => {
             const el = mountEditor();
             await flush();
