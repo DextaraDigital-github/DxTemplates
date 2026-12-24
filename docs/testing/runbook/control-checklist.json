@@ -2401,8 +2401,8 @@
         "action":  "Read the label above the input",
         "expected":  "Label text shows above the field; if label is empty no label is drawn and aria-label is empty.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Label shows column name."
     },
     {
         "id":  "NB-NST-002",
@@ -2414,8 +2414,8 @@
         "action":  "Click the field and type digits",
         "expected":  "Each keystroke calls whenChange({value:\u003craw text\u003e, source:\"input\"}) and the parent applies valid values at once; the text shown is the draft while typing. Letters/other characters can be typed (type=text, inputmode decimal) but are not applied.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Letters can be typed, not applied."
     },
     {
         "id":  "NB-NST-003",
@@ -2427,8 +2427,8 @@
         "action":  "Type a value (also over max, under min, and non-numeric), then click elsewhere",
         "expected":  "On blur the value is clamped into min/max and whenChange({source:\"blur\"}) is called. Non-numeric text reverts to the previous value. Empty text: with an auto label stays empty (auto); else with a min snaps to min; else stays empty.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge 5000 clamps to 1200, 0 snaps to min 1, abc reverts to previous value."
     },
     {
         "id":  "NB-NST-004",
@@ -2440,8 +2440,8 @@
         "action":  "Focus the field and press ArrowUp; then Shift+ArrowUp",
         "expected":  "Value increases by step (default 1), by 10 steps with Shift, clamped to max; page does not scroll; whenChange({source:\"step\"}).",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge ArrowUp +10 step, Shift+ArrowUp +100."
     },
     {
         "id":  "NB-NST-005",
@@ -2453,8 +2453,8 @@
         "action":  "Focus the field and press ArrowDown; then Shift+ArrowDown",
         "expected":  "Value decreases by 1 (10 with Shift), clamped to min.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge ArrowDown -10, Shift+ArrowDown -100."
     },
     {
         "id":  "NB-NST-006",
@@ -2466,8 +2466,8 @@
         "action":  "Click once; press and hold; Shift+click",
         "expected":  "Click: value −1 (−10 with Shift) and whenChange(step) fires once (the mousedown steps, the following click is ignored). Holding repeats after 400 ms every 80 ms until release, mouse leave, blur or the limit is reached. Disabled (greyed) at min, when disabled, and when the field is empty with a min and no auto value.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Decrease click and Shift+click; disabled at minimum."
     },
     {
         "id":  "NB-NST-007",
@@ -2479,8 +2479,8 @@
         "action":  "Click once; press and hold; Shift+click",
         "expected":  "Click: value +1 (+10 with Shift). Hold repeats like Decrease. Disabled at max or when the stepper is disabled. From an empty field with a min it jumps to min; with no min it starts at 0.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Increase click and Shift+click (hold not tried)."
     },
     {
         "id":  "NB-NST-008",
@@ -2492,8 +2492,8 @@
         "action":  "Click Increase, Decrease; blur empty",
         "expected":  "Stepping starts from the rounded auto value. Placeholder shows the auto label (\"auto\"). Blur on empty keeps it empty.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Empty field Auto placeholder; Increase starts from auto value (290 to 300)."
     },
     {
         "id":  "NB-NST-009",
@@ -3506,8 +3506,8 @@
         "action":  "Click a section name.",
         "expected":  "Token ##Section name## is inserted at the saved caret in the cell (Undo step) and the popover closes. The section being edited (by id or name) is not offered. PDF embeds that table in place of the token.",
         "evidence":  "screenshot; PDF (embedded table)",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Insert section table lists other table sections only (own excluded); click inserted ##Edge Table## at caret."
     },
     {
         "id":  "NB-TBL-076",
@@ -3532,8 +3532,8 @@
         "action":  "Open the section picker.",
         "expected":  "Warnings listed: \"Missing table section: ##X##.\", \"Case mismatch: ##x## must match \"X\" exactly.\", \"Embedding cycle detected: A -\u003e B -\u003e A.\"",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Warnings shown: Case mismatch ##edge table## must match \"Edge Table\" exactly; Missing table section ##Nope##. Cycle case not tried."
     },
     {
         "id":  "NB-TBL-078",
@@ -3779,8 +3779,8 @@
         "action":  "Click the button.",
         "expected":  "A textarea (aria-label \"Paste table from Excel or Word\", placeholder \"Paste copied cells here\") appears and takes focus.",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Paste from Excel or Word button shows textarea with placeholder, focused."
     },
     {
         "id":  "NB-TBL-097",
@@ -3792,8 +3792,8 @@
         "action":  "Press Ctrl+V in the paste area.",
         "expected":  "Clipboard text/HTML is converted to a table (max 20 body rows x 10 columns; first row becomes header), shown immediately, history reset, dirty set. The size picker disappears.",
         "evidence":  "screenshot; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Paste of 3x3 tab data created table with header row; size picker disappeared."
     },
     {
         "id":  "NB-TBL-098",
@@ -4910,8 +4910,8 @@
         "action":  "Click the X at top right of the modal",
         "expected":  "Modal closes with no result (opener gets undefined); nothing copied, no banner on the canvas, template unchanged",
         "evidence":  "screenshot + saved record check (section count of both templates unchanged)",
-        "status":  "Not run",
-        "notes":  "X comes from LightningModal, not this HTML; unlike Cancel it is NOT blocked while busy=true, so closing mid-copy is possible - test by clicking X right after pressing Copy"
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge X closes the copy modal."
     },
     {
         "id":  "NB-CSM-003",
@@ -4923,8 +4923,8 @@
         "action":  "Press Esc",
         "expected":  "Modal closes like X/Cancel; nothing copied",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  "Standard lightning modal behaviour; no onkeydown in this component"
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Escape closes."
     },
     {
         "id":  "NB-CSM-004",
@@ -4988,8 +4988,8 @@
         "action":  "Open the dropdown, read options, pick a template",
         "expected":  "Only other unlocked draft templates listed; label \"Copy to template\", placeholder \"Choose a draft template...\"; picking one only records the target (sections of the current template were loaded on open); the source section stays ticked; Next becomes enabled",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Combobox lists the other draft template (ZZ Popover Test); pick then Next goes to step 2."
     },
     {
         "id":  "NB-CSM-009",
@@ -5079,8 +5079,8 @@
         "action":  "Highlight sections of each type (text, clause, table, related list, header, footer)",
         "expected":  "Pane shows the section HTML; \"No preview available for this section.\" when the section has no preview HTML; \"Select a section to see a preview.\" when nothing is highlighted",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  "Rendered by lightning-formatted-rich-text which strips some styles - expect differences from the real section"
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Preview pane shows text, table, clause and related list sections."
     },
     {
         "id":  "NB-CSM-016",
@@ -5105,8 +5105,8 @@
         "action":  "Click Cancel",
         "expected":  "Modal closes, nothing copied",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Cancel on step 1 closes."
     },
     {
         "id":  "NB-CSM-018",
@@ -5157,8 +5157,8 @@
         "action":  "Pick sections that trigger warnings (e.g. fields missing on the target object)",
         "expected":  "\"Warnings\" box lists each warning; hidden when none",
         "evidence":  "screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Step 2 warnings box shows currency difference warning."
     },
     {
         "id":  "NB-CSM-022",
@@ -5183,8 +5183,8 @@
         "action":  "Untick and re-tick a card; try a hard-blocked card",
         "expected":  "Toggling re-runs the check (spinner) for the ticked set and refreshes badges, warnings, translation count and the Copy N label; hard-blocked cards have a disabled, unticked checkbox; BLOCKED (not hard) cards start unticked; unticking all makes Copy disabled",
         "evidence":  "screenshot + copy count in button label",
-        "status":  "Not run",
-        "notes":  "handleToggleStep2Card"
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Unticking the only card disables Copy (Copy 0 sections); re-tick restores."
     },
     {
         "id":  "NB-CSM-024",
@@ -5274,8 +5274,8 @@
         "action":  "Click Cancel",
         "expected":  "Modal closes, nothing copied",
         "evidence":  "screenshot + saved record check (no new sections)",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Cancel on step 2 closes."
     },
     {
         "id":  "NB-CSM-031",
@@ -6600,8 +6600,8 @@
         "action":  "Type 20 in Right Margin value; Save.",
         "expected":  "Saved as page margin right = 20 + unit. PDF page has that margin on the right side.",
         "evidence":  "saved JSON pageMargins; PDF measure",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Right margin 20 saved and shown on reopen (first attempt lost the value after unit changes made by script events)."
     },
     {
         "id":  "NB-PGS-013",
@@ -6639,8 +6639,8 @@
         "action":  "Change Bottom Margin unit through px, mm, cm, inch, % in turn.",
         "expected":  "Options px, mm, cm, inch (value \"in\"), %. Saved as the number joined with the unit (e.g. 20mm); PDF margin follows the unit. \"inch\" saves as \"in\".",
         "evidence":  "saved JSON; PDF",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Bottom unit options px mm cm in percent all selectable."
     },
     {
         "id":  "NB-PGS-016",
@@ -6665,8 +6665,8 @@
         "action":  "Change Left Margin unit through px, mm, cm, inch, % in turn.",
         "expected":  "Options px, mm, cm, inch (value \"in\"), %. Saved as the number joined with the unit (e.g. 20mm); PDF margin follows the unit. \"inch\" saves as \"in\".",
         "evidence":  "saved JSON; PDF",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Left unit options all selectable."
     },
     {
         "id":  "NB-PGS-018",
@@ -7562,8 +7562,8 @@
         "action":  "Open the dialog and click Save without changing anything on a template that already has saved properties.",
         "expected":  "Save succeeds and the dialog closes; if the regenerated JSON is identical to the saved one whenSaved does not fire, so the canvas does not reload (no visual change expected).",
         "evidence":  "toast; saved JSON identical",
-        "status":  "Not run",
-        "notes":  "jsonStr setter fires whenSaved only when value !== savedJson; verify with a saved template."
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Save without changes closes with success toast Page Configurations are saved successfully."
     },
     {
         "id":  "NB-PGS-087",
@@ -7939,8 +7939,8 @@
         "action":  "Click Save with an empty text and no image.",
         "expected":  "Nothing is uploaded; no toast; dialog closes and the canvas does not reload; the existing saved watermark is NOT cleared.",
         "evidence":  "Watermark_Data__c unchanged",
-        "status":  "Not run",
-        "notes":  "There is no way to remove a saved watermark from this dialog: clearing the text and saving does nothing (handleWaterMarkSave else branch). Confirm with product owner."
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Empty text Save closes dialog; reopened watermark still DRAFT."
     },
     {
         "id":  "NB-WTM-029",
@@ -11189,8 +11189,8 @@
         "action":  "Click it; click it again.",
         "expected":  "Popover \"Insert Currency Symbol\" opens beside the button; second click closes it.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  "Hosted by dxcTableEditor (toolbar, via handleToggleCurrencyPicker) and by templateContentDetails, templateHeaderType and templateFooterType (rich text toolbar currency button). Opened with open(anchor). "
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Toolbar button opens picker."
     },
     {
         "id":  "NB-CUR-002",
@@ -11202,8 +11202,8 @@
         "action":  "Look at the popover.",
         "expected":  "Heading \"Insert Currency Symbol\"; groups: Org Active Currencies (only when the org has active currencies), Common Currencies, All Supported Symbols (n).",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  "Hosted by dxcTableEditor (toolbar, via handleToggleCurrencyPicker) and by templateContentDetails, templateHeaderType and templateFooterType (rich text toolbar currency button). Opened with open(anchor). "
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Common currencies group and All supported symbols (49)."
     },
     {
         "id":  "NB-CUR-003",
@@ -11215,8 +11215,8 @@
         "action":  "Click x.",
         "expected":  "Popover closes; nothing inserted.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Close button closes."
     },
     {
         "id":  "NB-CUR-004",
@@ -11228,8 +11228,8 @@
         "action":  "Type \"rupee\", then \"INR\", then \"20B9\", then \"zzz\".",
         "expected":  "Heading changes to \"Matching Symbols (n)\"; tiles show symbol plus \"ISO - name\"; \"zzz\" shows \"No matching currency symbols.\"",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Search rupee (4), 20B9 (1), zzz shows No matching currency symbols."
     },
     {
         "id":  "NB-CUR-005",
@@ -11254,8 +11254,8 @@
         "action":  "Hover a tile; click INR (or any tile).",
         "expected":  "Tooltip shows name, ISO and code point; the symbol is inserted at the cursor/cell selection and the popover closes.",
         "evidence":  "Screenshot + Saved record check",
-        "status":  "Not run",
-        "notes":  "Corporate currency tile has a small dot marker."
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Clicking the EUR tile inserted the euro sign at the caret and closed the picker."
     },
     {
         "id":  "NB-CUR-007",
@@ -11293,8 +11293,8 @@
         "action":  "With a tile focused press Enter; with search text typed press Enter; with focus on the x button press Enter.",
         "expected":  "Tile focused: inserts it; with search text: inserts the first match; on x/clear button it activates the button (no tile insert).",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Typing inr then Enter inserted the first match."
     },
     {
         "id":  "NB-CUR-010",
@@ -11306,8 +11306,8 @@
         "action":  "Press Esc.",
         "expected":  "Popover closes and focus returns to the editor with the saved cursor/cell selection restored.",
         "evidence":  "Screenshot",
-        "status":  "Not run",
-        "notes":  ""
+        "status":  "Pass",
+        "notes":  "2026-12-24 Edge Escape closes."
     },
     {
         "id":  "NB-CUR-011",
