@@ -48,3 +48,13 @@
 - Steps: Add pin (left panel), click the anchor icon in the pin toolbar (popover Pinned to opens), click the combobox "Section (automatic)".
 - Expected: option list opens. Actual: popover closes and the pin is deselected (3 of 3 tries). Keyboard Tab moved to the next toolbar button, not the combobox. Width + stepper in Size and position did not change 50 (maybe limit; unclear).
 - Suspected file: force-app/main/default/lwc/dxcCanvas (outside-click/mousedown handler for pin popover treats the combobox as outside).
+
+## NB-HOM-016 Row menu is clipped for lower rows in the Templates modal (Edge tester, 2026-12-24)
+- Steps: Drawer > Full list; with 4 rows click the ... menu on rows 3 or 4.
+- Expected: Open, Duplicate, Delete all visible. Actual: menu is cut off by the table scroll area; only Open (row 4) or Open and part of Duplicate (row 3) visible, Delete unreachable without scrolling.
+- Suspected file: force-app/main/default/lwc/dxcTemplateHome (menu inside overflow container; use a positioned/fixed dropdown).
+
+## NB-HOM-021 Delete confirm text shows "undefined" (Edge tester, 2026-12-24)
+- Steps: Templates modal, row menu Delete on ZZ Edge Copy.
+- Expected: Delete "ZZ Edge Copy" v1? This cannot be undone. Actual: text reads Delete "ZZ Edge Copy" undefined? This cannot be undone.
+- Suspected file: force-app/main/default/lwc/dxcTemplateHome (confirm message uses a missing version label property).
