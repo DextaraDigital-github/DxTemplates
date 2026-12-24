@@ -22,3 +22,9 @@ Blocked: Import (native file chooser), Export download (needs permission), Help 
 Not run (honest remainder): see Not run counts per component in the JSON; largest are table editor remainder, chart modal, page settings, related objects, condition components, copy section modal, picture sharing, image resize, canvas preview, number stepper and font preview.
 
 Observations: first click after a dialog closes is often swallowed; expanded hover labels of Preview/Translations buttons cause a horizontal scrollbar; Header menu entry disappears from Add menu when a header exists; Back in Add Existing Section modal resets the Put-them choice.
+
+## Re-check of coordinator fixes (after hard reload, 2026-12-24)
+- NB-DET-017: Escape on the currency field combobox closes only the dropdown; radios (Apex class then None), currency style Code, Save: reopened properties show Code and None persisted. PASS.
+- NB-CTD-013: Ctrl+A over text with merge fields, Add Link opens, URL applied, tokens intact in the Text section editor. PASS. Header/footer editors not re-checked.
+- NB-CAN-138: list row Copy to another template opens the Copy modal. PASS. NB-CAN-101 (block toolbar) passed earlier and still opens.
+- First click after dialog close: Add pin and Properties still needed a second click once after the Copy modal was cancelled (Properties showed only its label); after Save-closing a dialog the next click landed. Partial. Preview PDF label opens leftwards, no horizontal scrollbar seen. Tab-through labels, table editor toolbar and drawer widening not re-checked.
