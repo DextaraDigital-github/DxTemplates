@@ -116,4 +116,22 @@ describe('c-dx-lookup-fields-displaycmp', () => {
         expect(element.getMergeField()).toBe('Owner.Email');
         expect(element.getMergeFieldToken()).toBe('{!Account.Owner.Email}');
     });
-});
+    it('fires fieldsloaded once the first column loads, and also when loading fails', async () => {
+        const onLoaded = jest.fn();
+        let el = createElement('c-dx-lookup-fields-displaycmp', { is: DxLookupFieldsDisplaycmp });
+        el.selectionObject = 'Account';
+        el.addEventListener('fieldsloaded', onLoaded);
+        document.body.appendChild(el);
+        expect(onLoaded).not.toHaveBeenCalled();
+        await flush();
+        expect(onLoaded).toHaveBeenCalledTimes(1);
+
+        getFields.mockImplementation(() => Promise.reject(new Error('boom')));
+        el = createElement('c-dx-lookup-fields-displaycmp', { is: DxLookupFieldsDisplaycmp });
+        el.selectionObject = 'Account';
+        const onErr = jest.fn();
+        el.addEventListener('fieldsloaded', onErr);
+        document.body.appendChild(el);
+        await flush();
+        expect(onErr).toHaveBeenCalledTimes(1);
+    });});

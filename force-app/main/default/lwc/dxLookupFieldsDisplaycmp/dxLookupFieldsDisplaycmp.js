@@ -28,8 +28,10 @@ export default class DxLookupFieldsDisplaycmp extends LightningElement {
                         this.showLstOfObj = true;
                     }
                 }
+                this.dispatchEvent(new CustomEvent('fieldsloaded'));
             }).catch(error => {
                 console.log('error while retrieving the fields' + JSON.stringify(error));
+                this.dispatchEvent(new CustomEvent('fieldsloaded'));
             })
     }
 
