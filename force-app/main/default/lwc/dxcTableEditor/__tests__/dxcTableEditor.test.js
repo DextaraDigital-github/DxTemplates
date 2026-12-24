@@ -1964,6 +1964,32 @@ describe('c-dxc-table-editor', () => {
             await openPanel(el, 'col-widths', '.col-widths-popover');
             expect(el.shadowRoot.querySelector('.table-design-popover')).toBeNull();
         });
+        it('switches directly between every pair of toolbar popovers and keeps the toolbar above the backdrop', async () => {
+            const el = mountEditor();
+            await flush();
+            const panels = [
+                ['table-design', '.table-design-popover'],
+                ['col-widths', '.col-widths-popover'],
+                ['table-menu', '.table-menu-popover'],
+                ['help', '.help-popover'],
+                ['section-link', '.section-picker']
+            ];
+            for (const [fromAction, fromPanel] of panels) {
+                for (const [toAction, toPanel] of panels) {
+                    if (fromAction === toAction) {
+                        continue;
+                    }
+                    await openPanel(el, fromAction, fromPanel);
+                    expect(el.shadowRoot.querySelector('.formatting-bar').classList.contains('meta-bar-raised')).toBe(true);
+                    expect(el.shadowRoot.querySelector('.meta-bar').classList.contains('meta-bar-raised')).toBe(true);
+                    await openPanel(el, toAction, toPanel);
+                    expect(el.shadowRoot.querySelector(fromPanel)).toBeNull();
+                    el.shadowRoot.querySelector('[data-menu-backdrop]').click();
+                    await flush();
+                    expect(el.shadowRoot.querySelector(toPanel)).toBeNull();
+                }
+            }
+        });
         it('keeps the Help popover open when its content is clicked', async () => {
             const el = mountEditor();
             await flush();

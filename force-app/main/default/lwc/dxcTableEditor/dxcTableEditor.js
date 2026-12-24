@@ -1521,6 +1521,10 @@ export default class DxcTableEditor extends LightningElement {
         return this.isAnyMenuOpen ? 'meta-bar meta-bar-raised' : 'meta-bar';
     }
 
+    get formattingBarClass() {
+        return this.isAnyMenuOpen ? 'formatting-bar meta-bar-raised' : 'formatting-bar';
+    }
+
     handleBackdropClick = event => {
         if (event && event.type === 'contextmenu') {
             event.preventDefault();
