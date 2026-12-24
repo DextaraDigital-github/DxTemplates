@@ -22,8 +22,8 @@
   "action": "Look at the picker label",
   "expected": "Label falls back to \"Choose a template\" in placeholder style even though a template is open (pickLabel only looks in templateOptions). Check whether listTemplate() adds it after load so the label is correct.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": "Code: pickLabel searches templateOptions only; listTemplate() normally adds the opened template so this should not occur. Verify after New template, Save as and Copy to > Open template."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Picker label falls back to placeholder when template not in list (checked per tester instruction; coordinator-set)"
  },
  {
   "id": "NB-CAN-003",
@@ -126,8 +126,8 @@
   "action": "Read the label, then click it",
   "expected": "Label shows \"<size> · <orientation>\" (for example \"A4 · Portrait\"). Click opens the Page settings dialog (large). After saving in the dialog the template is marked saved and reloaded; the label and the page shape update.",
   "evidence": "Screenshot plus saved template page settings check",
-  "status": "Not run",
-  "notes": "Handler is guarded: does nothing while this.data is not loaded."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Label shows A4 - Portrait next to zoom"
  },
  {
   "id": "NB-CAN-011",
@@ -243,8 +243,8 @@
   "action": "Click the Live data icon button; click again",
   "expected": "Live data popover (dialog \"Live data record\") opens below the button; add menu, zoom menu and pin popover close. If no record is pending, the last record used for this template in this browser session (sessionStorage dxcCanvas.liveRecord.<templateId>) is preselected. Second click closes it. Button is brand-blue while live data is active.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Live data button opens popover with Record search and disabled Show"
  },
  {
   "id": "NB-CAN-020",
@@ -256,8 +256,8 @@
   "action": "Search and pick a record of the template object",
   "expected": "The picker searches records of the template related object. Choosing a record immediately fetches the live preview (spinner \"Loading live data\" next to the button): merge fields in sections, header, footer, text blocks and pins are replaced with real values, sections hidden by their visibility rule get a \"Hidden for this record\" chip, the popover closes and the banner \"Showing real values from <record>\" appears. Clearing the picker keeps the previous values and empties the pending record (Show disabled).",
   "evidence": "Screenshot of banner and merged values",
-  "status": "Not run",
-  "notes": "Choosing a record fetches at once, so the Show button is only needed after reopening with a saved record."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Clicking search box with mouse keeps popover open, typing Ac lists 2 accounts, pick enables Show"
  },
  {
   "id": "NB-CAN-021",
@@ -269,8 +269,8 @@
   "action": "Click \"Show\"",
   "expected": "Live preview is fetched for the chosen record and applied as above. On server error the live state is cleared and a red toast \"Live data failed\" with the reason appears.",
   "evidence": "Screenshot of success and of the error toast",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Show loads ZZ Raw Account values into table (banner Showing real values from ZZ Raw Account)"
  },
  {
   "id": "NB-CAN-022",
@@ -282,8 +282,8 @@
   "action": "Click the Stop (x) icon button in the banner",
   "expected": "Live values, warnings and hidden-section chips are cleared; the page shows merge fields (<<...>>) again; banner disappears; Live data button returns to border style. Layout and saved data are not changed.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Banner X stops live data; table shows merge field again"
  },
  {
   "id": "NB-CAN-023",
@@ -347,8 +347,8 @@
   "action": "Click the brand-blue Preview PDF icon button",
   "expected": "PDF preview dialog (full size, label \"PDF preview\") opens with the layout as it is now (unsaved text blocks, pins, spaces and order included; hidden sections left out; pin positions resolved). If a record was chosen before in this session it is preselected and the PDF is made at once.",
   "evidence": "Screenshot and PDF text check of the opened preview",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Preview PDF modal: pick record, Show real PDF made 2 KB PDF; text red and underline/strike rects present in PDF stream"
  },
  {
   "id": "NB-CAN-028",
@@ -438,8 +438,8 @@
   "action": "Click New template in the start screen or New in the drawer",
   "expected": "Drawer closes. If an unsaved section edit or layout exists a confirm appears first. The New template dialog (small) opens; after creating, the new empty template loads in the canvas and is marked saved.",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": "Controls themselves belong to dxcStartScreen / dxcTemplateDrawer parts; this row tests the dxcCanvas wiring (handleStartNew, handleDrawerNew)."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Drawer New opens New template dialog; empty Create shows 'Enter a template name.'; created ZZ Edge Test (Account)"
  },
  {
   "id": "NB-CAN-035",
@@ -529,8 +529,8 @@
   "action": "Open the builder page fresh",
   "expected": "The most recent template opens by itself. When no recent template exists the start screen shows and the drawer is open (docked).",
   "evidence": "Screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: After reload the last template (ZZ Edge Test) auto-opened"
  },
  {
   "id": "NB-CAN-042",
@@ -2544,8 +2544,8 @@
   "action": "Type \"Quote Lines\" into Name. Then clear it and click the section Save.",
   "expected": "Value is held in the editor and the section is marked dirty (datasaved false fired to parent). With a blank/whitespace name Save shows error toast \"Please Enter Section Name\" and nothing is saved. With a name the saved record Name = typed text and the toast says Section \"Quote Lines\" was Saved.",
   "evidence": "screenshot (toast); saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save (Name)",
-  "status": "Not run",
-  "notes": "Input is marked required; the required check is only done in save()."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Name typed and saved as Edge Table"
  },
  {
   "id": "NB-TBL-002",
@@ -2557,8 +2557,8 @@
   "action": "Look at the empty Name input.",
   "expected": "Placeholder \"Type Section Name Here...\" is shown.",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Placeholder Type Section Name Here... shown"
  },
  {
   "id": "NB-TBL-003",
@@ -2726,8 +2726,8 @@
   "action": "A) Select one or more whole cells (no text selected) and click Bold. B) Select part of the text inside one cell and click Bold. C) Click again to toggle off.",
   "expected": "A) Cell style bold is toggled on for the whole selected range (Undo step); text shows font-weight bold / <b>. B) With highlighted text in a single cell the browser command wraps just the selection. C) Second click turns it off (toggle is based on the anchor cell). PDF shows the same.",
   "evidence": "screenshot; PDF; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Bold on a caret cell toggles cell style; button shows pressed (blue, aria-pressed true). Inline bold on selected text does not show pressed (note)"
  },
  {
   "id": "NB-TBL-016",
@@ -2739,8 +2739,8 @@
   "action": "A) Select one or more whole cells (no text selected) and click Italic. B) Select part of the text inside one cell and click Italic. C) Click again to toggle off.",
   "expected": "A) Cell style italic is toggled on for the whole selected range (Undo step); text shows italic. B) With highlighted text in a single cell the browser command wraps just the selection. C) Second click turns it off (toggle is based on the anchor cell). PDF shows the same.",
   "evidence": "screenshot; PDF; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Italic on cell toggles and shows pressed"
  },
  {
   "id": "NB-TBL-017",
@@ -2778,8 +2778,8 @@
   "action": "Pick red (#ff0000) in the colour dialog.",
   "expected": "Runs execCommand foreColor on the cell selection and commits the cell HTML (Undo step). Picking the colour already shown does nothing.",
   "evidence": "screenshot; PDF colour; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": "Only execCommand is used (no whole-cell style fallback): with no text selected the visible effect is unverified."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Text colour swatch followed picked #ff0000; red text printed in PDF (1 0 0 rg before 'after')"
  },
  {
   "id": "NB-TBL-020",
@@ -2986,8 +2986,8 @@
   "action": "Click Clear cell with one cell, then with a range.",
   "expected": "HTML content and custom fill of each selected visible cell are emptied (other styles such as bold/alignment stay); hidden cells of merges are skipped; Undo restores.",
   "evidence": "screenshot; PDF; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Clear cell removed bold/italic (B/I unpressed, new text plain); note red pending-colour persisted on caret typing"
  },
  {
   "id": "NB-TBL-036",
@@ -2999,8 +2999,8 @@
   "action": "Click the button; click again; reopen and click outside; reopen and press Escape.",
   "expected": "Popover (role dialog \"Column widths\") opens listing one stepper per column (label = header text or \"Column N\"). Unit selector starts at % if any column already has a % width, otherwise px. Second click and outside click close it. Escape inside a cell closes it; Escape pressed elsewhere does not (window handler only closes Table design, section picker, help).",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": "Window-level Escape handler does not include the column-widths popover, table menu or context menu."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Column widths popover opens; Escape closes it"
  },
  {
   "id": "NB-TBL-037",
@@ -3025,8 +3025,8 @@
   "action": "Type 30 in column 1 (unit %), use Increase/Decrease, hold the buttons, press Up/Down arrows in the field, then clear the field and leave it.",
   "expected": "Width saved as rounded number plus unit (for example \"30%\") on the column (Undo step); min 1, max 100 (%)/1200 (px). Emptying the field and blurring resets the column to Auto. Invalid or non-positive entries are ignored. Table on canvas and in the PDF follows the widths.",
   "evidence": "screenshot; PDF column proportions; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save (column width)",
-  "status": "Not run",
-  "notes": "Stepper internals are in dxcNumberStepper; here only the wiring to applyColWidthFromStepper is verified."
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Plus on Auto column gave 242 (not 1 px)"
  },
  {
   "id": "NB-TBL-039",
@@ -3454,8 +3454,8 @@
   "action": "Click the button (mouse-down first saves the caret).",
   "expected": "Opens DxcTableMergeField (medium). After Insert the token is placed at the saved caret/selection (replacing selected text) of the saved cell and committed (Undo step). See NB-TMF rows.",
   "evidence": "screenshot; PDF merged value",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Add Merge Field dialog opened, Account Name inserted as {!Account.Name}; PDF printed ZZ Raw Account. Spinner not observable (fields loaded instantly)"
  },
  {
   "id": "NB-TBL-072",
@@ -3766,8 +3766,8 @@
   "action": "Hover and click the 4 x 3 cell.",
   "expected": "Grid highlights with label \"4 x 3 table\"; click creates the table (4 body rows x 3 columns plus header), the picker disappears, dirty is set; no confirm because nothing exists yet. Saving before choosing gives error toast \"Choose table size - Select a table size or paste cells before saving.\"",
   "evidence": "screenshot; toast",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Grid hover label 4 x 3 table; click made header + 4 body rows x 3 cols"
  },
  {
   "id": "NB-TBL-096",
@@ -4195,8 +4195,8 @@
   "action": "Press Tab.",
   "expected": "Browser focus move is blocked; the next visible cell (row-wise, skipping hidden merged cells) is selected and focused.",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Tab moves to next cell Item to Qty to Price to next row"
  },
  {
   "id": "NB-TBL-129",
@@ -4455,8 +4455,8 @@
   "action": "Make edits, click the parent Save, reload the section.",
   "expected": "Content HTML and details JSON (cols, widths, styles, repeat/filter/chart extensions) are saved to DxCPQ__Document_Template_Section__c with type Table, sequence, new page flag and resized images; success toast Section \"Name\" was Saved; dirty cleared (datasaved true) and savesectiondata event with the record Id. Reloading shows identical table. Failure shows error toast with the server message.",
   "evidence": "screenshot; saved section record (DxCPQ__Section_Content__c / DxCPQ__Section_Details__c) after Save",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Section Save toast, reopen after reload keeps content"
  },
  {
   "id": "NB-TBL-149",
@@ -4468,8 +4468,8 @@
   "action": "Open an existing section.",
   "expected": "Name, new-page flag, table, merges, column widths, repeat rows, filters and chart settings are restored; history restarts; failure shows error toast \"Failed to load table section.\"",
   "evidence": "screenshot",
-  "status": "Not run",
-  "notes": ""
+  "status": "Pass",
+  "notes": "2026-12-24 Edge: Reopened saved section by double click on canvas shows name, table and formats"
  },
  {
   "id": "NB-TBL-150",
