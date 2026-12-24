@@ -2632,4 +2632,18 @@ private class DisplayPDFController_Test {
         LogHandler.writesBlocked = false;
         Assert.areEqual(0, Limits.getDmlStatements(), 'Nothing is written while a page builds itself');
     }
+
+    @IsTest
+    static void testNormalizeTextStylesColorAndDecoration() {
+        String html = '<table><tr><td style="text-align:center;text-decoration: underline line-through">a <font color="#ff0000">12</font></td><td style="text-decoration:underline;">b</td><td>c</td></tr></table>';
+        String out = DisplayPDFController.normalizeTextStyles(html);
+        Assert.isTrue(out.contains('<span style="color:#ff0000">12</span>'), out);
+        Assert.isFalse(out.toLowerCase().contains('<font'), out);
+        Assert.isTrue(out.contains('<s><u>a <span style="color:#ff0000">12</span></u></s></td>'), out);
+        Assert.isTrue(out.contains('<u>b</u></td>'), out);
+        Assert.isTrue(out.contains('<td>c</td>'), out);
+        Assert.areEqual('<p>x</p>', DisplayPDFController.normalizeTextStyles('<p>x</p>'));
+        Assert.isNull(DisplayPDFController.normalizeTextStyles(null));
+        Assert.areEqual('<span style="color:red">x</span><header>h</header>', DisplayPDFController.normalizeTextStyles('<font color=red>x</font><header>h</header>'));
+    }
 }

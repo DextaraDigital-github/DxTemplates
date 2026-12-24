@@ -456,6 +456,87 @@ global with sharing class DisplayPDFController
         return properties.replaceAll('(\\d)inch\\b', '$1in');
     }
 
+    // Table cells and text stored by the editor use markup the PDF engines do not draw: <font color="..."> keeps the text black, and a
+    // text-decoration on the cell (underline, line-through) draws no line. Both are rewritten to markup that prints: a <span style="color:...">,
+    // and <u> / <s> inside the cell.
+    @TestVisible
+    private static String normalizeTextStyles(String html) {
+        if (String.isBlank(html)) { return html; }
+        String low = html.toLowerCase();
+        if (!low.contains('<font') && !low.contains('text-decoration')) { return html; }
+        String out = html;
+        if (low.contains('<font')) {
+            out = replaceFontTags(out);
+        }
+        if (low.contains('text-decoration')) {
+            out = wrapDecoratedCells(out);
+        }
+        return out;
+    }
+
+    private static String replaceFontTags(String html) {
+        String low = html.toLowerCase();
+        List<String> parts = new List<String>();
+        Integer pos = 0;
+        while (true) {
+            Integer start = low.indexOf('<font', pos);
+            if (start < 0) { break; }
+            Integer after = start + 5;
+            String next = low.substring(after, after + 1);
+            Integer gt = low.indexOf('>', start);
+            if (gt < 0) { break; }
+            if (next != '>' && !next.isWhitespace()) {
+                parts.add(html.substring(pos, after));
+                pos = after;
+                continue;
+            }
+            String tag = html.substring(start, gt + 1);
+            List<String> style = new List<String>();
+            Matcher color = Pattern.compile('(?i)\\scolor\\s*=\\s*["\']?\\s*([#\\w(),. %]+?)\\s*["\'>]').matcher(tag);
+            if (color.find()) { style.add('color:' + color.group(1)); }
+            Matcher face = Pattern.compile('(?i)\\sface\\s*=\\s*"([^"]+)"').matcher(tag);
+            if (face.find()) { style.add('font-family:' + face.group(1)); }
+            parts.add(html.substring(pos, start));
+            parts.add(style.isEmpty() ? '<span>' : '<span style="' + String.join(style, ';') + '">');
+            pos = gt + 1;
+        }
+        parts.add(html.substring(pos));
+        return String.join(parts, '').replaceAll('(?i)</font>', '</span>');
+    }
+
+    private static String wrapDecoratedCells(String html) {
+        String low = html.toLowerCase();
+        List<String> parts = new List<String>();
+        Integer pos = 0;
+        Integer cursor = 0;
+        while (true) {
+            Integer deco = low.indexOf('text-decoration', cursor);
+            if (deco < 0) { break; }
+            Integer tagStart = low.lastIndexOf('<', deco);
+            Integer tagEnd = low.indexOf('>', deco);
+            if (tagStart < pos || tagEnd < 0) { cursor = deco + 15; continue; }
+            String name = low.substring(tagStart, Math.min(tagStart + 3, low.length()));
+            if (name != '<td' && name != '<th') { cursor = deco + 15; continue; }
+            Integer valueEnd = low.indexOf(';', deco);
+            Integer quote = low.indexOf('"', deco);
+            Integer stop = valueEnd < 0 || (quote >= 0 && quote < valueEnd) ? quote : valueEnd;
+            String value = stop < 0 ? '' : low.substring(deco, stop);
+            String closeTag = '</' + name.substring(1) + '>';
+            Integer closeAt = low.indexOf(closeTag, tagEnd);
+            Boolean underline = value.contains('underline');
+            Boolean strike = value.contains('line-through');
+            if (closeAt < 0 || (!underline && !strike)) { cursor = tagEnd; continue; }
+            String cellHtml = html.substring(tagEnd + 1, closeAt);
+            if (underline) { cellHtml = '<u>' + cellHtml + '</u>'; }
+            if (strike) { cellHtml = '<s>' + cellHtml + '</s>'; }
+            parts.add(html.substring(pos, tagEnd + 1));
+            parts.add(cellHtml);
+            pos = closeAt;
+            cursor = closeAt;
+        }
+        parts.add(html.substring(pos));
+        return String.join(parts, '');
+    }
     // the chosen line spacing of the page body (nothing when it was never chosen)
     @TestVisible
     private static String withLineSpacing(String body, Object spacing) {
@@ -904,6 +985,7 @@ global with sharing class DisplayPDFController
             Integer printableWidthPx = computePrintableWidthPx(selectedPageSize, selectedPageOrientation, pageProperries);
             String fittedBody = fitTablesToPageWidth(uniqueHtmlParts[9], printableWidthPx);
             fittedBody = addTableLongWordBreaks(fittedBody);
+            fittedBody = normalizeTextStyles(fittedBody);
             displayText = wrapUnicodeRuns(withLineSpacing(fittedBody, pageProperries.get('line-spacing')), usedCurrencyFonts);
             if (marPadList == null) {
                 marPadList = new Map<String, String>();
